@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Manzana NBA · Generador de Tarjetas de Percentiles</title>
+  <title>Manzana NBA · Estadísticas, percentiles y lesiones NBA en español</title>
+  <link rel="canonical" href="https://manzanabasket.com/" />
   <meta name="description" content="Manzana NBA: tarjetas de percentiles NBA, game log, lesiones, boxscore en vivo y calculadora de props, en español." />
   <meta name="theme-color" content="#0b1120" />
   <!-- App instalable (PWA) -->
@@ -16,7 +17,8 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Manzana NBA" />
   <meta property="og:locale" content="es_LA" />
-  <meta property="og:title" content="Manzana NBA · Tarjetas de percentiles y estadísticas NBA" />
+  <meta property="og:url" content="https://manzanabasket.com/" />
+  <meta property="og:title" content="Manzana NBA · Estadísticas, percentiles y lesiones NBA en español" />
   <meta property="og:description" content="Percentiles, game log, boxscore en vivo y destacados de la NBA, en español." />
   <meta property="og:image" content="https://cmilourrego-creator.github.io/manzana-nba-datos/og-manzana.png" />
   <meta property="og:image:width" content="1200" />
@@ -24,10 +26,13 @@
   <meta property="og:image:alt" content="Manzana NBA: tarjetas de percentiles y estadísticas NBA en español" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:site" content="@manzanaNBA" />
-  <meta name="twitter:title" content="Manzana NBA · Tarjetas de percentiles y estadísticas NBA" />
+  <meta name="twitter:title" content="Manzana NBA · Estadísticas, percentiles y lesiones NBA en español" />
   <meta name="twitter:description" content="Percentiles, game log, boxscore en vivo y destacados de la NBA, en español." />
   <meta name="twitter:image" content="https://cmilourrego-creator.github.io/manzana-nba-datos/og-manzana.png" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg  width=%2264%22 height=%2264%22 viewBox=%220 0 100 100%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2245%22 fill=%22none%22 stroke=%22%23E5484D%22 stroke-width=%227%22 stroke-dasharray=%2270.69 212.06%22 transform=%22rotate(-135 50 50)%22/%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2245%22 fill=%22none%22 stroke=%22%23F59E1B%22 stroke-width=%227%22 stroke-dasharray=%2270.69 212.06%22 transform=%22rotate(-45 50 50)%22/%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2245%22 fill=%22none%22 stroke=%22%23F2C94C%22 stroke-width=%227%22 stroke-dasharray=%2270.69 212.06%22 transform=%22rotate(45 50 50)%22/%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2245%22 fill=%22none%22 stroke=%22%232FB86B%22 stroke-width=%227%22 stroke-dasharray=%2270.69 212.06%22 transform=%22rotate(135 50 50)%22/%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2240.5%22 fill=%22%230B1220%22/%3E%3Csvg x=%2217.5%22 y=%2217%22 width=%2265%22 height=%2265%22 viewBox=%220 0 100 100%22%3E%3Cdefs%3E%3CclipPath id=%22mkb44%22%3E%3Cpath d=%22M50 28C42 21 22 20 14 42C6 64 20 92 36 94C43 95 47 91 50 91C53 91 57 95 64 94C80 92 94 64 86 42C78 20 58 21 50 28Z%22/%3E%3C/clipPath%3E%3C/defs%3E%3Cg clip-path=%22url(%23mkb44)%22%3E%3Cpolygon points=%220,0 100,0 100,23 0,53%22 fill=%22%23E5484D%22/%3E%3Cpolygon points=%220,53 100,23 100,41 0,71%22 fill=%22%23F59E1B%22/%3E%3Cpolygon points=%220,71 100,41 100,59 0,89%22 fill=%22%23F2C94C%22/%3E%3Cpolygon points=%220,89 100,59 100,100 0,100%22 fill=%22%232FB86B%22/%3E%3C/g%3E%3Cpath d=%22M52 24C52 12 60 5 73 5C73 17 65 24 52 24Z%22 fill=%22%232FB86B%22/%3E%3Cpolyline points=%2217,62 36,62 43,47 51,76 58,52 63,62 83,62%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%226%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E%3Cg%3E%3Ccircle cx=%2279%22 cy=%2279%22 r=%2215%22 fill=%22%23F59E1B%22 stroke=%22%230B1220%22 stroke-width=%223%22/%3E%3Cg fill=%22none%22 stroke=%22%230B1220%22 stroke-width=%221.8%22%3E%3Cpath d=%22M64 79H94M79 64V94%22/%3E%3Cpath d=%22M68.5 68.5C75 75 75 83 68.5 89.5M89.5 68.5C83 75 83 83 89.5 89.5%22/%3E%3C/g%3E%3C/g%3E%3C/svg%3E" />
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"WebSite","name":"Manzana NBA","url":"https://manzanabasket.com/","inLanguage":"es","description":"Percentiles, historial de partidos, lesiones y resultados de la NBA en vivo, en español.","sameAs":["https://x.com/manzanaNBA","https://t.me/manzana_nba_reportinjury"]}
+  </script>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter & Archivo Black for the heavy stacked header -->
@@ -41,7 +46,23 @@
   <!-- Phosphor Icons -->
   <script src="https://unpkg.com/@phosphor-icons/web"></script>
 
+  <script>
+    /* Vista pública por defecto. Modo editor: abrir la página con ?editor=1 (se recuerda en este navegador); ?editor=0 lo desactiva. */
+    (function () {
+      var on = false;
+      try {
+        var q = new URLSearchParams(location.search).get('editor');
+        if (q === '1') localStorage.setItem('mz_editor', '1');
+        if (q === '0') localStorage.removeItem('mz_editor');
+        on = localStorage.getItem('mz_editor') === '1';
+      } catch (e) { /* sin almacenamiento */ }
+      window.MZ_EDITOR = on;
+      document.documentElement.classList.add(on ? 'mz-editor' : 'mz-public');
+    })();
+  </script>
   <style>
+    html.mz-public .mz-editor-only { display: none !important; }
+    html.mz-public #stat-card-capture [onclick] { cursor: default !important; }
     :root {
       --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       --font-display: 'Archivo Black', 'Inter', sans-serif;
@@ -520,9 +541,8 @@
           <div>
             <div class="flex items-center gap-2">
               <h1 class="mz-wordmark font-black tracking-tight uppercase">Manzana <span>NBA</span></h1>
-              <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">PRO Suite</span>
             </div>
-            <p class="mz-tagline"><b>Percentiles</b> · <b>Game Log</b> · <b>Props</b> · <b>Lesiones</b></p>
+            <p class="mz-tagline"><b>Percentiles</b> · <b>Partidos</b> · <b>Props</b> · <b>Lesiones</b></p>
           </div>
         </div>
 
@@ -568,8 +588,9 @@
           <button 
             id="toggle-label-btn" 
             type="button"
+            aria-label="Alternar entre Puesto y Percentil"
             title="Alternar entre 'Puesto X.°' y 'Percentil X.°'"
-            class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition"
+            class="mz-editor-only px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition"
           >
             <i class="ph ph-translate text-sm text-emerald-400"></i>
             <span id="label-mode-text" class="hidden xl:inline">Modo: "Percentil X.°"</span>
@@ -579,7 +600,7 @@
           <label 
             for="custom-logo-upload"
             title="Subir imagen de logo desde tu dispositivo"
-            class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 cursor-pointer transition"
+            class="mz-editor-only px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 cursor-pointer transition"
           >
             <i class="ph ph-image-square text-sm text-sky-400"></i>
             <span class="hidden lg:inline">Logo</span>
@@ -590,7 +611,8 @@
           <button 
             id="open-editor-btn"
             type="button"
-            class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition"
+            aria-label="Editar tarjeta"
+            class="mz-editor-only px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition"
           >
             <i class="ph ph-sliders-horizontal text-sm text-amber-400"></i>
             <span class="hidden sm:inline">Editar</span>
@@ -623,7 +645,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-800/80">
         <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 flex-1 min-w-[200px]" id="recent-players-container">
           <span id="recent-label-badge" class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1 shrink-0 flex items-center gap-1">
-            <i class="ph-bold ph-clock-counter-clockwise text-emerald-400 text-xs"></i> Revisados recientemente:
+            <i class="ph-bold ph-clock-counter-clockwise text-emerald-400 text-xs"></i> Vistos recientemente:
           </span>
           <!-- Dynamically populated -->
         </div>
@@ -632,15 +654,16 @@
           <!-- Checkbox to embed Last 5 Games inside the downloadable PNG Card -->
           <label class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-300 bg-slate-800/90 border border-slate-700 px-2.5 py-1 rounded-lg cursor-pointer hover:border-emerald-500/50 transition select-none">
             <input id="toggle-card-gamelog-strip" type="checkbox" class="accent-emerald-500 rounded cursor-pointer" />
-            <span>Incluir Racha (L5) en PNG</span>
+            <span>Incluir últimos 5 en la imagen</span>
           </label>
 
           <!-- Live Sync Player Button -->
           <button 
             id="sync-live-player-btn"
             type="button"
-            title="Sincronizar estadísticas y partidos jugados hasta la última jornada desde ESPN API"
-            class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold flex items-center gap-1 transition"
+            title="Sincronizar estadísticas y partidos jugados hasta la última jornada"
+            aria-label="Sincronizar ahora"
+            class="mz-editor-only px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold flex items-center gap-1 transition"
           >
             <i id="sync-btn-icon" class="ph-bold ph-arrows-clockwise text-xs"></i>
             <span class="hidden sm:inline">Sincronizar ahora</span>
@@ -649,7 +672,8 @@
           <button 
             id="clear-recent-btn"
             type="button"
-            title="Limpiar historial de jugadores revisados recientemente"
+            title="Borrar el historial de jugadores vistos"
+            aria-label="Borrar historial"
             class="text-[11px] text-slate-400 hover:text-rose-400 flex items-center gap-1 transition px-2 py-0.5 rounded-lg hover:bg-slate-800"
           >
             <i class="ph ph-trash text-xs"></i>
@@ -701,7 +725,7 @@
             <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
           </span>
           <span class="text-[11px] font-black uppercase tracking-wider text-white">
-            Pizarra Jornada NBA (Resultados y Boxscore en Vivo)
+            Jornada NBA · Resultados en vivo
           </span>
           <span id="scoreboard-date-label" class="text-[11px] text-emerald-400 font-bold"></span>
         </div>
@@ -728,7 +752,7 @@
             class="px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold flex items-center gap-1 transition"
           >
             <i id="scoreboard-spin-icon" class="ph-bold ph-arrows-clockwise"></i>
-            <span>Actualizar Jornada</span>
+            <span>Actualizar</span>
           </button>
         </div>
       </div>
@@ -763,7 +787,7 @@
           class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 bg-emerald-500 text-slate-950 shadow"
         >
           <i class="ph-bold ph-squares-four"></i>
-          <span>Vista Completa (Tarjeta + Historial)</span>
+          <span>Vista completa</span>
         </button>
         <button 
           id="tab-btn-card"
@@ -772,7 +796,7 @@
           class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 text-slate-300 hover:text-white"
         >
           <i class="ph-bold ph-Identification-card"></i>
-          <span>Solo Tarjeta PNG</span>
+          <span>Solo tarjeta</span>
         </button>
         <button 
           id="tab-btn-gamelog"
@@ -781,11 +805,11 @@
           class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 text-slate-300 hover:text-white"
         >
           <i class="ph-bold ph-chart-bar"></i>
-          <span>Historial de Juegos & Props</span>
+          <span>Historial y props</span>
         </button>
       </div>
 
-      <div class="text-[11px] text-slate-400 hidden lg:flex items-center gap-2">
+      <div class="mz-editor-only text-[11px] text-slate-400 hidden lg:flex items-center gap-2">
         <span><i class="ph-fill ph-check-circle text-emerald-400"></i> Haz clic en cualquier estadística o partido para editarlo</span>
       </div>
     </div>
@@ -820,12 +844,12 @@
                   </div>
                 </div>
                 <div class="mc-name">
-                  <div onclick="openEditorModal()" title="Clic para editar nombre o datos" style="cursor:pointer">
+                  <div onclick="openEditorModal()" style="cursor:pointer">
                     <div id="card-first-name" class="mc-first">JALEN</div>
                     <div id="card-last-name" class="mc-last">GREEN</div>
                   </div>
-                  <div class="mc-pills" onclick="openEditorModal()" title="Clic para editar píldoras de información">
-                    <span id="pill-pos">G</span><span id="pill-secondary">27.7 PPG</span><span id="pill-age">Edad 24</span><span id="pill-height">6'4"</span><span id="pill-weight">186 lbs</span><span id="pill-salary">$36.3M</span>
+                  <div class="mc-pills" onclick="openEditorModal()">
+                    <span id="pill-pos">G</span><span id="pill-secondary">11.8 PPG</span><span id="pill-age">Edad 24</span><span id="pill-height">6'4"</span><span id="pill-weight">186 lbs</span><span id="pill-salary">$36.3M</span>
                   </div>
                 </div>
               </div>
@@ -879,7 +903,7 @@
                 <i class="ph-bold ph-trend-up text-lg"></i>
               </div>
               <div>
-                <h2 class="text-sm font-black uppercase tracking-wide text-white">Analizador de Línea & Hit Rate</h2>
+                <h2 class="text-sm font-black uppercase tracking-wide text-white">Analizador de línea y % de acierto</h2>
                 <p class="text-[11px] text-slate-400">Evalúa el rendimiento en los últimos partidos frente a la línea de apuesta</p>
               </div>
             </div>
@@ -986,7 +1010,7 @@
           <div class="flex items-center justify-between mb-3">
             <h3 class="text-xs font-black uppercase tracking-wider text-white flex items-center gap-1.5">
               <i class="ph-fill ph-lightning text-amber-400 text-sm"></i>
-              Comparativa de Promedios y Splits Recientes
+              Promedios recientes y por condición
             </h3>
             <span id="splits-sample-badge" class="text-[11px] text-slate-400">Calculado sobre historial de juegos</span>
           </div>
@@ -1022,28 +1046,29 @@
               <div class="flex flex-wrap items-center gap-2">
                 <h3 class="text-xs font-black uppercase tracking-wider text-white flex items-center gap-1.5">
                   <i class="ph-bold ph-calendar-check text-emerald-400 text-sm"></i>
-                  Historial de Partidos Jugados (Game Log Real)
+                  Historial de partidos
                 </h3>
                 <span id="gamelog-sync-pill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
                   <i class="ph-fill ph-check-circle"></i>
                   <span id="gamelog-sync-text">Sincronizando con ESPN...</span>
                 </span>
               </div>
-              <p class="text-[11px] text-slate-400 mt-0.5">Se actualiza automáticamente al finalizar cada jornada de la NBA · Haz clic en un partido para editar</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">Se actualiza automáticamente al terminar cada jornada de la NBA<span class="mz-editor-only"> · Haz clic en un partido para editarlo</span></p>
             </div>
             <div class="flex items-center gap-1.5">
               <select 
                 id="gamelog-limit-select" 
                 class="px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 focus:outline-none focus:border-emerald-500"
               >
-                <option value="10">Últimos 10 Jugados</option>
-                <option value="15">Últimos 15 Jugados</option>
-                <option value="999">Toda la Temporada</option>
+                <option value="10">Últimos 10</option>
+                <option value="15">Últimos 15</option>
+                <option value="999">Toda la temporada</option>
               </select>
               <button 
                 id="add-game-row-btn"
                 type="button"
-                class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-emerald-400 flex items-center gap-1 transition"
+                aria-label="Agregar partido"
+                class="mz-editor-only px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-emerald-400 flex items-center gap-1 transition"
               >
                 <i class="ph-bold ph-plus"></i>
                 <span class="hidden sm:inline">Agregar</span>
@@ -1088,11 +1113,12 @@
 
   </main>
 
-  <footer class="max-w-6xl mx-auto px-4 pb-8 pt-2 text-center text-[11px] leading-relaxed text-slate-500">
+  <footer class="max-w-6xl mx-auto px-4 pb-8 pt-2 text-center text-xs leading-relaxed text-slate-400">
     <div class="border-t border-slate-800 pt-4">
       <p id="data-freshness" class="font-semibold text-slate-400">Datos: ESPN y NBA.com (nba_api)</p>
-      <p class="mt-1">Información estadística con fines informativos y de entretenimiento. Los resultados pasados no garantizan resultados futuros. No es asesoría de apuestas ni incentiva a apostar; si juegas, hazlo con responsabilidad y solo donde sea legal.</p>
+      <p class="mt-1">Información estadística con fines informativos y de entretenimiento. Los resultados pasados no garantizan resultados futuros. No es asesoría de apuestas ni incentiva a apostar; Solo para mayores de 18 años; si juegas, hazlo con responsabilidad y solo donde sea legal.</p>
       <p class="mt-1">Manzana NBA es un proyecto independiente, sin afiliación con la NBA, ESPN ni los equipos. · <a href="https://t.me/manzana_nba_reportinjury" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">Telegram</a> · <a href="https://x.com/manzanaNBA" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">@manzanaNBA</a></p>
+      <p class="mt-1">Este sitio no usa cuentas ni pide datos personales; solo guarda en tu navegador los jugadores que viste recientemente.</p>
     </div>
   </footer>
 
@@ -1105,7 +1131,7 @@
         <div class="flex items-center gap-2.5">
           <i class="ph-fill ph-basketball text-emerald-400 text-xl"></i>
           <div>
-            <h2 id="boxscore-modal-title" class="font-black text-sm sm:text-base text-white uppercase tracking-tight">Boxscore Oficial del Partido</h2>
+            <h2 id="boxscore-modal-title" class="font-black text-sm sm:text-base text-white uppercase tracking-tight">Estadísticas del partido</h2>
             <p id="boxscore-modal-subtitle" class="text-[11px] text-slate-400">Toca un jugador para ver su detalle y crear su tarjeta</p>
           </div>
         </div>
@@ -1203,7 +1229,7 @@
       <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
         <div class="flex items-center gap-2">
           <i class="ph-fill ph-sliders-horizontal text-amber-400 text-lg"></i>
-          <h2 class="font-bold text-base sm:text-lg text-white">Personalizar Tarjeta y Estadísticas</h2>
+          <h2 class="font-bold text-base sm:text-lg text-white">Personalizar tarjeta y estadísticas</h2>
         </div>
         <button id="close-editor-btn" type="button" class="text-slate-400 hover:text-white p-1 rounded-lg">
           <i class="ph ph-x text-xl"></i>
@@ -1214,7 +1240,7 @@
       <div class="p-5 overflow-y-auto space-y-5 text-sm">
         <!-- Bio & Header Info -->
         <div>
-          <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-2.5">1. Datos del Jugador y Encabezado</h3>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-2.5">1. Datos del jugador y encabezado</h3>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             <div>
               <label class="block text-[11px] text-slate-400 mb-1">Nombre (Línea 1)</label>
@@ -1285,7 +1311,7 @@
         <!-- 10 Stats Editor -->
         <div>
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400">2. Estadísticas y Percentiles (1 - 99)</h3>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400">2. Estadísticas y percentiles (1-99)</h3>
             <button id="recalc-percentiles-btn" type="button" class="text-xs text-amber-400 hover:underline flex items-center gap-1 font-semibold">
               <i class="ph ph-magic-wand"></i> Calcular percentiles automáticamente según el valor
             </button>
@@ -1403,7 +1429,7 @@
         firstName: 'JALEN',
         lastName: 'GREEN',
         pos: 'G',
-        secondaryPill: '27.7 PPG',
+        secondaryPill: '11.8 PPG',
         age: 'Edad 24',
         height: '6\'4"',
         weight: '186 lbs',
@@ -1414,7 +1440,7 @@
         headshot: 'https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/4437244.png&w=350&h=254',
         teamLogo: 'https://a.espncdn.com/i/teamlogos/nba/500/phx.png',
         playoffPct: 24,
-        sourceText: 'Datos vía NBA.com',
+        sourceText: 'Datos: ESPN y NBA.com',
         stats: [
           { key: 'PTS', display: '11.8', percentile: 57 },
           { key: 'REB', display: '3.3', percentile: 35 },
@@ -1425,7 +1451,7 @@
           { key: '3P', display: '27.3%', percentile: 19 },
           { key: '3PA', display: '3.3', percentile: 41 },
           { key: 'FTM', display: '1.7', percentile: 53 },
-          { key: 'PLUS_MINUS', display: '-23.2', percentile: 3 }
+          { key: 'PLUS_MINUS', display: '-14.1', percentile: 6 }
         ],
         recentGames: [
           { date: '11 Nov', opp: 'vs LAL', isHome: true, result: 'L 108-119', min: 31, pts: 14, reb: 4, ast: 4, tpm: 1, tpa: 4, fgPct: '50.0%', plusMinus: -18 },
@@ -1454,7 +1480,7 @@
         headshot: 'https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/3112335.png&w=350&h=254',
         teamLogo: 'https://a.espncdn.com/i/teamlogos/nba/500/den.png',
         playoffPct: 88,
-        sourceText: 'Datos vía NBA.com',
+        sourceText: 'Datos: ESPN y NBA.com',
         stats: [
           { key: 'PTS', display: '29.6', percentile: 98 },
           { key: 'REB', display: '12.8', percentile: 99 },
@@ -1494,7 +1520,7 @@
         headshot: 'https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/3945274.png&w=350&h=254',
         teamLogo: 'https://a.espncdn.com/i/teamlogos/nba/500/lal.png',
         playoffPct: 79,
-        sourceText: 'Datos vía NBA.com',
+        sourceText: 'Datos: ESPN y NBA.com',
         stats: [
           { key: 'PTS', display: '31.4', percentile: 99 },
           { key: 'REB', display: '8.7', percentile: 91 },
@@ -1532,7 +1558,7 @@
         headshot: 'https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/4278073.png&w=350&h=254',
         teamLogo: 'https://a.espncdn.com/i/teamlogos/nba/500/okc.png',
         playoffPct: 96,
-        sourceText: 'Datos vía NBA.com',
+        sourceText: 'Datos: ESPN y NBA.com',
         stats: [
           { key: 'PTS', display: '31.1', percentile: 99 },
           { key: 'REB', display: '5.5', percentile: 68 },
@@ -1570,7 +1596,7 @@
         headshot: 'https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/5104157.png&w=350&h=254',
         teamLogo: 'https://a.espncdn.com/i/teamlogos/nba/500/sas.png',
         playoffPct: 64,
-        sourceText: 'Datos vía NBA.com',
+        sourceText: 'Datos: ESPN y NBA.com',
         stats: [
           { key: 'PTS', display: '25.4', percentile: 95 },
           { key: 'REB', display: '10.8', percentile: 97 },
@@ -1608,7 +1634,7 @@
         headshot: 'https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/3975.png&w=350&h=254',
         teamLogo: 'https://a.espncdn.com/i/teamlogos/nba/500/gs.png',
         playoffPct: 68,
-        sourceText: 'Datos vía NBA.com',
+        sourceText: 'Datos: ESPN y NBA.com',
         stats: [
           { key: 'PTS', display: '26.8', percentile: 96 },
           { key: 'REB', display: '4.5', percentile: 54 },
@@ -1646,7 +1672,7 @@
         headshot: 'https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/4065648.png&w=350&h=254',
         teamLogo: 'https://a.espncdn.com/i/teamlogos/nba/500/bos.png',
         playoffPct: 95,
-        sourceText: 'Datos vía NBA.com',
+        sourceText: 'Datos: ESPN y NBA.com',
         stats: [
           { key: 'PTS', display: '28.2', percentile: 97 },
           { key: 'REB', display: '8.6', percentile: 90 },
@@ -1684,7 +1710,7 @@
         headshot: 'https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/1966.png&w=350&h=254',
         teamLogo: 'https://a.espncdn.com/i/teamlogos/nba/500/lal.png',
         playoffPct: 79,
-        sourceText: 'Datos vía NBA.com',
+        sourceText: 'Datos: ESPN y NBA.com',
         stats: [
           { key: 'PTS', display: '24.3', percentile: 93 },
           { key: 'REB', display: '8.1', percentile: 88 },
@@ -1722,7 +1748,7 @@
         headshot: 'https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/4594268.png&w=350&h=254',
         teamLogo: 'https://a.espncdn.com/i/teamlogos/nba/500/min.png',
         playoffPct: 86,
-        sourceText: 'Datos vía NBA.com',
+        sourceText: 'Datos: ESPN y NBA.com',
         stats: [
           { key: 'PTS', display: '28.1', percentile: 97 },
           { key: 'REB', display: '5.4', percentile: 67 },
@@ -1760,7 +1786,7 @@
         headshot: 'https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/3032977.png&w=350&h=254',
         teamLogo: 'https://a.espncdn.com/i/teamlogos/nba/500/mil.png',
         playoffPct: 74,
-        sourceText: 'Datos vía NBA.com',
+        sourceText: 'Datos: ESPN y NBA.com',
         stats: [
           { key: 'PTS', display: '31.6', percentile: 99 },
           { key: 'REB', display: '12.3', percentile: 99 },
@@ -2351,7 +2377,7 @@
       if (barsContainer) {
         barsContainer.innerHTML = '';
         if (!l10Games.length) {
-          barsContainer.innerHTML = `<div class="text-xs text-slate-500 my-auto">No hay partidos registrados para este jugador. Pulsa "+ Agregar Partido".</div>`;
+          barsContainer.innerHTML = `<div class="text-xs text-slate-500 my-auto">No hay partidos registrados para este jugador. Vuelve a intentarlo en unos minutos.</div>`;
         } else {
           // Display chronologically from oldest to newest (left to right)
           const chartGames = [...l10Games].reverse();
@@ -2437,8 +2463,8 @@
         const awayGames = games.filter((g) => !g.isHome && String(g.opp || '').toLowerCase().startsWith('@'));
 
         let rowsHtml = '';
-        rowsHtml += buildSplitRow('Últimos 5 Partidos', l5Games, 'bg-emerald-500/5');
-        rowsHtml += buildSplitRow('Últimos 10 Partidos', l10Games);
+        rowsHtml += buildSplitRow('Últimos 5 partidos', l5Games, 'bg-emerald-500/5');
+        rowsHtml += buildSplitRow('Últimos 10 partidos', l10Games);
         rowsHtml += buildSplitRow('En Casa (Local)', homeGames);
         rowsHtml += buildSplitRow('En Ruta (Visitante)', awayGames);
 
@@ -2454,7 +2480,7 @@
       if (gamelogTbody) {
         gamelogTbody.innerHTML = '';
         if (!visibleGames.length) {
-          gamelogTbody.innerHTML = `<tr><td colspan="15" class="text-center text-slate-500 py-4">Sin partidos registrados. Pulsa "Sincronizar ahora" o "+ Agregar".</td></tr>`;
+          gamelogTbody.innerHTML = `<tr><td colspan="15" class="text-center text-slate-500 py-4">Sin partidos registrados. Vuelve a intentarlo en unos minutos.</td></tr>`;
         } else {
           visibleGames.forEach((g, idx) => {
             const pts = Number(g.pts) || 0;
@@ -2525,6 +2551,7 @@
     let gameEditorIndex = null; // null = partido nuevo
 
     function openGameEditor(idx = null) {
+      if (!window.MZ_EDITOR) return;
       const games = ensureRecentGamesArray();
       const isNew = idx === null;
       const g = isNew ? null : games[idx];
@@ -2878,7 +2905,7 @@
           const homeWon = isCompleted && Number(homeScore) > Number(awayScore);
 
           // Extract top performer leader if available
-          let leaderText = 'Ver Boxscore y Estadísticas';
+          let leaderText = 'Ver estadísticas del partido';
           const leaders = comp.leaders || [];
           const ptsLeaderCat = leaders.find((l) => l.name === 'points' || l.name === 'rating') || leaders[0];
           const topLeader = ptsLeaderCat?.leaders?.[0];
@@ -2889,7 +2916,7 @@
           const card = document.createElement('button');
           card.type = 'button';
           card.className = 'min-w-[205px] max-w-[225px] bg-slate-900 hover:bg-slate-800/95 border border-slate-800 hover:border-emerald-500/50 rounded-xl p-2.5 text-left transition flex flex-col justify-between shrink-0 shadow';
-          card.title = 'Haz clic para ver el Boxscore completo de este partido';
+          card.title = 'Haz clic para ver las estadísticas completas de este partido';
 
           card.innerHTML = `
             <div class="flex items-center justify-between gap-1 mb-1.5">
@@ -2936,7 +2963,7 @@
         strip.scrollLeft = prevStripScroll;
       } catch (err) {
         console.warn('Error fetching NBA Scoreboard:', err);
-        strip.innerHTML = `<div class="text-xs text-slate-400 py-2">No se pudo conectar al Scoreboard en vivo en este momento.</div>`;
+        strip.innerHTML = `<div class="flex items-center gap-3 text-xs text-slate-400 py-2"><span>No pudimos cargar los resultados en este momento.</span><button type="button" onclick="fetchNBAScoreboard()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-300 font-bold">Reintentar</button></div>`;
       } finally {
         if (spinIcon) spinIcon.classList.remove('animate-spin');
       }
@@ -3177,7 +3204,7 @@
       if (!silent) {
         boxscoreTeamIdx = 0;
         boxscoreOpenAthlete = null;
-        title.textContent = 'Cargando Boxscore Real del Partido...';
+        title.textContent = 'Cargando estadísticas del partido...';
         body.innerHTML = `
           <div class="py-10 text-center text-slate-300 flex flex-col items-center gap-2">
             <i class="ph ph-spinner animate-spin text-2xl text-emerald-400"></i>
@@ -3209,7 +3236,7 @@
 
         const boxPlayers = data.boxscore?.players || [];
         if (!boxPlayers.length) {
-          body.innerHTML = `<div class="py-6 text-center text-slate-400">El Boxscore detallado aún no está disponible para este partido.</div>`;
+          body.innerHTML = `<div class="py-6 text-center text-slate-400">Las estadísticas detalladas aún no están disponibles para este partido.</div>`;
           return;
         }
 
@@ -3802,7 +3829,7 @@
 
     async function loadLivePlayerFromESPN(athleteId, fallbackItem = null) {
       await nbaDataReady; // espera datos_nba.json (+/-, percentiles) antes de armar la tarjeta
-      setStatus('Consultando ESPN API (Bio + Overview + Splits + GameLog)...', true);
+      setStatus('Actualizando datos del jugador...', true);
       setGameLogSyncBadge('Descargando temporada en vivo...', false);
 
       try {
@@ -3994,7 +4021,7 @@
       if (!items.length) {
         dropdown.innerHTML = `
           <div class="p-3.5 text-xs text-slate-400">
-            No se encontraron jugadores para "${q}". Puedes editar la tarjeta manualmente con el botón Editar.
+            No se encontraron jugadores para "${q}". Revisa la ortografía o prueba solo con el apellido.
           </div>
         `;
         return;
@@ -4074,6 +4101,7 @@
     const editorModal = document.getElementById('editor-modal');
 
     function openEditorModal(focusStatIdx = null) {
+      if (!window.MZ_EDITOR) return;
       document.getElementById('edit-firstName').value = currentCardData.firstName;
       document.getElementById('edit-lastName').value = currentCardData.lastName;
       document.getElementById('edit-pos').value = currentCardData.pos;
