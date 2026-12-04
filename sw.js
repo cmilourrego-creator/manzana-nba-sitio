@@ -1,0 +1,128 @@
+/* Manzana NBA · Service Worker
+ * Objetivo: que la web se instale como app y abra aunque no haya internet,
+ * SIN mostrar datos viejos cuando hay conexión.
+ *  - Página (HTML) y datos propios: SIEMPRE red primero; la copia guardada solo se usa sin conexión.
+ *  - Íconos, imágenes propias y manifest: copia guardada primero (ahorra datos y créditos de Netlify).
+ *  - ESPN, GitHub (datos en vivo) y cualquier otro dominio de datos: no se tocan (van directo a la red).
+ *  - Librerías externas (Tailwind, fuentes, iconos...): copia guardada + actualización en segundo plano.
+ *  - Con señal lenta: si la página no llega en 4 segundos, se muestra la copia guardada (y se actualiza sola en segundo plano).
+ * Para forzar que todos los celulares tomen una versión nueva, sube el número de VERSION.
+ */
+const VERSION = 'v55';
+const CORE = 'manzana-core-' + VERSION;
+const LIBS = 'manzana-libs-' + VERSION;
+const CORE_FILES = ['./', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const LIB_HOSTS = ['cdn.tailwindcss.com', 'cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CORE)
+      .then((c) => Promise.all(CORE_FILES.map((u) => c.add(new Request(u, { cache: 'reload' })).catch(() => null))))
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CORE && k !== LIBS).map((k) => caches.delete(k))))
+      .then(() => self.registration.navigationPreload && self.registration.navigationPreload.enable().catch(() => null))
+      .then(() => self.clients.claim())
+  );
+});
+
+const ESPERA_RED_MS = 4000;
+const SIN_CONEXION = '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+  '<title>Manzana NBA · sin conexión</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;' +
+  'background:#050506;color:#fff;font-family:system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box}' +
+  'h1{font-size:22px;margin:0 0 8px}p{color:#93A1BC;margin:0 0 20px}button{background:#F59E1B;color:#050506;border:0;border-radius:12px;' +
+  'padding:12px 22px;font-weight:800;font-size:16px}</style></head><body><div><h1>🍎 Sin conexión</h1>' +
+  '<p>Manzana NBA necesita internet para cargar los datos.</p><button onclick="location.reload()">Reintentar</button></div></body></html>';
+
+// Página: red primero, pero sin quedar esperando para siempre con señal mala.
+async function paginaConLimite(event) {
+  const cache = await caches.open(CORE);
+  const red = (async () => {
+    const pre = event.preloadResponse ? await event.preloadResponse.catch(() => null) : null;
+    const res = pre || await fetch(new Request('./', { cache: 'no-cache' }));
+    if (res && res.ok) await cache.put('./', res.clone());
+    return res;
+  })();
+  event.waitUntil(red.catch(() => null));        // aunque mostremos la copia, la nueva se termina de guardar
+  const guardada = await cache.match('./');
+  const plazo = new Promise((ok) => setTimeout(() => ok(null), ESPERA_RED_MS));
+  try {
+    const res = guardada ? await Promise.race([red, plazo]) : await red;
+    if (res) return res;
+  } catch (err) { /* sin red: abajo se usa la copia */ }
+  return guardada || new Response(SIN_CONEXION, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+}
+
+async function networkFirst(req, cacheName) {
+  const cache = await caches.open(cacheName);
+  try {
+    const res = await fetch(req);
+    if (res && res.ok) cache.put(req, res.clone());
+    return res;
+  } catch (err) {
+    const hit = await cache.match(req, { ignoreSearch: true });
+    if (hit) return hit;
+    throw err;
+  }
+}
+
+// Íconos e imágenes propias casi nunca cambian: se sirven desde la copia guardada (no gastan datos ni créditos).
+// Al subir VERSION se renuevan.
+async function cacheFirst(req) {
+  const cache = await caches.open(CORE);
+  const hit = await cache.match(req, { ignoreSearch: true });
+  if (hit) return hit;
+  const res = await fetch(req);
+  if (res && res.ok) cache.put(req, res.clone());
+  return res;
+}
+const STATIC_RE = /\.(?:png|jpe?g|webp|svg|ico)$/i;
+
+async function staleWhileRevalidate(req) {   // devuelve {res, net}; quien llama espera a 'net' con waitUntil
+  const cache = await caches.open(LIBS);
+  const hit = await cache.match(req);
+  const net = fetch(req).then(async (res) => {
+    if (res && (res.ok || res.type === 'opaque')) await cache.put(req, res.clone());
+    return res;
+  }).catch(() => null);
+  return { res: hit || null, net };
+}
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+
+  if (url.origin === self.location.origin) {
+    // La página: red primero. Sin conexión, la última copia guardada.
+    if (req.mode === 'navigate') {
+      event.respondWith(paginaConLimite(event));
+      return;
+    }
+    // sw.js nunca se guarda (así las actualizaciones llegan siempre)
+    if (url.pathname.endsWith('/sw.js')) return;
+    // Íconos e imágenes propias y manifest: copia guardada primero
+    if (STATIC_RE.test(url.pathname) || url.pathname.endsWith('/manifest.json')) {
+      event.respondWith(cacheFirst(req));
+      return;
+    }
+    // Datos propios (datos_nba.json, lesiones.json...): red primero
+    event.respondWith(networkFirst(req, CORE));
+    return;
+  }
+
+  // Librerías y fuentes: copia guardada + actualización en segundo plano
+  if (LIB_HOSTS.includes(url.hostname)) {
+    if (/[?&]\d{10,}$/.test(url.search)) return; // exportar PNG agrega un número único: no guardar
+    const r = staleWhileRevalidate(req);
+    event.waitUntil(r.then((x) => x.net));
+    event.respondWith(r.then(async (x) => x.res || (await x.net) || Response.error()));
+    return;
+  }
+  // Todo lo demás (ESPN, GitHub raw, imágenes de equipos...): directo a la red, sin guardar.
+});

@@ -1,0 +1,14 @@
+# Manzana NBA · cabeceras de Netlify
+# Seguridad básica (no incluye bloqueo de iframes para no romper la Mini App dentro de Telegram)
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+# Íconos e imágenes: se guardan 1 día en el celular (menos descargas = menos créditos)
+/*.png
+  Cache-Control: public, max-age=86400
+/*.ico
+  Cache-Control: public, max-age=86400
+/manifest.json
+  Cache-Control: public, max-age=86400
