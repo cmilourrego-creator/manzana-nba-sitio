@@ -6,3 +6,15 @@ Código de [manzanabasket.com](https://manzanabasket.com/) (publicado en Netlify
 - `sw.js`: service worker (app instalable). Al publicar cambios, sube `VERSION` y el número `app-ver` del pie de página.
 - `_headers`: cabeceras de Netlify.
 - Los datos diarios se leen de `manzana-nba-datos` (GitHub).
+
+## Estilos (Tailwind)
+
+`tailwind.css` es Tailwind v3 compilado a partir de las clases de `index.html` (antes se generaba en el navegador con `cdn.tailwindcss.com`).
+Si se agregan clases de Tailwind nuevas, hay que regenerarlo:
+
+```
+printf '@tailwind base;@tailwind components;@tailwind utilities;' > in.css
+npx tailwindcss@3 -i in.css -o tailwind.css --content index.html --minify
+```
+
+Y subir el número `?v=` del enlace a `tailwind.css`, `VERSION` en `sw.js` y `app-ver` en el pie de página.
