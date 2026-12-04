@@ -1489,7 +1489,7 @@
     <div class="border-t border-slate-800 pt-4">
       <p id="data-freshness" class="font-semibold text-slate-400">Datos: ESPN y NBA.com (nba_api)</p>
       <p class="mt-1">Información estadística con fines informativos y de entretenimiento. Los resultados pasados no garantizan resultados futuros. No es asesoría de apuestas; solo para mayores de 18 años.</p>
-      <p class="mt-1">Manzana NBA es un proyecto independiente, sin afiliación con la NBA, ESPN ni los equipos. · <span id="app-ver" class="text-slate-500">v55</span> · <a href="https://t.me/manzana_nba_reportinjury" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">Telegram</a> · <a href="https://x.com/manzanaNBA" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">@manzanaNBA</a></p>
+      <p class="mt-1">Manzana NBA es un proyecto independiente, sin afiliación con la NBA, ESPN ni los equipos. · <span id="app-ver" class="text-slate-500">v56</span> · <a href="https://t.me/manzana_nba_reportinjury" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">Telegram</a> · <a href="https://x.com/manzanaNBA" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">@manzanaNBA</a></p>
     </div>
   </footer>
 
@@ -3309,7 +3309,7 @@
           const statusType = ev.status?.type || {};
           const isCompleted = statusType.completed === true;
           const isInProgress = statusType.state === 'in';
-          const statusShort = mzStatusEs(statusType.shortDetail || statusType.detail || 'Programado');
+          const statusShort = (statusType.state === 'pre' && mzGameTimeEs(ev.date)) || mzStatusEs(statusType.shortDetail || statusType.detail || 'Programado');
 
           const awayScore = away.score ?? '0';
           const homeScore = home.score ?? '0';
@@ -3666,6 +3666,19 @@
       if (/^canceled$/i.test(t)) return 'Cancelado';
       return t;
     }
+    /* Hora de inicio en la hora local del visitante: "Hoy · 19:00", "Mañana · 21:30", "Sáb 6 dic · 19:00" */
+    function mzGameTimeEs(iso) {
+      const t = new Date(iso || '');
+      if (isNaN(t.getTime())) return '';
+      const hora = t.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+      const dia = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+      const diff = Math.round((dia(t) - dia(new Date())) / 86400000);
+      if (diff === 0) return `Hoy · ${hora}`;
+      if (diff === 1) return `Mañana · ${hora}`;
+      if (diff === -1) return `Ayer · ${hora}`;
+      const f = t.toLocaleDateString('es-CL', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '').replace(',', '');
+      return `${f.charAt(0).toUpperCase()}${f.slice(1)} · ${hora}`;
+    }
     function bxStatus(d) {
       const t = String(d || '');
       let m = t.match(/(\d+:\d+(?:\.\d)?)\s*-\s*(\d)(?:st|nd|rd|th)\s*quarter/i);
@@ -3832,7 +3845,7 @@
         const comps = headerComp.competitors || [];
         const away = comps.find((c) => c.homeAway === 'away') || comps[0] || {};
         const home = comps.find((c) => c.homeAway === 'home') || comps[1] || {};
-        const statusDetail = headerComp.status?.type?.detail || 'Partido NBA';
+        const statusDetail = (headerComp.status?.type?.state === 'pre' && mzGameTimeEs(headerComp.date)) || headerComp.status?.type?.detail || 'Partido NBA';
 
         boxscoreIsLive = headerComp.status?.type?.state === 'in';
         title.innerHTML = boxscoreIsLive ? '<span class="bx-pill live"><i></i>EN VIVO</span>' : `<span class="bx-pill">${bxEsc(bxStatus(statusDetail))}</span>`;
