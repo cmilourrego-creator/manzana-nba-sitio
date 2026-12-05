@@ -891,7 +891,7 @@
 #hl-capture .hl-url{position:absolute;left:60px;bottom:22px;font-size:24px;color:#93A1BC;font-weight:600}
 </style>
   <!-- Estilos Tailwind compilados (antes se generaban en el navegador con cdn.tailwindcss.com). Regenerar si se agregan clases nuevas: ver README -->
-  <link rel="stylesheet" href="tailwind.css?v=60" />
+  <link rel="stylesheet" href="tailwind.css?v=61" />
 </head>
 <body class="min-h-screen flex flex-col selection:bg-emerald-500 selection:text-white">
 
@@ -1543,7 +1543,7 @@
     <div class="border-t border-slate-800 pt-4">
       <p id="data-freshness" class="font-semibold text-slate-400">Datos: ESPN y NBA.com (nba_api)</p>
       <p class="mt-1">Información estadística con fines informativos y de entretenimiento. Los resultados pasados no garantizan resultados futuros. No es asesoría de apuestas; solo para mayores de 18 años.</p>
-      <p class="mt-1">Manzana NBA es un proyecto independiente, sin afiliación con la NBA, ESPN ni los equipos. · <span id="app-ver" class="text-slate-500">v60</span> · <a href="https://t.me/manzana_nba_reportinjury" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">Telegram</a> · <a href="https://x.com/manzanaNBA" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">@manzanaNBA</a></p>
+      <p class="mt-1">Manzana NBA es un proyecto independiente, sin afiliación con la NBA, ESPN ni los equipos. · <span id="app-ver" class="text-slate-500">v61</span> · <a href="https://t.me/manzana_nba_reportinjury" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">Telegram</a> · <a href="https://x.com/manzanaNBA" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">@manzanaNBA</a></p>
     </div>
   </footer>
 
@@ -6185,41 +6185,90 @@
       fit();
       requestAnimationFrame(fit);
       mlFillPhotos(document.getElementById('ml-capture'));
+      Promise.resolve(mlPrepare()).catch(() => {});
       setTimeout(() => sc.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+    }
+    // Pasa cada foto/logo a imagen interna (data:) para que el PNG no dependa de volver a descargarlas
+    async function mlInline(el) {
+      for (const img of [...el.querySelectorAll('img')]) {
+        if (img.src.startsWith('data:')) continue;
+        try {
+          if (!img.complete) await new Promise((ok) => { img.onload = ok; img.onerror = ok; setTimeout(ok, 4000); });
+          if (!img.naturalWidth) throw new Error('sin imagen');
+          const cv = document.createElement('canvas');
+          cv.width = img.naturalWidth; cv.height = img.naturalHeight;
+          cv.getContext('2d').drawImage(img, 0, 0);
+          img.removeAttribute('crossorigin');
+          img.src = cv.toDataURL('image/png');
+          if (img.decode) await img.decode().catch(() => {});
+        } catch (e) {
+          const box = img.closest('.ml-av');
+          img.remove();
+          if (box && !box.querySelector('img')) { box.classList.remove('has-hs'); box.textContent = mlIni(box.getAttribute('data-hs')); }
+        }
+      }
+    }
+    async function mlMake(el) {
+      await window.mzLibsPNG();
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      if (el._mlReady) await Promise.race([el._mlReady, new Promise((ok) => setTimeout(ok, 6000))]);
+      await mlInline(el);
+      let url = null;
+      if (window.htmlToImage) {
+        try {
+          url = await htmlToImage.toPng(el, { pixelRatio: 1, width: 1080, height: 1350, cacheBust: false, backgroundColor: '#050506', style: { transform: 'none' } });
+        } catch (e1) { console.warn('Líderes html-to-image:', e1); }
+      }
+      if (!url && window.html2canvas) {
+        const canvas = await html2canvas(el, { scale: 1, width: 1080, height: 1350, useCORS: true, backgroundColor: '#050506' });
+        url = canvas.toDataURL('image/png');
+      }
+      if (!url) throw new Error('sin generador');
+      const blob = await (await fetch(url)).blob();
+      return { url, blob };
+    }
+    // La imagen se prepara apenas se abre la vista previa: así "Compartir" responde al instante
+    function mlPrepare() {
+      const el = document.getElementById('ml-capture');
+      if (!el) return null;
+      if (!el._mlPng) el._mlPng = mlMake(el).catch((e) => { el._mlPng = null; throw e; });
+      return el._mlPng;
     }
     async function mlExport(share) {
       const el = document.getElementById('ml-capture');
       const msg = document.getElementById('ml-msg');
       if (!el) return;
-      if (msg) msg.textContent = 'Generando imagen…';
+      const name = `manzana_lideres_${mlCurrent === 'all' ? 'nba' : (mlCat(mlCurrent)?.t || mlCurrent).toLowerCase()}_${new Date().toISOString().slice(0, 10)}.png`;
+      const texto = mlTexto();
+      if (share) { try { await navigator.clipboard.writeText(texto); } catch (e) { /* sin portapapeles */ } }
+      let png;
       try {
-        await window.mzLibsPNG();
-        if (document.fonts && document.fonts.ready) await document.fonts.ready;
-        if (el._mlReady) await Promise.race([el._mlReady, new Promise((ok) => setTimeout(ok, 6000))]);
-        const url = await htmlToImage.toPng(el, { pixelRatio: 1, width: 1080, height: 1350, cacheBust: true, backgroundColor: '#050506',
-          style: { transform: 'none' } });
-        const name = `manzana_lideres_${mlCurrent === 'all' ? 'nba' : (mlCat(mlCurrent)?.t || mlCurrent).toLowerCase()}_${new Date().toISOString().slice(0, 10)}.png`;
-        if (share && navigator.canShare) {
-          const blob = await (await fetch(url)).blob();
-          const file = new File([blob], name, { type: 'image/png' });
-          if (navigator.canShare({ files: [file] })) {
-            const texto = mlTexto();
-            try { await navigator.clipboard.writeText(texto); } catch (e) { /* sin portapapeles */ }
+        if (msg) msg.textContent = 'Generando imagen…';
+        png = await mlPrepare();
+      } catch (e) {
+        console.warn('Líderes PNG:', e);
+        if (msg) msg.textContent = `No pude generar la imagen (${(e && (e.message || e.name)) || 'error'}). Toca de nuevo o haz una captura de pantalla.`;
+        return;
+      }
+      if (share && navigator.share) {
+        const file = new File([png.blob], name, { type: 'image/png' });
+        if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+          try {
             await navigator.share({ files: [file], title: 'Líderes NBA · Manzana NBA', text: texto });
             if (msg) msg.textContent = 'Listo. El texto quedó copiado: pégalo en la descripción.';
-            return;
+          } catch (e) {
+            if (e && e.name === 'AbortError') { if (msg) msg.textContent = ''; return; }
+            // El celular pide que el toque sea inmediato: la imagen ya está lista, el segundo toque funciona
+            if (msg) msg.textContent = 'La imagen ya está lista: toca «Compartir» otra vez.';
           }
+          return;
         }
-        const a = document.createElement('a');
-        a.download = name;
-        a.href = url;
-        a.click();
-        if (msg) msg.textContent = 'Imagen descargada.';
-      } catch (e) {
-        if (e && e.name === 'AbortError') { if (msg) msg.textContent = ''; return; }
-        console.warn('Líderes PNG:', e);
-        if (msg) msg.textContent = 'No pude generar la imagen. Inténtalo de nuevo o haz una captura de pantalla.';
       }
+      const a = document.createElement('a');
+      a.download = name;
+      a.href = png.url;
+      document.body.appendChild(a); a.click(); a.remove();
+      if (msg) msg.textContent = share ? 'Tu navegador no permite compartir imágenes: la descargué para que la subas.' : 'Imagen descargada.';
     }
 
     /* ---------------- 4. COMPARAR ---------------- */
