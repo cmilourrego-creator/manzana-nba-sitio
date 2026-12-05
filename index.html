@@ -655,6 +655,14 @@
     .mz-icm em { display: block; font-style: normal; font-size: 10.5px; color: #B9C4DA; margin-top: 2px; line-height: 1.35; }
     .mz-was { display: inline-block; margin-top: 3px; font-size: 9px; font-weight: 800; color: #93A1BC; border: 1px solid #1F1F24; border-radius: 99px; padding: 1px 7px; }
     .mz-qn { display: block; text-decoration: none; color: inherit; }
+    .mz-q5v { display: flex; flex-direction: column; padding-top: 4px; }
+    .mz-qr { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid #151518; }
+    .mz-qr:last-child { border-bottom: 0; }
+    .mz-qph { position: relative; flex: none; width: 38px; height: 38px; overflow: hidden; border-radius: 50%; background: #1A1A20; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 900; color: #93A1BC; }
+    .mz-qph img { position: absolute; left: -40%; top: 4%; width: 180%; max-width: none; height: auto; }
+    .mz-qpos { flex: none; width: 34px; padding: 3px 0; border-radius: 8px; background: #1F1F24; text-align: center; font-style: normal; font-size: 11px; font-weight: 900; letter-spacing: .04em; color: #F2C94C; }
+    .mz-qr b { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; font-weight: 800; color: #F4F7FB; }
+    .mz-qvia { margin-top: 10px; padding-top: 8px; border-top: 1px solid #1F1F24; font-size: 10.5px; font-weight: 700; color: #93A1BC; }
     .mz-q5 { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 4px; }
     .mz-q5 span { font-size: 12px; font-weight: 800; background: #0E0E11; border: 1px solid #1F1F24; border-radius: 99px; padding: 5px 11px; color: #F4F7FB; }
     .mz-chb { display: flex; align-items: center; gap: 8px; background: rgba(47,184,107,.1); border: 1px solid rgba(47,184,107,.35); border-radius: 12px; padding: 8px 10px; margin-bottom: 10px; font-size: 11px; color: #cfe9dc; line-height: 1.35; }
@@ -6043,11 +6051,60 @@
         <span class="mz-icm"><b>${bxEsc(it.jugador)}</b><small>${bxEsc(sub)}</small>${extra}${antes}</span>
         <span class="mz-st ${st[1]}">${bxEsc(st[0])}</span></a>`;
     }
+    // Quintetos: lista vertical con foto, posición y nombre completo (plantilla de ESPN)
+    const MZ_POS_ORD = { PG: 0, G: 1, SG: 2, GF: 3, SF: 4, F: 5, PF: 6, FC: 7, C: 8 };
+    const mzRosterCache = {};
+    function mzRoster(tm) {
+      if (!mzRosterCache[tm[3]]) {
+        mzRosterCache[tm[3]] = fetch(`${MZ_API}/teams/${tm[3]}/roster`).then((r) => (r.ok ? r.json() : null)).then((d) => {
+          const out = [];
+          const add = (a) => { if (a && a.displayName) out.push(a); };
+          (d?.athletes || []).forEach((a) => (Array.isArray(a.items) ? a.items.forEach(add) : add(a)));
+          return out;
+        }).catch(() => { delete mzRosterCache[tm[3]]; return []; });
+      }
+      return mzRosterCache[tm[3]];
+    }
+    function mzQnClean(n) { return String(n || '').replace(/\s*(v[ií]a|via)\s*@\S+.*$/i, '').replace(/\s*@\S+\s*$/, '').trim(); }
     function mzChLineup(l) {
       const tag = l.nota === 'titulares' ? 'Titulares' : 'Iniciales';
+      const raw = (l.jugadores || []);
+      const via = raw.some((n) => /@\S+/.test(n));
+      const names = raw.map(mzQnClean).filter(Boolean);
+      const col = ((l.tm && CX_COL[l.tm[0]]) || ['#1F2937'])[0];
+      const hdr = `background:linear-gradient(90deg,${col} 0%,${mlMix(col, 40, '#0E0E11')} 100%)`;
       return `<a class="mz-card mz-qn" href="${MZ_CH_LINK}/${bxEsc(l.id)}" target="_blank" rel="noopener">
-        <div class="mz-th">${mzTeamLogo(l.tm, '')}<b>${bxEsc(l.tm[1])}</b><span class="mz-qt">${tag}${l.dia ? ' · ' + bxEsc(mzDia(l.dia)) : ''} · ${bxEsc(mzAgo(l.t))}</span></div>
-        <div class="mz-q5">${(l.jugadores || []).map((n) => `<span>${bxEsc(n)}</span>`).join('')}</div></a>`;
+        <div class="mz-th mzx-tc" style="${hdr}"><img class="mzx-wm" src="https://a.espncdn.com/i/teamlogos/nba/500/${bxEsc(l.tm[3])}.png" alt="" onerror="this.remove()">${mzTeamLogo(l.tm, '')}<b>${bxEsc(l.tm[1])}</b><span class="mz-qt">${tag}${l.dia ? ' · ' + bxEsc(mzDia(l.dia)) : ''} · ${bxEsc(mzAgo(l.t))}</span></div>
+        <div class="mz-q5v" data-tm="${bxEsc(l.tm[2].split(' ')[0])}">${names.map((n) => `<div class="mz-qr" data-n="${bxEsc(n)}"><span class="mz-qph">${bxEsc(n.slice(0, 2).toUpperCase())}</span><em class="mz-qpos">–</em><b>${bxEsc(n)}</b></div>`).join('')}</div>
+        ${via ? '<div class="mz-qvia">Vía @manzanaNBA</div>' : ''}</a>`;
+    }
+    // Completa fotos, posiciones y nombres; ordena de base a pívot
+    function mzQnFill(root) {
+      (root || document).querySelectorAll('.mz-q5v[data-tm]').forEach(async (box) => {
+        const tm = mzTeam(box.getAttribute('data-tm'));
+        if (!tm) return;
+        const ros = await mzRoster(tm);
+        if (!ros.length || !box.isConnected) return;
+        const rows = [...box.querySelectorAll('.mz-qr')];
+        rows.forEach((row) => {
+          const q = nbaNorm(row.getAttribute('data-n'));
+          const a = ros.find((x) => nbaNorm(x.lastName || '') === q) || ros.find((x) => nbaNorm(x.displayName) === q)
+            || ros.find((x) => nbaNorm(x.displayName).endsWith(' ' + q)) || ros.find((x) => nbaNorm(x.displayName).includes(q));
+          if (!a) return;
+          const pos = a.position?.abbreviation || '';
+          row.dataset.o = pos in MZ_POS_ORD ? MZ_POS_ORD[pos] : 9;
+          row.querySelector('.mz-qpos').textContent = pos || '–';
+          row.querySelector('b').textContent = a.displayName;
+          const href = a.headshot?.href;
+          if (href) {
+            const im = new Image();
+            im.alt = '';
+            im.onload = () => { const ph = row.querySelector('.mz-qph'); ph.textContent = ''; ph.appendChild(im); };
+            im.src = href;
+          }
+        });
+        rows.sort((x, y) => Number(x.dataset.o ?? 9) - Number(y.dataset.o ?? 9)).forEach((r) => box.appendChild(r));
+      });
     }
     function mzSetChFilter(f) { mzChFilter = f; mzDrawCh(); }
     function mzSetChAll(v) { mzChAll = v; mzDrawCh(); }
@@ -6141,6 +6198,7 @@
       box.innerHTML = mzInjToggle() + banner + `<div class="mz-chips">${chips}</div>` + MZ_ST_LEG + seg + fresh + body +
         `<a class="mz-btn" href="${MZ_CH_LINK}" target="_blank" rel="noopener">Seguir los reportes en Telegram →</a>`;
       mlFillPhotos(box);
+      mzQnFill(box);
     }
 
     /* ---------------- 3. LÍDERES ---------------- */
