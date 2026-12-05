@@ -693,65 +693,52 @@
     #ml-prev { margin-top: 12px; }
     .ml-scale { position: relative; width: 100%; overflow: hidden; border-radius: 14px; border: 1px solid #1F1F24; }
     .ml-inner { position: absolute; left: 0; top: 0; width: 1080px; height: 1350px; transform-origin: top left; }
-    .ml-cap { position: relative; width: 1080px; height: 1350px; box-sizing: border-box; overflow: hidden; padding: 62px 52px 0; color: #F4F7FB; font-family: var(--font-sans);
-      background: radial-gradient(900px 520px at 105% -8%, #17171C 0, transparent 70%), radial-gradient(760px 520px at -10% 108%, #111116 0, transparent 70%), #050506; }
+    .ml-cap { position: relative; width: 1080px; height: 1350px; box-sizing: border-box; overflow: hidden; color: #FFFFFF; font-family: var(--font-sans); background: #050506; }
     .ml-cap * { box-sizing: border-box; }
-    .ml-bar { position: absolute; left: 0; right: 0; top: 0; height: 12px; background: linear-gradient(90deg, #E5484D 0 25%, #F59E1B 0 50%, #F2C94C 0 75%, #2FB86B 0); }
-    .ml-hd { display: flex; align-items: center; gap: 22px; height: 104px; margin-bottom: 26px; }
-    .ml-hd svg { flex: none; width: 96px; height: 96px; }
-    .ml-ht { flex: 1; min-width: 0; }
-    .ml-ht h1 { margin: 0; font-family: var(--font-display); font-size: 64px; line-height: .95; letter-spacing: -.02em; text-transform: uppercase; color: #F4F7FB; }
-    .ml-ht h1 span { color: var(--c); }
-    .ml-ht p { margin: 10px 0 0; font-size: 22px; font-weight: 700; color: #93A1BC; }
-    .ml-dt { flex: none; align-self: flex-start; margin-top: 4px; padding: 10px 18px; border: 1px solid #26262B; border-radius: 99px; background: #0F0F12; font-size: 18px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #C7D0E0; }
-    .ml-ft { position: absolute; left: 52px; right: 52px; bottom: 30px; display: flex; justify-content: space-between; gap: 20px; padding-top: 18px; border-top: 1px solid #1F1F24; font-size: 17px; font-weight: 700; color: #7C879C; white-space: nowrap; }
-    .ml-ft b { color: #F4F7FB; letter-spacing: .06em; }
+    .ml-hd { display: flex; align-items: center; gap: 22px; height: 176px; padding: 40px 46px 26px; }
+    .ml-hd svg { flex: none; width: 100px; height: 100px; }
+    .ml-hd h1 { flex: 1; min-width: 0; margin: 0; font-family: var(--font-display); font-size: 70px; line-height: .92; letter-spacing: -.02em; text-transform: uppercase; color: #FFFFFF; white-space: nowrap; }
+    .ml-hd h1 span { background: linear-gradient(90deg, #E5484D, #F59E1B, #F2C94C, #2FB86B); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .ml-hd h1 span.solo { background: none; color: var(--c); }
+    .ml-dt { flex: none; padding: 12px 20px; border: 1px solid #23232A; border-radius: 16px; background: #121216; text-align: right; font-size: 16px; font-weight: 800; letter-spacing: .08em; line-height: 1.5; text-transform: uppercase; color: #9CA3AF; white-space: nowrap; }
+    .ml-dt b { color: #FFFFFF; }
+    .ml-ft { position: absolute; left: 46px; right: 46px; bottom: 28px; display: flex; justify-content: space-between; gap: 20px; font-size: 16px; font-weight: 800; letter-spacing: .06em; color: #6B7280; white-space: nowrap; }
+    .ml-ft b { color: #FFFFFF; }
+    .ml-wm { position: absolute; right: -14px; bottom: -40px; font-family: var(--font-display); font-size: 190px; line-height: 1; letter-spacing: -.04em; color: rgba(255,255,255,.07); white-space: nowrap; }
+    .ml-av { position: relative; flex: none; width: 78px; height: 78px; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 50%; border: 3px solid #FFFFFF; background: rgba(0,0,0,.35); font-family: var(--font-display); font-size: 28px; color: #FFFFFF; }
+    .ml-av.has-hs { align-items: flex-end; background: rgba(255,255,255,.14); }
+    .ml-av .ml-hs { width: 128%; height: auto; flex: none; margin-bottom: -1px; }
     .ml-tl { flex: none; object-fit: contain; }
-    .ml-grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 1fr); gap: 20px; height: 1056px; }
-    .ml-pn { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 20px 24px 16px 28px; overflow: hidden; border: 1px solid #1F1F24; border-radius: 24px;
-      background: linear-gradient(155deg, var(--cs) 0, #0B0B0E 58%); }
-    .ml-acc { position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: var(--c); }
-    .ml-pt { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
-    .ml-pt span { font-family: var(--font-display); font-size: 27px; letter-spacing: .01em; text-transform: uppercase; color: var(--c); }
-    .ml-pt small { font-size: 14px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #7C879C; }
-    .ml-ld { display: flex; align-items: center; gap: 16px; padding-bottom: 12px; margin-bottom: 8px; border-bottom: 1px solid #22222A; }
-    .ml-ph { flex: none; width: 84px; height: 84px; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 50%; border: 3px solid var(--c); background: #15151A; }
-    .ml-ph.has-hs { align-items: flex-end; }
-    .ml-ph .ml-hs { width: 118%; height: auto; flex: none; margin-bottom: -1px; }
-    .ml-ln { flex: 1; min-width: 0; }
-    .ml-ln small { display: block; font-size: 15px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #93A1BC; }
-    .ml-ln b { display: block; overflow: hidden; overflow-wrap: anywhere; max-height: 2.2em; font-family: var(--font-display); line-height: 1.08; text-transform: uppercase; color: #F4F7FB; }
-    .ml-ln em { display: flex; align-items: center; gap: 6px; margin-top: 5px; font-style: normal; font-size: 15px; font-weight: 700; color: #93A1BC; }
-    .ml-lv { flex: none; font-family: var(--font-display); font-size: 54px; line-height: 1; color: var(--c); }
-    .ml-rs { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
-    .ml-rs li { display: flex; align-items: center; gap: 12px; height: 31px; font-size: 19px; font-weight: 700; }
-    .ml-rk { flex: none; width: 30px; text-align: center; font-family: var(--font-display); font-size: 18px; color: #7C879C; }
-    .ml-nm { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #E2E8F0; }
-    .ml-v { flex: none; min-width: 54px; text-align: right; font-family: var(--font-display); font-size: 21px; color: #F4F7FB; }
-    .ml-hero { position: relative; display: flex; align-items: center; height: 236px; margin-bottom: 18px; padding: 0 34px 0 0; overflow: hidden; border: 2px solid var(--c); border-radius: 26px;
-      background: linear-gradient(100deg, var(--cs) 0, #0B0B0E 72%); }
-    .ml-hph { flex: none; width: 300px; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-    .ml-hph.has-hs { align-items: flex-end; }
-    .ml-hph .ml-hs { width: 300px; height: auto; flex: none; }
-    .ml-hrk { position: absolute; left: 18px; top: 16px; width: 54px; height: 54px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--c);
-      font-family: var(--font-display); font-size: 28px; color: #050506; }
-    .ml-hn { flex: 1; min-width: 0; padding: 0 24px 0 10px; }
-    .ml-hn small { display: block; font-size: 22px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #C7D0E0; }
-    .ml-hn b { display: block; overflow: hidden; overflow-wrap: anywhere; max-height: 2.1em; font-family: var(--font-display); line-height: 1.02; text-transform: uppercase; color: #FFFFFF; }
-    .ml-hn em { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-style: normal; font-size: 19px; font-weight: 700; color: #C7D0E0; }
-    .ml-hv { flex: none; text-align: right; }
-    .ml-hv b { display: block; font-family: var(--font-display); font-size: 104px; line-height: .9; color: var(--c); }
-    .ml-hv small { display: block; margin-top: 8px; font-size: 16px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #C7D0E0; }
-    .ml-list { display: flex; flex-direction: column; gap: 8px; }
-    .ml-row { position: relative; display: flex; align-items: center; gap: 18px; height: 78px; padding: 0 28px 0 16px; overflow: hidden; border: 1px solid #1F1F24; border-radius: 18px; background: #0B0B0E; }
-    .ml-row > *:not(.ml-fill) { position: relative; }
-    .ml-fill { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, var(--cs) 0, var(--cs2) 100%); }
-    .ml-row .ml-rk { width: 44px; font-size: 30px; }
-    .ml-row.top .ml-rk { color: var(--c); }
+    .ml-grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 1fr); gap: 18px; height: 1052px; padding: 0 46px; }
+    .ml-c { position: relative; min-width: 0; overflow: hidden; padding: 24px 26px; border-radius: 28px; }
+    .ml-top { position: relative; display: flex; justify-content: space-between; align-items: flex-start; }
+    .ml-top h2 { margin: 0; padding: 4px 14px; border-radius: 10px; background: rgba(255,255,255,.92); font-family: var(--font-display); font-size: 30px; font-weight: 400; text-transform: uppercase; color: #0B0B0E; }
+    .ml-top .v { font-family: var(--font-display); font-size: 78px; line-height: .8; text-shadow: 0 3px 0 rgba(0,0,0,.25); }
+    .ml-ld { position: relative; display: flex; align-items: center; gap: 14px; margin: 14px 0 12px; }
+    .ml-ld > div:last-child { min-width: 0; }
+    .ml-ld b { display: block; max-width: 350px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-family: var(--font-display); font-weight: 400; line-height: 1.05; text-transform: uppercase; }
+    .ml-ld i { display: block; font-style: normal; font-size: 14px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.8); }
+    .ml-c ol { position: relative; margin: 0; padding: 6px 14px; list-style: none; border-radius: 16px; background: rgba(0,0,0,.38); }
+    .ml-c li { display: flex; align-items: center; gap: 10px; height: 28px; font-size: 16px; font-weight: 700; }
+    .ml-c li em { width: 18px; font-style: normal; font-family: var(--font-display); font-size: 14px; opacity: .7; }
+    .ml-c li span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .ml-c li b { font-family: var(--font-display); font-size: 17px; font-weight: 400; }
+    .ml-hero { position: relative; display: flex; align-items: center; gap: 30px; height: 262px; margin: 0 46px 14px; padding: 0 40px; overflow: hidden; border-radius: 30px; }
+    .ml-hero .ml-wm { font-size: 300px; bottom: -80px; }
+    .ml-hero .ml-av { width: 190px; height: 190px; font-size: 66px; border-width: 5px; }
+    .ml-hn { position: relative; flex: 1; min-width: 0; }
+    .ml-hn small { display: block; font-size: 20px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; opacity: .85; }
+    .ml-hn b { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-family: var(--font-display); font-weight: 400; line-height: 1.05; text-transform: uppercase; }
+    .ml-hn i { font-style: normal; font-size: 18px; font-weight: 700; opacity: .85; }
+    .ml-hero .v { position: relative; flex: none; font-family: var(--font-display); font-size: 130px; line-height: .85; text-shadow: 0 5px 0 rgba(0,0,0,.25); }
+    .ml-list { display: flex; flex-direction: column; gap: 9px; padding: 0 46px; }
+    .ml-row { display: flex; align-items: center; gap: 18px; height: 79px; padding: 0 26px 0 20px; border-radius: 20px; }
+    .ml-row em { width: 46px; font-style: normal; font-family: var(--font-display); font-size: 34px; }
+    .ml-row .ml-av { width: 54px; height: 54px; font-size: 20px; border-width: 2px; }
     .ml-rn { flex: 1; min-width: 0; }
-    .ml-rn b { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 27px; font-weight: 800; color: #F4F7FB; }
-    .ml-rn small { display: block; margin-top: 2px; font-size: 16px; font-weight: 700; letter-spacing: .04em; color: #93A1BC; }
-    .ml-rv { flex: none; font-family: var(--font-display); font-size: 40px; color: #F4F7FB; }
+    .ml-rn b { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 27px; font-weight: 900; }
+    .ml-rn i { display: flex; align-items: center; gap: 6px; font-style: normal; font-size: 14px; font-weight: 700; letter-spacing: .06em; color: rgba(255,255,255,.7); }
+    .ml-row strong { font-family: var(--font-display); font-size: 42px; font-weight: 400; }
     .mzc-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
     .mzc-p { flex: 1; min-width: 0; }
     .mzc-p:last-child { text-align: right; }
@@ -904,7 +891,7 @@
 #hl-capture .hl-url{position:absolute;left:60px;bottom:22px;font-size:24px;color:#93A1BC;font-weight:600}
 </style>
   <!-- Estilos Tailwind compilados (antes se generaban en el navegador con cdn.tailwindcss.com). Regenerar si se agregan clases nuevas: ver README -->
-  <link rel="stylesheet" href="tailwind.css?v=58" />
+  <link rel="stylesheet" href="tailwind.css?v=59" />
 </head>
 <body class="min-h-screen flex flex-col selection:bg-emerald-500 selection:text-white">
 
@@ -1556,7 +1543,7 @@
     <div class="border-t border-slate-800 pt-4">
       <p id="data-freshness" class="font-semibold text-slate-400">Datos: ESPN y NBA.com (nba_api)</p>
       <p class="mt-1">Información estadística con fines informativos y de entretenimiento. Los resultados pasados no garantizan resultados futuros. No es asesoría de apuestas; solo para mayores de 18 años.</p>
-      <p class="mt-1">Manzana NBA es un proyecto independiente, sin afiliación con la NBA, ESPN ni los equipos. · <span id="app-ver" class="text-slate-500">v58</span> · <a href="https://t.me/manzana_nba_reportinjury" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">Telegram</a> · <a href="https://x.com/manzanaNBA" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">@manzanaNBA</a></p>
+      <p class="mt-1">Manzana NBA es un proyecto independiente, sin afiliación con la NBA, ESPN ni los equipos. · <span id="app-ver" class="text-slate-500">v59</span> · <a href="https://t.me/manzana_nba_reportinjury" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">Telegram</a> · <a href="https://x.com/manzanaNBA" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">@manzanaNBA</a></p>
     </div>
   </footer>
 
@@ -6112,58 +6099,58 @@
       const sv = document.querySelector('header svg[viewBox="0 0 100 100"]');
       return sv ? sv.outerHTML.replace(/width="\d+"/, 'width="96"').replace(/height="\d+"/, 'height="96"') : '';
     }
-    function mlFrame(c, titulo, sub, inner) {
+    // Mezcla de color (sin color-mix, para que la exportación funcione en todos los navegadores)
+    function mlMix(hex, pct, base) {
+      const h = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16));
+      const a = h(hex), b = h(base || '#050506'), t = pct / 100;
+      return `rgb(${a.map((v, i) => Math.round(v * t + b[i] * (1 - t))).join(',')})`;
+    }
+    const mlIni = (n) => String(n || '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+    const mlAv = (p) => `<div class="ml-av" data-hs="${bxEsc(p.nombre)}">${bxEsc(mlIni(p.nombre))}</div>`;
+    function mlFrame(c, titulo, dato, inner) {
       const nota = `Mín. 15 min${window.NBA_MIN_PJ ? ` y ${window.NBA_MIN_PJ} PJ` : ''}`;
       return `<div id="ml-capture" class="ml-cap" style="--c:${c}">
-          <div class="ml-bar"></div>
-          <div class="ml-hd">${mlLogoMarca()}
-            <div class="ml-ht"><h1>${titulo}</h1><p>${sub}</p></div>
-            <div class="ml-dt">${bxEsc(mlFecha())}</div>
+          <div class="ml-hd">${mlLogoMarca().replace(/width="96"/, 'width="100"').replace(/height="96"/, 'height="100"')}
+            <h1>${titulo}</h1>
+            <div class="ml-dt"><b>Temporada ${bxEsc(mzTemporada())}</b><br>${dato}</div>
           </div>
           ${inner}
           <div class="ml-ft"><span><b>MANZANA NBA</b> · manzanabasket.com</span><span>${nota} · NBA.com · @manzanaNBA</span></div>
         </div>`;
     }
     const mlVal = (v) => v.toFixed(1);
-    const mlNameSize = (n, big, mid, small, tiny) => (n.length > 14 ? tiny : n.length > 11 ? small : n.length > 8 ? mid : big);
     function mlPanel(cat) {
       const rows = mlRanking(cat.k, 5);
-      if (!rows.length) return `<div class="ml-pn" style="--c:${cat.c};--cs:${cat.c}26"></div>`;
-      const L = rows[0], [fn, ln] = mlSplit(L.p.nombre);
-      return `<div class="ml-pn" style="--c:${cat.c};--cs:${cat.c}26">
-          <i class="ml-acc"></i>
-          <div class="ml-pt"><span>${cat.t}</span><small>${cat.u} por partido</small></div>
-          <div class="ml-ld">
-            <div class="ml-ph" data-hs="${bxEsc(L.p.nombre)}">${mlLogo(L.p.equipo, 52)}</div>
-            <div class="ml-ln"><small>${bxEsc(fn)}</small><b style="font-size:${mlNameSize(ln, 27, 23, 20, 18)}px">${bxEsc(ln)}</b>
-              <em>${mlLogo(L.p.equipo, 20)}${bxEsc(L.p.equipo || '')} · ${L.p.pj} PJ</em></div>
-            <div class="ml-lv">${mlVal(L.v)}</div>
-          </div>
-          <ol class="ml-rs">${rows.slice(1).map((r) => `<li><span class="ml-rk">${r.rk}</span>${mlLogo(r.p.equipo, 24)}<span class="ml-nm">${bxEsc(r.p.nombre)}</span><span class="ml-v">${mlVal(r.v)}</span></li>`).join('')}</ol>
+      const bg = `background:linear-gradient(145deg,${cat.c} 0%,${mlMix(cat.c, 45)} 55%,#0D0D10 100%)`;
+      if (!rows.length) return `<div class="ml-c" style="${bg}"></div>`;
+      const L = rows[0], n = L.p.nombre || '';
+      const fs = n.length <= 16 ? 25 : n.length <= 19 ? 21 : 18;
+      return `<div class="ml-c" style="${bg}"><div class="ml-wm">${cat.u}</div>
+          <div class="ml-top"><h2>${cat.t}</h2><div class="v">${mlVal(L.v)}</div></div>
+          <div class="ml-ld">${mlAv(L.p)}<div><b style="font-size:${fs}px">${bxEsc(n)}</b><i>${bxEsc(L.p.equipo || '')} · ${L.p.pj} PJ · ${cat.u}/partido</i></div></div>
+          <ol>${rows.slice(1).map((r) => `<li><em>${r.rk}</em><span>${bxEsc(r.p.nombre)}</span><b>${mlVal(r.v)}</b></li>`).join('')}</ol>
         </div>`;
     }
     function mlBuildAll() {
-      return mlFrame('#F59E1B', 'Líderes <span>NBA</span>', `Temporada ${bxEsc(mzTemporada())} · Los 5 mejores en cada categoría`,
+      return mlFrame('#F59E1B', 'Líderes<br><span>NBA</span>', `Top 5 · ${bxEsc(mlFecha())}`,
         `<div class="ml-grid">${ML_CATS.map(mlPanel).join('')}</div>`);
     }
     function mlBuildTop(cat) {
       const rows = mlRanking(cat.k, 10);
       if (!rows.length) return '';
-      const max = rows[0].v || 1, L = rows[0], [fn, ln] = mlSplit(L.p.nombre);
-      const hero = `<div class="ml-hero" style="--cs:${cat.c}59">
-          <div class="ml-hph" data-hs="${bxEsc(L.p.nombre)}">${mlLogo(L.p.equipo, 150)}</div>
-          <div class="ml-hrk">1</div>
-          <div class="ml-hn"><small>${bxEsc(fn)}</small><b style="font-size:${mlNameSize(ln, 56, 46, 38, 32)}px">${bxEsc(ln)}</b>
-            <em>${mlLogo(L.p.equipo, 30)}${bxEsc(L.p.equipo || '')} · ${L.p.pj} partidos · ${L.p.min} min</em></div>
-          <div class="ml-hv"><b>${mlVal(L.v)}</b><small>${cat.u} por partido</small></div>
+      const L = rows[0], [fn, ln] = mlSplit(L.p.nombre);
+      const hero = `<div class="ml-hero" style="background:linear-gradient(120deg,${cat.c},${mlMix(cat.c, 35)} 70%)">
+          <div class="ml-wm">${cat.u}</div>${mlAv(L.p)}
+          <div class="ml-hn"><small>N.º 1 · ${bxEsc(fn)}</small><b style="font-size:${ln.length <= 10 ? 60 : ln.length <= 14 ? 48 : 38}px">${bxEsc(ln)}</b>
+            <i>${bxEsc(L.p.equipo || '')} · ${L.p.pj} partidos · ${L.p.min} min</i></div>
+          <div class="v">${mlVal(L.v)}</div>
         </div>`;
-      const list = rows.slice(1).map((r) => `<div class="ml-row${r.rk <= 3 ? ' top' : ''}" style="--cs:${cat.c}14;--cs2:${cat.c}40">
-          <i class="ml-fill" style="width:${(10 + (r.v / max) * 70).toFixed(1)}%"></i>
-          <span class="ml-rk">${r.rk}</span>${mlLogo(r.p.equipo, 46)}
-          <span class="ml-rn"><b>${bxEsc(r.p.nombre)}</b><small>${bxEsc(r.p.equipo || '')} · ${r.p.pj} PJ</small></span>
-          <span class="ml-rv">${mlVal(r.v)}</span>
+      const list = rows.slice(1).map((r, i) => `<div class="ml-row" style="background:linear-gradient(90deg,${mlMix(cat.c, Math.max(12, 60 - i * 6), '#0D0D10')},#0D0D10 85%)">
+          <em>${r.rk}</em>${mlAv(r.p)}
+          <span class="ml-rn"><b>${bxEsc(r.p.nombre)}</b><i>${mlLogo(r.p.equipo, 18)}${bxEsc(r.p.equipo || '')} · ${r.p.pj} PJ</i></span>
+          <strong>${mlVal(r.v)}</strong>
         </div>`).join('');
-      return mlFrame(cat.c, `<span>${cat.t}</span>`, `Top 10 · Temporada ${bxEsc(mzTemporada())} · ${cat.u} por partido`,
+      return mlFrame(cat.c, `Top 10<br><span class="solo">${cat.t}</span>`, `${cat.u} por partido · ${bxEsc(mlFecha())}`,
         `${hero}<div class="ml-list">${list}</div>`);
     }
     let mlCurrent = 'all';
