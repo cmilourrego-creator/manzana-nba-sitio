@@ -706,8 +706,8 @@
     .ml-ft b { color: #FFFFFF; }
     .ml-wm { position: absolute; right: -14px; bottom: -40px; font-family: var(--font-display); font-size: 190px; line-height: 1; letter-spacing: -.04em; color: rgba(255,255,255,.07); white-space: nowrap; }
     .ml-av { position: relative; flex: none; width: 78px; height: 78px; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 50%; border: 3px solid #FFFFFF; background: rgba(0,0,0,.35); font-family: var(--font-display); font-size: 28px; color: #FFFFFF; }
-    .ml-av.has-hs { align-items: flex-end; background: rgba(255,255,255,.14); }
-    .ml-av .ml-hs { width: 128%; height: auto; flex: none; margin-bottom: -1px; }
+    .ml-av.has-hs { display: block; background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.08)); }
+    .ml-av .ml-hs { position: absolute; left: -40%; top: 4%; width: 180%; max-width: none; height: auto; }
     .ml-tl { flex: none; object-fit: contain; }
     .ml-grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 1fr); gap: 18px; height: 1052px; padding: 0 46px; }
     .ml-c { position: relative; min-width: 0; overflow: hidden; padding: 24px 26px; border-radius: 28px; }
@@ -891,7 +891,7 @@
 #hl-capture .hl-url{position:absolute;left:60px;bottom:22px;font-size:24px;color:#93A1BC;font-weight:600}
 </style>
   <!-- Estilos Tailwind compilados (antes se generaban en el navegador con cdn.tailwindcss.com). Regenerar si se agregan clases nuevas: ver README -->
-  <link rel="stylesheet" href="tailwind.css?v=59" />
+  <link rel="stylesheet" href="tailwind.css?v=60" />
 </head>
 <body class="min-h-screen flex flex-col selection:bg-emerald-500 selection:text-white">
 
@@ -1543,7 +1543,7 @@
     <div class="border-t border-slate-800 pt-4">
       <p id="data-freshness" class="font-semibold text-slate-400">Datos: ESPN y NBA.com (nba_api)</p>
       <p class="mt-1">Información estadística con fines informativos y de entretenimiento. Los resultados pasados no garantizan resultados futuros. No es asesoría de apuestas; solo para mayores de 18 años.</p>
-      <p class="mt-1">Manzana NBA es un proyecto independiente, sin afiliación con la NBA, ESPN ni los equipos. · <span id="app-ver" class="text-slate-500">v59</span> · <a href="https://t.me/manzana_nba_reportinjury" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">Telegram</a> · <a href="https://x.com/manzanaNBA" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">@manzanaNBA</a></p>
+      <p class="mt-1">Manzana NBA es un proyecto independiente, sin afiliación con la NBA, ESPN ni los equipos. · <span id="app-ver" class="text-slate-500">v60</span> · <a href="https://t.me/manzana_nba_reportinjury" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">Telegram</a> · <a href="https://x.com/manzanaNBA" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">@manzanaNBA</a></p>
     </div>
   </footer>
 
@@ -6153,6 +6153,20 @@
       return mlFrame(cat.c, `Top 10<br><span class="solo">${cat.t}</span>`, `${cat.u} por partido · ${bxEsc(mlFecha())}`,
         `${hero}<div class="ml-list">${list}</div>`);
     }
+    function mlTexto() {
+      const tag = '\n\n📊 manzanabasket.com\n#NBA #NBAenEspañol #ManzanaNBA';
+      if (mlCurrent === 'all') {
+        const ls = ML_CATS.map((c) => { const r = mlRanking(c.k, 1)[0]; return r ? `${c.t}: ${r.p.nombre} (${mlVal(r.v)})` : ''; }).filter(Boolean);
+        return `🏀 Líderes NBA · Temporada ${mzTemporada()}\n\n${ls.join('\n')}${tag}`;
+      }
+      const c = mlCat(mlCurrent), rows = mlRanking(c.k, 10);
+      return `🏀 Top 10 en ${c.t.toLowerCase()} · Temporada ${mzTemporada()} (${c.u} por partido)\n\n${rows.slice(0, 5).map((r) => `${r.rk}. ${r.p.nombre} ${mlVal(r.v)}`).join('\n')}${tag}`;
+    }
+    async function mlCopiar() {
+      const msg = document.getElementById('ml-msg');
+      try { await navigator.clipboard.writeText(mlTexto()); if (msg) msg.textContent = 'Texto copiado. Pégalo en tu publicación.'; }
+      catch (e) { if (msg) msg.textContent = 'No pude copiar el texto.'; }
+    }
     let mlCurrent = 'all';
     function mlOpen(k) {
       const box = document.getElementById('ml-prev');
@@ -6163,8 +6177,9 @@
       box.innerHTML = `<div class="ml-scale"><div class="ml-inner">${html}</div></div>
         <div class="ml-act">
           <button type="button" class="mz-btn ml-b1" onclick="mlExport(false)">Descargar imagen (PNG)</button>
-          ${navigator.share ? '<button type="button" class="mz-btn ml-b2" style="--c:#2FB86B" onclick="mlExport(true)">Compartir</button>' : ''}
-        </div><p class="mz-hint" id="ml-msg">Las fotos de los jugadores tardan unos segundos en aparecer.</p>`;
+          ${navigator.share ? '<button type="button" class="mz-btn ml-b2" style="--c:#2FB86B" onclick="mlExport(true)">Compartir en redes (Instagram, X, WhatsApp…)</button>' : ''}
+          <button type="button" class="mz-btn ml-b2" style="--c:#38BDF8" onclick="mlCopiar()">Copiar texto para la publicación</button>
+        </div><p class="mz-hint" id="ml-msg">Las fotos de los jugadores tardan unos segundos en aparecer. Al compartir, el texto también se copia: solo pégalo.</p>`;
       const sc = box.querySelector('.ml-scale'), inner = box.querySelector('.ml-inner');
       const fit = () => { const s = sc.clientWidth / 1080; inner.style.transform = `scale(${s})`; sc.style.height = `${1350 * s}px`; };
       fit();
@@ -6188,8 +6203,10 @@
           const blob = await (await fetch(url)).blob();
           const file = new File([blob], name, { type: 'image/png' });
           if (navigator.canShare({ files: [file] })) {
-            await navigator.share({ files: [file], title: 'Líderes NBA · Manzana NBA' });
-            if (msg) msg.textContent = 'Listo.';
+            const texto = mlTexto();
+            try { await navigator.clipboard.writeText(texto); } catch (e) { /* sin portapapeles */ }
+            await navigator.share({ files: [file], title: 'Líderes NBA · Manzana NBA', text: texto });
+            if (msg) msg.textContent = 'Listo. El texto quedó copiado: pégalo en la descripción.';
             return;
           }
         }
