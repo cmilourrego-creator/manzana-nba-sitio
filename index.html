@@ -858,6 +858,22 @@
     .mzd-st span { font-size: 9px; font-weight: 800; letter-spacing: .1em; opacity: .85; }
     .mzd .mz-flags { margin-top: 10px; }
     .mzd .mz-actions .g { background: rgba(255,255,255,.95); color: #0B0F18; }
+    /* Boxscore con colores y escudo de equipo */
+    .bx-pc { position: relative; background: linear-gradient(100deg, var(--tcx, #151a23) 0%, var(--tcx2, #151a23) 48%, #121620 100%); }
+    .bx-pc::before { content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 55%; background: var(--tlogo, none) no-repeat right 36% center / 84px; opacity: .15; pointer-events: none; }
+    .bx-pc > * { position: relative; }
+    .bx-pc.open, .bx-pc.on, .bx-pc.on.open { background: linear-gradient(100deg, var(--tcx, #151a23) 0%, var(--tcx2, #151a23) 48%, #121620 100%); }
+    .bx-pc.open { border-color: rgba(255,255,255,.5); }
+    .bx-pc.on { border-color: rgba(34,197,94,.55); }
+    .bx-pc .bx-sx { border-top-color: rgba(255,255,255,.12); }
+    .bx-pc .bx-sx .l, .bx-pc .bx-sub small { color: rgba(255,255,255,.72); }
+    .bx-sb1 { position: relative; overflow: hidden; background: linear-gradient(90deg, var(--awc, #11151c) 0%, var(--awc2, #11151c) 32%, #10141b 50%, var(--hmc2, #11151c) 68%, var(--hmc, #11151c) 100%); }
+    .bx-sb1::before, .bx-sb1::after { content: ''; position: absolute; top: 50%; width: 86px; height: 86px; transform: translateY(-50%); opacity: .16; pointer-events: none; background: no-repeat center / contain; }
+    .bx-sb1::before { left: -10px; background-image: var(--awl, none); }
+    .bx-sb1::after { right: -10px; background-image: var(--hml, none); }
+    .bx-sb1 > * { position: relative; z-index: 1; }
+    .bx-sb1 .bx-sn b, .bx-sb1 .bx-ss { color: #FFFFFF; }
+    .bx-sb1 .bx-sn span { color: rgba(255,255,255,.75); }
     .mzc-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
     .mzc-p { flex: 1; min-width: 0; }
     .mzc-p:last-child { text-align: right; }
@@ -3940,7 +3956,12 @@
       };
       const st2 = bxStatus2(c.statusDetail);
       const tie = awS === hmS;
-      const scoreHtml = `<div class="bx-sb1">${side(aw, tAw, tie || lead(awS, hmS), false)}<div class="bx-sm"><b>${bxEsc(st2[0])}</b><span>${bxEsc(st2[1]) || '&nbsp;'}</span></div>${side(hm, tHm, tie || lead(hmS, awS), true)}</div>`;
+      const tcOf = (ab, fb) => { const t = mzTeam(ab || ''); return (t && CX_COL[t[0]]) ? CX_COL[t[0]][0] : (fb || '#11151c'); };
+      const lgOf = (ab) => { const t = mzTeam(ab || ''); return t ? `url(https://a.espncdn.com/i/teamlogos/nba/500/${t[3]}.png)` : 'none'; };
+      const awAb = aw.team?.abbreviation || tAw.abbr, hmAb = hm.team?.abbreviation || tHm.abbr;
+      const awC = tcOf(awAb, tAw.color), hmC = tcOf(hmAb, tHm.color);
+      const sbStyle = `--awc:${awC};--awc2:${mlMix(awC, 45, '#10141b')};--hmc:${hmC};--hmc2:${mlMix(hmC, 45, '#10141b')};--awl:${lgOf(awAb)};--hml:${lgOf(hmAb)}`;
+      const scoreHtml = `<div class="bx-sb1" style="${sbStyle}">${side(aw, tAw, tie || lead(awS, hmS), false)}<div class="bx-sm"><b>${bxEsc(st2[0])}</b><span>${bxEsc(st2[1]) || '&nbsp;'}</span></div>${side(hm, tHm, tie || lead(hmS, awS), true)}</div>`;
 
       const tabs = c.teams.map((t, i) => {
         const on = i === boxscoreTeamIdx;
@@ -3987,7 +4008,8 @@
 
       const prev = body.scrollTop;
       const view = `<div class="bx-vs"><button type="button" class="${boxscoreTable ? '' : 'on'}" onclick="setBoxscoreTable(false)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/></svg>Tarjetas</button><button type="button" class="${boxscoreTable ? 'on' : ''}" onclick="setBoxscoreTable(true)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h18M3 12h18M3 17h18"/></svg>Tabla</button></div>`;
-      body.innerHTML = `<div class="bx" style="--tc:${team.color};--tc2:${bxMix(team.color, '#000000', 0.45)};--tca:${bxRgba(team.color, 0.2)};--tcb:${bxRgba(team.color, 0.09)}"><div class="bx-head">${scoreHtml}<div class="bx-ctl"><div class="bx-tabs">${tabs}</div>${view}</div></div>${recentHtml}${boxscoreTable ? bxTable(plist, court) : `<div class="bx-list">${rows}</div>`}${bxTotalsCard(team)}${bxDnpHtml(team)}${legend}</div>`;
+      const tcx = tcOf(team.abbr, team.color);
+      body.innerHTML = `<div class="bx" style="--tcx:${mlMix(tcx, 92, '#121620')};--tcx2:${mlMix(tcx, 45, '#121620')};--tlogo:${lgOf(team.abbr)};--tc:${team.color};--tc2:${bxMix(team.color, '#000000', 0.45)};--tca:${bxRgba(team.color, 0.2)};--tcb:${bxRgba(team.color, 0.09)}"><div class="bx-head">${scoreHtml}<div class="bx-ctl"><div class="bx-tabs">${tabs}</div>${view}</div></div>${recentHtml}${boxscoreTable ? bxTable(plist, court) : `<div class="bx-list">${rows}</div>`}${bxTotalsCard(team)}${bxDnpHtml(team)}${legend}</div>`;
       body.scrollTop = prev;
     }
 
