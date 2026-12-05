@@ -1026,7 +1026,7 @@
 #hl-capture .hl-url{position:absolute;left:60px;bottom:22px;font-size:24px;color:#93A1BC;font-weight:600}
 </style>
   <!-- Estilos Tailwind compilados (antes se generaban en el navegador con cdn.tailwindcss.com). Regenerar si se agregan clases nuevas: ver README -->
-  <link rel="stylesheet" href="tailwind.css?v=65" />
+  <link rel="stylesheet" href="tailwind.css?v=66" />
 </head>
 <body class="min-h-screen flex flex-col selection:bg-emerald-500 selection:text-white">
 
@@ -1678,7 +1678,7 @@
     <div class="border-t border-slate-800 pt-4">
       <p id="data-freshness" class="font-semibold text-slate-400">Datos: ESPN y NBA.com (nba_api)</p>
       <p class="mt-1">Información estadística con fines informativos y de entretenimiento. Los resultados pasados no garantizan resultados futuros. No es asesoría de apuestas; solo para mayores de 18 años.</p>
-      <p class="mt-1">Manzana NBA es un proyecto independiente, sin afiliación con la NBA, ESPN ni los equipos. · <span id="app-ver" class="text-slate-500">v65</span> · <a href="https://t.me/manzana_nba_reportinjury" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">Telegram</a> · <a href="https://x.com/manzanaNBA" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">@manzanaNBA</a></p>
+      <p class="mt-1">Manzana NBA es un proyecto independiente, sin afiliación con la NBA, ESPN ni los equipos. · <span id="app-ver" class="text-slate-500">v66</span> · <a href="https://t.me/manzana_nba_reportinjury" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">Telegram</a> · <a href="https://x.com/manzanaNBA" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">@manzanaNBA</a></p>
     </div>
   </footer>
 
@@ -5657,7 +5657,7 @@
 
     /* ---------------- 2. LESIONADOS ---------------- */
     const MZ_INJ_ES = { Knee: 'Rodilla', Ankle: 'Tobillo', Hamstring: 'Isquiotibial', Back: 'Espalda', Calf: 'Pantorrilla', Foot: 'Pie', Hip: 'Cadera', Shoulder: 'Hombro', Wrist: 'Muñeca', Hand: 'Mano', Thumb: 'Pulgar', Finger: 'Dedo', Groin: 'Ingle', Quad: 'Cuádriceps', Quadriceps: 'Cuádriceps', Illness: 'Enfermedad', Concussion: 'Conmoción', Rest: 'Descanso', Achilles: 'Aquiles', Toe: 'Dedo del pie', Elbow: 'Codo', Neck: 'Cuello', Rib: 'Costilla', Eye: 'Ojo', Thigh: 'Muslo', Shin: 'Espinilla', Leg: 'Pierna', Head: 'Cabeza', Personal: 'Personal', Suspension: 'Suspensión', Heel: 'Talón', Abdomen: 'Abdomen', Hernia: 'Hernia', Surgery: 'Cirugía', Fracture: 'Fractura', Sprain: 'Esguince', Strain: 'Distensión', Soreness: 'Molestia', Injury: 'Lesión', Management: 'Manejo de carga' };
-    const MZ_STATUS = { out: ['Baja', 'r', 0], doubtful: ['Dudoso', 'o', 1], questionable: ['Cuestionable', 'y', 2], 'day-to-day': ['Día a día', 'y', 3], probable: ['Probable', 'g', 4] };
+    const MZ_STATUS = { out: ['Baja', 'r', 0], doubtful: ['Dudoso', 'o', 1], questionable: ['En duda', 'y', 2], 'day-to-day': ['Día a día', 'y', 3], probable: ['Probable', 'g', 4] };
     function mzInjEs(txt) {
       let out = String(txt || '');
       Object.keys(MZ_INJ_ES).forEach((k) => { out = out.replace(new RegExp(`\\b${k}\\b`, 'gi'), MZ_INJ_ES[k]); });
@@ -5728,7 +5728,7 @@
       const l = document.getElementById('mz-inj-list');
       if (l) l.innerHTML = mzInjListHTML();
     }
-    const MZ_INJ_FILTERS = [['all', 'Todos'], ['r', 'Bajas'], ['o', 'Dudosos'], ['y', 'Cuestionables'], ['g', 'Probables']];
+    const MZ_INJ_FILTERS = [['all', 'Todos'], ['r', 'Bajas'], ['o', 'Dudosos'], ['y', 'En duda'], ['g', 'Probables']];
     const mzInjCls = (s) => (MZ_STATUS[String(s).toLowerCase()] || [0, 'y', 9])[1];
     const mzInjRank = (s) => (MZ_STATUS[String(s).toLowerCase()] || [0, 0, 9])[2];
     const mzInjSide = (s) => (/^left$/i.test(s) ? ' izq.' : /^right$/i.test(s) ? ' der.' : '');
@@ -5795,7 +5795,7 @@
     function mzCopyInj(idx, btn) {
       const g = mzInjShown[idx];
       if (!g) return;
-      const names = { r: '🔴 Baja', o: '🟠 Dudoso', y: '🟡 Cuestionable / Día a día', g: '🟢 Probable' };
+      const names = { r: '🔴 Baja', o: '🟠 Dudoso', y: '🟡 En duda / Día a día', g: '🟢 Probable' };
       const lines = [`🚑 Lesionados ${g.t.tm ? g.t.tm[1] : g.t.name}`];
       ['r', 'o', 'y', 'g'].forEach((c) => {
         const arr = g.list.filter((i) => mzInjCls(i.status) === c).map((i) => { const p = mzInjPartEs(i); return p ? `${i.name} (${p.toLowerCase()})` : i.name; });
@@ -5822,7 +5822,7 @@
       const seg = hasToday ? `<div class="mz-seg"><button type="button" class="${onlyToday ? 'on' : ''}" onclick="mzSetInjAll(false)">Equipos que juegan hoy</button><button type="button" class="${!onlyToday ? 'on' : ''}" onclick="mzSetInjAll(true)">Toda la liga</button></div>` : '';
       const upd = mzAgo(new Date(mzInjCache.t).toISOString());
       box.innerHTML = `${mzInjToggle()}
-        <div class="mz-chips">${chips}</div>
+        <div class="mz-chips">${chips}</div>${MZ_ST_LEG}
         ${seg}
         <input type="search" class="mz-search" placeholder="Buscar jugador o equipo…" value="${bxEsc(mzInjQ)}" oninput="mzInjSearch(this.value)" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
         <p class="mz-hint">${all.length} jugadores en el parte de ESPN${onlyToday ? ' (equipos con partido hoy)' : ''} · actualizado ${bxEsc(upd)} <button type="button" class="mz-mini" onclick="mzInjRefresh()">↻ Actualizar</button></p>
@@ -5861,9 +5861,10 @@
       return MZ_TEAM_BY[last] || (MZ_TEAM_ALIAS[last] && MZ_TEAM_BY[MZ_TEAM_ALIAS[last]]) || null;
     }
     const MZ_CH_ST = {
-      baja: ['Baja', 'r', 0], dudoso: ['Dudoso', 'o', 1], gtd: ['Último momento', 'o', 2], cuestionable: ['Cuestionable', 'y', 3],
+      baja: ['Baja', 'r', 0], dudoso: ['Dudoso', 'o', 1], gtd: ['Último momento', 'o', 2], cuestionable: ['En duda', 'y', 3],
       vestuario: ['Al vestuario', 'o', 4], seguimiento: ['Seguimiento', 'y', 5], aviso: ['Aviso', 'y', 6], probable: ['Probable', 'g', 7], disponible: ['Disponible', 'g', 7], regreso: ['Regresó', 'g', 8] };
-    const MZ_CH_FILTERS = [['all', 'Todos'], ['baja', 'Bajas'], ['dudoso', 'Dudosos'], ['cuest', 'Cuestionables'], ['aviso', 'Avisos'], ['quin', 'Quintetos']];
+    const MZ_ST_LEG = '<p class="mz-hint" style="margin-top:-4px">Dudoso: ~25 % de jugar · En duda: ~50 % · Probable: ~75 %</p>';
+    const MZ_CH_FILTERS = [['all', 'Todos'], ['baja', 'Bajas'], ['dudoso', 'Dudosos'], ['cuest', 'En duda'], ['aviso', 'Avisos'], ['quin', 'Quintetos']];
     let mzCh = null; // { t, data }
     let mzChFilter = 'all';
     let mzChAll = false;
@@ -6110,7 +6111,7 @@
         const oldList = oldPlayers.filter((p) => mzChFilterOk(p, mzChFilter)).sort((x, y) => (x.t < y.t ? 1 : -1));
         if (oldList.length) body += `<details class="mz-old"><summary>Reportes anteriores (${oldList.length}) · ya pasó el día</summary>${oldList.map(mzChCard).join('')}</details>`;
       }
-      box.innerHTML = mzInjToggle() + banner + `<div class="mz-chips">${chips}</div>` + seg + fresh + body +
+      box.innerHTML = mzInjToggle() + banner + `<div class="mz-chips">${chips}</div>` + MZ_ST_LEG + seg + fresh + body +
         `<a class="mz-btn" href="${MZ_CH_LINK}" target="_blank" rel="noopener">Seguir los reportes en Telegram →</a>`;
       mlFillPhotos(box);
     }
