@@ -34,7 +34,7 @@
   <!-- Google Fonts: Inter & Archivo Black for the heavy stacked header -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <!-- Librerías de exportar PNG: se cargan solo cuando hacen falta (no frenan la apertura de la página) -->
   <script>
     window.mzLibsPNG = (function () {
@@ -739,6 +739,44 @@
     .ml-rn b { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 27px; font-weight: 900; }
     .ml-rn i { display: flex; align-items: center; gap: 6px; font-style: normal; font-size: 14px; font-weight: 700; letter-spacing: .06em; color: rgba(255,255,255,.7); }
     .ml-row strong { font-family: var(--font-display); font-size: 42px; font-weight: 400; }
+    /* Imagen de comparación 1080 x 1350 (estilo transmisión) */
+    .cx-cap { position: relative; width: 1080px; height: 1350px; box-sizing: border-box; overflow: hidden; color: #FFFFFF; font-family: var(--font-sans);
+      background: radial-gradient(900px 600px at 80% -10%, #1B2233, transparent 70%), #0B0F18; }
+    .cx-cap * { box-sizing: border-box; }
+    .cx-bb { font-family: 'Bebas Neue', var(--font-display); font-weight: 400; }
+    .cx-hd { position: relative; padding: 46px 54px 0; }
+    .cx-hd .k { font-size: 26px; letter-spacing: .18em; color: #8B97AE; }
+    .cx-hd h1 { margin: 2px 0 0; font-size: 92px; line-height: .95; color: #FFFFFF; }
+    .cx-hd h1 em { font-style: normal; color: #F59E1B; }
+    .cx-hd .s { max-width: 800px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; letter-spacing: .1em; color: #C7D0E0; }
+    .cx-hd svg { position: absolute; right: 54px; top: 46px; width: 110px; height: 110px; }
+    .cx-hd .dt { position: absolute; right: 54px; top: 172px; font-size: 22px; letter-spacing: .14em; color: #8B97AE; }
+    .cx-vd { display: flex; align-items: center; gap: 14px; margin: 16px 46px 0; padding: 10px 22px; border-radius: 14px; background: #151B29; border: 1px solid #252D40; font-size: 30px; letter-spacing: .08em; color: #C7D0E0; white-space: nowrap; overflow: hidden; }
+    .cx-vd b { font-weight: 400; color: #B6E33D; }
+    .cx-vd i { width: 12px; height: 12px; flex: none; border-radius: 50%; background: #B6E33D; }
+    .cx-pn { position: relative; display: flex; height: 452px; margin: 16px 46px 0; overflow: hidden; border-radius: 26px; border: 2px solid var(--c2); background: #111623; }
+    .cx-ph { position: relative; flex: none; width: 330px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    .cx-ph .ml-tl { opacity: .55; }
+    .cx-ph .ml-hs { position: absolute; bottom: 0; left: 50%; width: 450px; max-width: none; height: auto; transform: translateX(-50%); }
+    .cx-bd { flex: 1; min-width: 0; padding: 24px 28px 0; }
+    .cx-nm { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+    .cx-nm > div { min-width: 0; line-height: 1; white-space: nowrap; overflow: hidden; }
+    .cx-nm small { margin-right: 12px; font-size: 30px; letter-spacing: .14em; color: #AEB8CC; }
+    .cx-nm b { font-weight: 400; color: #FFFFFF; }
+    .cx-tm { flex: none; display: flex; align-items: center; gap: 8px; padding: 4px 14px 4px 6px; border-radius: 12px; background: var(--c2); color: var(--ct); font-size: 26px; letter-spacing: .1em; }
+    .cx-bx { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 18px; }
+    .cx-bx > div { padding: 12px 16px; border: 1px solid #2A3144; border-radius: 16px; background: #161C2B; }
+    .cx-bx small { display: block; font-size: 22px; letter-spacing: .14em; color: #8B97AE; }
+    .cx-bx b { display: block; font-size: 68px; line-height: 1; font-weight: 400; color: #FFFFFF; }
+    .cx-bx i { font-style: normal; font-size: 26px; }
+    .cx-up { color: #B6E33D; } .cx-dn { color: #F87171; } .cx-eq { color: #8B97AE; }
+    .cx-tb { margin-top: 16px; }
+    .cx-tb .r { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+    .cx-tb .h { font-size: 19px; letter-spacing: .12em; color: #8B97AE; }
+    .cx-tb .x { margin-top: 4px; padding: 6px 0; border-radius: 12px; background: #1A2132; font-size: 36px; color: #FFFFFF; }
+    .cx-tb .y { margin-top: 2px; font-size: 24px; }
+    .cx-ft { position: absolute; left: 54px; right: 54px; bottom: 30px; display: flex; justify-content: space-between; font-size: 22px; letter-spacing: .12em; color: #8B97AE; white-space: nowrap; }
+    .cx-ft b { font-weight: 400; color: #FFFFFF; }
     .mzc-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
     .mzc-p { flex: 1; min-width: 0; }
     .mzc-p:last-child { text-align: right; }
@@ -6162,8 +6200,9 @@
       const c = mlCat(mlCurrent), rows = mlRanking(c.k, 10);
       return `🏀 Top 10 en ${c.t.toLowerCase()} · Temporada ${mzTemporada()} (${c.u} por partido)\n\n${rows.slice(0, 5).map((r) => `${r.rk}. ${r.p.nombre} ${mlVal(r.v)}`).join('\n')}${tag}`;
     }
+    function mlExportCopiar() { return mlCopyText(mlTexto(), 'mlExport-msg'); }
     async function mlCopiar() {
-      const msg = document.getElementById('ml-msg');
+      const msg = document.getElementById('mlExport-msg');
       try { await navigator.clipboard.writeText(mlTexto()); if (msg) msg.textContent = 'Texto copiado. Pégalo en tu publicación.'; }
       catch (e) { if (msg) msg.textContent = 'No pude copiar el texto.'; }
     }
@@ -6174,16 +6213,7 @@
       mlCurrent = k;
       const html = k === 'all' ? mlBuildAll() : mlBuildTop(mlCat(k));
       if (!html) { box.innerHTML = '<div class="mz-empty">Aún no hay datos de la temporada.</div>'; return; }
-      box.innerHTML = `<div class="ml-scale"><div class="ml-inner">${html}</div></div>
-        <div class="ml-act">
-          <button type="button" class="mz-btn ml-b1" onclick="mlExport(false)">Descargar imagen (PNG)</button>
-          ${navigator.share ? '<button type="button" class="mz-btn ml-b2" style="--c:#2FB86B" onclick="mlExport(true)">Compartir en redes (Instagram, X, WhatsApp…)</button>' : ''}
-          <button type="button" class="mz-btn ml-b2" style="--c:#38BDF8" onclick="mlCopiar()">Copiar texto para la publicación</button>
-        </div><p class="mz-hint" id="ml-msg">Las fotos de los jugadores tardan unos segundos en aparecer. Al compartir, el texto también se copia: solo pégalo.</p>`;
-      const sc = box.querySelector('.ml-scale'), inner = box.querySelector('.ml-inner');
-      const fit = () => { const s = sc.clientWidth / 1080; inner.style.transform = `scale(${s})`; sc.style.height = `${1350 * s}px`; };
-      fit();
-      requestAnimationFrame(fit);
+      const sc = mlShowPreview(box, html, 'mlExport');
       mlFillPhotos(document.getElementById('ml-capture'));
       Promise.resolve(mlPrepare()).catch(() => {});
       setTimeout(() => sc.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
@@ -6228,25 +6258,24 @@
       return { url, blob };
     }
     // La imagen se prepara apenas se abre la vista previa: así "Compartir" responde al instante
-    function mlPrepare() {
-      const el = document.getElementById('ml-capture');
+    function mlPrepare(id) {
+      const el = document.getElementById(id || 'ml-capture');
       if (!el) return null;
       if (!el._mlPng) el._mlPng = mlMake(el).catch((e) => { el._mlPng = null; throw e; });
       return el._mlPng;
     }
-    async function mlExport(share) {
-      const el = document.getElementById('ml-capture');
-      const msg = document.getElementById('ml-msg');
+    // Descarga o comparte (con texto) la imagen ya preparada
+    async function mlSend(id, name, title, texto, share, msgId) {
+      const el = document.getElementById(id);
+      const msg = document.getElementById(msgId);
       if (!el) return;
-      const name = `manzana_lideres_${mlCurrent === 'all' ? 'nba' : (mlCat(mlCurrent)?.t || mlCurrent).toLowerCase()}_${new Date().toISOString().slice(0, 10)}.png`;
-      const texto = mlTexto();
       if (share) { try { await navigator.clipboard.writeText(texto); } catch (e) { /* sin portapapeles */ } }
       let png;
       try {
         if (msg) msg.textContent = 'Generando imagen…';
-        png = await mlPrepare();
+        png = await mlPrepare(id);
       } catch (e) {
-        console.warn('Líderes PNG:', e);
+        console.warn('PNG:', e);
         if (msg) msg.textContent = `No pude generar la imagen (${(e && (e.message || e.name)) || 'error'}). Toca de nuevo o haz una captura de pantalla.`;
         return;
       }
@@ -6254,7 +6283,7 @@
         const file = new File([png.blob], name, { type: 'image/png' });
         if (!navigator.canShare || navigator.canShare({ files: [file] })) {
           try {
-            await navigator.share({ files: [file], title: 'Líderes NBA · Manzana NBA', text: texto });
+            await navigator.share({ files: [file], title, text: texto });
             if (msg) msg.textContent = 'Listo. El texto quedó copiado: pégalo en la descripción.';
           } catch (e) {
             if (e && e.name === 'AbortError') { if (msg) msg.textContent = ''; return; }
@@ -6270,6 +6299,113 @@
       document.body.appendChild(a); a.click(); a.remove();
       if (msg) msg.textContent = share ? 'Tu navegador no permite compartir imágenes: la descargué para que la subas.' : 'Imagen descargada.';
     }
+    async function mlCopyText(texto, msgId) {
+      const msg = document.getElementById(msgId);
+      try { await navigator.clipboard.writeText(texto); if (msg) msg.textContent = 'Texto copiado. Pégalo en tu publicación.'; }
+      catch (e) { if (msg) msg.textContent = 'No pude copiar el texto.'; }
+    }
+    function mlExport(share) {
+      const name = `manzana_lideres_${mlCurrent === 'all' ? 'nba' : (mlCat(mlCurrent)?.t || mlCurrent).toLowerCase()}_${new Date().toISOString().slice(0, 10)}.png`;
+      return mlSend('ml-capture', name, 'Líderes NBA · Manzana NBA', mlTexto(), share, 'mlExport-msg');
+    }
+    // Vista previa escalada al ancho de la pantalla + botones
+    function mlShowPreview(box, html, fns) {
+      box.innerHTML = `<div class="ml-scale"><div class="ml-inner">${html}</div></div>
+        <div class="ml-act">
+          <button type="button" class="mz-btn ml-b1" onclick="${fns}(false)">Descargar imagen (PNG)</button>
+          ${navigator.share ? `<button type="button" class="mz-btn ml-b2" style="--c:#2FB86B" onclick="${fns}(true)">Compartir en redes (Instagram, X, WhatsApp…)</button>` : ''}
+          <button type="button" class="mz-btn ml-b2" style="--c:#38BDF8" onclick="${fns}Copiar()">Copiar texto para la publicación</button>
+        </div><p class="mz-hint" id="${fns}-msg">Las fotos de los jugadores tardan unos segundos en aparecer. Al compartir, el texto también se copia: solo pégalo.</p>`;
+      const sc = box.querySelector('.ml-scale'), inner = box.querySelector('.ml-inner');
+      const fit = () => { const s = sc.clientWidth / 1080; inner.style.transform = `scale(${s})`; sc.style.height = `${1350 * s}px`; };
+      fit();
+      requestAnimationFrame(fit);
+      return sc;
+    }
+
+    /* ---------------- 3c. IMAGEN DE COMPARACIÓN (estilo transmisión) ---------------- */
+    const CX_COL = { hawks: ['#E03A3E', '#C1D32F'], celtics: ['#007A33', '#BA9653'], nets: ['#1A1A1A', '#FFFFFF'], hornets: ['#1D1160', '#00788C'],
+      bulls: ['#CE1141', '#FFFFFF'], cavaliers: ['#860038', '#FDBB30'], mavericks: ['#00538C', '#B8C4CA'], nuggets: ['#0E2240', '#FEC524'],
+      pistons: ['#C8102E', '#1D42BA'], warriors: ['#1D428A', '#FFC72C'], rockets: ['#CE1141', '#C4CED4'], pacers: ['#002D62', '#FDBB30'],
+      clippers: ['#C8102E', '#1D428A'], lakers: ['#552583', '#FDB927'], grizzlies: ['#5D76A9', '#12173F'], heat: ['#98002E', '#F9A01B'],
+      bucks: ['#00471B', '#EEE1C6'], timberwolves: ['#0C2340', '#78BE20'], pelicans: ['#0C2340', '#85714D'], knicks: ['#006BB6', '#F58426'],
+      thunder: ['#007AC1', '#EF3B24'], magic: ['#0077C0', '#C4CED4'], '76ers': ['#006BB6', '#ED174C'], suns: ['#1D1160', '#E56020'],
+      blazers: ['#E03A3E', '#FFFFFF'], kings: ['#5A2D81', '#63727A'], spurs: ['#3A3F47', '#C4CED4'], raptors: ['#CE1141', '#A1A1A4'],
+      jazz: ['#002B5C', '#F9A01B'], wizards: ['#002B5C', '#E31837'] };
+    const CX_ROWS = [['PTS', 'Puntos', 'PTS'], ['REB', 'Rebotes', 'REB'], ['AST', 'Asistencias', 'AST'], ['FG3M', 'Triples', '3PM'],
+      ['STL', 'Robos', 'ROB'], ['BLK', 'Bloqueos', 'BLQ'], ['FG_PCT', '% Tiros', '%TC'], ['FG3_PCT', '% Triples', '%3P']];
+    function cxTeam(p) {
+      const t = mzTeam(p.equipo || '');
+      const [c1, c2] = (t && CX_COL[t[0]]) || ['#1F2937', '#9CA3AF'];
+      const h = c2.replace('#', ''), lum = (0.299 * parseInt(h.slice(0, 2), 16) + 0.587 * parseInt(h.slice(2, 4), 16) + 0.114 * parseInt(h.slice(4, 6), 16));
+      return { c1, c2, ct: lum > 150 ? '#0B0F18' : '#FFFFFF', name: t ? t[1] : (p.equipo || '') };
+    }
+    function cxDiff(a, b) {
+      if (a === null || b === null) return ['', 'cx-eq'];
+      const d = Math.round((a - b) * 10) / 10;
+      return [(d > 0 ? '+' : '') + d.toFixed(1), d > 0 ? 'cx-up' : d < 0 ? 'cx-dn' : 'cx-eq'];
+    }
+    function cxWins(a, b) {
+      let wa = 0, wb = 0;
+      CX_ROWS.forEach(([k]) => { const x = mzLeadVal(a, k), y = mzLeadVal(b, k); if (x === null || y === null) return; if (x > y) wa++; else if (y > x) wb++; });
+      return [wa, wb];
+    }
+    function cxPanel(p, o) {
+      const tm = cxTeam(p), [fn, ln] = mlSplit(p.nombre);
+      const f = (v) => (v === null ? '–' : v.toFixed(1));
+      const big = CX_ROWS.slice(0, 3).map(([k, t]) => { const v = mzLeadVal(p, k), [d, c] = cxDiff(v, mzLeadVal(o, k));
+        return `<div><small class="cx-bb">${t.toUpperCase()}</small><b class="cx-bb">${f(v)}</b><i class="cx-bb ${c}">${d || '&nbsp;'}</i></div>`; }).join('');
+      const cols = [['PJ', String(p.pj ?? '–'), ''], ['MIN', String(p.min ?? '–'), '']].concat(CX_ROWS.slice(3).map(([k, , u]) => {
+        const v = mzLeadVal(p, k), [d, c] = cxDiff(v, mzLeadVal(o, k)); return [u, f(v), `<span class="${c}">${d}</span>`]; }));
+      const nl = ln.length, nfs = nl <= 9 ? 64 : nl <= 13 ? 52 : nl <= 17 ? 42 : 34;
+      return `<div class="cx-pn" style="background:linear-gradient(90deg,${mlMix(tm.c1, 100)} 0,#111623 330px);--c2:${tm.c2};--ct:${tm.ct}">
+          <div class="cx-ph" style="background:linear-gradient(160deg,${tm.c1},#0B0F18)" data-hs="${bxEsc(p.nombre)}">${mlLogo(p.equipo, 170)}</div>
+          <div class="cx-bd">
+            <div class="cx-nm"><div class="cx-bb"><small>${bxEsc(fn.toUpperCase())}</small><b style="font-size:${nfs}px">${bxEsc(ln.toUpperCase())}</b></div>
+              <span class="cx-tm cx-bb">${mlLogo(p.equipo, 34)}${bxEsc(tm.name.toUpperCase())}</span></div>
+            <div class="cx-bx">${big}</div>
+            <div class="cx-tb cx-bb"><div class="r h">${cols.map((c) => `<div>${c[0]}</div>`).join('')}</div>
+              <div class="r x">${cols.map((c) => `<div>${c[1]}</div>`).join('')}</div>
+              <div class="r y">${cols.map((c) => `<div>${c[2] || '&nbsp;'}</div>`).join('')}</div></div>
+          </div>
+        </div>`;
+    }
+    function cxBuild(a, b) {
+      const [wa, wb] = cxWins(a, b), tot = CX_ROWS.length;
+      const la = mlSplit(a.nombre)[1] || a.nombre, lb = mlSplit(b.nombre)[1] || b.nombre;
+      const vd = wa === wb ? `<b>EMPATE</b> · ${wa} CATEGORÍAS CADA UNO`
+        : `<b>${bxEsc((wa > wb ? la : lb).toUpperCase())}</b> GANA ${Math.max(wa, wb)} DE ${tot} CATEGORÍAS`;
+      return `<div id="cx-capture" class="cx-cap">
+          <div class="cx-hd cx-bb"><div class="k">COMPARACIÓN · TEMPORADA ${bxEsc(mzTemporada())}</div><h1>¿QUIÉN <em>DOMINA</em>?</h1>
+            <div class="s" style="font-size:${(a.nombre + b.nombre).length > 30 ? 26 : 30}px">${bxEsc(a.nombre.toUpperCase())} VS. ${bxEsc(b.nombre.toUpperCase())}</div>
+            ${mlLogoMarca()}<div class="dt">${bxEsc(mlFecha().toUpperCase())}</div></div>
+          <div class="cx-vd cx-bb"><i></i>${vd}</div>
+          ${cxPanel(a, b)}${cxPanel(b, a)}
+          <div class="cx-ft cx-bb"><span><b>MANZANA NBA</b> · MANZANABASKET.COM</span><span>POR PARTIDO · MÍN. 15 MIN · NBA.COM · @MANZANANBA</span></div>
+        </div>`;
+    }
+    function cxTexto() {
+      const a = mzCmp.a, b = mzCmp.b;
+      if (!a || !b) return '';
+      const [wa, wb] = cxWins(a, b);
+      const f = (v) => (v === null ? '–' : v.toFixed(1));
+      const ls = CX_ROWS.map(([k, t]) => `${t}: ${f(mzLeadVal(a, k))} vs ${f(mzLeadVal(b, k))}`);
+      const ver = wa === wb ? 'Empate en categorías' : `${wa > wb ? a.nombre : b.nombre} gana ${Math.max(wa, wb)} de ${CX_ROWS.length} categorías`;
+      return `🏀 ${a.nombre} vs ${b.nombre} · Temporada ${mzTemporada()}\n\n${ls.join('\n')}\n\n👉 ${ver}\n\n📊 manzanabasket.com\n#NBA #NBAenEspañol #ManzanaNBA`;
+    }
+    function cxOpen() {
+      const box = document.getElementById('cx-prev');
+      if (!box || !mzCmp.a || !mzCmp.b) return;
+      const sc = mlShowPreview(box, cxBuild(mzCmp.a, mzCmp.b), 'cxExport');
+      mlFillPhotos(document.getElementById('cx-capture'));
+      Promise.resolve(mlPrepare('cx-capture')).catch(() => {});
+      setTimeout(() => sc.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+    }
+    function cxExport(share) {
+      const slug = (s) => nbaNorm(s).replace(/[^a-z0-9]+/g, '_');
+      return mlSend('cx-capture', `manzana_comparacion_${slug(mzCmp.a.nombre)}_vs_${slug(mzCmp.b.nombre)}.png`, 'Comparación · Manzana NBA', cxTexto(), share, 'cxExport-msg');
+    }
+    function cxExportCopiar() { return mlCopyText(cxTexto(), 'cxExport-msg'); }
 
     /* ---------------- 4. COMPARAR ---------------- */
     const MZ_CMP_ROWS = [['PTS', 'Puntos', 1], ['REB', 'Rebotes', 1], ['AST', 'Asistencias', 1], ['STL', 'Robos', 1], ['BLK', 'Bloqueos', 1],
@@ -6339,7 +6475,8 @@
           ${rows}
           <div class="mzc-f"><span>MANZANA NBA</span><span>@manzanaNBA · temporada ${bxEsc(mzTemporada())}</span></div>
         </div>
-        <button type="button" class="mz-btn" onclick="mzCmpDownload()">Descargar imagen (PNG)</button>`;
+        <div class="ml-act"><button type="button" class="mz-btn ml-b1" onclick="cxOpen()">Crear imagen para redes · ¿Quién domina?</button></div>
+        <div id="cx-prev" style="margin-top:12px"></div>`;
     }
     // Marcador con el equipo del jugador primero ("L 119-114" -> "L 114-119"). Solo cambia lo que se muestra.
     function mzMarcadorPropio(r) {
