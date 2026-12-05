@@ -839,6 +839,25 @@
     .mzx-n em { display: block; font-style: normal; font-size: 10px; font-weight: 700; opacity: .85; }
     .mzx-wm2 { position: absolute; top: 50%; width: 90px; height: 90px; transform: translateY(-50%); object-fit: contain; opacity: .16; pointer-events: none; }
     .mzx-p .mzx-wm2 { right: -8px; } .mzx-p.b .mzx-wm2 { left: -8px; right: auto; }
+    /* Destacados con colores de equipo */
+    .mzd { position: relative; overflow: hidden; border: 0; color: #FFFFFF; }
+    .mzd > * { position: relative; }
+    .mzd .mzd-wm { position: absolute; right: -14px; top: -10px; width: 150px; height: 150px; object-fit: contain; opacity: .16; pointer-events: none; }
+    .mzd-top { display: flex; align-items: flex-end; gap: 8px; margin: -12px 0 0 -12px; }
+    .mzd-ph { flex: none; position: relative; width: 104px; height: 90px; overflow: hidden; }
+    .mzd-ph img { position: absolute; bottom: 0; left: 50%; width: 124px; max-width: none; height: auto; transform: translateX(-50%); }
+    .mzd-ph span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: 'Bebas Neue', var(--font-display); font-size: 30px; opacity: .6; }
+    .mzd-nm { flex: 1; min-width: 0; padding-bottom: 10px; line-height: 1.05; }
+    .mzd-nm small { display: block; font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; opacity: .9; }
+    .mzd-nm b { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-family: 'Bebas Neue', var(--font-display); font-size: 28px; font-weight: 400; letter-spacing: .02em; text-transform: uppercase; }
+    .mzd-nm em { display: flex; align-items: center; gap: 5px; font-style: normal; font-size: 10.5px; font-weight: 700; opacity: .9; }
+    .mzd-nm em img { width: 14px; height: 14px; object-fit: contain; }
+    .mzd-st { flex: none; display: flex; gap: 8px; padding-bottom: 8px; }
+    .mzd-st div { min-width: 34px; text-align: center; }
+    .mzd-st b { display: block; font-family: 'Bebas Neue', var(--font-display); font-size: 34px; font-weight: 400; line-height: .95; }
+    .mzd-st span { font-size: 9px; font-weight: 800; letter-spacing: .1em; opacity: .85; }
+    .mzd .mz-flags { margin-top: 10px; }
+    .mzd .mz-actions .g { background: rgba(255,255,255,.95); color: #0B0F18; }
     .mzc-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
     .mzc-p { flex: 1; min-width: 0; }
     .mzc-p:last-child { text-align: right; }
@@ -5591,12 +5610,14 @@
       const flags = h.flags.map(([l, c]) => `<span class="mz-flag ${c}">${l}</span>`).join('');
       const opAbbr = h.opp.team?.abbreviation || '';
       const res = `${h.won ? 'Ganó' : 'Perdió'} ${h.won ? h.myScore + '-' + h.opScore : h.myScore + '-' + h.opScore} vs ${opAbbr}${/OT/i.test(h.detail) ? ' (T.E.)' : ''}`;
+      const [fn, ln] = mlSplit(p.fullName), tm = mzTeam(t.abbr || '');
       return `
-        <div class="mz-card">
-          <div class="mz-row">
-            <div class="bx-av" style="${style}"><div class="in"><span>${bxEsc(bxInitials(p.fullName))}</span>${p.photo ? `<img src="${bxEsc(p.photo)}" alt="" loading="lazy" onload="this.style.opacity=1;if(this.previousElementSibling)this.previousElementSibling.style.opacity=0" onerror="this.remove()">` : ''}</div></div>
-            <div class="mz-nm"><b>${bxEsc(p.fullName)}</b><small><i style="background:${t.color}"></i>${bxEsc(t.abbr)} · ${bxEsc(res)}</small></div>
-            <div class="mz-stats"><div><b>${p.pts}</b><span>PTS</span></div><div><b>${p.reb}</b><span>REB</span></div><div><b>${p.ast}</b><span>AST</span></div></div>
+        <div class="mz-card mzd" style="${ttBg(t.abbr)}">
+          ${tm ? `<img class="mzd-wm" src="https://a.espncdn.com/i/teamlogos/nba/500/${bxEsc(tm[3])}.png" alt="" onerror="this.remove()">` : ''}
+          <div class="mzd-top">
+            <div class="mzd-ph"><span>${bxEsc(bxInitials(p.fullName))}</span>${p.photo ? `<img src="${bxEsc(p.photo)}" alt="" loading="lazy" onload="if(this.previousElementSibling)this.previousElementSibling.remove()" onerror="this.remove()">` : ''}</div>
+            <div class="mzd-nm"><small>${bxEsc(fn)}</small><b>${bxEsc(ln || fn)}</b><em>${tm ? mzTeamLogo(tm, '') : ''}${bxEsc(t.abbr)} · ${bxEsc(res)}</em></div>
+            <div class="mzd-st"><div><b>${p.pts}</b><span>PTS</span></div><div><b>${p.reb}</b><span>REB</span></div><div><b>${p.ast}</b><span>AST</span></div></div>
           </div>
           <div class="mz-flags">${flags}</div>
           <div class="mz-actions">
@@ -5744,7 +5765,8 @@
           return `<div class="mz-ir"><span class="mz-st ${st[1]}">${bxEsc(st[0])}</span><b>${bxEsc(i.name)}</b>${sub ? `<small>${bxEsc(sub)}</small>` : ''}</div>`;
         }).join('');
         const title = t.tm ? t.tm[1] : t.name;
-        return `<div class="mz-card"><div class="mz-th">${mzTeamLogo(t.tm, '')}<b>${bxEsc(title)}</b><span class="mz-qt">${list.length}</span><button type="button" class="mz-mini" onclick="mzCopyInj(${idx},this)" aria-label="Copiar lesionados de ${bxEsc(title)}">Copiar</button></div>${rows}</div>`;
+        const hc = t.tm ? ` mzx-tc" style="${ttBg(t.tm[2].split(' ')[0])}` : '';
+        return `<div class="mz-card"><div class="mz-th${hc}">${t.tm ? `<img class="mzx-wm" src="https://a.espncdn.com/i/teamlogos/nba/500/${bxEsc(t.tm[3])}.png" alt="" onerror="this.remove()">` : ''}${mzTeamLogo(t.tm, '')}<b>${bxEsc(title)}</b><span class="mz-qt">${list.length}</span><button type="button" class="mz-mini" onclick="mzCopyInj(${idx},this)" aria-label="Copiar lesionados de ${bxEsc(title)}">Copiar</button></div>${rows}</div>`;
       }).join('');
     }
     // Copia el parte de un equipo en español, listo para pegar en X o Telegram
