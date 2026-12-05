@@ -857,6 +857,18 @@
     .mzd-st b { display: block; font-family: 'Bebas Neue', var(--font-display); font-size: 34px; font-weight: 400; line-height: .95; }
     .mzd-st span { font-size: 9px; font-weight: 800; letter-spacing: .1em; opacity: .85; }
     .mzd .mz-flags { margin-top: 10px; }
+    .mzd-st div.hot b { color: #F2C94C; }
+    .mzd.x4 .mzd-ph { width: 82px; }
+    .mzd.x4 .mzd-ph img { width: 104px; }
+    .mzd.x4 .mzd-st { gap: 5px; }
+    .mzd.x4 .mzd-st div { min-width: 28px; }
+    .mzd.x4 .mzd-st b { font-size: 30px; }
+    .mzd-st div.hot span { color: #F2C94C; opacity: 1; }
+    .mzd-ln { display: flex; justify-content: space-between; gap: 4px; margin-top: 8px; padding: 6px 10px; border-radius: 10px; background: rgba(0,0,0,.28); font-size: 12px; font-weight: 800; }
+    .mzd-ln span { display: flex; align-items: baseline; gap: 4px; }
+    .mzd-ln i { font-style: normal; font-size: 9px; font-weight: 800; letter-spacing: .08em; opacity: .7; }
+    .mzd-ln span.hot { color: #F2C94C; }
+    .mzd-ln span.hot i { opacity: 1; }
     .mzd .mz-actions .g { background: rgba(255,255,255,.95); color: #0B0F18; }
     /* Boxscore con colores y escudo de equipo */
     .bx-pc { position: relative; background: linear-gradient(100deg, var(--tcx, #151a23) 0%, var(--tcx2, #151a23) 48%, #121620 100%); }
@@ -5565,9 +5577,9 @@
       else if (p.pts >= 30) f.push(['30+ PUNTOS', 'org']);
       if (p.ast >= 15) f.push(['15+ ASISTENCIAS', 'gold2']);
       if (p.reb >= 15) f.push(['15+ REBOTES', 'gold2']);
-      if (p.stl >= 5) f.push(['5+ ROBOS', 'gold2']);
-      if (p.blk >= 5) f.push(['5+ BLOQUEOS', 'gold2']);
-      if (p.tp && p.tp[0] >= 8) f.push(['8+ TRIPLES', 'gold2']);
+      if (p.stl >= 4) f.push([`${p.stl} ROBOS`, 'gold2']);
+      if (p.blk >= 4) f.push([`${p.blk} BLOQUEOS`, 'gold2']);
+      if (p.tp && p.tp[0] >= 6) f.push([`${p.tp[0]} TRIPLES`, 'gold2']);
       return f;
     }
     function mzGameHighlights(data) {
@@ -5585,7 +5597,7 @@
           const flags = mzFlags(p);
           if (!flags.length) return;
           out.push({ p, team: t, me, opp, myScore, opScore, won, detail, flags,
-            impact: p.pts + 1.2 * p.reb + 1.5 * p.ast + 2 * (p.stl + p.blk) + (won ? 2 : 0) });
+            impact: p.pts + 1.2 * p.reb + 1.5 * p.ast + 2 * (p.stl + p.blk) + (p.tp ? p.tp[0] : 0) + (won ? 2 : 0) });
         });
       });
       return out;
@@ -5634,18 +5646,33 @@
       const res = `${h.won ? 'Ganó' : 'Perdió'} ${h.won ? h.myScore + '-' + h.opScore : h.myScore + '-' + h.opScore} vs ${opAbbr}${/OT/i.test(h.detail) ? ' (T.E.)' : ''}`;
       const [fn, ln] = mlSplit(p.fullName), tm = mzTeam(t.abbr || '');
       return `
-        <div class="mz-card mzd" style="${ttBg(t.abbr)}">
+        <div class="mz-card mzd${mzdExtra(p) ? ' x4' : ''}" style="${ttBg(t.abbr)}">
           ${tm ? `<img class="mzd-wm" src="https://a.espncdn.com/i/teamlogos/nba/500/${bxEsc(tm[3])}.png" alt="" onerror="this.remove()">` : ''}
           <div class="mzd-top">
             <div class="mzd-ph"><span>${bxEsc(bxInitials(p.fullName))}</span>${p.photo ? `<img src="${bxEsc(p.photo)}" alt="" loading="lazy" onload="if(this.previousElementSibling)this.previousElementSibling.remove()" onerror="this.remove()">` : ''}</div>
-            <div class="mzd-nm"><small>${bxEsc(fn)}</small><b>${bxEsc(ln || fn)}</b><em>${tm ? mzTeamLogo(tm, '') : ''}${bxEsc(t.abbr)} · ${bxEsc(res)}</em></div>
-            <div class="mzd-st"><div><b>${p.pts}</b><span>PTS</span></div><div><b>${p.reb}</b><span>REB</span></div><div><b>${p.ast}</b><span>AST</span></div></div>
+            <div class="mzd-nm"><small>${bxEsc(fn)}</small><b style="font-size:${(ln || fn).length > 12 ? 20 : (ln || fn).length > 9 ? 23 : 28}px">${bxEsc(ln || fn)}</b><em>${tm ? mzTeamLogo(tm, '') : ''}${bxEsc(t.abbr)} · ${bxEsc(res)}</em></div>
+            <div class="mzd-st"><div><b>${p.pts}</b><span>PTS</span></div><div><b>${p.reb}</b><span>REB</span></div><div><b>${p.ast}</b><span>AST</span></div>${mzdExtra(p)}</div>
           </div>
+          ${mzdLine(p)}
           <div class="mz-flags">${flags}</div>
           <div class="mz-actions">
             <button type="button" class="g" onclick="mzMakeCard(${i})">Crear tarjeta →</button>
           </div>
         </div>`;
+    }
+    // Robos, bloqueos y triples destacados: casilla extra grande en dorado
+    function mzdExtra(p) {
+      const ex = [];
+      if (p.tp && p.tp[0] >= 6) ex.push([p.tp[0], '3PM']);
+      if (p.stl >= 4) ex.push([p.stl, 'ROB']);
+      if (p.blk >= 4) ex.push([p.blk, 'BLQ']);
+      return ex.slice(0, 2).map(([v, l]) => `<div class="hot"><b>${v}</b><span>${l}</span></div>`).join('');
+    }
+    // Línea completa para todos: tiros, triples, robos y bloqueos (dorado si es destacado)
+    function mzdLine(p) {
+      const pr = (x) => (x ? `${x[0]}/${x[1]}` : '–');
+      const it = (l, v, hot) => `<span${hot ? ' class="hot"' : ''}><i>${l}</i>${v}</span>`;
+      return `<div class="mzd-ln">${it('TC', pr(p.fg))}${it('3P', pr(p.tp), p.tp && p.tp[0] >= 6)}${it('ROB', p.stl, p.stl >= 4)}${it('BLQ', p.blk, p.blk >= 4)}${it('MIN', p.min)}</div>`;
     }
     function mzMakeCard(i) {
       const h = mzDestItems[i];
