@@ -1152,7 +1152,7 @@
 #hl-capture .hl-url{position:absolute;left:60px;bottom:22px;font-size:24px;color:#93A1BC;font-weight:600}
 </style>
   <!-- Estilos Tailwind compilados (antes se generaban en el navegador con cdn.tailwindcss.com). Regenerar si se agregan clases nuevas: ver README -->
-  <link rel="stylesheet" href="tailwind.css?v=74" />
+  <link rel="stylesheet" href="tailwind.css?v=75" />
 </head>
 <body class="min-h-screen flex flex-col selection:bg-emerald-500 selection:text-white">
 
@@ -1797,7 +1797,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v74</span> · © 2026 Manzana NBA</p>
+      <p class="mzf-ver"><span id="app-ver">v75</span> · © 2026 Manzana NBA</p>
     </div>
   </footer>
 
@@ -5689,6 +5689,45 @@
       renderManzanaHub();
     }
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeManzanaHub(); });
+
+    /*************************************************************************
+     * GESTO "ATRÁS" (Android / iPhone): cierra la ventana abierta en vez de salir de la página
+     * Cada ventana que se abre agrega un paso al historial; al volver se cierra la de más arriba.
+     *************************************************************************/
+    (function () {
+      const hide = (id) => document.getElementById(id)?.classList.add('hidden');
+      // de más arriba a más abajo
+      const W = [
+        ['game-editor-modal', (e) => !e.classList.contains('hidden'), () => hide('game-editor-modal')],
+        ['hl-modal', (e) => e.classList.contains('hl-open'), () => { const m = document.getElementById('hl-modal'); m.classList.remove('hl-open'); m.setAttribute('aria-hidden', 'true'); }],
+        ['editor-modal', (e) => !e.classList.contains('hidden'), () => hide('editor-modal')],
+        ['boxscore-modal', (e) => !e.classList.contains('hidden'), () => hide('boxscore-modal')],
+        ['mz-overlay', (e) => e.classList.contains('open'), () => closeManzanaHub()]
+      ];
+      let depth = 0, byBack = 0, ignorePop = 0;
+      const state = {};
+      W.forEach(([id, isOpen]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        state[id] = isOpen(el);
+        new MutationObserver(() => {
+          const now = isOpen(el);
+          if (now === state[id]) return;
+          state[id] = now;
+          if (now) { history.pushState({ mzModal: id }, ''); depth++; }
+          else if (byBack) { byBack--; }
+          else if (depth > 0) { depth--; ignorePop++; history.back(); }
+        }).observe(el, { attributes: true, attributeFilter: ['class'] });
+      });
+      window.addEventListener('popstate', () => {
+        if (ignorePop) { ignorePop--; return; }
+        if (depth <= 0) return;
+        depth--;
+        const top = W.find(([id, isOpen]) => { const e = document.getElementById(id); return e && isOpen(e); });
+        if (top) { byBack++; try { top[2](); } catch (e) { byBack--; } }
+      });
+    })();
+
 
     function renderManzanaHub() {
       const nav = document.getElementById('mz-nav');
