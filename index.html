@@ -248,6 +248,19 @@
     #hl-open-btn:hover { filter: brightness(1.08); }
     #hl-open-btn .hl-star { color: #2B1A00; }
     @media (max-width: 399px) { body.welcome #telegram-btn .tg-pre { display: none; } }
+    /* Portada: sin botón Destacado; búsqueda resaltada y X / Telegram a la misma altura y mitad cada uno */
+    #x-btn .x-lbl { display: none; }
+    @media (max-width: 639px) {
+      body.welcome #util-btns { display: none !important; }
+      body.welcome #x-btn, body.welcome #telegram-btn { order: 2; flex: 1 1 0 !important; width: auto !important; min-width: 0 !important; height: 48px !important; border-radius: 14px !important; font-size: 13.5px !important; font-weight: 800 !important; gap: 8px !important; padding: 0 8px !important; }
+      body.welcome #x-btn { border-color: #3A3A42 !important; }
+      body.welcome #x-btn svg { width: 16px; height: 16px; }
+      body.welcome #x-btn .x-lbl { display: inline; }
+      body.welcome #telegram-btn { order: 3; box-shadow: 0 4px 14px rgba(34,158,217,.28); }
+      body.welcome #player-search-input { height: 52px; padding-left: 44px; font-size: 15px; border-radius: 14px; border-color: rgba(52,211,153,.6); background: #0E1714; box-shadow: 0 0 0 3px rgba(52,211,153,.12), 0 6px 18px rgba(0,0,0,.35); }
+      body.welcome #search-wrap .ph-magnifying-glass { left: 15px; font-size: 19px; color: #34D399; }
+      body.welcome #search-btn { right: 7px; height: 38px; padding: 0 16px; font-size: 14px; border-radius: 10px; }
+    }
     /* Íconos incrustados (antes venían de unpkg y fallaban en la app instalada). Sin red, sin service worker. */
     .ph, .ph-bold, .ph-fill { display: inline-block; width: 1em; height: 1em; flex: none; vertical-align: -0.125em; font-style: normal; background-color: currentColor; -webkit-mask: var(--ph) center / 116% no-repeat; mask: var(--ph) center / 116% no-repeat; }
     @media (max-width: 639px) {
@@ -1128,7 +1141,7 @@
 #hl-capture .hl-url{position:absolute;left:60px;bottom:22px;font-size:24px;color:#93A1BC;font-weight:600}
 </style>
   <!-- Estilos Tailwind compilados (antes se generaban en el navegador con cdn.tailwindcss.com). Regenerar si se agregan clases nuevas: ver README -->
-  <link rel="stylesheet" href="tailwind.css?v=70" />
+  <link rel="stylesheet" href="tailwind.css?v=71" />
 </head>
 <body class="min-h-screen flex flex-col selection:bg-emerald-500 selection:text-white">
 
@@ -1168,6 +1181,7 @@
            class="order-2 sm:order-none shrink-0 transition hover:brightness-125"
            style="display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;min-width:38px;padding:0 11px;border-radius:12px;background:#000;border:1px solid #3A3A42;color:#fff;font-size:12px;font-weight:700;text-decoration:none;line-height:1">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+          <span class="x-lbl">@manzanaNBA</span>
         </a>
 
         <!-- Live Player Search Box -->
@@ -1177,7 +1191,7 @@
             <input 
               id="player-search-input"
               type="text" 
-              placeholder="Buscar jugador (ej. Jokic, Curry, LeBron)"
+              placeholder="Buscar jugador: Jokić, Curry…"
               autocomplete="off"
               class="w-full pl-9 pr-20 py-2 bg-slate-800/90 border border-slate-700 rounded-xl text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition"
             />
@@ -1769,7 +1783,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Información con fines informativos y de entretenimiento. Los resultados pasados no garantizan resultados futuros. No es asesoría de apuestas · solo para mayores de 18 años.</p>
       <p class="mzf-legal">Fuentes: ESPN y NBA.com. Proyecto independiente, sin afiliación con la NBA, ESPN ni los equipos.</p>
-      <p class="mzf-ver"><span id="app-ver">v70</span> · Hecho para la comunidad NBA en español</p>
+      <p class="mzf-ver"><span id="app-ver">v71</span> · Hecho para la comunidad NBA en español</p>
     </div>
   </footer>
 
