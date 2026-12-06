@@ -1152,7 +1152,7 @@
 #hl-capture .hl-url{position:absolute;left:60px;bottom:22px;font-size:24px;color:#93A1BC;font-weight:600}
 </style>
   <!-- Estilos Tailwind compilados (antes se generaban en el navegador con cdn.tailwindcss.com). Regenerar si se agregan clases nuevas: ver README -->
-  <link rel="stylesheet" href="tailwind.css?v=75" />
+  <link rel="stylesheet" href="tailwind.css?v=76" />
 </head>
 <body class="min-h-screen flex flex-col selection:bg-emerald-500 selection:text-white">
 
@@ -1797,7 +1797,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v75</span> · © 2026 Manzana NBA</p>
+      <p class="mzf-ver"><span id="app-ver">v76</span> · © 2026 Manzana NBA</p>
     </div>
   </footer>
 
@@ -6473,23 +6473,51 @@
       return tm ? `<img class="ml-tl" style="width:${size}px;height:${size}px" src="https://a.espncdn.com/i/teamlogos/nba/500/${bxEsc(tm[3])}.png" crossorigin="anonymous" alt="" onerror="this.style.visibility='hidden'">` : '';
     }
     // Foto del jugador (ESPN); si no aparece, queda el logo del equipo
-    const mlIdCache = {};
+    // Fotos: el id de ESPN de cada jugador se guarda en el teléfono (30 días) para no buscarlo de nuevo.
+    // Las búsquedas van de a 4 a la vez, con reintento, y un fallo no se recuerda (se vuelve a intentar).
+    const mlIdCache = (() => { try { const c = JSON.parse(localStorage.getItem('mlHsIds') || '{}'); const lim = Date.now() - 30 * 864e5; Object.keys(c).forEach((k) => { if (!c[k] || c[k].d < lim) delete c[k]; }); return c; } catch (e) { return {}; } })();
+    const mlPending = {};
+    let mlActive = 0; const mlQueue = [];
+    const mlSlot = () => new Promise((ok) => { if (mlActive < 4) { mlActive++; ok(); } else mlQueue.push(ok); });
+    const mlFree = () => { const nx = mlQueue.shift(); if (nx) nx(); else mlActive--; };
+    const mlUrl = (id) => `https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${id}.png&w=350&h=254`;
+    async function mlSearchId(name, k) {
+      for (let intento = 0; intento < 2; intento++) {
+        const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const to = setTimeout(() => ctl && ctl.abort(), 9000);
+        try {
+          const r = await fetch(`https://site.web.api.espn.com/apis/common/v3/search?query=${encodeURIComponent(name)}&limit=5&type=player&sport=basketball&league=nba`, ctl ? { signal: ctl.signal } : {});
+          if (r.ok) {
+            const d = await r.json();
+            const items = d.items || [];
+            const it = items.find((x) => nbaNorm(x.displayName) === k) || items[0];
+            clearTimeout(to);
+            return it && it.id ? String(it.id) : '';
+          }
+        } catch (e) { /* reintento */ }
+        clearTimeout(to);
+        await new Promise((r) => setTimeout(r, 800));
+      }
+      return null; // no se pudo consultar (red lenta): no se guarda
+    }
     async function mlHeadshot(name) {
       const k = nbaNorm(name);
-      if (k in mlIdCache) return mlIdCache[k];
-      let url = '';
-      const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const to = setTimeout(() => ctl && ctl.abort(), 5000);
-      try {
-        const r = await fetch(`https://site.web.api.espn.com/apis/common/v3/search?query=${encodeURIComponent(name)}&limit=5&type=player&sport=basketball&league=nba`, ctl ? { signal: ctl.signal } : {});
-        const d = await r.json();
-        const items = d.items || [];
-        const it = items.find((x) => nbaNorm(x.displayName) === k) || items[0];
-        if (it && it.id) url = `https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${it.id}.png&w=350&h=254`;
-      } catch (e) { /* sin foto */ }
-      clearTimeout(to);
-      mlIdCache[k] = url;
-      return url;
+      if (!k) return '';
+      if (mlIdCache[k]) return mlUrl(mlIdCache[k].id);
+      if (mlPending[k]) return mlPending[k];
+      mlPending[k] = (async () => {
+        await mlSlot();
+        try {
+          const id = await mlSearchId(name, k);
+          if (id) {
+            mlIdCache[k] = { id, d: Date.now() };
+            try { localStorage.setItem('mlHsIds', JSON.stringify(mlIdCache)); } catch (e) { /* lleno */ }
+            return mlUrl(id);
+          }
+          return '';
+        } finally { mlFree(); delete mlPending[k]; }
+      })();
+      return mlPending[k];
     }
     function mlFillPhotos(el) {
       const jobs = [...el.querySelectorAll('[data-hs]')].map(async (box) => {
