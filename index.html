@@ -1152,7 +1152,7 @@
 #hl-capture .hl-url{position:absolute;left:60px;bottom:22px;font-size:24px;color:#93A1BC;font-weight:600}
 </style>
   <!-- Estilos Tailwind compilados (antes se generaban en el navegador con cdn.tailwindcss.com). Regenerar si se agregan clases nuevas: ver README -->
-  <link rel="stylesheet" href="tailwind.css?v=76" />
+  <link rel="stylesheet" href="tailwind.css?v=77" />
 </head>
 <body class="min-h-screen flex flex-col selection:bg-emerald-500 selection:text-white">
 
@@ -1797,7 +1797,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v76</span> · © 2026 Manzana NBA</p>
+      <p class="mzf-ver"><span id="app-ver">v77</span> · © 2026 Manzana NBA</p>
     </div>
   </footer>
 
@@ -6215,7 +6215,7 @@
       const extra = it.detalle && (it.tipo === 'aviso' || (it.estado !== 'baja' && it.estado !== 'dudoso')) ? `<em>${bxEsc(mzCap(it.detalle))}</em>` : '';
       const antes = it.antes && MZ_CH_ST[it.antes] && it.estado === 'regreso' ? `<span class="mz-was">antes: ${bxEsc(MZ_CH_ST[it.antes][0])}</span>` : '';
       return `<a class="mz-ic" href="${MZ_CH_LINK}/${bxEsc(it.id)}" target="_blank" rel="noopener">
-        <span class="mz-icw"><span class="mz-icph" data-hs="${bxEsc(it.jugador)}">${mzTeamLogo(it.tm)}</span>${it.tm ? mzTeamLogo(it.tm, 'mz-icb') : ''}</span>
+        <span class="mz-icw"><span class="mz-icph" data-hs="${bxEsc(it.jugador)}"${it.tm ? ` data-tm="${bxEsc(it.tm[2].split(' ')[0])}"` : ''}>${mzTeamLogo(it.tm)}</span>${it.tm ? mzTeamLogo(it.tm, 'mz-icb') : ''}</span>
         <span class="mz-icm"><b>${bxEsc(it.jugador)}</b><small>${bxEsc(sub)}</small>${extra}${antes}</span>
         <span class="mz-st ${st[1]}">${bxEsc(st[0])}</span></a>`;
     }
@@ -6418,7 +6418,7 @@
           <div class="mzt" style="${ttBg(r.p.equipo)}" onclick="mzLoadByName('${bxEsc(r.p.nombre).replace(/&#39;/g, '')}')">
             ${ttWm(r.p.equipo, 'mzt-wm')}
             <span class="mzt-rk">${i + 1}</span>
-            <div class="mzt-ph" data-hs="${bxEsc(r.p.nombre)}">${mlLogo(r.p.equipo, 34)}</div>
+            <div class="mzt-ph" data-hs="${bxEsc(r.p.nombre)}" data-tm="${bxEsc(r.p.equipo)}">${mlLogo(r.p.equipo, 34)}</div>
             <div class="mzt-nm"><small>${bxEsc(fn)}</small><b>${bxEsc(ln)}</b><em>${mlLogo(r.p.equipo, 13)}${bxEsc(r.p.equipo || '')} · ${r.p.pj} PJ</em></div>
             <span class="mzt-v">${unit === '%' ? r.s.valor.toFixed(1) + '%' : (r.s.valor > 0 && mzLeaderKey === 'PLUS_MINUS' ? '+' : '') + r.s.valor.toFixed(1)}<small>${bxEsc(ab)}</small></span>
           </div>`; }).join('') + `<p class="mz-hint">Promedios por partido de jugadores con minutos y partidos suficientes. Toca un jugador para abrir su tarjeta.</p>` + mlActions();
@@ -6500,12 +6500,32 @@
       }
       return null; // no se pudo consultar (red lenta): no se guarda
     }
-    async function mlHeadshot(name) {
+    // Nombre comparable sin importar el orden ("Murray Dejounte" = "Dejounte Murray") ni sufijos (Jr., III)
+    const mlTok = (n) => nbaNorm(n).replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter((w) => w && !/^(jr|sr|ii|iii|iv)$/.test(w)).sort().join(' ');
+    async function mlRosterId(name, tmAbbr) {
+      const tm = tmAbbr ? mzTeam(tmAbbr) : null;
+      if (!tm || typeof mzRoster !== 'function') return '';
+      const list = await mzRoster(tm);
+      const k = mlTok(name);
+      const it = list.find((a) => mlTok(a.displayName) === k || mlTok(a.fullName || '') === k);
+      return it && it.id ? String(it.id) : '';
+    }
+    async function mlHeadshot(name, tmAbbr) {
       const k = nbaNorm(name);
       if (!k) return '';
       if (mlIdCache[k]) return mlUrl(mlIdCache[k].id);
       if (mlPending[k]) return mlPending[k];
       mlPending[k] = (async () => {
+        // 1) plantilla del equipo (una consulta por equipo, la misma conexión de los marcadores)
+        let rid = '';
+        try { rid = await mlRosterId(name, tmAbbr); } catch (e) { /* sigue con la búsqueda */ }
+        if (rid) {
+          mlIdCache[k] = { id: rid, d: Date.now() };
+          try { localStorage.setItem('mlHsIds', JSON.stringify(mlIdCache)); } catch (e) { /* lleno */ }
+          delete mlPending[k];
+          return mlUrl(rid);
+        }
+        // 2) respaldo: buscador de ESPN por nombre
         await mlSlot();
         try {
           const id = await mlSearchId(name, k);
@@ -6521,7 +6541,7 @@
     }
     function mlFillPhotos(el) {
       const jobs = [...el.querySelectorAll('[data-hs]')].map(async (box) => {
-        const url = await mlHeadshot(box.getAttribute('data-hs'));
+        const url = await mlHeadshot(box.getAttribute('data-hs'), box.getAttribute('data-tm') || box.closest('[data-tm]')?.getAttribute('data-tm'));
         if (!url) return;
         await new Promise((ok) => {
           const im = new Image();
@@ -6550,7 +6570,7 @@
       return `rgb(${a.map((v, i) => Math.round(v * t + b[i] * (1 - t))).join(',')})`;
     }
     const mlIni = (n) => String(n || '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
-    const mlAv = (p) => `<div class="ml-av" data-hs="${bxEsc(p.nombre)}">${bxEsc(mlIni(p.nombre))}</div>`;
+    const mlAv = (p) => `<div class="ml-av" data-hs="${bxEsc(p.nombre)}" data-tm="${bxEsc(p.equipo)}">${bxEsc(mlIni(p.nombre))}</div>`;
     function mlFrame(c, titulo, dato, inner) {
       const nota = `Mín. 15 min${window.NBA_MIN_PJ ? ` y ${window.NBA_MIN_PJ} PJ` : ''}`;
       return `<div id="ml-capture" class="ml-cap" style="--c:${c}">
@@ -6767,7 +6787,7 @@
         const v = mzLeadVal(p, k), [d, c] = cxDiff(v, mzLeadVal(o, k)); return [u, f(v), `<span class="${c}">${d}</span>`]; }));
       const nl = ln.length, nfs = nl <= 9 ? 64 : nl <= 13 ? 52 : nl <= 17 ? 42 : 34;
       return `<div class="cx-pn" style="background:linear-gradient(90deg,${mlMix(tm.c1, 100)} 0,#111623 330px);--c2:${tm.c2};--ct:${tm.ct}">
-          <div class="cx-ph" style="background:linear-gradient(160deg,${tm.c1},#0B0F18)" data-hs="${bxEsc(p.nombre)}">${mlLogo(p.equipo, 170)}</div>
+          <div class="cx-ph" style="background:linear-gradient(160deg,${tm.c1},#0B0F18)" data-hs="${bxEsc(p.nombre)}" data-tm="${bxEsc(p.equipo)}">${mlLogo(p.equipo, 170)}</div>
           <div class="cx-bd">
             <div class="cx-nm"><div class="cx-bb"><small>${bxEsc(fn.toUpperCase())}</small><b style="font-size:${nfs}px">${bxEsc(ln.toUpperCase())}</b></div>
               <span class="cx-tm cx-bb">${mlLogo(p.equipo, 34)}${bxEsc(tm.name.toUpperCase())}</span></div>
@@ -6834,7 +6854,7 @@
         const [fn, ln] = mlSplit(r.p.nombre), n = ln.length, nfs = n <= 9 ? 46 : n <= 11 ? 40 : n <= 13 ? 34 : n <= 17 ? 29 : 26;
         return `<div class="tt-r" style="${ttBg(r.p.equipo)}">${ttWm(r.p.equipo, 'tt-wm')}
             <span class="tt-rk tt-bb">${r.rk}</span>
-            <div class="tt-ph" data-hs="${bxEsc(r.p.nombre)}">${mlLogo(r.p.equipo, 60)}</div>
+            <div class="tt-ph" data-hs="${bxEsc(r.p.nombre)}" data-tm="${bxEsc(r.p.equipo)}">${mlLogo(r.p.equipo, 60)}</div>
             <div class="tt-nm tt-bb"><small>${bxEsc(fn.toUpperCase())}</small><b style="font-size:${nfs}px">${bxEsc(ln.toUpperCase())}</b>
               <em>${mlLogo(r.p.equipo, 20)}${bxEsc(r.p.equipo || '')} · ${r.p.pj} PJ</em></div>
             <div class="tt-v tt-bb">${mlVal(r.v)}<small>${cat.u}</small></div>
@@ -6906,7 +6926,7 @@
       const t = mzTeam(p.equipo || ''), c = ((t && CX_COL[t[0]]) || ['#1F2937'])[0], [f, l] = mzSplitName(p.nombre);
       const bg = side === 'a' ? `linear-gradient(90deg,${c},${mlMix(c, 45, '#0E0E11')})` : `linear-gradient(270deg,${c},${mlMix(c, 45, '#0E0E11')})`;
       return `<div class="mzx-p ${side}" style="background:${bg}">${t ? `<img class="mzx-wm2" src="https://a.espncdn.com/i/teamlogos/nba/500/${bxEsc(t[3])}.png" alt="" onerror="this.remove()">` : ''}
-          <div class="mzx-ph" data-hs="${bxEsc(p.nombre)}">${mlLogo(p.equipo, 40)}</div>
+          <div class="mzx-ph" data-hs="${bxEsc(p.nombre)}" data-tm="${bxEsc(p.equipo)}">${mlLogo(p.equipo, 40)}</div>
           <div class="mzx-n"><small>${bxEsc(f)}</small><b>${bxEsc(l || f)}</b><em>${bxEsc(p.equipo || '')} · ${p.pj} PJ · ${p.min} min</em></div></div>`;
     }
     function mzDrawCmp() {
