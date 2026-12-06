@@ -249,17 +249,26 @@
     #hl-open-btn .hl-star { color: #2B1A00; }
     @media (max-width: 399px) { body.welcome #telegram-btn .tg-pre { display: none; } }
     /* Portada: sin botón Destacado; búsqueda resaltada y X / Telegram a la misma altura y mitad cada uno */
-    #x-btn .x-lbl { display: none; }
+    #x-btn .x-lbl, .ub-l { display: none; }
     @media (max-width: 639px) {
       body.welcome #util-btns { display: none !important; }
-      body.welcome #x-btn, body.welcome #telegram-btn { order: 2; flex: 1 1 0 !important; width: auto !important; min-width: 0 !important; height: 48px !important; border-radius: 14px !important; font-size: 13.5px !important; font-weight: 800 !important; gap: 8px !important; padding: 0 8px !important; }
-      body.welcome #x-btn { border-color: #3A3A42 !important; }
-      body.welcome #x-btn svg { width: 16px; height: 16px; }
-      body.welcome #x-btn .x-lbl { display: inline; }
-      body.welcome #telegram-btn { order: 3; box-shadow: 0 4px 14px rgba(34,158,217,.28); }
-      body.welcome #player-search-input { height: 52px; padding-left: 44px; font-size: 15px; border-radius: 14px; border-color: rgba(52,211,153,.6); background: #0E1714; box-shadow: 0 0 0 3px rgba(52,211,153,.12), 0 6px 18px rgba(0,0,0,.35); }
-      body.welcome #search-wrap .ph-magnifying-glass { left: 15px; font-size: 19px; color: #34D399; }
-      body.welcome #search-btn { right: 7px; height: 38px; padding: 0 16px; font-size: 14px; border-radius: 10px; }
+      /* Con jugador abierto: búsqueda · X | Telegram · Destacado | Descargar · Percentil | Logo | Editar */
+      body:not(.welcome) #search-wrap { order: 1 !important; flex: 1 1 100% !important; max-width: none; }
+      body:not(.welcome) #x-btn { order: 2 !important; }
+      body:not(.welcome) #telegram-btn { order: 3 !important; }
+      body:not(.welcome) #util-btns { order: 4 !important; flex: 1 1 100% !important; display: flex; flex-wrap: wrap; gap: 8px !important; }
+      body:not(.welcome) #util-btns > * { height: 48px !important; border-radius: 14px !important; }
+      body:not(.welcome) #hl-open-btn, body:not(.welcome) #download-png-btn { order: 1; flex: 1 1 calc(50% - 4px) !important; font-size: 14px !important; gap: 7px !important; }
+      body:not(.welcome) #toggle-label-btn, body:not(.welcome) #util-btns label[for="custom-logo-upload"], body:not(.welcome) #open-editor-btn { order: 2; flex: 1 1 0 !important; width: auto !important; gap: 7px !important; font-size: 13px !important; font-weight: 800 !important; color: #E2E8F0 !important; background: #141419 !important; border-color: #2A2A32 !important; }
+      body:not(.welcome) .ub-l { display: inline; }
+      #x-btn, #telegram-btn { flex: 1 1 0 !important; width: auto !important; min-width: 0 !important; height: 48px !important; border-radius: 14px !important; font-size: 13.5px !important; font-weight: 800 !important; gap: 8px !important; padding: 0 8px !important; }
+      #x-btn { border-color: #3A3A42 !important; }
+      #x-btn svg { width: 16px; height: 16px; }
+      #x-btn .x-lbl { display: inline; }
+      #telegram-btn { box-shadow: 0 4px 14px rgba(34,158,217,.28); }
+      #player-search-input { height: 52px; padding-left: 44px; font-size: 15px; border-radius: 14px; border-color: rgba(52,211,153,.6); background: #0E1714; box-shadow: 0 0 0 3px rgba(52,211,153,.12), 0 6px 18px rgba(0,0,0,.35); }
+      #search-wrap .ph-magnifying-glass { left: 15px; font-size: 19px; color: #34D399; }
+      #search-btn { right: 7px; height: 38px; padding: 0 16px; font-size: 14px; border-radius: 10px; }
     }
     /* Íconos incrustados (antes venían de unpkg y fallaban en la app instalada). Sin red, sin service worker. */
     .ph, .ph-bold, .ph-fill { display: inline-block; width: 1em; height: 1em; flex: none; vertical-align: -0.125em; font-style: normal; background-color: currentColor; -webkit-mask: var(--ph) center / 116% no-repeat; mask: var(--ph) center / 116% no-repeat; }
@@ -1141,7 +1150,7 @@
 #hl-capture .hl-url{position:absolute;left:60px;bottom:22px;font-size:24px;color:#93A1BC;font-weight:600}
 </style>
   <!-- Estilos Tailwind compilados (antes se generaban en el navegador con cdn.tailwindcss.com). Regenerar si se agregan clases nuevas: ver README -->
-  <link rel="stylesheet" href="tailwind.css?v=72" />
+  <link rel="stylesheet" href="tailwind.css?v=73" />
 </head>
 <body class="min-h-screen flex flex-col selection:bg-emerald-500 selection:text-white">
 
@@ -1221,6 +1230,7 @@
             class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition"
           >
             <span id="label-mode-glyph" class="mode-glyph">%</span>
+            <span class="ub-l">Percentil</span>
             <span id="label-mode-text" class="hidden xl:inline">Modo: "Percentil X.°"</span>
           </button>
 
@@ -1231,6 +1241,7 @@
             class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 cursor-pointer transition"
           >
             <i class="ph ph-image-square text-sm text-sky-400"></i>
+            <span class="ub-l">Logo</span>
             <span class="hidden lg:inline">Cambiar logo</span>
             <input id="custom-logo-upload" type="file" accept="image/*" class="hidden" />
           </label>
@@ -1242,6 +1253,7 @@
             class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition"
           >
             <i class="ph ph-sliders-horizontal text-sm text-amber-400"></i>
+            <span class="ub-l">Editar</span>
             <span class="hidden sm:inline">Editar</span>
           </button>
 
@@ -1783,7 +1795,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v72</span> · © 2026 Manzana NBA</p>
+      <p class="mzf-ver"><span id="app-ver">v73</span> · © 2026 Manzana NBA</p>
     </div>
   </footer>
 
