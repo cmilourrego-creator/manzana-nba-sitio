@@ -583,6 +583,26 @@
     .sbc-f span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sbc-f span em { font-style: normal; color: #F2C94C; font-weight: 800; }
     .sbc-f b { color: #34D399; font-weight: 800; white-space: nowrap; }
+
+    /* Tarjeta del partido con colores de equipo */
+    .sbc.tc { border-color: rgba(255,255,255,.1); }
+    .sbc.tc.live { border-color: rgba(244,63,94,.75); box-shadow: 0 0 0 1px rgba(244,63,94,.35), 0 8px 20px rgba(0,0,0,.3); }
+    .sbc.tc .sbc-t img { width: 54px; height: 54px; padding: 6px; border-radius: 50%; background: rgba(0,0,0,.28); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+    .sbc.tc .sbc-t b { color: #fff; } .sbc.tc .sbc-t small { color: rgba(255,255,255,.7); }
+    .sbc.tc .sbc-t.lo img { opacity: .7; } .sbc.tc .sbc-t.lo b { color: rgba(255,255,255,.6); }
+    .sbc.tc .sbc-s { text-shadow: 0 2px 10px rgba(0,0,0,.35); } .sbc.tc .sbc-s .lo { color: rgba(255,255,255,.42); } .sbc.tc .sbc-s i { color: rgba(255,255,255,.45); }
+    .sbc.tc .sbc-st { background: rgba(0,0,0,.4); color: #fff; border-color: rgba(255,255,255,.22); }
+    .sbc.tc .sbc-st.in { background: #E11D48; border-color: #FB7185; color: #fff; }
+    .sbc.tc .sbc-f { border-top-color: rgba(255,255,255,.16); color: rgba(255,255,255,.85); }
+    .sbc.tc .sbc-f b { color: #fff; background: rgba(0,0,0,.3); padding: 2px 9px; border-radius: 99px; }
+    /* Jugadores populares: tarjetas con foto y colores del equipo */
+    #welcome-panel .wl-chips button.wlp { position: relative; overflow: hidden; display: flex; align-items: flex-end; gap: 8px; height: 64px; padding: 0 8px 0 0; border-radius: 16px; border: 1px solid rgba(255,255,255,.1); text-align: left; background: #151518; box-shadow: 0 6px 16px rgba(0,0,0,.3); }
+    #welcome-panel .wl-chips button.wlp[hidden] { display: none; }
+    #welcome-panel .wlp .wlp-wm { position: absolute; right: -14px; top: 50%; width: 74px; height: 74px; transform: translateY(-50%); opacity: .22; pointer-events: none; }
+    #welcome-panel .wlp .wlp-ph { position: relative; width: 60px; height: 62px; flex: none; object-fit: cover; object-position: top center; }
+    #welcome-panel .wlp .wlp-n { position: relative; align-self: center; min-width: 0; display: flex; flex-direction: column; line-height: 1.1; }
+    #welcome-panel .wlp .wlp-n small { font-size: 10.5px; font-weight: 700; color: rgba(255,255,255,.75); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #welcome-panel .wlp .wlp-n b { font: 400 14px 'Archivo Black', sans-serif; color: #fff; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     /* Accesos del Centro Manzana: botones tipo app */
     .mz-toolbar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 12px 0 6px; }
     .mz-toolbar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; min-width: 0; padding: 12px 4px 10px; border-radius: 16px; background: linear-gradient(180deg, #18181D, #0F0F13); border: 1px solid #26262B; color: #E2E8F0; font-size: 11.5px; font-weight: 800; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 8px 18px rgba(0,0,0,.35); transition: transform .12s, border-color .15s; }
@@ -1085,7 +1105,7 @@
 #hl-capture .hl-url{position:absolute;left:60px;bottom:22px;font-size:24px;color:#93A1BC;font-weight:600}
 </style>
   <!-- Estilos Tailwind compilados (antes se generaban en el navegador con cdn.tailwindcss.com). Regenerar si se agregan clases nuevas: ver README -->
-  <link rel="stylesheet" href="tailwind.css?v=68" />
+  <link rel="stylesheet" href="tailwind.css?v=69" />
 </head>
 <body class="min-h-screen flex flex-col selection:bg-emerald-500 selection:text-white">
 
@@ -1384,14 +1404,14 @@
       <h2>Crea la tarjeta de cualquier jugador</h2>
       <p>Busca un jugador arriba o elige uno de la lista. Verás su tarjeta de percentiles, su historial de partidos y su análisis de rendimiento.</p>
       <div class="wl-chips">
-        <button type="button" onclick="pickWelcomePlayer('3112335','Nikola Jokić')">Nikola Jokić</button>
-        <button type="button" onclick="pickWelcomePlayer('3945274','Luka Dončić')">Luka Dončić</button>
-        <button type="button" onclick="pickWelcomePlayer('4278073','Shai Gilgeous-Alexander')">Shai Gilgeous-Alexander</button>
-        <button type="button" onclick="pickWelcomePlayer('5104157','Victor Wembanyama')">Victor Wembanyama</button>
-        <button type="button" onclick="pickWelcomePlayer('3975','Stephen Curry')">Stephen Curry</button>
-        <button type="button" onclick="pickWelcomePlayer('4065648','Jayson Tatum')">Jayson Tatum</button>
-        <button type="button" onclick="pickWelcomePlayer('1966','LeBron James')">LeBron James</button>
-        <button type="button" onclick="pickWelcomePlayer('4594268','Anthony Edwards')">Anthony Edwards</button>
+        <button type="button" class="wlp" data-tm="DEN" onclick="pickWelcomePlayer('3112335','Nikola Jokić')"><img class="wlp-ph" src="https://a.espncdn.com/i/headshots/nba/players/full/3112335.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span class="wlp-n"><small>Nikola</small><b>Jokić</b></span></button>
+        <button type="button" class="wlp" data-tm="LAL" onclick="pickWelcomePlayer('3945274','Luka Dončić')"><img class="wlp-ph" src="https://a.espncdn.com/i/headshots/nba/players/full/3945274.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span class="wlp-n"><small>Luka</small><b>Dončić</b></span></button>
+        <button type="button" class="wlp" data-tm="OKC" onclick="pickWelcomePlayer('4278073','Shai Gilgeous-Alexander')"><img class="wlp-ph" src="https://a.espncdn.com/i/headshots/nba/players/full/4278073.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span class="wlp-n"><small>Shai</small><b>Gilgeous-Alexander</b></span></button>
+        <button type="button" class="wlp" data-tm="SA" onclick="pickWelcomePlayer('5104157','Victor Wembanyama')"><img class="wlp-ph" src="https://a.espncdn.com/i/headshots/nba/players/full/5104157.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span class="wlp-n"><small>Victor</small><b>Wembanyama</b></span></button>
+        <button type="button" class="wlp" data-tm="GS" onclick="pickWelcomePlayer('3975','Stephen Curry')"><img class="wlp-ph" src="https://a.espncdn.com/i/headshots/nba/players/full/3975.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span class="wlp-n"><small>Stephen</small><b>Curry</b></span></button>
+        <button type="button" class="wlp" data-tm="BOS" onclick="pickWelcomePlayer('4065648','Jayson Tatum')"><img class="wlp-ph" src="https://a.espncdn.com/i/headshots/nba/players/full/4065648.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span class="wlp-n"><small>Jayson</small><b>Tatum</b></span></button>
+        <button type="button" class="wlp" data-tm="LAL" onclick="pickWelcomePlayer('1966','LeBron James')"><img class="wlp-ph" src="https://a.espncdn.com/i/headshots/nba/players/full/1966.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span class="wlp-n"><small>LeBron</small><b>James</b></span></button>
+        <button type="button" class="wlp" data-tm="MIN" onclick="pickWelcomePlayer('4594268','Anthony Edwards')"><img class="wlp-ph" src="https://a.espncdn.com/i/headshots/nba/players/full/4594268.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span class="wlp-n"><small>Anthony</small><b>Edwards</b></span></button>
       </div>
     </section>
     <script>
@@ -1401,6 +1421,18 @@
         document.body.classList.add('wl-closed');
         try { localStorage.setItem('manzana_welcome_closed', '1'); } catch (e) { /* sin almacenamiento */ }
       }
+      // Colores y escudo del equipo en cada jugador popular
+      document.addEventListener('DOMContentLoaded', function () {
+        try {
+          document.querySelectorAll('#welcome-panel .wlp').forEach(function (b) {
+            var tm = b.getAttribute('data-tm');
+            b.setAttribute('style', ttBg(tm));
+            b.insertAdjacentHTML('afterbegin', ttWm(tm, 'wlp-wm'));
+            var n = b.querySelector('.wlp-n b'), L = n ? n.textContent.length : 0;
+            if (n && L > 12) { n.style.fontSize = '11px'; n.style.whiteSpace = 'normal'; n.style.lineHeight = '1.05'; } else if (n && L > 9) n.style.fontSize = '11.5px'; else if (n && L > 7) n.style.fontSize = '13px';
+          });
+        } catch (e) { /* si falla, quedan con el fondo oscuro */ }
+      });
       (function () {
         var box = document.querySelector('#welcome-panel .wl-chips'); if (!box) return;
         var b = Array.prototype.slice.call(box.children);
@@ -1707,7 +1739,7 @@
     <div class="border-t border-slate-800 pt-4">
       <p id="data-freshness" class="font-semibold text-slate-400">Datos: ESPN y NBA.com (nba_api)</p>
       <p class="mt-1">Información estadística con fines informativos y de entretenimiento. Los resultados pasados no garantizan resultados futuros. No es asesoría de apuestas; solo para mayores de 18 años.</p>
-      <p class="mt-1">Manzana NBA es un proyecto independiente, sin afiliación con la NBA, ESPN ni los equipos. · <span id="app-ver" class="text-slate-500">v68</span> · <a href="https://t.me/manzana_nba_reportinjury" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">Telegram</a> · <a href="https://x.com/manzanaNBA" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">@manzanaNBA</a></p>
+      <p class="mt-1">Manzana NBA es un proyecto independiente, sin afiliación con la NBA, ESPN ni los equipos. · <span id="app-ver" class="text-slate-500">v69</span> · <a href="https://t.me/manzana_nba_reportinjury" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">Telegram</a> · <a href="https://x.com/manzanaNBA" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">@manzanaNBA</a></p>
     </div>
   </footer>
 
@@ -3586,7 +3618,17 @@
 
           const card = document.createElement('button');
           card.type = 'button';
-          card.className = 'sbc' + (isInProgress ? ' live' : '');
+          card.className = 'sbc tc' + (isInProgress ? ' live' : '');
+          // Colores de cada equipo (mitad visitante / mitad local) para identificarlos de un vistazo
+          const sbCol = (t) => { const ab = t.team?.abbreviation || ''; const tm = mzTeam(ab);
+            if (tm && CX_COL[tm[0]]) return CX_COL[tm[0]][0];
+            const c = String(t.team?.color || '').replace('#', ''); return /^[0-9a-f]{6}$/i.test(c) ? '#' + c : '#1F2937'; };
+          const cA = mlMix(sbCol(away), 88, '#05070C'), cH = mlMix(sbCol(home), 88, '#05070C');
+          card.style.background = `linear-gradient(180deg, rgba(0,0,0,0) 58%, rgba(0,0,0,.38) 100%), linear-gradient(105deg, ${cA} 0%, ${cA} 47%, ${cH} 53%, ${cH} 100%)`;
+          // Máximo anotador: ESPN lo entrega por equipo (competitors[].leaders)
+          let sbBest = null;
+          if (isCompleted || isInProgress) [away, home].forEach((c) => (c.leaders || []).filter((l) => l.name === 'points').forEach((l) => {
+            const x = l.leaders?.[0]; if (x && (!sbBest || Number(x.value) > Number(sbBest.value))) sbBest = x; }));
           card.title = 'Ver las estadísticas completas de este partido';
           const sbLogo = (t) => t.team?.logo || 'https://a.espncdn.com/i/teamlogos/nba/500/nba.png';
           const sbRec = (t) => (t.records || []).find((r) => r.type === 'total')?.summary || t.records?.[0]?.summary || '';
@@ -3599,8 +3641,10 @@
           const badge = isInProgress ? `<em class="sbc-st in">EN VIVO · ${bxEsc(statusShort)}</em>`
             : isCompleted ? '<em class="sbc-st">FINAL</em>'
             : `<em class="sbc-st pre">${bxEsc(preParts.length > 1 ? preParts[0].toUpperCase() : 'PROGRAMADO')}</em>`;
-          const foot = topLeader?.athlete?.shortName
-            ? `${isCompleted ? '★ ' : ''}<em>${bxEsc(topLeader.athlete.shortName)}</em>: ${bxEsc(topLeader.displayValue)}`
+          const sbL = sbBest || ((isCompleted || isInProgress) ? topLeader : null);
+          const sbVal = (v) => (/^\d+$/.test(String(v)) ? `${v} PTS` : String(v || ''));
+          const foot = sbL?.athlete?.shortName
+            ? `${isCompleted ? '★ ' : ''}<em>${bxEsc(sbL.athlete.shortName)}</em>: ${bxEsc(sbVal(sbL.displayValue))}`
             : (hasScore ? 'Estadísticas del partido' : 'Previa del partido');
           card.innerHTML = `
             <div class="sbc-m">${sbTeam(away, homeWon, 'VIS')}<div class="sbc-c">${center}${badge}</div>${sbTeam(home, awayWon, 'LOC')}</div>
