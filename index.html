@@ -775,6 +775,8 @@
     .mz-btn { display: block; width: 100%; margin-top: 14px; text-align: center; text-decoration: none; background: linear-gradient(135deg, #34C77B, #1F9D6B); color: #04210f; font-weight: 900; font-size: 13px; padding: 12px; border-radius: 11px; border: 0; cursor: pointer; }
     .mz-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: none; }
     .mz-chips::-webkit-scrollbar { display: none; }
+    /* Lesionados: la fila de filtros queda fija arriba al bajar, para saber siempre en cuál estás */
+    #mz-inj .mz-chips { position: sticky; top: -14px; z-index: 5; margin: 0 -14px; padding: 10px 14px; background: rgba(8,8,10,.94); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid #151518; }
     .mz-chips button { flex: none; padding: 7px 12px; border-radius: 99px; border: 1px solid #26262B; background: #151518; color: #cbd5e1; font-size: 11.5px; font-weight: 800; cursor: pointer; white-space: nowrap; }
     .mz-chips button.on { background: #F2C94C; color: #050506; border-color: #F2C94C; }
     .mz-lr { display: flex; align-items: center; gap: 10px; padding: 9px 10px; background: #0E0E11; border: 1px solid #1F1F24; border-radius: 12px; cursor: pointer; }
@@ -1150,7 +1152,7 @@
 #hl-capture .hl-url{position:absolute;left:60px;bottom:22px;font-size:24px;color:#93A1BC;font-weight:600}
 </style>
   <!-- Estilos Tailwind compilados (antes se generaban en el navegador con cdn.tailwindcss.com). Regenerar si se agregan clases nuevas: ver README -->
-  <link rel="stylesheet" href="tailwind.css?v=73" />
+  <link rel="stylesheet" href="tailwind.css?v=74" />
 </head>
 <body class="min-h-screen flex flex-col selection:bg-emerald-500 selection:text-white">
 
@@ -1795,7 +1797,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v73</span> · © 2026 Manzana NBA</p>
+      <p class="mzf-ver"><span id="app-ver">v74</span> · © 2026 Manzana NBA</p>
     </div>
   </footer>
 
@@ -6028,7 +6030,7 @@
     const MZ_ST_LEG = '<p class="mz-hint" style="margin-top:-4px">Dudoso: ~25 % de jugar · En duda: ~50 % · Probable: ~75 %</p>';
     const MZ_CH_FILTERS = [['all', 'Todos'], ['baja', 'Bajas'], ['dudoso', 'Dudosos'], ['cuest', 'En duda'], ['aviso', 'Avisos'], ['quin', 'Quintetos']];
     let mzCh = null; // { t, data }
-    let mzChFilter = 'all';
+    let mzChFilter = (() => { try { return localStorage.getItem('mz_ch_filter') || 'all'; } catch (e) { return 'all'; } })();
     let mzChAll = false;
 
     async function mzFetchCh(force) {
@@ -6115,7 +6117,7 @@
             MZ_TEAM_CACHE[key] = { t: team, d: Date.now() };
             try { localStorage.setItem('mzTeamCache', JSON.stringify(MZ_TEAM_CACHE)); } catch (_) {}
             const ov = document.getElementById('mz-overlay');
-            if (ov && ov.classList.contains('open') && typeof mzDrawCh === 'function' && document.getElementById('mz-inj')) mzDrawCh();
+            if (ov && ov.classList.contains('open') && typeof mzDrawCh === 'function' && document.getElementById('mz-inj')) mzDrawChSoon();
           }
         })
         .catch(() => {});
@@ -6233,7 +6235,13 @@
         rows.sort((x, y) => Number(x.dataset.o ?? 9) - Number(y.dataset.o ?? 9)).forEach((r) => box.appendChild(r));
       });
     }
-    function mzSetChFilter(f) { mzChFilter = f; mzDrawCh(); }
+    function mzSetChFilter(f) {
+      mzChFilter = f;
+      try { localStorage.setItem('mz_ch_filter', f); } catch (e) { /* sin almacenamiento */ }
+      mzDrawCh();
+      const sc = document.getElementById('mz-body'), ch = document.querySelector('#mz-inj .mz-chips');
+      if (sc && ch && sc.scrollTop > ch.offsetTop) sc.scrollTop = ch.offsetTop;
+    }
     function mzSetChAll(v) { mzChAll = v; mzDrawCh(); }
     function mzDismissChBanner() {
       try { localStorage.setItem('mz_ch_banner', '1'); } catch (e) { /* sin almacenamiento */ }
@@ -6260,9 +6268,13 @@
       })();
     }
     const mzAb = (t) => t[2].split(' ').find((x) => x.length === 3) || t[2].split(' ')[0];
-    function mzDrawCh() {
+    // Redibujo automático (llegan equipos en segundo plano): agrupa varios en uno y no mueve la lista
+    let mzDrawChT = null;
+    function mzDrawChSoon() { clearTimeout(mzDrawChT); mzDrawChT = setTimeout(() => mzDrawCh(true), 600); }
+    function mzDrawCh(keepScroll) {
       const box = document.getElementById('mz-inj');
       if (!box || !mzCh) return;
+      const scEl = document.getElementById('mz-body'), scTop = scEl ? scEl.scrollTop : 0;
       const built = mzChBuild(mzCh.data);
       const { lineups } = built;
       const players = built.players.filter((p) => !p.old), oldPlayers = built.players.filter((p) => p.old);
@@ -6326,6 +6338,8 @@
         `<a class="mz-btn" href="${MZ_CH_LINK}" target="_blank" rel="noopener">Seguir los reportes en Telegram →</a>`;
       mlFillPhotos(box);
       mzQnFill(box);
+      const chOn = box.querySelector('.mz-chips .on'); if (chOn) chOn.parentNode.scrollLeft = Math.max(0, chOn.offsetLeft - 60);
+      if (keepScroll && scEl) { scEl.scrollTop = scTop; requestAnimationFrame(() => { scEl.scrollTop = scTop; }); }
     }
 
     /* ---------------- 3. LÍDERES ---------------- */
