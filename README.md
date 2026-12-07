@@ -21,4 +21,4 @@ Y subir el número `?v=` del enlace a `tailwind.css`, `VERSION` en `sw.js` y `ap
 
 ## Bot de X
 
-`bot/` + `.github/workflows/tweet-resultados.yml`: tweet diario con los resultados NBA e imagen (ver `bot/README.md`).
+`bot/` + `.github/workflows/`: posts diarios en X (proyecciones, resultados y destacados). Ver `bot/README.md`.

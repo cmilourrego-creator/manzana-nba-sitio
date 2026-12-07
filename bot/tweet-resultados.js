@@ -1,73 +1,35 @@
-// Tweet diario de resultados NBA para @manzanaNBA (vía Typefully).
+// Hilo diario en X para @manzanaNBA (vía Typefully):
+//   Post 1: tarjeta «Resultados NBA» con todos los marcadores de la jornada.
+//   Post 2: tarjetas «Destacado» (mismo diseño que el botón Destacado de manzanabasket.com)
+//           de los jugadores sobresalientes de la noche.
 //
-// 1. Lee los partidos terminados de la jornada (API pública de ESPN, la misma que usa manzanabasket.com).
-// 2. Genera la imagen 1080x1350 con el estilo de las tarjetas de Manzana NBA (Playwright).
-// 3. Sube la imagen a Typefully y crea el post en X.
-//
-// Variables de entorno:
-//   TYPEFULLY_API_KEY   (obligatoria salvo con --solo-imagen)
-//   TYPEFULLY_SOCIAL_SET  id de la cuenta en Typefully (por defecto 376799 = @manzanaNBA)
-//   MODO                publicar | cola | borrador   (por defecto: publicar)
-//   FECHA               YYYY-MM-DD de la jornada (por defecto: ayer, hora de Nueva York)
-// Opciones:
-//   --solo-imagen       genera imagen y texto en ./salida sin publicar nada
-//   --datos archivo.json  usa un scoreboard de ESPN guardado en vez de descargarlo
+// Variables: TYPEFULLY_API_KEY, TYPEFULLY_SOCIAL_SET, MODO (publicar|cola|borrador),
+//            FECHA (YYYY-MM-DD, por defecto ayer en Nueva York), DESTACADOS (cuántos, por defecto 3, 0 = ninguno)
+// Opciones:  --solo-imagen (no publica) · --datos carpeta (usa JSON guardados en vez de descargarlos)
 
-const fs = require('fs');
-const path = require('path');
-const { chromium } = require('playwright');
+const c = require('./comun');
+const { esc } = c;
 
-const args = process.argv.slice(2);
-const SOLO_IMAGEN = args.includes('--solo-imagen');
-const DATOS = args.includes('--datos') ? args[args.indexOf('--datos') + 1] : null;
-const MODO = (process.env.MODO || 'publicar').toLowerCase();
-const SOCIAL_SET = process.env.TYPEFULLY_SOCIAL_SET || '376799';
-const API = 'https://api.typefully.com/v2';
-const SALIDA = path.join(process.cwd(), 'salida');
-const POR_IMAGEN = 10; // partidos por imagen (X admite hasta 4 imágenes)
+const POR_IMAGEN = 10;
+const N_DEST = Math.max(0, Math.min(4, Number(process.env.DESTACADOS ?? 3)));
 
-const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-
-function ayerNY() {
-  const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
-  const d = new Date(hoy + 'T12:00:00Z');
-  d.setUTCDate(d.getUTCDate() - 1);
-  return d.toISOString().slice(0, 10);
-}
-const fechaLarga = (f) => { const [y, m, d] = f.split('-').map(Number); return `${d} ${MESES[m - 1]} ${y}`; };
-const fechaCorta = (f) => { const [, m, d] = f.split('-').map(Number); return `${d} ${MESES[m - 1]}`; };
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-
-async function leerScoreboard(fecha) {
-  if (DATOS) return JSON.parse(fs.readFileSync(DATOS, 'utf8'));
-  const url = `https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${fecha.replace(/-/g, '')}`;
-  for (let i = 1; i <= 3; i++) {
-    try {
-      const r = await fetch(url);
-      if (r.ok) return r.json();
-      console.warn(`ESPN respondió ${r.status} (intento ${i})`);
-    } catch (e) { console.warn(`ESPN falló (intento ${i}): ${e.message}`); }
-    await new Promise((ok) => setTimeout(ok, 5000 * i));
-  }
-  throw new Error('No pude leer el scoreboard de ESPN');
-}
-
+// ---------------- Datos ----------------
 function lider(comp, cat) {
   const l = (comp.leaders || []).find((x) => x.name === cat);
   const a = l && l.leaders && l.leaders[0];
-  return a ? { nombre: a.athlete?.displayName || a.athlete?.shortName || '', corto: a.athlete?.shortName || '', valor: Number(a.value ?? parseFloat(a.displayValue)) || 0 } : null;
+  return a ? { nombre: a.athlete?.displayName || '', corto: a.athlete?.shortName || a.athlete?.displayName || '', valor: Number(a.value ?? parseFloat(a.displayValue)) || 0 } : null;
 }
 
 function partidos(sb) {
   return (sb.events || []).map((ev) => {
-    const c = ev.competitions?.[0];
-    if (!c || !c.status?.type?.completed) return null;
+    const comp = ev.competitions?.[0];
+    if (!comp || !comp.status?.type?.completed) return null;
     const eq = (lado) => {
-      const t = c.competitors.find((x) => x.homeAway === lado);
+      const t = comp.competitors.find((x) => x.homeAway === lado);
       return {
         abr: t.team.abbreviation,
         nombre: t.team.shortDisplayName || t.team.name || t.team.abbreviation,
-        logo: t.team.logo || `https://a.espncdn.com/i/teamlogos/nba/500/${t.team.abbreviation.toLowerCase()}.png`,
+        logo: t.team.logo || c.logoEquipo(t.team.abbreviation),
         color: '#' + (t.team.color || '333333'),
         pts: Number(t.score),
         record: t.records?.find((r) => r.type === 'total' || r.name === 'overall')?.summary || '',
@@ -77,23 +39,47 @@ function partidos(sb) {
     };
     const visita = eq('away'), local = eq('home');
     if (!visita.gana && !local.gana) (visita.pts > local.pts ? visita : local).gana = true;
-    const det = c.status.type.shortDetail || c.status.type.detail || 'Final';
+    const det = comp.status.type.shortDetail || comp.status.type.detail || 'Final';
     const ot = /OT/i.test(det) ? det.replace(/^Final\/?/i, '').trim() || 'OT' : '';
-    return { visita, local, ot };
+    return { id: ev.id, visita, local, ot };
   }).filter(Boolean);
 }
 
-function jugadorDeLaNoche(ps) {
-  let best = null;
-  for (const p of ps) for (const t of [p.visita, p.local]) {
-    if (t.pts_lider && (!best || t.pts_lider.valor > best.valor)) best = { ...t.pts_lider, equipo: t.abr, gana: t.gana };
+// Líneas de estadística de cada jugador a partir del boxscore de ESPN
+function jugadoresDe(sum, p) {
+  const out = [];
+  for (const eqp of sum?.boxscore?.players || []) {
+    const abr = eqp.team?.abbreviation;
+    const yo = p.visita.abr === abr ? p.visita : p.local;
+    const rival = yo === p.visita ? p.local : p.visita;
+    for (const st of eqp.statistics || []) {
+      const lab = (st.labels || st.names || []).map((x) => String(x).toUpperCase());
+      const ix = (k) => lab.indexOf(k);
+      for (const a of st.athletes || []) {
+        if (a.didNotPlay || !a.stats || !a.stats.length) continue;
+        const v = (k) => { const i = ix(k); return i < 0 ? 0 : parseInt(a.stats[i], 10) || 0; };
+        const tres = ix('3PT') >= 0 ? parseInt(String(a.stats[ix('3PT')]).split('-')[0], 10) || 0 : 0;
+        const id = a.athlete?.id;
+        out.push({
+          nombre: a.athlete?.displayName || '', id, equipo: abr, logo: eqp.team?.logo || c.logoEquipo(abr),
+          headshot: a.athlete?.headshot?.href || (id ? `https://a.espncdn.com/i/headshots/nba/players/full/${id}.png` : ''),
+          min: v('MIN'), pts: v('PTS'), reb: v('REB'), ast: v('AST'), stl: v('STL'), blk: v('BLK'), tov: v('TO'), tpm: tres,
+          gana: yo.gana, local: yo === p.local, rival: rival.abr, marcador: `${yo.pts}-${rival.pts}`, ot: p.ot,
+        });
+      }
+    }
   }
-  return best;
+  return out;
 }
 
-// ---------------- Imagen ----------------
-const LOGO = fs.readFileSync(path.join(__dirname, 'logo.svg'), 'utf8');
+const dobles = (j) => ['pts', 'reb', 'ast', 'stl', 'blk'].filter((k) => j[k] >= 10).length;
+function nota(j) {
+  const d = dobles(j);
+  return j.pts + 1.2 * j.reb + 1.5 * j.ast + 2.5 * j.stl + 2.5 * j.blk + j.tpm - j.tov
+    + (d >= 3 ? 15 : d === 2 ? 5 : 0) + (j.pts >= 40 ? 6 : 0) + (j.gana ? 3 : 0);
+}
 
+// ---------------- Tarjeta de resultados ----------------
 function filaHTML(p) {
   const lado = (t, der) => `
     <div class="eq ${t.gana ? 'w' : 'l'} ${der ? 'der' : ''}">
@@ -109,12 +95,10 @@ function filaHTML(p) {
   </div>`;
 }
 
-function tarjetaHTML(ps, fecha, pagina, paginas) {
+function tarjetaResultados(ps, fecha, pagina, paginas) {
   const titulo = paginas > 1 ? `Resultados<br><span>NBA ${pagina}/${paginas}</span>` : 'Resultados<br><span>NBA</span>';
   const n = ps.length, h = Math.min(150, Math.floor((1080 - 12 * (n - 1)) / Math.max(n, 1)));
-  return `<!DOCTYPE html><html><head><meta charset="utf-8">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+  return `<!DOCTYPE html><html><head><meta charset="utf-8">${c.FUENTES}
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   body{width:1080px;height:1350px;background:#050506;color:#fff;font-family:'Inter',sans-serif;overflow:hidden}
@@ -136,119 +120,187 @@ function tarjetaHTML(ps, fecha, pagina, paginas) {
   .pt{margin:0 6px 0 auto;font-family:'Archivo Black',sans-serif;font-size:${Math.round(h * 0.42)}px;font-variant-numeric:tabular-nums}
   .eq.der .pt{margin:0 auto 0 6px}
   .eq.l .pt,.eq.l .tx b{color:#5B5F69}
-  .eq.w .pt{color:#fff}
   .mid{flex:none;width:250px;text-align:center;display:flex;flex-direction:column;gap:6px}
   .mid span{font-size:15px;font-weight:900;letter-spacing:.14em;color:#F59E1B}
   .mid em{font-style:normal;font-size:15px;font-weight:700;color:#9CA3AF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ft{position:absolute;left:46px;right:46px;bottom:28px;display:flex;justify-content:space-between;font-size:16px;font-weight:800;letter-spacing:.06em;color:#6B7280;white-space:nowrap}
   .ft b{color:#fff}
 </style></head><body><div class="cap">
-  <div class="hd">${LOGO}<h1>${titulo}</h1>
-    <div class="dt"><b>${esc(fechaLarga(fecha))}</b><br>${n} partido${n === 1 ? '' : 's'}</div></div>
+  <div class="hd">${c.logoMarca(100)}<h1>${titulo}</h1>
+    <div class="dt"><b>${esc(c.fechaLarga(fecha))}</b><br>${n} partido${n === 1 ? '' : 's'}</div></div>
   <div class="list">${ps.map(filaHTML).join('')}</div>
   <div class="ft"><span><b>MANZANA NBA</b> · manzanabasket.com</span><span>ESPN · @manzanaNBA</span></div>
 </div></body></html>`;
 }
 
-async function generarImagenes(ps, fecha) {
-  fs.mkdirSync(SALIDA, { recursive: true });
-  const grupos = [];
-  const nimg = Math.min(4, Math.ceil(ps.length / POR_IMAGEN));
-  const tam = Math.ceil(ps.length / nimg);
-  for (let i = 0; i < ps.length; i += tam) grupos.push(ps.slice(i, i + tam));
-  const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1080, height: 1350 }, deviceScaleFactor: 1 });
-  const archivos = [];
-  for (let i = 0; i < grupos.length; i++) {
-    await page.setContent(tarjetaHTML(grupos[i], fecha, i + 1, grupos.length), { waitUntil: 'networkidle', timeout: 45000 }).catch(() => {});
-    await page.evaluate(() => document.fonts && document.fonts.ready);
-    // Logo que no cargue: se oculta en vez de mostrar el ícono roto
-    await page.evaluate(() => document.querySelectorAll('img').forEach((im) => { if (!im.naturalWidth) im.style.visibility = 'hidden'; }));
-    const f = path.join(SALIDA, `resultados_${fecha}_${i + 1}.png`);
-    await page.screenshot({ path: f, clip: { x: 0, y: 0, width: 1080, height: 1350 } });
-    archivos.push(f);
+// ---------------- Tarjeta Destacado (copia del diseño hl-capture del sitio) ----------------
+const HL = {
+  pts: { label: 'PTS', color: '#F59E1B', key: 'PTS', es: 'puntos' },
+  reb: { label: 'REB', color: '#F2C94C', key: 'REB', es: 'rebotes' },
+  ast: { label: 'AST', color: '#2FB86B', key: 'AST', es: 'asistencias' },
+  tpm: { label: '3PT', color: '#E5484D', key: null, es: 'triples' },
+  stl: { label: 'ROB', color: '#59B7FF', key: 'STL', es: 'robos' },
+  blk: { label: 'BLQ', color: '#B79CFF', key: 'BLK', es: 'bloqueos' },
+};
+function autoTitle(j) {
+  const d = dobles(j);
+  if (d >= 4) return 'CUÁDRUPLE-DOBLE';
+  if (d === 3) return 'TRIPLE-DOBLE';
+  if (d === 2) return 'DOBLE-DOBLE';
+  if (j.pts >= 40) return 'NOCHE DE 40+';
+  if (j.pts >= 30) return 'NOCHE DE 30+';
+  return 'NOCHE DESTACADA';
+}
+function datoHtml(j, keys, temporada) {
+  const p = temporada && temporada.find((x) => c.norm(x.nombre) === c.norm(j.nombre));
+  if (!p) return '';
+  let best = null;
+  for (const k of keys) {
+    const s = HL[k].key && p.stats && p.stats[HL[k].key];
+    if (!s || s.pct == null) continue;
+    if (!best || s.pct > best.p) best = { p: Math.max(1, Math.min(99, Math.round(s.pct))), display: Number(s.valor).toFixed(1), es: HL[k].es };
   }
-  await browser.close();
-  return archivos;
+  return best ? `<div class="hl-dato"><small>DATO MANZANA</small><div>Promedia ${esc(best.display)} ${esc(best.es)} esta temporada: Percentil ${best.p} de la liga</div></div>` : '';
+}
+const HL_EXTRA = [['blk', 'BLOQUEOS', 3], ['stl', 'ROBOS', 3], ['tpm', 'TRIPLES', 4]];
+function extrasHtml(j, keys) {
+  const ex = HL_EXTRA.filter(([k, , min]) => !keys.includes(k) && j[k] >= min).sort((a, b) => j[b[0]] / b[2] - j[a[0]] / a[2]);
+  if (ex.length < 2) return '';
+  return `<div class="hl-dato hl-extra"><small>TAMBIÉN DESTACÓ</small><div class="hl-ex-cols">${ex.map(([k, lab]) => `<div class="hl-ex"><b>${j[k]}</b><span>${lab}</span></div>`).join('')}</div></div>`;
+}
+// Las 3 cifras grandes: PTS, REB, AST salvo que robos/bloqueos/triples pesen más que la menor
+function tresCifras(j) {
+  const keys = ['pts', 'reb', 'ast'];
+  const alt = [['blk', 5], ['stl', 5], ['tpm', 7]].filter(([k, min]) => j[k] >= min).sort((a, b) => j[b[0]] - j[a[0]]);
+  if (alt.length) {
+    const menor = j.reb <= j.ast ? 'reb' : 'ast';
+    if (j[alt[0][0]] > j[menor]) keys[keys.indexOf(menor)] = alt[0][0];
+  }
+  return keys;
 }
 
-// ---------------- Texto ----------------
-// X cuenta emojis y algunos símbolos como 2 caracteres y los enlaces como 23
-function largoX(t) {
-  let n = 0;
-  for (const ch of t.replace(/\S+\.(com|co|net|org)\S*/g, 'x'.repeat(23))) n += ch.codePointAt(0) > 0x10ff ? 2 : 1;
-  return n;
+function tarjetaDestacado(j, fecha, temporada) {
+  const keys = tresCifras(j);
+  const partes = j.nombre.split(' ');
+  const first = partes.length > 1 ? partes[0] : '', last = partes.length > 1 ? partes.slice(1).join(' ') : partes[0];
+  const lastSize = last.length > 13 ? 92 : last.length > 10 ? 108 : 128;
+  const sub = [`${j.local ? 'vs' : '@'} ${j.rival}`, `${j.gana ? 'Ganó' : 'Perdió'} ${j.marcador}${j.ot ? ' ' + j.ot : ''}`, c.fechaCorta(fecha)].map(esc).join(' · ');
+  const foto = j.id ? `https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${j.id}.png&w=700&h=508` : j.headshot;
+  const stats = keys.map((k) => `<div class="hl-stat"><div class="hl-num">${j[k]}</div><div class="hl-lab" style="color:${HL[k].color}"><i style="background:${HL[k].color}"></i>${HL[k].label}</div></div>`).join('');
+  return `<!DOCTYPE html><html><head><meta charset="utf-8">${c.FUENTES}
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1080px;height:1350px;overflow:hidden;background:#000}
+#hl-capture{width:1080px;height:1350px;position:relative;overflow:hidden;color:#fff;font-family:'Inter',system-ui,sans-serif;
+ background:radial-gradient(900px 760px at 88% 38%,rgba(245,158,27,.30),transparent 66%),radial-gradient(760px 520px at 0% 100%,rgba(47,184,107,.20),transparent 62%),linear-gradient(180deg,#0A0A0C 0%,#000000 100%)}
+.hl-bar{position:absolute;left:0;right:0;top:0;height:16px;background:linear-gradient(90deg,#E5484D 0 25%,#F59E1B 25% 50%,#F2C94C 50% 75%,#2FB86B 75%)}
+.hl-photo{position:absolute;right:-90px;top:390px;width:880px;height:639px;z-index:1;object-fit:contain;object-position:center bottom;-webkit-mask-image:linear-gradient(to bottom,#000 70%,transparent 100%);mask-image:linear-gradient(to bottom,#000 70%,transparent 100%)}
+.hl-brand{position:absolute;z-index:3;left:60px;top:52px;display:flex;align-items:center;gap:20px}
+.hl-brand b{font-family:'Archivo Black','Inter',sans-serif;font-weight:400;font-size:40px;letter-spacing:.01em;display:block;line-height:1}
+.hl-brand span{font-size:22px;color:#93A1BC;letter-spacing:.12em;font-weight:600}
+.hl-tag{position:absolute;z-index:3;right:60px;top:60px;background:#F59E1B;color:#050506;font-family:'Archivo Black','Inter',sans-serif;font-size:34px;padding:12px 26px;border-radius:999px;letter-spacing:.02em}
+.hl-name{position:absolute;left:60px;top:190px;width:960px;z-index:3}
+.hl-first{font-size:40px;font-weight:700;color:#93A1BC;letter-spacing:.08em;text-transform:uppercase}
+.hl-last{font-family:'Archivo Black','Inter',sans-serif;line-height:1;text-transform:uppercase;margin-top:2px;white-space:nowrap}
+.hl-sub{margin-top:14px;font-size:34px;color:#C9D3E6;font-weight:600}
+.hl-stats{position:absolute;left:60px;top:430px;width:520px;z-index:3}
+.hl-stat{height:212px;position:relative}
+.hl-num{font-family:'Archivo Black','Inter',sans-serif;font-size:186px;line-height:1;letter-spacing:-.02em;text-shadow:0 6px 0 rgba(0,0,0,.35),0 0 40px rgba(0,0,0,.45)}
+.hl-lab{position:absolute;left:6px;top:166px;font-family:'Archivo Black','Inter',sans-serif;font-size:40px;line-height:1;letter-spacing:.08em}
+.hl-lab i{display:inline-block;width:46px;height:8px;border-radius:4px;vertical-align:middle;margin-right:14px}
+.hl-team{position:absolute;z-index:3;right:60px;bottom:70px;width:200px;height:158px;background:#0E0E11;border:2px solid #1F1F24;border-radius:22px;display:flex;align-items:center;justify-content:center}
+.hl-team img{width:120px;height:120px;object-fit:contain}
+.hl-dato{position:absolute;left:60px;bottom:70px;width:720px;z-index:3;background:rgba(14,14,17,.92);border:2px solid #1F1F24;border-radius:22px;padding:20px 26px}
+.hl-dato small{display:block;font-size:22px;letter-spacing:.14em;color:#F59E1B;font-weight:800;margin-bottom:6px}
+.hl-dato div{font-size:32px;font-weight:700;line-height:1.2}
+.hl-extra{height:158px;padding:20px 26px}
+.hl-ex-cols{display:flex;margin-top:12px}
+.hl-ex{flex:1}
+.hl-ex+.hl-ex{border-left:2px solid #1F1F24;padding-left:26px}
+.hl-ex b{display:block;font-family:'Archivo Black','Inter',sans-serif;font-weight:400;font-size:60px;line-height:1;letter-spacing:-.02em}
+.hl-ex span{display:block;font-size:21px;font-weight:700;letter-spacing:.14em;color:#93A1BC;margin-top:6px;line-height:1.2}
+.hl-url{position:absolute;left:60px;bottom:22px;font-size:24px;color:#93A1BC;font-weight:600}
+</style></head><body><div id="hl-capture">
+  <div class="hl-bar"></div>
+  <img class="hl-photo" src="${esc(foto)}" alt="">
+  <div class="hl-brand">${c.logoMarca(92, 'mkhl')}<div><b>MANZANA NBA</b><span>ESTADÍSTICAS · LESIONES</span></div></div>
+  <div class="hl-tag">${esc(autoTitle(j))}</div>
+  <div class="hl-name"><div class="hl-first">${esc(first)}</div><div class="hl-last" data-fit="940" style="font-size:${lastSize}px">${esc(last)}</div><div class="hl-sub">${sub}</div></div>
+  <div class="hl-stats">${stats}</div>
+  ${extrasHtml(j, keys) || datoHtml(j, keys, temporada)}
+  <div class="hl-url">manzanabasket.com</div>
+  <div class="hl-team"><img src="${esc(j.logo)}" alt=""></div>
+</div></body></html>`;
 }
 
-function textoTweet(ps, fecha) {
-  const lineas = ps.map((p) => {
-    const [a, b] = [p.visita, p.local];
-    return `${a.gana ? '✅' : '▫️'} ${a.abr} ${a.pts}-${b.pts} ${b.abr} ${b.gana ? '✅' : '▫️'}${p.ot ? ` (${p.ot})` : ''}`;
-  });
-  const top = jugadorDeLaNoche(ps);
-  const cab = `🏀 Resultados NBA · ${fechaCorta(fecha)}`;
-  const mvp = top ? `\n\n🔥 ${top.nombre}: ${top.valor} PTS` : '';
+// ---------------- Textos ----------------
+function textoResultados(ps, fecha, top) {
+  const conCheck = ps.map((p) => `${p.visita.gana ? '✅' : '▫️'} ${p.visita.abr} ${p.visita.pts}-${p.local.pts} ${p.local.abr} ${p.local.gana ? '✅' : '▫️'}${p.ot ? ` (${p.ot})` : ''}`);
+  const simple = ps.map((p) => `${p.visita.abr} ${p.visita.pts}-${p.local.pts} ${p.local.abr}${p.ot ? ` (${p.ot})` : ''}`);
+  const cab = `🏀 Resultados NBA · ${c.fechaCorta(fecha)}`;
+  const mvp = top ? `\n\n🔥 ${top.nombre}: ${top.pts} PTS` : '';
   const pie = '\n\n📊 manzanabasket.com\n#NBA #NBAenEspañol';
-  const lineasSimple = ps.map((p) => `${p.visita.abr} ${p.visita.pts}-${p.local.pts} ${p.local.abr}${p.ot ? ` (${p.ot})` : ''}`);
-  const opciones = [
-    `${cab}\n\n${lineas.join('\n')}${mvp}${pie}`,
-    `${cab}\n\n${lineasSimple.join('\n')}${mvp}${pie}`,
-    `${cab}\n\n${lineasSimple.join('\n')}${pie}`,
+  return c.primeroQueQuepa([
+    `${cab}\n\n${conCheck.join('\n')}${mvp}${pie}`,
+    `${cab}\n\n${simple.join('\n')}${mvp}${pie}`,
+    `${cab}\n\n${simple.join('\n')}${pie}`,
     `${cab} (${ps.length} partidos)${mvp}\n\nTodos los marcadores en la imagen 👇${pie}`,
-  ];
-  return opciones.find((t) => largoX(t) <= 280) || opciones[opciones.length - 1];
+  ]);
 }
-
-// ---------------- Typefully ----------------
-async function tf(metodo, ruta, cuerpo) {
-  const r = await fetch(API + ruta, {
-    method: metodo,
-    headers: { Authorization: `Bearer ${process.env.TYPEFULLY_API_KEY}`, 'Content-Type': 'application/json' },
-    body: cuerpo ? JSON.stringify(cuerpo) : undefined,
-  });
-  const txt = await r.text();
-  if (!r.ok) throw new Error(`Typefully ${metodo} ${ruta} → ${r.status}: ${txt.slice(0, 500)}`);
-  return txt ? JSON.parse(txt) : {};
+function lineaJugador(j, corto) {
+  const keys = tresCifras(j);
+  const n = corto ? j.nombre.replace(/^(\S)\S*\s/, '$1. ') : j.nombre;
+  const TXT = { tpm: 'TRIPLES', stl: 'ROB', blk: 'BLQ' };
+  return `${n} (${j.equipo}): ${keys.map((k) => `${j[k]} ${TXT[k] || HL[k].label}`).join(' · ')}`;
 }
-
-async function subirImagen(archivo, alt) {
-  const { media_id, upload_url } = await tf('POST', `/social-sets/${SOCIAL_SET}/media/upload`, { file_name: path.basename(archivo), alt_text: alt });
-  const put = await fetch(upload_url, { method: 'PUT', body: fs.readFileSync(archivo) });
-  if (!put.ok) throw new Error(`Subida de imagen falló: ${put.status}`);
-  for (let i = 0; i < 30; i++) {
-    const m = await tf('GET', `/social-sets/${SOCIAL_SET}/media/${media_id}`);
-    if (m.status === 'ready') return media_id;
-    if (m.status === 'failed') throw new Error('Typefully no pudo procesar la imagen');
-    await new Promise((ok) => setTimeout(ok, 2000));
-  }
-  throw new Error('La imagen no quedó lista a tiempo');
+function textoDestacados(ds) {
+  const med = ['🥇', '🥈', '🥉', '🏅'];
+  const cab = '⭐ Destacados de la noche';
+  const pie = '\n\n#NBA #NBAenEspañol #ManzanaNBA';
+  return c.primeroQueQuepa([
+    `${cab}\n\n${ds.map((j, i) => `${med[i]} ${lineaJugador(j)}${dobles(j) >= 3 ? ' 🔥' : ''}`).join('\n')}${pie}`,
+    `${cab}\n\n${ds.map((j, i) => `${med[i]} ${lineaJugador(j, true)}`).join('\n')}${pie}`,
+    `${cab}\n\n${ds.map((j, i) => `${med[i]} ${lineaJugador(j, true)}`).join('\n')}`,
+  ]);
 }
 
 async function main() {
-  const fecha = process.env.FECHA || ayerNY();
-  console.log(`Jornada: ${fecha} · modo: ${SOLO_IMAGEN ? 'solo imagen' : MODO}`);
-  const ps = partidos(await leerScoreboard(fecha));
+  const fecha = process.env.FECHA || c.hoyNY(-1);
+  console.log(`Jornada: ${fecha} · modo: ${c.SOLO_IMAGEN ? 'solo imagen' : c.MODO} · destacados: ${N_DEST}`);
+  const ps = partidos(await c.scoreboard(fecha));
   if (!ps.length) { console.log('No hubo partidos terminados esa jornada: no se publica nada.'); return; }
 
-  const archivos = await generarImagenes(ps, fecha);
-  const texto = textoTweet(ps, fecha);
-  fs.writeFileSync(path.join(SALIDA, 'tweet.txt'), texto);
-  console.log(`\n${texto}\n\n(${largoX(texto)} caracteres) · imágenes: ${archivos.map((a) => path.basename(a)).join(', ')}`);
-  if (SOLO_IMAGEN) return;
+  // Boxscores → jugadores destacados
+  let jugadores = [];
+  if (N_DEST) {
+    for (const p of ps) {
+      try { jugadores.push(...jugadoresDe(await c.resumen(p.id), p)); } catch (e) { console.warn(`Sin boxscore de ${p.visita.abr}-${p.local.abr}: ${e.message}`); }
+    }
+  }
+  jugadores.sort((a, b) => nota(b) - nota(a));
+  const ds = jugadores.slice(0, N_DEST);
+  const maxPts = jugadores.slice().sort((a, b) => b.pts - a.pts)[0]
+    || ps.flatMap((p) => [p.visita.pts_lider, p.local.pts_lider]).filter(Boolean).sort((a, b) => b.valor - a.valor).map((l) => ({ nombre: l.nombre, pts: l.valor }))[0];
 
-  if (!process.env.TYPEFULLY_API_KEY) throw new Error('Falta el secreto TYPEFULLY_API_KEY');
-  const alt = `Resultados NBA del ${fechaLarga(fecha)}: ` + ps.map((p) => `${p.visita.nombre} ${p.visita.pts}, ${p.local.nombre} ${p.local.pts}`).join('; ');
-  const media = [];
-  for (const a of archivos) media.push(await subirImagen(a, alt.slice(0, 1000)));
+  const temporada = ds.length ? ((await c.datosNBA()) || {}).jugadores : null;
 
-  const cuerpo = {
-    draft_title: `Resultados NBA ${fecha}`,
-    platforms: { x: { enabled: true, posts: [{ text: texto, media_ids: media }] } },
-  };
-  if (MODO === 'publicar') cuerpo.publish_at = 'now';
-  else if (MODO === 'cola') cuerpo.publish_at = 'next-free-slot';
-  const d = await tf('POST', `/social-sets/${SOCIAL_SET}/drafts`, cuerpo);
-  console.log(`Typefully: borrador ${d.id} · ${MODO === 'publicar' ? 'publicándose en X' : MODO === 'cola' ? 'en la cola' : 'guardado como borrador'}`);
+  const nimg = Math.min(4, Math.ceil(ps.length / POR_IMAGEN)), tam = Math.ceil(ps.length / nimg);
+  const grupos = [];
+  for (let i = 0; i < ps.length; i += tam) grupos.push(ps.slice(i, i + tam));
+  const paginas = [
+    ...grupos.map((g, i) => ({ html: tarjetaResultados(g, fecha, i + 1, grupos.length), nombre: `resultados_${fecha}_${i + 1}.png` })),
+    ...ds.map((j, i) => ({ html: tarjetaDestacado(j, fecha, temporada), nombre: `destacado_${fecha}_${i + 1}_${c.norm(j.nombre).replace(/ /g, '_')}.png` })),
+  ];
+  const imgs = await c.renderizar(paginas);
+  const imgRes = imgs.slice(0, grupos.length), imgDest = imgs.slice(grupos.length);
+
+  const posts = [{
+    texto: textoResultados(ps, fecha, maxPts),
+    imagenes: imgRes,
+    alt: `Resultados NBA del ${c.fechaLarga(fecha)}: ` + ps.map((p) => `${p.visita.nombre} ${p.visita.pts}, ${p.local.nombre} ${p.local.pts}`).join('; '),
+  }];
+  if (ds.length) posts.push({ texto: textoDestacados(ds), imagenes: imgDest, alt: 'Destacados: ' + ds.map((j) => lineaJugador(j)).join('; ') });
+  await c.publicar(`Resultados NBA ${fecha}`, posts);
 }
 
 main().catch((e) => { console.error(e.message || e); process.exit(1); });

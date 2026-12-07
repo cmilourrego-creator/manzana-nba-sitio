@@ -1,4 +1,4 @@
-name: Tweet diario de resultados NBA
+name: Tweet diario de resultados y destacados NBA
 
 on:
   schedule:
@@ -39,6 +39,7 @@ jobs:
           # Programado: usa la variable TWEET_MODO del repo (por defecto publicar). Manual: lo que elijas.
           MODO: ${{ inputs.modo || vars.TWEET_MODO || 'publicar' }}
           FECHA: ${{ inputs.fecha }}
+          DESTACADOS: ${{ vars.DESTACADOS || '3' }}
         run: node bot/tweet-resultados.js
       - name: Guardar imagen y texto
         if: always()

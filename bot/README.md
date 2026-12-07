@@ -1,27 +1,33 @@
-# Bot de tweets diarios · @manzanaNBA
+# Bots de X · @manzanaNBA
 
-Cada día a las 8:17 a. m. (Bogotá/Nueva York) el workflow `.github/workflows/tweet-resultados.yml`:
+Dos workflows de GitHub Actions publican en X a través de Typefully (cuenta @manzanaNBA):
 
-1. Lee los partidos terminados de la jornada anterior (API de ESPN, la misma de manzanabasket.com).
-2. Genera la tarjeta 1080×1350 «Resultados NBA» con el estilo de Manzana NBA (hasta 10 partidos por imagen).
-3. Sube la imagen a Typefully y publica el post en X con los marcadores y el máximo anotador de la noche.
+| Workflow | Hora (Bogotá) | Qué publica |
+|---|---|---|
+| `tweet-proyecciones.yml` | 11:43 a. m. | **Proyecciones de hoy**: cada partido con la hora de Colombia y el jugador clave de cada equipo (proyección de puntos + rebotes y asistencias). Texto con los 5 máximos anotadores proyectados. |
+| `tweet-resultados.yml` | 8:17 a. m. | Hilo: **Resultados NBA** de la noche (marcadores + máximo anotador) y, como respuesta, las tarjetas **Destacado** de los 3 jugadores sobresalientes. |
 
-Si no hubo partidos, no publica nada.
+Si no hay partidos, no publican nada.
+
+- **Proyección de puntos** = promedio de temporada (`datos_nba.json`) × puntos que permite el rival / promedio de la liga (standings de ESPN). Se excluyen los jugadores reportados de **baja** en `lesiones.json` (últimas 36 h); los dudosos llevan «(duda)».
+- **Destacados**: se eligen con el boxscore de ESPN (puntos + 1,2·rebotes + 1,5·asistencias + 2,5·robos/bloqueos + triples − pérdidas, con bonos por doble-doble, triple-doble, 40+ y victoria). La tarjeta es la misma de «Destacado» del sitio: título automático (TRIPLE-DOBLE, NOCHE DE 40+…), 3 cifras grandes, foto, logo y «Dato Manzana» con el percentil de la temporada.
 
 ## Configuración (una sola vez)
 
-1. En Typefully: **Settings → API** → crea una API key (con permiso de publicar).
-2. En GitHub, repo `manzana-nba-sitio`: **Settings → Secrets and variables → Actions**
-   - Secret `TYPEFULLY_API_KEY` = la clave.
-   - (Opcional) Variable `TWEET_MODO` = `publicar` (por defecto), `cola` o `borrador`.
-3. Prueba: **Actions → Tweet diario de resultados NBA → Run workflow** con modo `borrador` y revisa el borrador en Typefully.
+1. Typefully → **Settings → API** → crea una API key.
+2. GitHub, repo `manzana-nba-sitio` → **Settings → Secrets and variables → Actions**:
+   - Secret `TYPEFULLY_API_KEY`.
+   - Variables opcionales: `TWEET_MODO` = `publicar` (por defecto) · `cola` · `borrador`; `DESTACADOS` = cuántas tarjetas (0–4, por defecto 3).
+3. Los workflows deben estar en `main` para que corran solos.
+4. Prueba: **Actions → (workflow) → Run workflow** con modo `borrador` y revisa en Typefully.
 
 ## Probar en local (sin publicar)
 
 ```
 npm install --no-save playwright && npx playwright install chromium
-node bot/tweet-resultados.js --solo-imagen            # jornada de ayer
+node bot/tweet-resultados.js --solo-imagen
+node bot/tweet-proyecciones.js --solo-imagen
 FECHA=2026-12-06 node bot/tweet-resultados.js --solo-imagen
 ```
 
-La imagen y el texto quedan en `salida/`.
+Imágenes y textos quedan en `salida/`.
