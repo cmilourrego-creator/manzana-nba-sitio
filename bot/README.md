@@ -15,7 +15,7 @@ Dos workflows de GitHub Actions publican en X a través de Typefully (cuenta @ma
 | Resultados (junto con el hilo de X) | Tarjeta **Resultados**, álbum de **Destacados** (silencioso) y encuesta **🏆 ¿Quién fue el MVP de la noche?** (los destacados de cada partido, mínimo 4 opciones). El post de X invita a votar en el canal. |
 | Lunes 13:13 (`telegram-semanal.yml`) | Encuesta semanal que rota: **👑 MVP de la temporada** · **🏆 ¿Quién será campeón?** · **🎯 Máximo anotador** · **🛡️ Mejor defensor** (top 10 con `datos_nba.json` y las posiciones de ESPN). |
 
-Las tarjetas de resultados y proyecciones terminan con «🤖 Pregúntale al bot … → @usuario» (el usuario sale solo del token con `getMe`), para llevar gente a los comandos del bot. Publicar no interfiere con los comandos del bot: solo se envían mensajes, no se leen.
+Las tarjetas de resultados y proyecciones terminan con «🤖 Pregúntale al bot: /jugador, /totales, /destacados y /lesiones → @usuario» (el usuario sale solo del token con `getMe`), para llevar gente a los comandos del bot. Publicar no interfiere con los comandos del bot: solo se envían mensajes, no se leen.
 
 Las encuestas de un canal siempre son anónimas. Si Telegram falla, lo de X ya quedó publicado y el job queda en rojo para avisar.
 

@@ -112,7 +112,7 @@ async function usuarioBot() {
 }
 async function invitacionBot() {
   const u = await usuarioBot();
-  return u ? `\n🤖 Pregúntale al bot: totales, destacados y comparar jugadores → @${u}` : '';
+  return u ? `\n🤖 Pregúntale al bot: /jugador, /totales, /destacados y /lesiones → @${u}` : '';
 }
 
 // ¿Está configurado el bot? (para mencionar las encuestas en X solo si existen)
