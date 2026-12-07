@@ -17,6 +17,10 @@ on:
         description: 'Automático: actúa como el horario (decide solo si toca publicar; ignora modo y fecha)'
         type: boolean
         default: false
+      ensayo:
+        description: 'Con «auto»: ensayo sin publicar (modo borrador), para revisar antes'
+        type: boolean
+        default: false
       fecha:
         description: 'Jornada YYYY-MM-DD (vacío = hoy)'
         required: false
@@ -32,7 +36,7 @@ jobs:
     env:
       TYPEFULLY_API_KEY: ${{ secrets.TYPEFULLY_API_KEY }}
       TYPEFULLY_SOCIAL_SET: ${{ vars.TYPEFULLY_SOCIAL_SET || '376799' }}
-      MODO: ${{ inputs.auto && (vars.TWEET_MODO || 'publicar') || inputs.modo || vars.TWEET_MODO || 'publicar' }}
+      MODO: ${{ inputs.auto && (inputs.ensayo && 'borrador' || vars.TWEET_MODO || 'publicar') || inputs.modo || vars.TWEET_MODO || 'publicar' }}
       FECHA: ${{ !inputs.auto && inputs.fecha || '' }}
       FORZAR: ${{ github.event_name == 'workflow_dispatch' && !inputs.auto && '1' || '0' }}
       # Canal de Telegram (opcional): sin el secreto no se publica ahí

@@ -26,5 +26,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Recuperar registro de Telegram
+        uses: actions/cache/restore@v4
+        with:
+          path: estado
+          key: telegram-semanal-${{ github.run_id }}
+          restore-keys: telegram-semanal-
       - name: Publicar encuesta
         run: node bot/telegram-semanal.js
+      - name: Guardar registro de Telegram
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: estado
+          key: telegram-semanal-${{ github.run_id }}
