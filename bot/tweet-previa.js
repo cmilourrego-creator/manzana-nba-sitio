@@ -214,6 +214,7 @@ function textoLesionesTelegram(ps, porEquipo, fecha) {
 }
 
 async function publicarTelegram(ps, porEquipo, fecha, imgLes, imgProy) {
+  console.log(`\n--- Telegram (previa)\n${textoLesionesTelegram(ps, porEquipo, fecha)}\n`);
   await tg.seguro('previa', async () => {
     await tg.fotos(imgLes, textoLesionesTelegram(ps, porEquipo, fecha));
     await tg.fotos(imgProy, tg.escH(pr.texto(ps, fecha).replace(/\n*#\S+(\s+#\S+)*\s*$/, '')) + await tg.invitacionBot(), { silencio: true });
