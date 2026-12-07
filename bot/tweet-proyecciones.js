@@ -20,12 +20,12 @@ function partidosHoy(sb) {
     const eq = (lado) => {
       const t = comp.competitors.find((x) => x.homeAway === lado);
       return {
-        abr: t.team.abbreviation, nombre: t.team.shortDisplayName || t.team.abbreviation,
+        abr: t.team.abbreviation, nombre: t.team.shortDisplayName || t.team.abbreviation, completo: t.team.displayName || '',
         logo: t.team.logo || c.logoEquipo(t.team.abbreviation), color: '#' + (t.team.color || '333333'),
         record: t.records?.find((r) => r.type === 'total' || r.name === 'overall')?.summary || '',
       };
     };
-    return { fecha: ev.date, hora: c.horaCL(ev.date), visita: eq('away'), local: eq('home'), tv: (comp.broadcasts || []).flatMap((b) => b.names || [])[0] || '' };
+    return { id: ev.id, estado: comp.status?.type?.state || 'pre', fecha: ev.date, hora: c.horaCL(ev.date), visita: eq('away'), local: eq('home'), tv: (comp.broadcasts || []).flatMap((b) => b.names || [])[0] || '' };
   }).filter(Boolean).sort((a, b) => a.fecha.localeCompare(b.fecha));
 }
 
@@ -160,4 +160,5 @@ async function main() {
   }]);
 }
 
-main().catch((e) => { console.error(e.message || e); process.exit(1); });
+module.exports = { partidosHoy, factoresDefensa, claves, tarjeta, texto, POR_IMAGEN };
+if (require.main === module) main().catch((e) => { console.error(e.message || e); process.exit(1); });

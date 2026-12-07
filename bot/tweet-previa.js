@@ -1,0 +1,215 @@
+// Previa diaria en X para @manzanaNBA (vía Typefully), 30 minutos antes del primer partido (hora Chile):
+//   Post 1: tarjeta «Bajas clave de hoy» (reporte de lesiones por partido, con la hora Chile).
+//   Post 2: tarjeta «Proyecciones de hoy» (jugador clave de cada equipo).
+//
+// El workflow corre cada 15 min y este script decide: cuando faltan ≤ 60 min para (primer partido − 30 min)
+// crea el hilo programado a esa hora; si ESPN cambia la hora del primer partido, lo reprograma.
+//
+// Lesiones: canal de Telegram de Manzana (lesiones.json, últimas 36 h) + reporte de lesiones de ESPN.
+// Solo jugadores importantes (≥ 20 min por partido en la temporada o reportados en el canal), máx. 3 por equipo.
+//
+// Variables: TYPEFULLY_API_KEY, TYPEFULLY_SOCIAL_SET, MODO (publicar|cola|borrador), FECHA, FORZAR=1 (manual)
+// Opciones:  --chequear (solo decide si toca) · --solo-imagen · --datos carpeta
+
+const c = require('./comun');
+const pr = require('./tweet-proyecciones');
+const { esc } = c;
+
+const ANTES = 30 * 60e3;        // se publica 30 min antes del primer partido
+const PREPARA = 60 * 60e3;      // se prepara hasta 60 min antes de esa hora
+const MAX_POR_EQUIPO = 3;
+
+const PARTE = {
+  knee: 'rodilla', ankle: 'tobillo', hamstring: 'isquiotibial', back: 'espalda', foot: 'pie', hip: 'cadera', shoulder: 'hombro',
+  calf: 'pantorrilla', groin: 'ingle', wrist: 'muñeca', hand: 'mano', illness: 'enfermedad', rest: 'descanso', concussion: 'conmoción',
+  achilles: 'Aquiles', thigh: 'muslo', finger: 'dedo', toe: 'dedo del pie', elbow: 'codo', quadriceps: 'cuádriceps', personal: 'personal',
+  abdomen: 'abdomen', oblique: 'oblicuo', neck: 'cuello', head: 'cabeza', face: 'cara', eye: 'ojo', nose: 'nariz', leg: 'pierna',
+  'lower leg': 'pierna', chest: 'pecho', ribs: 'costillas', thumb: 'pulgar', heel: 'talón', 'not injury related': 'no lesión',
+};
+const parteES = (t) => (t ? PARTE[String(t).toLowerCase()] || String(t).toLowerCase() : '');
+const ESTADO_ESPN = (s) => {
+  const x = String(s || '').toLowerCase();
+  if (x === 'out' || x.includes('out for')) return 'baja';
+  if (x === 'doubtful' || x === 'questionable' || x.includes('day-to-day') || x === 'game time decision') return 'dudoso';
+  return null;
+};
+
+// Une el canal de Telegram (prioridad) con el reporte de ESPN → { norm(nombre): { nombre, equipo(abr), estado, parte } }
+function reporteLesiones(ps, les, espn, temporada) {
+  const porNombreEquipo = {}, porCompleto = {};
+  for (const p of ps) for (const t of [p.visita, p.local]) { porNombreEquipo[c.norm(t.nombre)] = t.abr; porCompleto[c.norm(t.completo)] = t.abr; }
+  const out = {};
+  for (const eq of (espn && espn.injuries) || []) {
+    const abr = porCompleto[c.norm(eq.displayName)] || porNombreEquipo[c.norm(eq.displayName)];
+    if (!abr) continue;
+    for (const it of eq.injuries || []) {
+      const est = ESTADO_ESPN(it.status);
+      const nombre = it.athlete?.displayName;
+      if (!est || !nombre) continue;
+      out[c.norm(nombre)] = { nombre, equipo: abr, estado: est, parte: parteES(it.details?.type), fuente: 'espn' };
+    }
+  }
+  const lim = Date.now() - 36 * 3600e3, vistos = {};
+  for (const it of ((les && les.items) || []).slice().sort((a, b) => String(a.t).localeCompare(String(b.t)))) {
+    if (it.tipo !== 'jugador' || !it.jugador || new Date(it.t).getTime() < lim) continue;
+    const abr = porNombreEquipo[c.norm(it.equipo)] || porCompleto[c.norm(it.equipo)];
+    if (!abr) continue;
+    const est = it.estado === 'baja' ? 'baja' : ['dudoso', 'cuestionable', 'gtd'].includes(it.estado) ? 'dudoso' : it.estado === 'probable' ? 'fuera' : null;
+    const k = c.norm(it.jugador);
+    if (est === 'fuera') { delete out[k]; continue; }
+    if (!est) continue;
+    out[k] = { nombre: it.jugador, equipo: abr, estado: est, parte: it.parte || (out[k] && out[k].parte) || '', fuente: 'telegram' };
+    vistos[k] = true;
+  }
+  // Importancia: minutos y puntos de la temporada
+  const info = {};
+  for (const j of temporada || []) info[c.norm(j.nombre)] = j;
+  const porEquipo = {};
+  for (const [k, r] of Object.entries(out)) {
+    const j = info[k];
+    if (!(r.fuente === 'telegram' || (j && j.min >= 20))) continue;
+    r.pts = j && j.stats && j.stats.PTS ? j.stats.PTS.valor : 0;
+    (porEquipo[r.equipo] = porEquipo[r.equipo] || []).push(r);
+  }
+  for (const a of Object.keys(porEquipo)) {
+    porEquipo[a].sort((x, y) => (x.estado === y.estado ? 0 : x.estado === 'baja' ? -1 : 1) || y.pts - x.pts);
+    porEquipo[a] = porEquipo[a].slice(0, MAX_POR_EQUIPO);
+  }
+  return { porEquipo, estado: (nombre) => (out[c.norm(nombre)] || {}).estado || null };
+}
+
+const corto = (n) => n.replace(/^(\S)\S*\s/, '$1. ');
+
+function filaLes(p, porEquipo) {
+  const lado = (t, der) => {
+    const ls = porEquipo[t.abr] || [];
+    const items = ls.length
+      ? ls.map((r) => `<li><i class="${r.estado}"></i><span>${esc(corto(r.nombre))}${r.parte ? ` <em>· ${esc(r.parte)}</em>` : ''}</span></li>`).join('')
+      : '<li class="ok"><span>Sin bajas importantes</span></li>';
+    return `<div class="eq ${der ? 'der' : ''}">
+      <div class="top"><div class="lg"><img src="${esc(t.logo)}"></div><b>${esc(t.abr)}</b></div>
+      <ul>${items}</ul></div>`;
+  };
+  return `<div class="row">${lado(p.visita, false)}<div class="mid"><b>${esc(p.hora)}</b><span>@</span></div>${lado(p.local, true)}</div>`;
+}
+
+function tarjetaLesiones(ps, porEquipo, fecha) {
+  const n = ps.length;
+  const lineas = ps.map((p) => Math.max(1, (porEquipo[p.visita.abr] || []).length, (porEquipo[p.local.abr] || []).length));
+  const total = lineas.reduce((a, b) => a + b, 0);
+  const disp = 1030 - 12 * (n - 1);
+  const porLinea = Math.min(46, Math.floor((disp - n * 64) / total));
+  return `<!DOCTYPE html><html><head><meta charset="utf-8">${c.FUENTES}
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{width:1080px;height:1350px;background:#000;color:#fff;font-family:'Inter',sans-serif;overflow:hidden}
+  .cap{position:relative;width:1080px;height:1350px}
+  .bar{position:absolute;left:0;right:0;top:0;height:12px;background:linear-gradient(90deg,#E5484D 0 25%,#F59E1B 25% 50%,#F2C94C 50% 75%,#2FB86B 75%)}
+  .hd{display:flex;align-items:center;gap:22px;height:176px;padding:44px 46px 22px}
+  .hd svg{flex:none;width:96px;height:96px}
+  .hd h1{flex:1;font-family:'Archivo Black','Inter',sans-serif;font-size:62px;line-height:.92;letter-spacing:-.02em;text-transform:uppercase;white-space:nowrap}
+  .hd h1 span{color:#E5484D}
+  .dt{flex:none;padding:12px 20px;border:1px solid #1F1F24;border-radius:16px;background:#0E0E11;text-align:right;font-size:16px;font-weight:800;letter-spacing:.08em;line-height:1.5;text-transform:uppercase;color:#9CA3AF}
+  .dt b{color:#fff}
+  .list{display:flex;flex-direction:column;gap:12px;padding:4px 46px 0}
+  .row{display:flex;align-items:stretch;border:1px solid #1F1F24;border-radius:20px;background:#0E0E11;padding:14px 22px}
+  .eq{flex:1;min-width:0}
+  .eq.der{text-align:right}
+  .top{display:flex;align-items:center;gap:12px;height:44px}
+  .eq.der .top{flex-direction:row-reverse}
+  .lg{width:44px;height:44px;display:flex;align-items:center;justify-content:center}.lg img{width:100%;height:100%;object-fit:contain}
+  .top b{font-family:'Archivo Black',sans-serif;font-weight:400;font-size:30px}
+  ul{list-style:none;margin-top:6px}
+  li{display:flex;align-items:center;gap:10px;height:${porLinea}px;font-size:${Math.min(22, Math.round(porLinea * 0.62))}px;font-weight:700;white-space:nowrap}
+  .eq.der li{flex-direction:row-reverse}
+  li span{overflow:hidden;text-overflow:ellipsis}
+  li em{font-style:normal;font-weight:600;color:#9CA3AF}
+  li i{flex:none;width:12px;height:12px;border-radius:50%}
+  li i.baja{background:#E5484D}li i.dudoso{background:#F59E1B}
+  li.ok{color:#6B7280;font-weight:600}
+  .mid{flex:none;width:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+  .mid b{font-family:'Archivo Black',sans-serif;font-weight:400;font-size:30px}
+  .mid span{font-size:14px;font-weight:900;color:#4B5563}
+  .ley{position:absolute;left:46px;bottom:66px;display:flex;gap:26px;font-size:17px;font-weight:700;color:#9CA3AF}
+  .ley i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:middle}
+  .ft{position:absolute;left:46px;right:46px;bottom:28px;display:flex;justify-content:space-between;font-size:16px;font-weight:800;letter-spacing:.06em;color:#6B7280;white-space:nowrap}
+  .ft b{color:#fff}
+</style></head><body><div class="cap"><div class="bar"></div>
+  <div class="hd">${c.logoMarca(96)}<h1>Bajas clave<br><span>de hoy</span></h1>
+    <div class="dt"><b>${esc(c.fechaLarga(fecha))}</b><br>${n} partido${n === 1 ? '' : 's'} · hora Chile</div></div>
+  <div class="list">${ps.map((p) => filaLes(p, porEquipo)).join('')}</div>
+  <div class="ley"><span><i style="background:#E5484D"></i>Baja</span><span><i style="background:#F59E1B"></i>Dudoso</span></div>
+  <div class="ft"><span><b>MANZANA NBA</b> · manzanabasket.com</span><span>Telegram Manzana · ESPN · @manzanaNBA</span></div>
+</div></body></html>`;
+}
+
+function textoLesiones(ps, porEquipo, fecha) {
+  const cab = `🚑 Bajas clave NBA · ${c.fechaCorta(fecha)} (hora Chile)`;
+  const pie = '\n\nReporte completo en Telegram: t.me/manzana_nba_reportinjury';
+  const apellido = (n) => n.split(' ').slice(1).join(' ') || n;
+  const linea = (p, soloBajas, max = 9) => {
+    const js = [...(porEquipo[p.visita.abr] || []), ...(porEquipo[p.local.abr] || [])].filter((r) => !soloBajas || r.estado === 'baja')
+      .sort((x, y) => y.pts - x.pts).slice(0, max);
+    return `• ${p.visita.abr} @ ${p.local.abr} ${p.hora}${js.length ? ': ' + js.map((r) => `${apellido(r.nombre)}${r.estado === 'dudoso' ? ' (duda)' : ''}`).join(', ') : ''}`;
+  };
+  return c.primeroQueQuepa([
+    `${cab}\n\n${ps.map((p) => linea(p)).join('\n')}${pie}`,
+    `${cab}\n\n${ps.map((p) => linea(p, true)).join('\n')}${pie}`,
+    `${cab}\n\n${ps.map((p) => linea(p, true, 2)).join('\n')}${pie}`,
+    `${cab}\n\n${ps.map((p) => linea(p, true, 1)).join('\n')}${pie}`,
+    `${cab}\n\n${ps.map((p) => `• ${p.visita.abr} @ ${p.local.abr} ${p.hora}`).join('\n')}\n\nBajas en la imagen 👇${pie}`,
+    `${cab}: ${ps.length} partidos, desde las ${ps[0].hora}. Bajas en la imagen 👇${pie}`,
+  ]);
+}
+
+async function main() {
+  const fecha = process.env.FECHA || c.hoyNY(0);
+  const titulo = `Previa NBA ${fecha}`;
+  const ps = pr.partidosHoy(await c.scoreboard(fecha));
+  console.log(`Previa ${fecha} · ${ps.length} partidos · modo: ${c.SOLO_IMAGEN ? 'solo imagen' : c.MODO}${c.FORZAR ? ' · manual' : ''}`);
+  if (!ps.length) { console.log('Hoy no hay partidos.'); return c.marcar(false); }
+  const primero = new Date(ps[0].fecha), objetivo = new Date(primero.getTime() - ANTES), ahora = new Date();
+  console.log(`Primer partido: ${ps[0].visita.abr} @ ${ps[0].local.abr} a las ${ps[0].hora} (Chile) · publicar a las ${c.horaCL(objetivo.toISOString())}`);
+
+  if (!c.FORZAR && !c.SOLO_IMAGEN) {
+    const ya = await c.buscarBorrador(titulo);
+    if (ya) {
+      // Si cambió la hora del primer partido, se mueve la publicación
+      if (ya.status === 'scheduled' && ya.scheduled_date && Math.abs(new Date(ya.scheduled_date) - objetivo) > 2 * 60e3 && objetivo > new Date(ahora.getTime() + 3 * 60e3)) {
+        await c.reprogramar(ya.id, objetivo.toISOString());
+        console.log(`Cambió el horario: la previa se reprogramó de ${c.horaCL(ya.scheduled_date)} a ${c.horaCL(objetivo.toISOString())}.`);
+      } else console.log(`La previa ya está creada (${ya.status}).`);
+      return c.marcar(false);
+    }
+    if (ps[0].estado !== 'pre' || ahora >= primero) { console.log('El primer partido ya empezó: no se publica la previa.'); return c.marcar(false); }
+    if (ahora < new Date(objetivo.getTime() - PREPARA)) { console.log('Todavía es temprano.'); return c.marcar(false); }
+  }
+  if (c.CHEQUEAR) return c.marcar(true);
+
+  const [datos, les, espn, st] = await Promise.all([c.datosNBA(), c.lesiones(), c.lesionesESPN(), c.posiciones()]);
+  if (!espn) console.warn('No pude leer el reporte de lesiones de ESPN: se usa solo el canal de Telegram.');
+  const temporada = (datos && datos.jugadores) || [];
+  const rep = reporteLesiones(ps, les, espn, temporada);
+  pr.claves(ps, temporada, rep.estado, pr.factoresDefensa(st));
+
+  const tam = Math.ceil(ps.length / Math.min(4, Math.ceil(ps.length / pr.POR_IMAGEN)));
+  const gProy = [];
+  for (let i = 0; i < ps.length; i += tam) gProy.push(ps.slice(i, i + tam));
+  // Lesiones: hasta 7 partidos por imagen
+  const tamL = Math.ceil(ps.length / Math.min(4, Math.ceil(ps.length / 7)));
+  const gLes = [];
+  for (let i = 0; i < ps.length; i += tamL) gLes.push(ps.slice(i, i + tamL));
+  const imgs = await c.renderizar([
+    ...gLes.map((g, i) => ({ html: tarjetaLesiones(g, rep.porEquipo, fecha), nombre: `lesiones_${fecha}_${i + 1}.png` })),
+    ...gProy.map((g, i) => ({ html: pr.tarjeta(g, fecha, i + 1, gProy.length), nombre: `proyecciones_${fecha}_${i + 1}.png` })),
+  ]);
+  const posts = [
+    { texto: textoLesiones(ps, rep.porEquipo, fecha), imagenes: imgs.slice(0, gLes.length),
+      alt: `Bajas clave NBA del ${c.fechaLarga(fecha)}: ` + ps.map((p) => `${p.visita.nombre} en ${p.local.nombre} ${p.hora}`).join('; ') },
+    { texto: pr.texto(ps, fecha), imagenes: imgs.slice(gLes.length),
+      alt: `Proyecciones NBA del ${c.fechaLarga(fecha)}` },
+  ];
+  await c.publicar(titulo, posts, c.FORZAR ? null : objetivo.toISOString());
+}
+
+main().catch((e) => { console.error(e.message || e); process.exit(1); });

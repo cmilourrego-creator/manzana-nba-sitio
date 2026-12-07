@@ -1,33 +1,38 @@
 # Bots de X · @manzanaNBA
 
-Dos workflows de GitHub Actions publican en X a través de Typefully (cuenta @manzanaNBA):
+Dos workflows de GitHub Actions publican en X a través de Typefully (cuenta @manzanaNBA). Todas las horas son de Chile.
 
-| Workflow | Hora (Chile) | Qué publica |
+| Workflow | Cuándo | Qué publica |
 |---|---|---|
-| `tweet-proyecciones.yml` | 18:00 | **Proyecciones de hoy**: cada partido con la hora de Chile y el jugador clave de cada equipo (proyección de puntos + rebotes y asistencias). Texto con los 5 máximos anotadores proyectados. |
-| `tweet-resultados.yml` | 10:00 | Hilo: **Resultados NBA** de la noche (marcadores + máximo anotador) y, como respuestas, una tarjeta **Destacado** por partido con su mejor jugador (de 4 en 4, el máximo de imágenes por post en X). |
+| `tweet-previa.yml` | **30 min antes del primer partido** | Hilo: tarjeta **Bajas clave de hoy** (bajas y dudosos importantes por partido, con la hora Chile) y, como respuesta, **Proyecciones de hoy**. |
+| `tweet-resultados.yml` | **Apenas termina el último partido** de la jornada | Hilo: tarjeta **Resultados NBA** y, como respuestas, una tarjeta **Destacado** por partido (de 4 en 4). |
 
-Si no hay partidos, no publican nada. Los horarios siguen el cambio de hora de Chile (verano/invierno) automáticamente; GitHub puede atrasar unos minutos las ejecuciones programadas.
+### Cómo deciden la hora
 
-- **Proyección de puntos** = promedio de temporada (`datos_nba.json`) × puntos que permite el rival / promedio de la liga (standings de ESPN). Se excluyen los jugadores reportados de **baja** en `lesiones.json` (últimas 36 h); los dudosos llevan «(duda)».
-- **Destacados**: en cada partido se elige con el boxscore de ESPN (puntos + 1,2·rebotes + 1,5·asistencias + 2,5·robos/bloqueos + triples − pérdidas, con bonos por doble-doble, triple-doble, 40+ y victoria). La tarjeta es la misma de «Destacado» del sitio: título automático (TRIPLE-DOBLE, NOCHE DE 40+…), 3 cifras grandes, foto, logo y «Dato Manzana» con el percentil de la temporada.
+- **Previa**: corre cada 15 min entre las 11:00 y la 01:00. Lee en ESPN la hora del primer partido; cuando falta ≤ 1 h para «primer partido − 30 min», crea el hilo programado en Typefully a esa hora. Si después ESPN cambia el horario, **reprograma** la publicación. Si el primer partido ya empezó, no publica.
+- **Resultados**: corre cada 20 min entre las 22:00 y las 06:00 y publica cuando **todos** los partidos de la jornada terminaron (o fueron aplazados). Respaldo: entre las 9:00 y las 11:00 publica con los que hayan terminado.
+- Antes de publicar revisan en Typefully si ya existe el post del día («Previa NBA AAAA-MM-DD», «Resultados NBA AAAA-MM-DD»), para no repetir.
+- Las ejecuciones que no publican terminan en segundos (el repo es público: GitHub Actions no cobra minutos).
 
-## Configuración (una sola vez)
+### Datos
 
-1. Typefully → **Settings → API** → crea una API key.
-2. GitHub, repo `manzana-nba-sitio` → **Settings → Secrets and variables → Actions**:
-   - Secret `TYPEFULLY_API_KEY`.
-   - Variables opcionales: `TWEET_MODO` = `publicar` (por defecto) · `cola` · `borrador`; `DESTACADOS` = `por-juego` (por defecto, una tarjeta por partido), un número N (los N mejores de la noche) o `0` (ninguna).
-3. Los workflows deben estar en `main` para que corran solos.
-4. Prueba: **Actions → (workflow) → Run workflow** con modo `borrador` y revisa en Typefully.
+- **Lesiones**: canal de Telegram de Manzana (`lesiones.json`, últimas 36 h; tiene prioridad) + reporte de lesiones de ESPN. Solo jugadores importantes (≥ 20 min por partido o reportados en el canal), máx. 3 por equipo. Rojo = baja, naranja = dudoso.
+- **Proyección de puntos** = promedio de temporada (`datos_nba.json`) × puntos que permite el rival / promedio de la liga. No se proyecta a jugadores de baja; los dudosos llevan «(duda)».
+- **Destacados**: en cada partido se elige con el boxscore de ESPN (puntos + 1,2·rebotes + 1,5·asistencias + 2,5·robos/bloqueos + triples − pérdidas, con bonos por doble-doble, triple-doble, 40+ y victoria). Misma tarjeta que «Destacado» del sitio.
+
+## Configuración
+
+- Secret `TYPEFULLY_API_KEY` (Typefully → Settings → API).
+- Variables opcionales: `TWEET_MODO` = `publicar` (por defecto) · `cola` · `borrador`; `DESTACADOS` = `por-juego` (por defecto) · N · `0`.
+- Prueba manual: **Actions → (workflow) → Run workflow** (por defecto en modo `borrador`; publica sin esperar la hora).
 
 ## Probar en local (sin publicar)
 
 ```
 npm install --no-save playwright && npx playwright install chromium
-node bot/tweet-resultados.js --solo-imagen
-node bot/tweet-proyecciones.js --solo-imagen
-FECHA=2026-12-06 node bot/tweet-resultados.js --solo-imagen
+FORZAR=1 node bot/tweet-previa.js --solo-imagen
+FORZAR=1 node bot/tweet-resultados.js --solo-imagen
+node bot/tweet-previa.js --chequear        # solo dice si toca publicar
 ```
 
-Imágenes y textos quedan en `salida/`.
+`node bot/tweet-proyecciones.js --solo-imagen` genera solo la tarjeta de proyecciones. Imágenes y textos quedan en `salida/`.
