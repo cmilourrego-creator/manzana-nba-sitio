@@ -13,6 +13,7 @@
 
 const c = require('./comun');
 const pr = require('./tweet-proyecciones');
+const tg = require('./telegram');
 const { esc } = c;
 
 const ANTES = 30 * 60e3;        // se publica 30 min antes del primer partido
@@ -162,6 +163,42 @@ function textoLesiones(ps, porEquipo, fecha) {
   ]);
 }
 
+// ---------------- Telegram ----------------
+// Bajas con detalle + proyecciones + encuestas «¿Quién gana?» de los partidos más atractivos
+const ENCUESTAS = Math.max(0, Math.min(10, Number(process.env.TELEGRAM_ENCUESTAS ?? 4)));
+const pctVictorias = (rec) => { const [g, p] = String(rec || '').split('-').map(Number); return g + p > 0 ? g / (g + p) : 0.5; };
+
+function textoLesionesTelegram(ps, porEquipo, fecha) {
+  const eq = (t) => {
+    const ls = porEquipo[t.abr] || [];
+    return ls.length ? ls.map((r) => `${r.estado === 'baja' ? '🔴' : '🟠'} ${tg.escH(r.nombre)}${r.parte ? ` <i>(${tg.escH(r.parte)})</i>` : ''}`).join(', ') : '✅ sin bajas importantes';
+  };
+  const bloques = ps.map((p) => `🕘 <b>${tg.escH(p.hora)} · ${tg.escH(p.visita.abr)} @ ${tg.escH(p.local.abr)}</b>\n${tg.escH(p.visita.abr)}: ${eq(p.visita)}\n${tg.escH(p.local.abr)}: ${eq(p.local)}`);
+  const cab = `🚑 <b>Bajas clave NBA · ${c.fechaCorta(fecha)}</b> (hora Chile)\n🔴 baja · 🟠 duda\n\n`;
+  const pie = '\n\n🔮 Abajo: proyecciones y encuestas ¿Quién gana? 👇';
+  let txt = cab + bloques.join('\n\n') + pie;
+  // Si no cabe en el pie de foto (1024), solo partidos y bajas confirmadas
+  if (txt.length > 1024) txt = cab + ps.map((p) => {
+    const b = [...(porEquipo[p.visita.abr] || []), ...(porEquipo[p.local.abr] || [])].filter((r) => r.estado === 'baja').map((r) => tg.escH(r.nombre.split(' ').slice(1).join(' ') || r.nombre));
+    return `• <b>${tg.escH(p.hora)} ${tg.escH(p.visita.abr)} @ ${tg.escH(p.local.abr)}</b>${b.length ? ': ' + b.join(', ') : ''}`;
+  }).join('\n') + pie;
+  return txt;
+}
+
+async function publicarTelegram(ps, porEquipo, fecha, imgLes, imgProy) {
+  await tg.seguro('previa', async () => {
+    await tg.fotos(imgLes, textoLesionesTelegram(ps, porEquipo, fecha));
+    await tg.fotos(imgProy, tg.escH(pr.texto(ps, fecha).replace(/\n*#\S+(\s+#\S+)*\s*$/, '')), { silencio: true });
+    const top = ps.filter((p) => p.estado === 'pre')
+      .sort((a, b) => (pctVictorias(b.visita.record) + pctVictorias(b.local.record)) - (pctVictorias(a.visita.record) + pctVictorias(a.local.record)))
+      .slice(0, ENCUESTAS).sort((a, b) => a.fecha.localeCompare(b.fecha));
+    for (const [i, p] of top.entries()) {
+      const op = (t) => `${t.nombre}${t.record ? ` (${t.record})` : ''}`;
+      await tg.encuesta(`🔮 ¿Quién gana? ${p.visita.abr} @ ${p.local.abr} · ${p.hora} (Chile)`, [op(p.visita), op(p.local)], { silencio: i > 0 });
+    }
+  });
+}
+
 async function main() {
   const fecha = process.env.FECHA || c.hoyNY(0);
   const titulo = `Previa NBA ${fecha}`;
@@ -210,6 +247,7 @@ async function main() {
       alt: `Proyecciones NBA del ${c.fechaLarga(fecha)}` },
   ];
   await c.publicar(titulo, posts, c.FORZAR ? null : objetivo.toISOString());
+  await publicarTelegram(ps, rep.porEquipo, fecha, imgs.slice(0, gLes.length), imgs.slice(gLes.length));
 }
 
 main().catch((e) => { console.error(e.message || e); process.exit(1); });

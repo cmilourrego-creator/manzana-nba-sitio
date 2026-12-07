@@ -32,6 +32,10 @@ jobs:
       FECHA: ${{ inputs.fecha }}
       DESTACADOS: ${{ vars.DESTACADOS || 'por-juego' }}
       FORZAR: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+      # Canal de Telegram (opcional): sin el secreto no se publica ahí
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CANAL: ${{ vars.TELEGRAM_CANAL || '@manzana_nba_reportinjury' }}
+      TELEGRAM_PRUEBA: ${{ vars.TELEGRAM_PRUEBA }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

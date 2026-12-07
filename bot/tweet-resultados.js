@@ -8,6 +8,7 @@
 // Opciones:  --solo-imagen (no publica) · --datos carpeta (usa JSON guardados en vez de descargarlos)
 
 const c = require('./comun');
+const tg = require('./telegram');
 const { esc } = c;
 
 const POR_IMAGEN = 10;
@@ -250,7 +251,10 @@ function textoResultados(ps, fecha, top) {
   const cab = `🏀 Resultados NBA · ${c.fechaCorta(fecha)}`;
   const mvp = top ? `\n\n🔥 ${top.nombre}: ${top.pts} PTS` : '';
   const pie = '\n\n📊 manzanabasket.com\n#NBA #NBAenEspañol';
+  const voto = tg.configurado() ? `\n\n🗳️ Vota el MVP de la noche: ${tg.ENLACE}` : '';
   return c.primeroQueQuepa([
+    `${cab}\n\n${conCheck.join('\n')}${mvp}${voto}${pie}`,
+    `${cab}\n\n${simple.join('\n')}${mvp}${voto}${pie}`,
     `${cab}\n\n${conCheck.join('\n')}${mvp}${pie}`,
     `${cab}\n\n${simple.join('\n')}${mvp}${pie}`,
     `${cab}\n\n${simple.join('\n')}${pie}`,
@@ -274,6 +278,40 @@ function textoDestacados(ds, parte, partes) {
     `${cab}\n\n${ds.map((j) => `${ico(j)} ${linea(j, true)}`).join('\n')}${pie}`,
     `${cab}\n\n${ds.map((j) => `${ico(j)} ${lineaJugador(j, true)}`).join('\n')}`,
   ]);
+}
+
+// ---------------- Telegram ----------------
+// Mismas tarjetas que en X + encuesta «MVP de la noche» para que el canal participe
+function textoTelegram(ps, fecha, top) {
+  const lineas = ps.map((p) => {
+    const eq = (t) => (t.gana ? `<b>${tg.escH(t.abr)} ${t.pts}</b>` : `${tg.escH(t.abr)} ${t.pts}`);
+    return `${p.visita.gana ? '✅' : '▫️'} ${eq(p.visita)} - ${eq(p.local)} ${p.local.gana ? '✅' : '▫️'}${p.ot ? ` (${tg.escH(p.ot)})` : ''}`;
+  });
+  const mvp = top ? `\n\n🔥 Máximo anotador: <b>${tg.escH(top.nombre)}</b> (${top.pts} PTS)` : '';
+  return `🏀 <b>Resultados NBA · ${c.fechaCorta(fecha)}</b>\n\n${lineas.join('\n')}${mvp}\n\n🗳️ Vota abajo el MVP de la noche 👇\n📊 manzanabasket.com`;
+}
+function textoDestacadosTelegram(ds) {
+  const ico = (j) => (dobles(j) >= 3 || j.pts >= 40 ? '🔥' : '⭐');
+  const vs = (j) => (POR_JUEGO ? ` ${j.local ? 'vs' : '@'} ${j.rival}` : '');
+  return `⭐ <b>${POR_JUEGO ? 'Destacado de cada partido' : 'Destacados de la noche'}</b>\n\n`
+    + ds.map((j) => `${ico(j)} ${tg.escH(lineaJugador(j).replace(`(${j.equipo})`, `(${j.equipo}${vs(j)})`))}`).join('\n');
+}
+// Candidatos al MVP: los destacados y, si son pocos, los siguientes mejores de la noche (de 4 a 10)
+function candidatosMVP(ds, jugadores) {
+  const out = [];
+  for (const j of [...ds, ...jugadores]) {
+    if (out.length >= 10 || (out.length >= 4 && !ds.includes(j))) break;
+    if (!out.includes(j)) out.push(j);
+  }
+  return out.sort((a, b) => nota(b) - nota(a));
+}
+async function publicarTelegram({ ps, fecha, maxPts, ds, jugadores, imgRes, imgDest }) {
+  await tg.seguro('resultados', async () => {
+    await tg.fotos(imgRes, textoTelegram(ps, fecha, maxPts));
+    if (imgDest.length) await tg.fotos(imgDest, textoDestacadosTelegram(ds), { silencio: true });
+    const cand = candidatosMVP(ds, jugadores);
+    await tg.encuesta(`🏆 ¿Quién fue el MVP de la noche? (${c.fechaCorta(fecha)})`, cand.map((j) => lineaJugador(j, true)));
+  });
 }
 
 async function main() {
@@ -334,6 +372,7 @@ async function main() {
     posts.push({ texto: textoDestacados(grupo, i / 4 + 1, partes), imagenes: imgDest.slice(i, i + 4), alt: 'Destacados: ' + grupo.map((j) => lineaJugador(j)).join('; ') });
   }
   await c.publicar(titulo, posts);
+  await publicarTelegram({ ps, fecha, maxPts, ds, jugadores, imgRes, imgDest });
 }
 
 if (require.main === module) main().catch((e) => { console.error(e.message || e); process.exit(1); });

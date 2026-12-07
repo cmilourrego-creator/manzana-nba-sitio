@@ -1,11 +1,21 @@
-# Bots de X · @manzanaNBA
+# Bots de X · @manzanaNBA y canal de Telegram
 
-Dos workflows de GitHub Actions publican en X a través de Typefully (cuenta @manzanaNBA). Todas las horas son de Chile.
+Dos workflows de GitHub Actions publican en X a través de Typefully (cuenta @manzanaNBA) y, si está configurado, también en el canal de Telegram [t.me/manzana_nba_reportinjury](https://t.me/manzana_nba_reportinjury). Un tercer workflow publica una encuesta semanal en Telegram. Todas las horas son de Chile.
 
 | Workflow | Cuándo | Qué publica |
 |---|---|---|
 | `tweet-previa.yml` | **30 min antes del primer partido** | Hilo: tarjeta **Bajas clave de hoy** (bajas y dudosos importantes por partido, con la hora Chile) y, como respuesta, **Proyecciones de hoy**. |
 | `tweet-resultados.yml` | **Apenas termina el último partido** de la jornada | Hilo: tarjeta **Resultados NBA** y, como respuestas, una tarjeta **Destacado** por partido (de 4 en 4). |
+
+### En Telegram (para generar interacción)
+
+| Cuándo | Qué publica en el canal |
+|---|---|
+| Previa (apenas se crea el hilo de X, entre 60 y 90 min antes del primer partido) | Tarjeta **Bajas clave** con el detalle (🔴 baja · 🟠 duda y la parte del cuerpo), tarjeta **Proyecciones** (silenciosa) y encuestas **🔮 ¿Quién gana?** de los partidos más atractivos (por récord; `TELEGRAM_ENCUESTAS`, 4 por defecto; solo la primera suena). |
+| Resultados (junto con el hilo de X) | Tarjeta **Resultados**, álbum de **Destacados** (silencioso) y encuesta **🏆 ¿Quién fue el MVP de la noche?** (los destacados de cada partido, mínimo 4 opciones). El post de X invita a votar en el canal. |
+| Lunes 13:13 (`telegram-semanal.yml`) | Encuesta semanal que rota: **👑 MVP de la temporada** · **🏆 ¿Quién será campeón?** · **🎯 Máximo anotador** · **🛡️ Mejor defensor** (top 10 con `datos_nba.json` y las posiciones de ESPN). |
+
+Las encuestas de un canal siempre son anónimas. Si Telegram falla, lo de X ya quedó publicado y el job queda en rojo para avisar.
 
 ### Cómo deciden la hora
 
@@ -26,6 +36,15 @@ Dos workflows de GitHub Actions publican en X a través de Typefully (cuenta @ma
 - Variables opcionales: `TWEET_MODO` = `publicar` (por defecto) · `cola` · `borrador`; `DESTACADOS` = `por-juego` (por defecto) · N · `0`.
 - Prueba manual: **Actions → (workflow) → Run workflow** (por defecto en modo `borrador`; publica sin esperar la hora).
 
+### Configurar Telegram (una vez)
+
+1. En Telegram habla con **@BotFather** → `/newbot` → copia el token.
+2. En el canal: **Administradores → Agregar administrador →** el bot, con permiso **Publicar mensajes**.
+3. En GitHub: **Settings → Secrets and variables → Actions → New repository secret** `TELEGRAM_BOT_TOKEN` = el token.
+4. Opcional (variables): `TELEGRAM_CANAL` (por defecto `@manzana_nba_reportinjury`) · `TELEGRAM_ENCUESTAS` (encuestas ¿Quién gana? por día, 0 a 10) · `TELEGRAM_PRUEBA` = id de un chat o canal de prueba: mientras exista, **todo** va ahí (también las ejecuciones manuales en modo `borrador`). Bórrala para publicar en el canal real.
+
+Sin el secreto, los bots siguen publicando solo en X como antes.
+
 ## Probar en local (sin publicar)
 
 ```
@@ -34,5 +53,7 @@ FORZAR=1 node bot/tweet-previa.js --solo-imagen
 FORZAR=1 node bot/tweet-resultados.js --solo-imagen
 node bot/tweet-previa.js --chequear        # solo dice si toca publicar
 ```
+
+`node bot/telegram-semanal.js --solo-imagen` muestra la encuesta de la semana sin publicarla (`TIPO=mvp|campeon|anotador|defensor`).
 
 `node bot/tweet-proyecciones.js --solo-imagen` genera solo la tarjeta de proyecciones. Imágenes y textos quedan en `salida/`.

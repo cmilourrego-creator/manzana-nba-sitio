@@ -1,0 +1,30 @@
+name: Encuesta semanal en Telegram
+
+on:
+  schedule:
+    # Lunes a las 13:13 hora Chile (verano; 12:13 en invierno). Rota: MVP · campeón · máximo anotador · mejor defensor.
+    - cron: '13 16 * * 1'
+  workflow_dispatch:
+    inputs:
+      tipo:
+        description: 'auto (rota cada semana) · mvp · campeon · anotador · defensor'
+        type: choice
+        options: [auto, mvp, campeon, anotador, defensor]
+        default: auto
+
+jobs:
+  encuesta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CANAL: ${{ vars.TELEGRAM_CANAL || '@manzana_nba_reportinjury' }}
+      TELEGRAM_PRUEBA: ${{ vars.TELEGRAM_PRUEBA }}
+      TIPO: ${{ inputs.tipo || 'auto' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Publicar encuesta
+        run: node bot/telegram-semanal.js
