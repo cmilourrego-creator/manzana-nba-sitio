@@ -53,7 +53,7 @@ jobs:
           # Programado: usa la variable TWEET_MODO del repo (por defecto publicar). Manual: lo que elijas.
           MODO: ${{ inputs.modo || vars.TWEET_MODO || 'publicar' }}
           FECHA: ${{ inputs.fecha }}
-          DESTACADOS: ${{ vars.DESTACADOS || '3' }}
+          DESTACADOS: ${{ vars.DESTACADOS || 'por-juego' }}
         run: node bot/tweet-resultados.js
       - name: Guardar imagen y texto
         if: always() && steps.hora.outputs.seguir == 'si'
