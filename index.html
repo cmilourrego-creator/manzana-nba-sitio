@@ -1152,7 +1152,7 @@
 #hl-capture .hl-url{position:absolute;left:60px;bottom:22px;font-size:24px;color:#93A1BC;font-weight:600}
 </style>
   <!-- Estilos Tailwind compilados (antes se generaban en el navegador con cdn.tailwindcss.com). Regenerar si se agregan clases nuevas: ver README -->
-  <link rel="stylesheet" href="tailwind.css?v=77" />
+  <link rel="stylesheet" href="tailwind.css?v=78" />
 </head>
 <body class="min-h-screen flex flex-col selection:bg-emerald-500 selection:text-white">
 
@@ -1797,7 +1797,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v77</span> · © 2026 Manzana NBA</p>
+      <p class="mzf-ver"><span id="app-ver">v78</span> · © 2026 Manzana NBA</p>
     </div>
   </footer>
 
@@ -3565,17 +3565,21 @@
       document.querySelectorAll('#sb-seg button').forEach((b) => { const on = Number(b.dataset.d) === diff; b.classList.toggle('on', on); hit = hit || on; });
       document.querySelector('#sb-seg .sb-cal')?.classList.toggle('on', !hit);
     }
-    // Al abrir: si hoy todavía no empieza ningún partido, muestra los resultados de anoche
+    // Al abrir: «Hoy», salvo que anoche siga un partido en vivo o que hoy no haya partidos
     async function sbSmartStart() {
       try {
         const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${formatYYYYMMDD(new Date())}&_cb=${Date.now()}`);
         const d = r.ok ? await r.json() : null;
         const evs = d?.events || [];
+        // Abre siempre en «Hoy». Solo muestra anoche si un partido de anoche sigue en vivo
+        // (pasada la medianoche) o si hoy no hay partidos.
         if (!evs.some((e) => e.status?.type?.state && e.status.type.state !== 'pre')) {
           const y = new Date(); y.setDate(y.getDate() - 1);
           const ry = await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${formatYYYYMMDD(y)}&_cb=${Date.now()}`);
           const dy = ry.ok ? await ry.json() : null;
-          if ((dy?.events || []).length) {
+          const yEvs = dy?.events || [];
+          const yLive = yEvs.some((e) => e.status?.type?.state === 'in');
+          if (yEvs.length && (yLive || !evs.length)) {
             currentScoreboardDate = y;
             const picker = document.getElementById('scoreboard-date-picker');
             if (picker) picker.value = formatInputDate(y);
