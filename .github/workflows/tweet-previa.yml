@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - name: ¿Toca publicar la previa?
         id: chk
         run: node bot/tweet-previa.js --chequear
