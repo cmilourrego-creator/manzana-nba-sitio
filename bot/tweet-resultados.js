@@ -1,17 +1,20 @@
 // Hilo diario en X para @manzanaNBA (vía Typefully):
 //   Post 1: tarjeta «Resultados NBA» con todos los marcadores de la jornada.
-//   Post 2: tarjetas «Destacado» (mismo diseño que el botón Destacado de manzanabasket.com)
-//           de los jugadores sobresalientes de la noche.
+//   Respuestas: tarjetas «Destacado» (mismo diseño que el botón Destacado de manzanabasket.com),
+//           una por partido con su jugador más destacado, de 4 en 4 (máximo de imágenes por post en X).
 //
 // Variables: TYPEFULLY_API_KEY, TYPEFULLY_SOCIAL_SET, MODO (publicar|cola|borrador),
-//            FECHA (YYYY-MM-DD, por defecto ayer en Nueva York), DESTACADOS (cuántos, por defecto 3, 0 = ninguno)
+//            FECHA (YYYY-MM-DD, por defecto ayer en Nueva York), DESTACADOS (por-juego | N | 0)
 // Opciones:  --solo-imagen (no publica) · --datos carpeta (usa JSON guardados en vez de descargarlos)
 
 const c = require('./comun');
 const { esc } = c;
 
 const POR_IMAGEN = 10;
-const N_DEST = Math.max(0, Math.min(4, Number(process.env.DESTACADOS ?? 3)));
+// DESTACADOS: «por-juego» (por defecto: el mejor jugador de cada partido) · un número N (los N mejores de la noche) · 0 (ninguno)
+const DEST = String(process.env.DESTACADOS || 'por-juego').trim().toLowerCase();
+const POR_JUEGO = DEST === 'por-juego' || DEST === 'juego';
+const N_DEST = POR_JUEGO ? Infinity : Math.max(0, Number(DEST) || 0);
 
 // ---------------- Datos ----------------
 function lider(comp, cat) {
@@ -184,7 +187,7 @@ function tarjetaDestacado(j, fecha, temporada) {
   const partes = j.nombre.split(' ');
   const first = partes.length > 1 ? partes[0] : '', last = partes.length > 1 ? partes.slice(1).join(' ') : partes[0];
   const lastSize = last.length > 13 ? 92 : last.length > 10 ? 108 : 128;
-  const sub = [`${j.local ? 'vs' : '@'} ${j.rival}`, `${j.gana ? 'Ganó' : 'Perdió'} ${j.marcador}${j.ot ? ' ' + j.ot : ''}`, c.fechaCorta(fecha)].map(esc).join(' · ');
+  const sub = [`${j.local ? 'vs' : '@'} ${j.rival}`, `${j.gana ? 'Ganó' : 'Perdió'} ${j.marcador}${j.ot ? ' ' + j.ot : ''}`, c.fechaCorta(fecha).padStart(6, '0')].map(esc).join(' · ');
   const foto = j.id ? `https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${j.id}.png&w=700&h=508` : j.headshot;
   const stats = keys.map((k) => `<div class="hl-stat"><div class="hl-num">${j[k]}</div><div class="hl-lab" style="color:${HL[k].color}"><i style="background:${HL[k].color}"></i>${HL[k].label}</div></div>`).join('');
   return `<!DOCTYPE html><html><head><meta charset="utf-8">${c.FUENTES}
@@ -253,14 +256,16 @@ function lineaJugador(j, corto) {
   const TXT = { tpm: 'TRIPLES', stl: 'ROB', blk: 'BLQ' };
   return `${n} (${j.equipo}): ${keys.map((k) => `${j[k]} ${TXT[k] || HL[k].label}`).join(' · ')}`;
 }
-function textoDestacados(ds) {
-  const med = ['🥇', '🥈', '🥉', '🏅'];
-  const cab = '⭐ Destacados de la noche';
+function textoDestacados(ds, parte, partes) {
+  const ico = (j) => (dobles(j) >= 3 || j.pts >= 40 ? '🔥' : '⭐');
+  const cab = `⭐ ${POR_JUEGO ? 'Destacado de cada partido' : 'Destacados de la noche'}${partes > 1 ? ` (${parte}/${partes})` : ''}`;
   const pie = '\n\n#NBA #NBAenEspañol #ManzanaNBA';
+  const vs = (j) => (POR_JUEGO ? ` ${j.local ? 'vs' : '@'} ${j.rival}` : '');
+  const linea = (j, corto) => lineaJugador(j, corto).replace(`(${j.equipo})`, `(${j.equipo}${vs(j)})`);
   return c.primeroQueQuepa([
-    `${cab}\n\n${ds.map((j, i) => `${med[i]} ${lineaJugador(j)}${dobles(j) >= 3 ? ' 🔥' : ''}`).join('\n')}${pie}`,
-    `${cab}\n\n${ds.map((j, i) => `${med[i]} ${lineaJugador(j, true)}`).join('\n')}${pie}`,
-    `${cab}\n\n${ds.map((j, i) => `${med[i]} ${lineaJugador(j, true)}`).join('\n')}`,
+    `${cab}\n\n${ds.map((j) => `${ico(j)} ${linea(j)}`).join('\n')}${pie}`,
+    `${cab}\n\n${ds.map((j) => `${ico(j)} ${linea(j, true)}`).join('\n')}${pie}`,
+    `${cab}\n\n${ds.map((j) => `${ico(j)} ${lineaJugador(j, true)}`).join('\n')}`,
   ]);
 }
 
@@ -272,13 +277,18 @@ async function main() {
 
   // Boxscores → jugadores destacados
   let jugadores = [];
+  const mejorDe = [];
   if (N_DEST) {
     for (const p of ps) {
-      try { jugadores.push(...jugadoresDe(await c.resumen(p.id), p)); } catch (e) { console.warn(`Sin boxscore de ${p.visita.abr}-${p.local.abr}: ${e.message}`); }
+      try {
+        const js = jugadoresDe(await c.resumen(p.id), p).sort((a, b) => nota(b) - nota(a));
+        jugadores.push(...js);
+        if (js[0]) mejorDe.push(js[0]);
+      } catch (e) { console.warn(`Sin boxscore de ${p.visita.abr}-${p.local.abr}: ${e.message}`); }
     }
   }
   jugadores.sort((a, b) => nota(b) - nota(a));
-  const ds = jugadores.slice(0, N_DEST);
+  const ds = POR_JUEGO ? mejorDe.sort((a, b) => nota(b) - nota(a)) : jugadores.slice(0, N_DEST);
   const maxPts = jugadores.slice().sort((a, b) => b.pts - a.pts)[0]
     || ps.flatMap((p) => [p.visita.pts_lider, p.local.pts_lider]).filter(Boolean).sort((a, b) => b.valor - a.valor).map((l) => ({ nombre: l.nombre, pts: l.valor }))[0];
 
@@ -299,7 +309,12 @@ async function main() {
     imagenes: imgRes,
     alt: `Resultados NBA del ${c.fechaLarga(fecha)}: ` + ps.map((p) => `${p.visita.nombre} ${p.visita.pts}, ${p.local.nombre} ${p.local.pts}`).join('; '),
   }];
-  if (ds.length) posts.push({ texto: textoDestacados(ds), imagenes: imgDest, alt: 'Destacados: ' + ds.map((j) => lineaJugador(j)).join('; ') });
+  // X admite hasta 4 imágenes por post: las tarjetas van en respuestas de 4 en 4
+  const partes = Math.ceil(ds.length / 4);
+  for (let i = 0; i < ds.length; i += 4) {
+    const grupo = ds.slice(i, i + 4);
+    posts.push({ texto: textoDestacados(grupo, i / 4 + 1, partes), imagenes: imgDest.slice(i, i + 4), alt: 'Destacados: ' + grupo.map((j) => lineaJugador(j)).join('; ') });
+  }
   await c.publicar(`Resultados NBA ${fecha}`, posts);
 }
 
