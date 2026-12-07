@@ -6086,10 +6086,13 @@
         const w = nbaNorm(it.jugador || '').split(' ').filter((x) => x && !MZ_STOP.includes(x));
         return !w.length || w.every((x) => !!mzTeam(x));
       };
+      // Posts propios del canal (bienvenida, invitación al grupo, avisos del bot): no son reportes de lesión
+      const MZ_PROPIO = /manzana|bienvenid|comunidad|t\.me\/|@manzanastats|manzanabasket|encuesta|suscript/i;
+      const mzPropio = (it) => !!it && it.tipo !== 'quinteto' && (MZ_PROPIO.test(it.jugador || '') || (it.tipo === 'aviso' && MZ_PROPIO.test(it.detalle || '')));
       // Un aviso que en realidad dice que está fuera ("estará de baja al menos 6 semanas") se muestra como Baja, no como Aviso
       const MZ_OUT = /\bde baja\b|estar[aá] fuera|\bfuera (?:para|por|al menos|el resto|toda|indefinid)|se perder[aá]|descartad|no jugar[aá]|\bout for\b|cirug|operaci[oó]n|resto de la temporada|al menos \d+ (?:semanas?|meses?)/i;
       const mzReclas = (it) => (it && it.tipo === 'aviso' && it.estado === 'aviso' && MZ_OUT.test(it.detalle || '') ? Object.assign({}, it, { estado: 'baja' }) : it);
-      d = Object.assign({}, d, { items: d.items.filter((it) => !mzNoJug(it)).map(mzReclas) });
+      d = Object.assign({}, d, { items: d.items.filter((it) => !mzNoJug(it) && !mzPropio(it)).map(mzReclas) });
       if (!d.items.length) throw new Error('sin reportes del canal');
       mzCh = { t: Date.now(), data: d };
       return d;
