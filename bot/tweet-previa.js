@@ -188,7 +188,7 @@ function textoLesionesTelegram(ps, porEquipo, fecha) {
 async function publicarTelegram(ps, porEquipo, fecha, imgLes, imgProy) {
   await tg.seguro('previa', async () => {
     await tg.fotos(imgLes, textoLesionesTelegram(ps, porEquipo, fecha));
-    await tg.fotos(imgProy, tg.escH(pr.texto(ps, fecha).replace(/\n*#\S+(\s+#\S+)*\s*$/, '')), { silencio: true });
+    await tg.fotos(imgProy, tg.escH(pr.texto(ps, fecha).replace(/\n*#\S+(\s+#\S+)*\s*$/, '')) + await tg.invitacionBot(), { silencio: true });
     const top = ps.filter((p) => p.estado === 'pre')
       .sort((a, b) => (pctVictorias(b.visita.record) + pctVictorias(b.local.record)) - (pctVictorias(a.visita.record) + pctVictorias(a.local.record)))
       .slice(0, ENCUESTAS).sort((a, b) => a.fecha.localeCompare(b.fecha));

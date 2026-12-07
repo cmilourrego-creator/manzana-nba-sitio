@@ -307,7 +307,7 @@ function candidatosMVP(ds, jugadores) {
 }
 async function publicarTelegram({ ps, fecha, maxPts, ds, jugadores, imgRes, imgDest }) {
   await tg.seguro('resultados', async () => {
-    await tg.fotos(imgRes, textoTelegram(ps, fecha, maxPts));
+    await tg.fotos(imgRes, textoTelegram(ps, fecha, maxPts) + await tg.invitacionBot());
     if (imgDest.length) await tg.fotos(imgDest, textoDestacadosTelegram(ds), { silencio: true });
     const cand = candidatosMVP(ds, jugadores);
     await tg.encuesta(`🏆 ¿Quién fue el MVP de la noche? (${c.fechaCorta(fecha)})`, cand.map((j) => lineaJugador(j, true)));

@@ -104,7 +104,18 @@ async function seguro(nombre, fn) {
   }
 }
 
+// Usuario del bot (getMe): los posts invitan a usar sus comandos (/totales, /destacados, comparar jugadores)
+let _usuario;
+async function usuarioBot() {
+  if (_usuario === undefined) _usuario = await api('getMe', {}).then((r) => r.username || '').catch(() => '');
+  return _usuario;
+}
+async function invitacionBot() {
+  const u = await usuarioBot();
+  return u ? `\n🤖 Pregúntale al bot: totales, destacados y comparar jugadores → @${u}` : '';
+}
+
 // ¿Está configurado el bot? (para mencionar las encuestas en X solo si existen)
 const configurado = () => !!TOKEN;
 
-module.exports = { activo, configurado, api, fotos, mensaje, encuesta, seguro, escH, corta, CANAL, ENLACE };
+module.exports = { activo, configurado, usuarioBot, invitacionBot, api, fotos, mensaje, encuesta, seguro, escH, corta, CANAL, ENLACE };
