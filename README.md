@@ -18,3 +18,7 @@ npx tailwindcss@3 -i in.css -o tailwind.css --content index.html --minify
 ```
 
 Y subir el número `?v=` del enlace a `tailwind.css`, `VERSION` en `sw.js` y `app-ver` en el pie de página.
+
+## Bot de X
+
+`bot/` + `.github/workflows/`: posts diarios en X (proyecciones, resultados y destacados). Ver `bot/README.md`.

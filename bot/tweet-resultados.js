@@ -1,0 +1,306 @@
+// Hilo diario en X para @manzanaNBA (vía Typefully):
+//   Post 1: tarjeta «Resultados NBA» con todos los marcadores de la jornada.
+//   Post 2: tarjetas «Destacado» (mismo diseño que el botón Destacado de manzanabasket.com)
+//           de los jugadores sobresalientes de la noche.
+//
+// Variables: TYPEFULLY_API_KEY, TYPEFULLY_SOCIAL_SET, MODO (publicar|cola|borrador),
+//            FECHA (YYYY-MM-DD, por defecto ayer en Nueva York), DESTACADOS (cuántos, por defecto 3, 0 = ninguno)
+// Opciones:  --solo-imagen (no publica) · --datos carpeta (usa JSON guardados en vez de descargarlos)
+
+const c = require('./comun');
+const { esc } = c;
+
+const POR_IMAGEN = 10;
+const N_DEST = Math.max(0, Math.min(4, Number(process.env.DESTACADOS ?? 3)));
+
+// ---------------- Datos ----------------
+function lider(comp, cat) {
+  const l = (comp.leaders || []).find((x) => x.name === cat);
+  const a = l && l.leaders && l.leaders[0];
+  return a ? { nombre: a.athlete?.displayName || '', corto: a.athlete?.shortName || a.athlete?.displayName || '', valor: Number(a.value ?? parseFloat(a.displayValue)) || 0 } : null;
+}
+
+function partidos(sb) {
+  return (sb.events || []).map((ev) => {
+    const comp = ev.competitions?.[0];
+    if (!comp || !comp.status?.type?.completed) return null;
+    const eq = (lado) => {
+      const t = comp.competitors.find((x) => x.homeAway === lado);
+      return {
+        abr: t.team.abbreviation,
+        nombre: t.team.shortDisplayName || t.team.name || t.team.abbreviation,
+        logo: t.team.logo || c.logoEquipo(t.team.abbreviation),
+        color: '#' + (t.team.color || '333333'),
+        pts: Number(t.score),
+        record: t.records?.find((r) => r.type === 'total' || r.name === 'overall')?.summary || '',
+        gana: !!t.winner,
+        pts_lider: lider(t, 'points'),
+      };
+    };
+    const visita = eq('away'), local = eq('home');
+    if (!visita.gana && !local.gana) (visita.pts > local.pts ? visita : local).gana = true;
+    const det = comp.status.type.shortDetail || comp.status.type.detail || 'Final';
+    const ot = /OT/i.test(det) ? det.replace(/^Final\/?/i, '').trim() || 'OT' : '';
+    return { id: ev.id, visita, local, ot };
+  }).filter(Boolean);
+}
+
+// Líneas de estadística de cada jugador a partir del boxscore de ESPN
+function jugadoresDe(sum, p) {
+  const out = [];
+  for (const eqp of sum?.boxscore?.players || []) {
+    const abr = eqp.team?.abbreviation;
+    const yo = p.visita.abr === abr ? p.visita : p.local;
+    const rival = yo === p.visita ? p.local : p.visita;
+    for (const st of eqp.statistics || []) {
+      const lab = (st.labels || st.names || []).map((x) => String(x).toUpperCase());
+      const ix = (k) => lab.indexOf(k);
+      for (const a of st.athletes || []) {
+        if (a.didNotPlay || !a.stats || !a.stats.length) continue;
+        const v = (k) => { const i = ix(k); return i < 0 ? 0 : parseInt(a.stats[i], 10) || 0; };
+        const tres = ix('3PT') >= 0 ? parseInt(String(a.stats[ix('3PT')]).split('-')[0], 10) || 0 : 0;
+        const id = a.athlete?.id;
+        out.push({
+          nombre: a.athlete?.displayName || '', id, equipo: abr, logo: eqp.team?.logo || c.logoEquipo(abr),
+          headshot: a.athlete?.headshot?.href || (id ? `https://a.espncdn.com/i/headshots/nba/players/full/${id}.png` : ''),
+          min: v('MIN'), pts: v('PTS'), reb: v('REB'), ast: v('AST'), stl: v('STL'), blk: v('BLK'), tov: v('TO'), tpm: tres,
+          gana: yo.gana, local: yo === p.local, rival: rival.abr, marcador: `${yo.pts}-${rival.pts}`, ot: p.ot,
+        });
+      }
+    }
+  }
+  return out;
+}
+
+const dobles = (j) => ['pts', 'reb', 'ast', 'stl', 'blk'].filter((k) => j[k] >= 10).length;
+function nota(j) {
+  const d = dobles(j);
+  return j.pts + 1.2 * j.reb + 1.5 * j.ast + 2.5 * j.stl + 2.5 * j.blk + j.tpm - j.tov
+    + (d >= 3 ? 15 : d === 2 ? 5 : 0) + (j.pts >= 40 ? 6 : 0) + (j.gana ? 3 : 0);
+}
+
+// ---------------- Tarjeta de resultados ----------------
+function filaHTML(p) {
+  const lado = (t, der) => `
+    <div class="eq ${t.gana ? 'w' : 'l'} ${der ? 'der' : ''}">
+      <div class="lg" style="background:radial-gradient(circle at 50% 40%, ${t.color}55, transparent 70%)"><img src="${esc(t.logo)}"></div>
+      <div class="tx"><b>${esc(t.abr)}</b><i>${esc(t.record)}</i></div>
+      <div class="pt">${t.pts}</div>
+    </div>`;
+  const top = [p.visita, p.local].filter((t) => t.pts_lider).sort((a, b) => b.pts_lider.valor - a.pts_lider.valor)[0];
+  return `<div class="row">
+    ${lado(p.visita, false)}
+    <div class="mid"><span>${p.ot ? 'FINAL · ' + esc(p.ot) : 'FINAL'}</span>${top ? `<em>${esc(top.pts_lider.corto)} ${top.pts_lider.valor} PTS</em>` : ''}</div>
+    ${lado(p.local, true)}
+  </div>`;
+}
+
+function tarjetaResultados(ps, fecha, pagina, paginas) {
+  const titulo = paginas > 1 ? `Resultados<br><span>NBA ${pagina}/${paginas}</span>` : 'Resultados<br><span>NBA</span>';
+  const n = ps.length, h = Math.min(150, Math.floor((1080 - 12 * (n - 1)) / Math.max(n, 1)));
+  return `<!DOCTYPE html><html><head><meta charset="utf-8">${c.FUENTES}
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{width:1080px;height:1350px;background:#050506;color:#fff;font-family:'Inter',sans-serif;overflow:hidden}
+  .cap{position:relative;width:1080px;height:1350px}
+  .hd{display:flex;align-items:center;gap:22px;height:176px;padding:40px 46px 26px}
+  .hd svg{flex:none;width:100px;height:100px}
+  .hd h1{flex:1;font-family:'Archivo Black','Inter',sans-serif;font-size:66px;line-height:.92;letter-spacing:-.02em;text-transform:uppercase;white-space:nowrap}
+  .hd h1 span{background:linear-gradient(90deg,#E5484D,#F59E1B,#F2C94C,#2FB86B);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .dt{flex:none;padding:12px 20px;border:1px solid #23232A;border-radius:16px;background:#121216;text-align:right;font-size:16px;font-weight:800;letter-spacing:.08em;line-height:1.5;text-transform:uppercase;color:#9CA3AF}
+  .dt b{color:#fff}
+  .list{display:flex;flex-direction:column;gap:12px;padding:6px 46px 0}
+  .row{display:flex;align-items:center;height:${h}px;border:1px solid #1C1C22;border-radius:20px;background:linear-gradient(90deg,#101014,#0B0B0E 50%,#101014);padding:0 22px}
+  .eq{flex:1;display:flex;align-items:center;gap:16px;min-width:0}
+  .eq.der{flex-direction:row-reverse;text-align:right}
+  .lg{flex:none;width:${Math.round(h * 0.68)}px;height:${Math.round(h * 0.68)}px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+  .lg img{width:84%;height:84%;object-fit:contain}
+  .tx b{display:block;font-family:'Archivo Black',sans-serif;font-size:${Math.round(h * 0.26)}px;letter-spacing:.01em}
+  .tx i{font-style:normal;font-size:16px;font-weight:600;color:#6B7280}
+  .pt{margin:0 6px 0 auto;font-family:'Archivo Black',sans-serif;font-size:${Math.round(h * 0.42)}px;font-variant-numeric:tabular-nums}
+  .eq.der .pt{margin:0 auto 0 6px}
+  .eq.l .pt,.eq.l .tx b{color:#5B5F69}
+  .mid{flex:none;width:250px;text-align:center;display:flex;flex-direction:column;gap:6px}
+  .mid span{font-size:15px;font-weight:900;letter-spacing:.14em;color:#F59E1B}
+  .mid em{font-style:normal;font-size:15px;font-weight:700;color:#9CA3AF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ft{position:absolute;left:46px;right:46px;bottom:28px;display:flex;justify-content:space-between;font-size:16px;font-weight:800;letter-spacing:.06em;color:#6B7280;white-space:nowrap}
+  .ft b{color:#fff}
+</style></head><body><div class="cap">
+  <div class="hd">${c.logoMarca(100)}<h1>${titulo}</h1>
+    <div class="dt"><b>${esc(c.fechaLarga(fecha))}</b><br>${n} partido${n === 1 ? '' : 's'}</div></div>
+  <div class="list">${ps.map(filaHTML).join('')}</div>
+  <div class="ft"><span><b>MANZANA NBA</b> · manzanabasket.com</span><span>ESPN · @manzanaNBA</span></div>
+</div></body></html>`;
+}
+
+// ---------------- Tarjeta Destacado (copia del diseño hl-capture del sitio) ----------------
+const HL = {
+  pts: { label: 'PTS', color: '#F59E1B', key: 'PTS', es: 'puntos' },
+  reb: { label: 'REB', color: '#F2C94C', key: 'REB', es: 'rebotes' },
+  ast: { label: 'AST', color: '#2FB86B', key: 'AST', es: 'asistencias' },
+  tpm: { label: '3PT', color: '#E5484D', key: null, es: 'triples' },
+  stl: { label: 'ROB', color: '#59B7FF', key: 'STL', es: 'robos' },
+  blk: { label: 'BLQ', color: '#B79CFF', key: 'BLK', es: 'bloqueos' },
+};
+function autoTitle(j) {
+  const d = dobles(j);
+  if (d >= 4) return 'CUÁDRUPLE-DOBLE';
+  if (d === 3) return 'TRIPLE-DOBLE';
+  if (d === 2) return 'DOBLE-DOBLE';
+  if (j.pts >= 40) return 'NOCHE DE 40+';
+  if (j.pts >= 30) return 'NOCHE DE 30+';
+  return 'NOCHE DESTACADA';
+}
+function datoHtml(j, keys, temporada) {
+  const p = temporada && temporada.find((x) => c.norm(x.nombre) === c.norm(j.nombre));
+  if (!p) return '';
+  let best = null;
+  for (const k of keys) {
+    const s = HL[k].key && p.stats && p.stats[HL[k].key];
+    if (!s || s.pct == null) continue;
+    if (!best || s.pct > best.p) best = { p: Math.max(1, Math.min(99, Math.round(s.pct))), display: Number(s.valor).toFixed(1), es: HL[k].es };
+  }
+  return best ? `<div class="hl-dato"><small>DATO MANZANA</small><div>Promedia ${esc(best.display)} ${esc(best.es)} esta temporada: Percentil ${best.p} de la liga</div></div>` : '';
+}
+const HL_EXTRA = [['blk', 'BLOQUEOS', 3], ['stl', 'ROBOS', 3], ['tpm', 'TRIPLES', 4]];
+function extrasHtml(j, keys) {
+  const ex = HL_EXTRA.filter(([k, , min]) => !keys.includes(k) && j[k] >= min).sort((a, b) => j[b[0]] / b[2] - j[a[0]] / a[2]);
+  if (ex.length < 2) return '';
+  return `<div class="hl-dato hl-extra"><small>TAMBIÉN DESTACÓ</small><div class="hl-ex-cols">${ex.map(([k, lab]) => `<div class="hl-ex"><b>${j[k]}</b><span>${lab}</span></div>`).join('')}</div></div>`;
+}
+// Las 3 cifras grandes: PTS, REB, AST salvo que robos/bloqueos/triples pesen más que la menor
+function tresCifras(j) {
+  const keys = ['pts', 'reb', 'ast'];
+  const alt = [['blk', 5], ['stl', 5], ['tpm', 7]].filter(([k, min]) => j[k] >= min).sort((a, b) => j[b[0]] - j[a[0]]);
+  if (alt.length) {
+    const menor = j.reb <= j.ast ? 'reb' : 'ast';
+    if (j[alt[0][0]] > j[menor]) keys[keys.indexOf(menor)] = alt[0][0];
+  }
+  return keys;
+}
+
+function tarjetaDestacado(j, fecha, temporada) {
+  const keys = tresCifras(j);
+  const partes = j.nombre.split(' ');
+  const first = partes.length > 1 ? partes[0] : '', last = partes.length > 1 ? partes.slice(1).join(' ') : partes[0];
+  const lastSize = last.length > 13 ? 92 : last.length > 10 ? 108 : 128;
+  const sub = [`${j.local ? 'vs' : '@'} ${j.rival}`, `${j.gana ? 'Ganó' : 'Perdió'} ${j.marcador}${j.ot ? ' ' + j.ot : ''}`, c.fechaCorta(fecha)].map(esc).join(' · ');
+  const foto = j.id ? `https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${j.id}.png&w=700&h=508` : j.headshot;
+  const stats = keys.map((k) => `<div class="hl-stat"><div class="hl-num">${j[k]}</div><div class="hl-lab" style="color:${HL[k].color}"><i style="background:${HL[k].color}"></i>${HL[k].label}</div></div>`).join('');
+  return `<!DOCTYPE html><html><head><meta charset="utf-8">${c.FUENTES}
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1080px;height:1350px;overflow:hidden;background:#000}
+#hl-capture{width:1080px;height:1350px;position:relative;overflow:hidden;color:#fff;font-family:'Inter',system-ui,sans-serif;
+ background:radial-gradient(900px 760px at 88% 38%,rgba(245,158,27,.30),transparent 66%),radial-gradient(760px 520px at 0% 100%,rgba(47,184,107,.20),transparent 62%),linear-gradient(180deg,#0A0A0C 0%,#000000 100%)}
+.hl-bar{position:absolute;left:0;right:0;top:0;height:16px;background:linear-gradient(90deg,#E5484D 0 25%,#F59E1B 25% 50%,#F2C94C 50% 75%,#2FB86B 75%)}
+.hl-photo{position:absolute;right:-90px;top:390px;width:880px;height:639px;z-index:1;object-fit:contain;object-position:center bottom;-webkit-mask-image:linear-gradient(to bottom,#000 70%,transparent 100%);mask-image:linear-gradient(to bottom,#000 70%,transparent 100%)}
+.hl-brand{position:absolute;z-index:3;left:60px;top:52px;display:flex;align-items:center;gap:20px}
+.hl-brand b{font-family:'Archivo Black','Inter',sans-serif;font-weight:400;font-size:40px;letter-spacing:.01em;display:block;line-height:1}
+.hl-brand span{font-size:22px;color:#93A1BC;letter-spacing:.12em;font-weight:600}
+.hl-tag{position:absolute;z-index:3;right:60px;top:60px;background:#F59E1B;color:#050506;font-family:'Archivo Black','Inter',sans-serif;font-size:34px;padding:12px 26px;border-radius:999px;letter-spacing:.02em}
+.hl-name{position:absolute;left:60px;top:190px;width:960px;z-index:3}
+.hl-first{font-size:40px;font-weight:700;color:#93A1BC;letter-spacing:.08em;text-transform:uppercase}
+.hl-last{font-family:'Archivo Black','Inter',sans-serif;line-height:1;text-transform:uppercase;margin-top:2px;white-space:nowrap}
+.hl-sub{margin-top:14px;font-size:34px;color:#C9D3E6;font-weight:600}
+.hl-stats{position:absolute;left:60px;top:430px;width:520px;z-index:3}
+.hl-stat{height:212px;position:relative}
+.hl-num{font-family:'Archivo Black','Inter',sans-serif;font-size:186px;line-height:1;letter-spacing:-.02em;text-shadow:0 6px 0 rgba(0,0,0,.35),0 0 40px rgba(0,0,0,.45)}
+.hl-lab{position:absolute;left:6px;top:166px;font-family:'Archivo Black','Inter',sans-serif;font-size:40px;line-height:1;letter-spacing:.08em}
+.hl-lab i{display:inline-block;width:46px;height:8px;border-radius:4px;vertical-align:middle;margin-right:14px}
+.hl-team{position:absolute;z-index:3;right:60px;bottom:70px;width:200px;height:158px;background:#0E0E11;border:2px solid #1F1F24;border-radius:22px;display:flex;align-items:center;justify-content:center}
+.hl-team img{width:120px;height:120px;object-fit:contain}
+.hl-dato{position:absolute;left:60px;bottom:70px;width:720px;z-index:3;background:rgba(14,14,17,.92);border:2px solid #1F1F24;border-radius:22px;padding:20px 26px}
+.hl-dato small{display:block;font-size:22px;letter-spacing:.14em;color:#F59E1B;font-weight:800;margin-bottom:6px}
+.hl-dato div{font-size:32px;font-weight:700;line-height:1.2}
+.hl-extra{height:158px;padding:20px 26px}
+.hl-ex-cols{display:flex;margin-top:12px}
+.hl-ex{flex:1}
+.hl-ex+.hl-ex{border-left:2px solid #1F1F24;padding-left:26px}
+.hl-ex b{display:block;font-family:'Archivo Black','Inter',sans-serif;font-weight:400;font-size:60px;line-height:1;letter-spacing:-.02em}
+.hl-ex span{display:block;font-size:21px;font-weight:700;letter-spacing:.14em;color:#93A1BC;margin-top:6px;line-height:1.2}
+.hl-url{position:absolute;left:60px;bottom:22px;font-size:24px;color:#93A1BC;font-weight:600}
+</style></head><body><div id="hl-capture">
+  <div class="hl-bar"></div>
+  <img class="hl-photo" src="${esc(foto)}" alt="">
+  <div class="hl-brand">${c.logoMarca(92, 'mkhl')}<div><b>MANZANA NBA</b><span>ESTADÍSTICAS · LESIONES</span></div></div>
+  <div class="hl-tag">${esc(autoTitle(j))}</div>
+  <div class="hl-name"><div class="hl-first">${esc(first)}</div><div class="hl-last" data-fit="940" style="font-size:${lastSize}px">${esc(last)}</div><div class="hl-sub">${sub}</div></div>
+  <div class="hl-stats">${stats}</div>
+  ${extrasHtml(j, keys) || datoHtml(j, keys, temporada)}
+  <div class="hl-url">manzanabasket.com</div>
+  <div class="hl-team"><img src="${esc(j.logo)}" alt=""></div>
+</div></body></html>`;
+}
+
+// ---------------- Textos ----------------
+function textoResultados(ps, fecha, top) {
+  const conCheck = ps.map((p) => `${p.visita.gana ? '✅' : '▫️'} ${p.visita.abr} ${p.visita.pts}-${p.local.pts} ${p.local.abr} ${p.local.gana ? '✅' : '▫️'}${p.ot ? ` (${p.ot})` : ''}`);
+  const simple = ps.map((p) => `${p.visita.abr} ${p.visita.pts}-${p.local.pts} ${p.local.abr}${p.ot ? ` (${p.ot})` : ''}`);
+  const cab = `🏀 Resultados NBA · ${c.fechaCorta(fecha)}`;
+  const mvp = top ? `\n\n🔥 ${top.nombre}: ${top.pts} PTS` : '';
+  const pie = '\n\n📊 manzanabasket.com\n#NBA #NBAenEspañol';
+  return c.primeroQueQuepa([
+    `${cab}\n\n${conCheck.join('\n')}${mvp}${pie}`,
+    `${cab}\n\n${simple.join('\n')}${mvp}${pie}`,
+    `${cab}\n\n${simple.join('\n')}${pie}`,
+    `${cab} (${ps.length} partidos)${mvp}\n\nTodos los marcadores en la imagen 👇${pie}`,
+  ]);
+}
+function lineaJugador(j, corto) {
+  const keys = tresCifras(j);
+  const n = corto ? j.nombre.replace(/^(\S)\S*\s/, '$1. ') : j.nombre;
+  const TXT = { tpm: 'TRIPLES', stl: 'ROB', blk: 'BLQ' };
+  return `${n} (${j.equipo}): ${keys.map((k) => `${j[k]} ${TXT[k] || HL[k].label}`).join(' · ')}`;
+}
+function textoDestacados(ds) {
+  const med = ['🥇', '🥈', '🥉', '🏅'];
+  const cab = '⭐ Destacados de la noche';
+  const pie = '\n\n#NBA #NBAenEspañol #ManzanaNBA';
+  return c.primeroQueQuepa([
+    `${cab}\n\n${ds.map((j, i) => `${med[i]} ${lineaJugador(j)}${dobles(j) >= 3 ? ' 🔥' : ''}`).join('\n')}${pie}`,
+    `${cab}\n\n${ds.map((j, i) => `${med[i]} ${lineaJugador(j, true)}`).join('\n')}${pie}`,
+    `${cab}\n\n${ds.map((j, i) => `${med[i]} ${lineaJugador(j, true)}`).join('\n')}`,
+  ]);
+}
+
+async function main() {
+  const fecha = process.env.FECHA || c.hoyNY(-1);
+  console.log(`Jornada: ${fecha} · modo: ${c.SOLO_IMAGEN ? 'solo imagen' : c.MODO} · destacados: ${N_DEST}`);
+  const ps = partidos(await c.scoreboard(fecha));
+  if (!ps.length) { console.log('No hubo partidos terminados esa jornada: no se publica nada.'); return; }
+
+  // Boxscores → jugadores destacados
+  let jugadores = [];
+  if (N_DEST) {
+    for (const p of ps) {
+      try { jugadores.push(...jugadoresDe(await c.resumen(p.id), p)); } catch (e) { console.warn(`Sin boxscore de ${p.visita.abr}-${p.local.abr}: ${e.message}`); }
+    }
+  }
+  jugadores.sort((a, b) => nota(b) - nota(a));
+  const ds = jugadores.slice(0, N_DEST);
+  const maxPts = jugadores.slice().sort((a, b) => b.pts - a.pts)[0]
+    || ps.flatMap((p) => [p.visita.pts_lider, p.local.pts_lider]).filter(Boolean).sort((a, b) => b.valor - a.valor).map((l) => ({ nombre: l.nombre, pts: l.valor }))[0];
+
+  const temporada = ds.length ? ((await c.datosNBA()) || {}).jugadores : null;
+
+  const nimg = Math.min(4, Math.ceil(ps.length / POR_IMAGEN)), tam = Math.ceil(ps.length / nimg);
+  const grupos = [];
+  for (let i = 0; i < ps.length; i += tam) grupos.push(ps.slice(i, i + tam));
+  const paginas = [
+    ...grupos.map((g, i) => ({ html: tarjetaResultados(g, fecha, i + 1, grupos.length), nombre: `resultados_${fecha}_${i + 1}.png` })),
+    ...ds.map((j, i) => ({ html: tarjetaDestacado(j, fecha, temporada), nombre: `destacado_${fecha}_${i + 1}_${c.norm(j.nombre).replace(/ /g, '_')}.png` })),
+  ];
+  const imgs = await c.renderizar(paginas);
+  const imgRes = imgs.slice(0, grupos.length), imgDest = imgs.slice(grupos.length);
+
+  const posts = [{
+    texto: textoResultados(ps, fecha, maxPts),
+    imagenes: imgRes,
+    alt: `Resultados NBA del ${c.fechaLarga(fecha)}: ` + ps.map((p) => `${p.visita.nombre} ${p.visita.pts}, ${p.local.nombre} ${p.local.pts}`).join('; '),
+  }];
+  if (ds.length) posts.push({ texto: textoDestacados(ds), imagenes: imgDest, alt: 'Destacados: ' + ds.map((j) => lineaJugador(j)).join('; ') });
+  await c.publicar(`Resultados NBA ${fecha}`, posts);
+}
+
+main().catch((e) => { console.error(e.message || e); process.exit(1); });
