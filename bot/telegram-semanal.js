@@ -59,7 +59,7 @@ async function encuestaDe(tipo) {
 
 async function main() {
   const pedido = String(process.env.TIPO || 'auto').toLowerCase();
-  const tipo = TIPOS.includes(pedido) ? pedido : TIPOS[semanaISO() % TIPOS.length];
+  const tipo = TIPOS.includes(pedido) ? pedido : TIPOS[(semanaISO() + 2) % TIPOS.length];
   const { pregunta, opciones } = await encuestaDe(tipo);
   console.log(`Encuesta semanal (${tipo}): ${pregunta}\n${opciones.map((o) => '  · ' + o).join('\n')}`);
   if (opciones.length < 2) throw new Error('No hay datos suficientes para la encuesta');
