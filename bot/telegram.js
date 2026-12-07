@@ -106,7 +106,7 @@ function marcarPublicado(clave) {
 // Ejecuta la publicación en Telegram sin tumbar lo ya publicado en X: si falla, el job queda en rojo al final
 async function seguro(nombre, fn, clave) {
   if (!activo()) return;
-  if (!c.FORZAR && yaPublicado(clave)) { console.log(`Telegram: ${nombre} ya estaba publicado (${clave}).`); return; }
+  if (process.env.TELEGRAM_REPETIR !== '1' && yaPublicado(clave)) { console.log(`Telegram: ${nombre} ya estaba publicado (${clave}).`); return; }
   try {
     await fn();
     marcarPublicado(clave);

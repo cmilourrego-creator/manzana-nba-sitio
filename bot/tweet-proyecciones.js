@@ -130,7 +130,7 @@ function texto(ps, fecha) {
   const top = ps.flatMap((p) => [p.visita.clave && { ...p.visita.clave, vs: p.local.abr, at: '@' }, p.local.clave && { ...p.local.clave, vs: p.visita.abr, at: 'vs' }])
     .filter(Boolean).sort((a, b) => b.pts - a.pts).slice(0, 5);
   const cab = `🔮 Proyecciones NBA · ${c.fechaCorta(fecha)}`;
-  const pie = '\n\n📊 manzanabasket.com\n#NBA #NBAenEspañol';
+  const pie = '\n\n📊 Más datos en la web (link en la bio)\n#NBA #NBAenEspañol';
   const juegos = ps.map((p) => `${p.visita.abr} @ ${p.local.abr} ${p.hora}`);
   const tops = (n, f) => top.slice(0, n).map((k, i) => `${i + 1}. ${f(k.nombre)} (${k.at} ${k.vs}) ${k.pts.toFixed(1)}`).join('\n');
   return c.primeroQueQuepa([

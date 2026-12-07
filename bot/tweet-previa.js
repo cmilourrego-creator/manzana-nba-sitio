@@ -146,7 +146,7 @@ function tarjetaLesiones(ps, porEquipo, fecha) {
 
 function textoLesiones(ps, porEquipo, fecha) {
   const cab = `🚑 Bajas clave NBA · ${c.fechaCorta(fecha)} (hora Chile)`;
-  const pie = '\n\nReporte completo en Telegram: t.me/manzana_nba_reportinjury';
+  const pie = '\n\n📲 Reporte completo en nuestro Telegram (link en la bio)';
   const apellido = (n) => n.split(' ').slice(1).join(' ') || n;
   const linea = (p, soloBajas, max = 9) => {
     const js = [...(porEquipo[p.visita.abr] || []), ...(porEquipo[p.local.abr] || [])].filter((r) => !soloBajas || r.estado === 'baja')

@@ -250,8 +250,8 @@ function textoResultados(ps, fecha, top) {
   const simple = ps.map((p) => `${p.visita.abr} ${p.visita.pts}-${p.local.pts} ${p.local.abr}${p.ot ? ` (${p.ot})` : ''}`);
   const cab = `🏀 Resultados NBA · ${c.fechaCorta(fecha)}`;
   const mvp = top ? `\n\n🔥 ${top.nombre}: ${top.pts} PTS` : '';
-  const pie = '\n\n📊 manzanabasket.com\n#NBA #NBAenEspañol';
-  const voto = tg.configurado() ? `\n\n🗳️ Vota el MVP de la noche: ${tg.ENLACE}` : '';
+  const pie = '\n\n📊 Más datos en la web (link en la bio)\n#NBA #NBAenEspañol';
+  const voto = tg.configurado() ? '\n\n🗳️ Vota el MVP de la noche en nuestro Telegram (link en la bio)' : '';
   return c.primeroQueQuepa([
     `${cab}\n\n${conCheck.join('\n')}${mvp}${voto}${pie}`,
     `${cab}\n\n${simple.join('\n')}${mvp}${voto}${pie}`,
