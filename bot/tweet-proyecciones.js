@@ -1,5 +1,5 @@
 // Post diario «Proyecciones NBA» para @manzanaNBA (vía Typefully):
-// los partidos de hoy con la hora de Colombia y, por equipo, el jugador clave con su proyección.
+// los partidos de hoy con la hora de Chile y, por equipo, el jugador clave con su proyección.
 //
 // Proyección de puntos = promedio de la temporada (datos_nba.json de Manzana NBA)
 //   × (puntos que permite el rival por partido / promedio de la liga).
@@ -25,7 +25,7 @@ function partidosHoy(sb) {
         record: t.records?.find((r) => r.type === 'total' || r.name === 'overall')?.summary || '',
       };
     };
-    return { fecha: ev.date, hora: c.horaCO(ev.date), visita: eq('away'), local: eq('home'), tv: (comp.broadcasts || []).flatMap((b) => b.names || [])[0] || '' };
+    return { fecha: ev.date, hora: c.horaCL(ev.date), visita: eq('away'), local: eq('home'), tv: (comp.broadcasts || []).flatMap((b) => b.names || [])[0] || '' };
   }).filter(Boolean).sort((a, b) => a.fecha.localeCompare(b.fecha));
 }
 
@@ -80,7 +80,7 @@ function fila(p) {
         <span><strong>${k.pts.toFixed(1)}</strong> PTS ${flecha} · ${k.reb.toFixed(1)} REB · ${k.ast.toFixed(1)} AST</span>` : '<u>—</u>'}</div>
     </div>`;
   };
-  return `<div class="row">${lado(p.visita, false)}<div class="mid"><b>${esc(p.hora)}</b><span>${esc(p.tv || 'HORA COL')}</span></div>${lado(p.local, true)}</div>`;
+  return `<div class="row">${lado(p.visita, false)}<div class="mid"><b>${esc(p.hora)}</b><span>${esc(p.tv || 'HORA CHILE')}</span></div>${lado(p.local, true)}</div>`;
 }
 
 function tarjeta(ps, fecha, pag, pags) {
@@ -111,7 +111,7 @@ function tarjeta(ps, fecha, pag, pags) {
   .tx strong{font-family:'Archivo Black',sans-serif;font-weight:400;font-size:${Math.round(Math.min(28, h * 0.21))}px;color:#F59E1B}
   .tx s{text-decoration:none;font-size:13px}.tx s.up{color:#2FB86B}.tx s.dn{color:#E5484D}
   .mid{flex:none;width:170px;text-align:center;display:flex;flex-direction:column;gap:4px}
-  .mid b{font-family:'Archivo Black',sans-serif;font-weight:400;font-size:24px}
+  .mid b{font-family:'Archivo Black',sans-serif;font-weight:400;font-size:30px}
   .mid span{font-size:13px;font-weight:900;letter-spacing:.12em;color:#F59E1B;text-transform:uppercase}
   .nota{position:absolute;left:46px;right:46px;bottom:70px;font-size:16px;font-weight:600;color:#6B7280;line-height:1.4}
   .nota b{color:#9CA3AF}
@@ -119,7 +119,7 @@ function tarjeta(ps, fecha, pag, pags) {
   .ft b{color:#fff}
 </style></head><body><div class="cap">
   <div class="hd">${c.logoMarca(100)}<h1>Proyecciones<br><span>de hoy${pags > 1 ? ` ${pag}/${pags}` : ''}</span></h1>
-    <div class="dt"><b>${esc(c.fechaLarga(fecha))}</b><br>${n} partido${n === 1 ? '' : 's'} · hora COL</div></div>
+    <div class="dt"><b>${esc(c.fechaLarga(fecha))}</b><br>${n} partido${n === 1 ? '' : 's'} · hora Chile</div></div>
   <div class="list">${ps.map(fila).join('')}</div>
   <div class="nota"><b>Proyección de puntos:</b> promedio de temporada ajustado por la defensa del rival (<span style="color:#2FB86B">▲</span> rival permisivo · <span style="color:#E5484D">▼</span> rival fuerte). Sin jugadores de baja.</div>
   <div class="ft"><span><b>MANZANA NBA</b> · manzanabasket.com</span><span>NBA.com · ESPN · @manzanaNBA</span></div>
@@ -134,7 +134,7 @@ function texto(ps, fecha) {
   const juegos = ps.map((p) => `${p.visita.abr} @ ${p.local.abr} ${p.hora}`);
   const tops = (n, f) => top.slice(0, n).map((k, i) => `${i + 1}. ${f(k.nombre)} (${k.at} ${k.vs}) ${k.pts.toFixed(1)}`).join('\n');
   return c.primeroQueQuepa([
-    `${cab} (${ps.length} partidos, hora COL)\n\n🎯 Máximos anotadores proyectados:\n${tops(5, (x) => x)}\n\nTodos los partidos en la imagen 👇${pie}`,
+    `${cab} (${ps.length} partidos, hora Chile)\n\n🎯 Máximos anotadores proyectados:\n${tops(5, (x) => x)}\n\nTodos los partidos en la imagen 👇${pie}`,
     `${cab} (${ps.length} partidos)\n\n🎯 Anotadores proyectados:\n${tops(5, corto)}${pie}`,
     `${cab}\n\n🎯 Anotadores proyectados:\n${tops(3, corto)}${pie}`,
     `${cab}\n\n${juegos.slice(0, 6).join('\n')}${pie}`,

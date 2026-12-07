@@ -24,8 +24,8 @@ function hoyNY(delta = 0) {
 }
 const fechaLarga = (f) => { const [y, m, d] = f.split('-').map(Number); return `${d} ${MESES[m - 1]} ${y}`; };
 const fechaCorta = (f) => { const [, m, d] = f.split('-').map(Number); return `${d} ${MESES[m - 1]}`; };
-const horaCO = (iso) => new Date(iso).toLocaleTimeString('es-CO', { timeZone: 'America/Bogota', hour: 'numeric', minute: '2-digit', hour12: true })
-  .replace(/\s*a\.?\s*m\.?/i, ' a. m.').replace(/\s*p\.?\s*m\.?/i, ' p. m.').replace(/ /g, ' ');
+// Hora de Chile en formato 24 h (21:30), como en los posts de @manzanaNBA
+const horaCL = (iso) => new Intl.DateTimeFormat('es-CL', { timeZone: 'America/Santiago', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso));
 
 async function getJSON(url, intentos = 3) {
   for (let i = 1; i <= intentos; i++) {
@@ -154,6 +154,6 @@ function estadosLesion(les) {
 }
 
 module.exports = {
-  SOLO_IMAGEN, MODO, SALIDA, esc, norm, hoyNY, fechaLarga, fechaCorta, horaCO, scoreboard, resumen, datosNBA, lesiones, posiciones,
+  SOLO_IMAGEN, MODO, SALIDA, esc, norm, hoyNY, fechaLarga, fechaCorta, horaCL, scoreboard, resumen, datosNBA, lesiones, posiciones,
   aEspn, logoEquipo, logoMarca, FUENTES, renderizar, largoX, primeroQueQuepa, publicar, estadosLesion, opt,
 };

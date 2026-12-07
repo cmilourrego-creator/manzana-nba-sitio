@@ -2,12 +2,12 @@
 
 Dos workflows de GitHub Actions publican en X a través de Typefully (cuenta @manzanaNBA):
 
-| Workflow | Hora (Bogotá) | Qué publica |
+| Workflow | Hora (Chile) | Qué publica |
 |---|---|---|
-| `tweet-proyecciones.yml` | 11:43 a. m. | **Proyecciones de hoy**: cada partido con la hora de Colombia y el jugador clave de cada equipo (proyección de puntos + rebotes y asistencias). Texto con los 5 máximos anotadores proyectados. |
-| `tweet-resultados.yml` | 8:17 a. m. | Hilo: **Resultados NBA** de la noche (marcadores + máximo anotador) y, como respuesta, las tarjetas **Destacado** de los 3 jugadores sobresalientes. |
+| `tweet-proyecciones.yml` | 18:00 | **Proyecciones de hoy**: cada partido con la hora de Chile y el jugador clave de cada equipo (proyección de puntos + rebotes y asistencias). Texto con los 5 máximos anotadores proyectados. |
+| `tweet-resultados.yml` | 10:00 | Hilo: **Resultados NBA** de la noche (marcadores + máximo anotador) y, como respuesta, las tarjetas **Destacado** de los 3 jugadores sobresalientes. |
 
-Si no hay partidos, no publican nada.
+Si no hay partidos, no publican nada. Los horarios siguen el cambio de hora de Chile (verano/invierno) automáticamente; GitHub puede atrasar unos minutos las ejecuciones programadas.
 
 - **Proyección de puntos** = promedio de temporada (`datos_nba.json`) × puntos que permite el rival / promedio de la liga (standings de ESPN). Se excluyen los jugadores reportados de **baja** en `lesiones.json` (últimas 36 h); los dudosos llevan «(duda)».
 - **Destacados**: se eligen con el boxscore de ESPN (puntos + 1,2·rebotes + 1,5·asistencias + 2,5·robos/bloqueos + triples − pérdidas, con bonos por doble-doble, triple-doble, 40+ y victoria). La tarjeta es la misma de «Destacado» del sitio: título automático (TRIPLE-DOBLE, NOCHE DE 40+…), 3 cifras grandes, foto, logo y «Dato Manzana» con el percentil de la temporada.
