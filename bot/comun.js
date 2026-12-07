@@ -129,7 +129,9 @@ async function subirImagen(archivo, alt) {
 async function buscarBorrador(titulo) {
   if (!process.env.TYPEFULLY_API_KEY) return null;
   const r = await tf('GET', `/social-sets/${SOCIAL_SET}/drafts?limit=50&order_by=-created_at`);
-  return (r.results || []).find((d) => d.draft_title === titulo && d.status !== 'error') || null;
+  // Los borradores sin programar (pruebas manuales) no cuentan, salvo que el bot mismo trabaje en modo borrador
+  const vale = (d) => (MODO === 'borrador' ? d.status !== 'error' : ['scheduled', 'published', 'publishing'].includes(d.status));
+  return (r.results || []).find((d) => d.draft_title === titulo && vale(d)) || null;
 }
 async function reprogramar(id, iso) {
   return tf('PATCH', `/social-sets/${SOCIAL_SET}/drafts/${id}`, { publish_at: iso });
