@@ -1179,7 +1179,7 @@
 
         <!-- Botón Telegram -->
         <a id="telegram-btn" href="https://t.me/manzana_nba_reportinjury" target="_blank" rel="noopener"
-           title="Únete al canal de Telegram: reportes de lesiones NBA en español"
+           title="Únete al canal de Telegram: lesiones NBA en español, resultados y encuestas diarias"
            class="order-2 sm:order-none shrink-0 transition hover:brightness-110"
            style="display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:12px;background:#229ED9;color:#fff;font-size:12px;font-weight:700;text-decoration:none;line-height:1">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.78 15.17l-.4 4.16c.57 0 .82-.25 1.12-.54l2.69-2.57 5.57 4.08c1.02.57 1.74.27 2-.94l3.62-16.97c.33-1.5-.54-2.08-1.53-1.72L1.57 10.9C.1 11.48.12 12.3 1.32 12.67l5.46 1.7 12.67-8c.6-.4 1.14-.18.69.22"/></svg>
@@ -6090,10 +6090,13 @@
         const w = nbaNorm(it.jugador || '').split(' ').filter((x) => x && !MZ_STOP.includes(x));
         return !w.length || w.every((x) => !!mzTeam(x));
       };
+      // Posts propios del canal (bienvenida, invitación al grupo, avisos del bot): no son reportes de lesión
+      const MZ_PROPIO = /manzana|bienvenid|comunidad|t\.me\/|@manzanastats|manzanabasket|encuesta|suscript/i;
+      const mzPropio = (it) => !!it && it.tipo !== 'quinteto' && (MZ_PROPIO.test(it.jugador || '') || (it.tipo === 'aviso' && MZ_PROPIO.test(it.detalle || '')));
       // Un aviso que en realidad dice que está fuera ("estará de baja al menos 6 semanas") se muestra como Baja, no como Aviso
       const MZ_OUT = /\bde baja\b|estar[aá] fuera|\bfuera (?:para|por|al menos|el resto|toda|indefinid)|se perder[aá]|descartad|no jugar[aá]|\bout for\b|cirug|operaci[oó]n|resto de la temporada|al menos \d+ (?:semanas?|meses?)/i;
       const mzReclas = (it) => (it && it.tipo === 'aviso' && it.estado === 'aviso' && MZ_OUT.test(it.detalle || '') ? Object.assign({}, it, { estado: 'baja' }) : it);
-      d = Object.assign({}, d, { items: d.items.filter((it) => !mzNoJug(it)).map(mzReclas) });
+      d = Object.assign({}, d, { items: d.items.filter((it) => !mzNoJug(it) && !mzPropio(it)).map(mzReclas) });
       if (!d.items.length) throw new Error('sin reportes del canal');
       mzCh = { t: Date.now(), data: d };
       return d;
@@ -6339,7 +6342,7 @@
       const seg = hasGames ? `<div class="mz-seg"><button type="button" class="${byGames ? 'on' : ''}" onclick="mzSetChAll(false)">Partidos de hoy</button><button type="button" class="${!byGames ? 'on' : ''}" onclick="mzSetChAll(true)">Toda la liga</button></div>` : '';
       const gen = mzCh.data.generado ? mzAgo(mzCh.data.generado) : '';
       let dismissed = false; try { dismissed = localStorage.getItem('mz_ch_banner') === '1'; } catch (e) { /* ok */ }
-      const banner = dismissed ? '' : `<div class="mz-chb" id="mz-chb"><span>📣 Sigue las lesiones NBA en español en nuestro canal de Telegram.</span><a class="mz-link" href="${MZ_CH_LINK}" target="_blank" rel="noopener">Abrir canal</a><button type="button" aria-label="Cerrar" onclick="mzDismissChBanner()">✕</button></div>`;
+      const banner = dismissed ? '' : `<div class="mz-chb" id="mz-chb"><span>📣 Lesiones al minuto, resultados y encuestas diarias (¿quién gana?, MVP de la noche) en nuestro canal de Telegram.</span><a class="mz-link" href="${MZ_CH_LINK}" target="_blank" rel="noopener">Abrir canal</a><button type="button" aria-label="Cerrar" onclick="mzDismissChBanner()">✕</button></div>`;
       let dayTxt = '';
       if (byGames) { const e0 = mzTodayEvents()[0]; const d0 = e0 && new Date(e0.date); if (d0 && !isNaN(d0.getTime())) dayTxt = `Partidos del ${d0.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' })} · `; }
       const fresh = `<p class="mz-hint">${dayTxt}${players.length} jugadores vigentes${oldPlayers.length ? ` (+${oldPlayers.length} reportes anteriores abajo)` : ''} · último reporte nuevo del canal ${gen ? bxEsc(gen) : ''}. Toca una tarjeta para ver el mensaje original.</p>`;

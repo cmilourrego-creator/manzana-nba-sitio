@@ -1,0 +1,74 @@
+name: Resultados y destacados NBA (al terminar la jornada)
+
+on:
+  schedule:
+    # Cada 20 min entre las 22:00 y las 06:00 hora Chile: publica apenas terminan todos los partidos.
+    - cron: '*/20 1-9 * * *'
+    # Respaldo entre las 9:00 y las 11:00 hora Chile, por si algún partido no cerró de madrugada.
+    - cron: '7 12,13,14 * * *'
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: 'publicar (sale ya en X) · cola (próximo horario de Typefully) · borrador (solo queda en Typefully)'
+        type: choice
+        options: [borrador, publicar, cola]
+        default: borrador
+      fecha:
+        description: 'Jornada YYYY-MM-DD (vacío = la última jornada)'
+        required: false
+
+concurrency:
+  group: tweet-resultados
+  cancel-in-progress: false
+
+jobs:
+  tweet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TYPEFULLY_API_KEY: ${{ secrets.TYPEFULLY_API_KEY }}
+      TYPEFULLY_SOCIAL_SET: ${{ vars.TYPEFULLY_SOCIAL_SET || '376799' }}
+      MODO: ${{ inputs.modo || vars.TWEET_MODO || 'publicar' }}
+      FECHA: ${{ inputs.fecha }}
+      DESTACADOS: ${{ vars.DESTACADOS || 'por-juego' }}
+      FORZAR: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+      # Canal de Telegram (opcional): sin el secreto no se publica ahí
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CANAL: ${{ vars.TELEGRAM_CANAL || '@manzana_nba_reportinjury' }}
+      TELEGRAM_PRUEBA: ${{ vars.TELEGRAM_PRUEBA }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: ¿Terminó la jornada?
+        id: chk
+        run: node bot/tweet-resultados.js --chequear
+      - name: Instalar Playwright
+        if: steps.chk.outputs.toca == 'si'
+        run: |
+          npm install --no-save playwright@1
+          npx playwright install --with-deps chromium
+      - name: Recuperar registro de Telegram
+        if: steps.chk.outputs.toca == 'si'
+        uses: actions/cache/restore@v4
+        with:
+          path: estado
+          key: telegram-tweet-resultados-${{ github.run_id }}
+          restore-keys: telegram-tweet-resultados-
+      - name: Generar resultados y destacados y publicar
+        if: steps.chk.outputs.toca == 'si'
+        run: node bot/tweet-resultados.js
+      - name: Guardar registro de Telegram
+        if: always() && steps.chk.outputs.toca == 'si'
+        uses: actions/cache/save@v4
+        with:
+          path: estado
+          key: telegram-tweet-resultados-${{ github.run_id }}
+      - name: Guardar imágenes y texto
+        if: always() && steps.chk.outputs.toca == 'si'
+        uses: actions/upload-artifact@v4
+        with:
+          name: tweet-resultados
+          path: salida/
+          if-no-files-found: ignore
