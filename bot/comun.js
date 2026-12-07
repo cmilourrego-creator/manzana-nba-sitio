@@ -101,21 +101,40 @@ function largoX(t) {
 const primeroQueQuepa = (ops) => ops.find((t) => largoX(t) <= 280) || ops[ops.length - 1];
 
 // ---------------- Typefully ----------------
-async function tf(metodo, ruta, cuerpo) {
-  const r = await fetch('https://api.typefully.com/v2' + ruta, {
-    method: metodo,
-    headers: { Authorization: `Bearer ${process.env.TYPEFULLY_API_KEY}`, 'Content-Type': 'application/json' },
-    body: cuerpo ? JSON.stringify(cuerpo) : undefined,
-  });
-  const txt = await r.text();
-  if (!r.ok) throw new Error(`Typefully ${metodo} ${ruta} → ${r.status}: ${txt.slice(0, 500)}`);
-  return txt ? JSON.parse(txt) : {};
+// Reintenta ante límite de solicitudes (429), errores del servidor (5xx) o fallas de red
+async function tf(metodo, ruta, cuerpo, intentos = 5) {
+  for (let i = 1; ; i++) {
+    let r, txt;
+    try {
+      r = await fetch('https://api.typefully.com/v2' + ruta, {
+        method: metodo,
+        headers: { Authorization: `Bearer ${process.env.TYPEFULLY_API_KEY}`, 'Content-Type': 'application/json' },
+        body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+      });
+      txt = await r.text();
+    } catch (e) {
+      if (i >= intentos) throw new Error(`Typefully ${metodo} ${ruta} sin respuesta: ${e.message}`);
+      console.warn(`Typefully sin respuesta (intento ${i}): ${e.message}`); await espera(5000 * i); continue;
+    }
+    if (r.ok) return txt ? JSON.parse(txt) : {};
+    if ((r.status === 429 || r.status >= 500) && i < intentos) {
+      const ra = Number(r.headers.get('retry-after'));
+      const ms = ra > 0 ? Math.min(ra, 120) * 1000 : 10000 * i;
+      console.warn(`Typefully ${metodo} ${ruta} → ${r.status}, reintento en ${Math.round(ms / 1000)} s`); await espera(ms); continue;
+    }
+    throw new Error(`Typefully ${metodo} ${ruta} → ${r.status}: ${String(txt).slice(0, 500)}`);
+  }
 }
 
 async function subirImagen(archivo, alt) {
   const { media_id, upload_url } = await tf('POST', `/social-sets/${SOCIAL_SET}/media/upload`, { file_name: path.basename(archivo), alt_text: String(alt || '').slice(0, 1000) });
-  const put = await fetch(upload_url, { method: 'PUT', body: fs.readFileSync(archivo) });
-  if (!put.ok) throw new Error(`Subida de imagen falló: ${put.status}`);
+  const datos = fs.readFileSync(archivo);
+  for (let i = 1; ; i++) {
+    const put = await fetch(upload_url, { method: 'PUT', body: datos }).catch((e) => ({ ok: false, status: e.message }));
+    if (put.ok) break;
+    if (i >= 4) throw new Error(`Subida de imagen falló: ${put.status}`);
+    console.warn(`Subida de imagen falló (${put.status}), reintento ${i}`); await espera(5000 * i);
+  }
   for (let i = 0; i < 30; i++) {
     const m = await tf('GET', `/social-sets/${SOCIAL_SET}/media/${media_id}`);
     if (m.status === 'ready') return media_id;
