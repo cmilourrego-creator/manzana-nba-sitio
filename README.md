@@ -18,3 +18,7 @@ npx tailwindcss@3 -i in.css -o tailwind.css --content index.html --minify
 ```
 
 Y subir el número `?v=` del enlace a `tailwind.css`, `VERSION` en `sw.js` y `app-ver` en el pie de página.
+
+## Bot de X
+
+`bot/` + `.github/workflows/tweet-resultados.yml`: tweet diario con los resultados NBA e imagen (ver `bot/README.md`).

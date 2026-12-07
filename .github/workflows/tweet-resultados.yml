@@ -1,0 +1,49 @@
+name: Tweet diario de resultados NBA
+
+on:
+  schedule:
+    # 13:17 UTC = 8:17 a. m. en Bogotá / Nueva York (los partidos ya terminaron)
+    - cron: '17 13 * * *'
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: 'publicar (sale ya en X) · cola (próximo horario de Typefully) · borrador (solo queda en Typefully)'
+        type: choice
+        options: [borrador, publicar, cola]
+        default: borrador
+      fecha:
+        description: 'Jornada YYYY-MM-DD (vacío = ayer)'
+        required: false
+
+concurrency:
+  group: tweet-resultados
+  cancel-in-progress: false
+
+jobs:
+  tweet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Instalar Playwright
+        run: |
+          npm install --no-save playwright@1
+          npx playwright install --with-deps chromium
+      - name: Generar imagen y publicar
+        env:
+          TYPEFULLY_API_KEY: ${{ secrets.TYPEFULLY_API_KEY }}
+          TYPEFULLY_SOCIAL_SET: ${{ vars.TYPEFULLY_SOCIAL_SET || '376799' }}
+          # Programado: usa la variable TWEET_MODO del repo (por defecto publicar). Manual: lo que elijas.
+          MODO: ${{ inputs.modo || vars.TWEET_MODO || 'publicar' }}
+          FECHA: ${{ inputs.fecha }}
+        run: node bot/tweet-resultados.js
+      - name: Guardar imagen y texto
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tweet-resultados
+          path: salida/
+          if-no-files-found: ignore
