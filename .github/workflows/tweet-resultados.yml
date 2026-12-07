@@ -2,8 +2,9 @@ name: Tweet diario de resultados y destacados NBA
 
 on:
   schedule:
-    # 13:17 UTC = 8:17 a. m. en Bogotá / Nueva York (los partidos ya terminaron)
-    - cron: '17 13 * * *'
+    # 10:00 hora Chile. Chile cambia de hora (UTC-3 en verano, UTC-4 en invierno):
+    # se programa en las dos horas UTC posibles y el paso «hora» deja seguir solo a la que corresponde.
+    - cron: '3 13,14 * * *'
   workflow_dispatch:
     inputs:
       modo:
@@ -24,15 +25,28 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - name: ¿Son las 10:00 en Chile?
+        id: hora
+        run: |
+          H=$(TZ=America/Santiago date +%H)
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$H" != "10" ]; then
+            echo "En Chile son las $H h: esta ejecución no corresponde, se omite."; echo "seguir=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "seguir=si" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@v4
+        if: steps.hora.outputs.seguir == 'si'
       - uses: actions/setup-node@v4
+        if: steps.hora.outputs.seguir == 'si'
         with:
           node-version: 20
       - name: Instalar Playwright
+        if: steps.hora.outputs.seguir == 'si'
         run: |
           npm install --no-save playwright@1
           npx playwright install --with-deps chromium
       - name: Generar imagen y publicar
+        if: steps.hora.outputs.seguir == 'si'
         env:
           TYPEFULLY_API_KEY: ${{ secrets.TYPEFULLY_API_KEY }}
           TYPEFULLY_SOCIAL_SET: ${{ vars.TYPEFULLY_SOCIAL_SET || '376799' }}
@@ -42,7 +56,7 @@ jobs:
           DESTACADOS: ${{ vars.DESTACADOS || '3' }}
         run: node bot/tweet-resultados.js
       - name: Guardar imagen y texto
-        if: always()
+        if: always() && steps.hora.outputs.seguir == 'si'
         uses: actions/upload-artifact@v4
         with:
           name: tweet-resultados
