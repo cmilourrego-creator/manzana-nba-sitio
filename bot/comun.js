@@ -5,6 +5,10 @@ const path = require('path');
 const args = process.argv.slice(2);
 const opt = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : null);
 const SOLO_IMAGEN = args.includes('--solo-imagen');
+// --chequear: solo decide si toca publicar (escribe toca=si|no en GITHUB_OUTPUT), sin generar imágenes
+const CHEQUEAR = args.includes('--chequear');
+// FORZAR=1 (ejecución manual): publica sin mirar horarios ni si ya se publicó
+const FORZAR = process.env.FORZAR === '1' || process.env.FORZAR === 'true';
 const MODO = (process.env.MODO || 'publicar').toLowerCase();
 const SOCIAL_SET = process.env.TYPEFULLY_SOCIAL_SET || '376799';
 const SALIDA = path.join(process.cwd(), 'salida');
@@ -47,6 +51,7 @@ const scoreboard = async (fecha) => fix('scoreboard.json') || getJSON(`${ESPN}/s
 const resumen = async (id) => fix(`summary_${id}.json`) || getJSON(`${ESPN}/summary?event=${id}`);
 const datosNBA = async () => fix('datos_nba.json') || getJSON(DATOS_URL + 'datos_nba.json').catch(() => null);
 const lesiones = async () => fix('lesiones.json') || getJSON(DATOS_URL + 'lesiones.json').catch(() => null);
+const lesionesESPN = async () => fix('injuries.json') || getJSON(`${ESPN}/injuries`).catch(() => null);
 const posiciones = async () => fix('standings.json') || getJSON('https://site.api.espn.com/apis/v2/sports/basketball/nba/standings').catch(() => null);
 
 // Abreviaturas de datos_nba.json (NBA.com) → ESPN
@@ -120,8 +125,24 @@ async function subirImagen(archivo, alt) {
   throw new Error('La imagen no quedó lista a tiempo');
 }
 
+// Borradores recientes de la cuenta (para no publicar dos veces lo mismo)
+async function buscarBorrador(titulo) {
+  if (!process.env.TYPEFULLY_API_KEY) return null;
+  const r = await tf('GET', `/social-sets/${SOCIAL_SET}/drafts?limit=50&order_by=-created_at`);
+  return (r.results || []).find((d) => d.draft_title === titulo && d.status !== 'error') || null;
+}
+async function reprogramar(id, iso) {
+  return tf('PATCH', `/social-sets/${SOCIAL_SET}/drafts/${id}`, { publish_at: iso });
+}
+function marcar(toca) {
+  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `toca=${toca ? 'si' : 'no'}\n`);
+  console.log(toca ? '→ Toca publicar.' : '→ No toca publicar ahora.');
+}
+const horaChile = (d = new Date()) => Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Santiago', hour: '2-digit', hourCycle: 'h23' }).format(d));
+
 // posts: [{ texto, imagenes: [archivo], alt }] → un hilo en X
-async function publicar(titulo, posts) {
+// cuando: ISO para programar a esa hora (si el modo es publicar); por defecto se publica ya
+async function publicar(titulo, posts, cuando) {
   const resumenTxt = posts.map((p, i) => `--- post ${i + 1} (${largoX(p.texto)} caracteres) · ${p.imagenes.map((a) => path.basename(a)).join(', ')}\n${p.texto}`).join('\n\n');
   fs.mkdirSync(SALIDA, { recursive: true });
   fs.writeFileSync(path.join(SALIDA, `${titulo.replace(/[^\w-]+/g, '_')}.txt`), resumenTxt);
@@ -135,10 +156,11 @@ async function publicar(titulo, posts) {
     xPosts.push({ text: p.texto, media_ids: media });
   }
   const cuerpo = { draft_title: titulo, platforms: { x: { enabled: true, posts: xPosts } } };
-  if (MODO === 'publicar') cuerpo.publish_at = 'now';
+  if (MODO === 'publicar') cuerpo.publish_at = cuando && new Date(cuando) > new Date(Date.now() + 2 * 60e3) ? new Date(cuando).toISOString() : 'now';
   else if (MODO === 'cola') cuerpo.publish_at = 'next-free-slot';
   const d = await tf('POST', `/social-sets/${SOCIAL_SET}/drafts`, cuerpo);
-  console.log(`Typefully: ${titulo} → borrador ${d.id} · ${MODO === 'publicar' ? 'publicándose en X' : MODO === 'cola' ? 'en la cola' : 'guardado como borrador'}`);
+  console.log(`Typefully: ${titulo} → borrador ${d.id} · ${MODO === 'publicar' ? (cuerpo.publish_at === 'now' ? 'publicándose en X' : `programado para ${cuerpo.publish_at}`) : MODO === 'cola' ? 'en la cola' : 'guardado como borrador'}`);
+  return d;
 }
 
 // Último estado de cada jugador en el canal de lesiones (últimas 36 h)
@@ -154,6 +176,6 @@ function estadosLesion(les) {
 }
 
 module.exports = {
-  SOLO_IMAGEN, MODO, SALIDA, esc, norm, hoyNY, fechaLarga, fechaCorta, horaCL, scoreboard, resumen, datosNBA, lesiones, posiciones,
+  SOLO_IMAGEN, CHEQUEAR, FORZAR, MODO, lesionesESPN, buscarBorrador, reprogramar, marcar, horaChile, SALIDA, esc, norm, hoyNY, fechaLarga, fechaCorta, horaCL, scoreboard, resumen, datosNBA, lesiones, posiciones,
   aEspn, logoEquipo, logoMarca, FUENTES, renderizar, largoX, primeroQueQuepa, publicar, estadosLesion, opt,
 };

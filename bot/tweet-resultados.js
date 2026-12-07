@@ -23,6 +23,13 @@ function lider(comp, cat) {
   return a ? { nombre: a.athlete?.displayName || '', corto: a.athlete?.shortName || a.athlete?.displayName || '', valor: Number(a.value ?? parseFloat(a.displayValue)) || 0 } : null;
 }
 
+// ¿Terminó la jornada? (todos los partidos finalizados, suspendidos o aplazados)
+function jornadaTerminada(sb) {
+  const evs = sb.events || [];
+  const fin = (ev) => { const t = ev.competitions?.[0]?.status?.type || {}; return t.completed || t.state === 'post' || /POSTPONED|CANCELED|SUSPENDED/.test(t.name || ''); };
+  return { total: evs.length, terminados: evs.filter(fin).length };
+}
+
 function partidos(sb) {
   return (sb.events || []).map((ev) => {
     const comp = ev.competitions?.[0];
@@ -270,10 +277,21 @@ function textoDestacados(ds, parte, partes) {
 }
 
 async function main() {
-  const fecha = process.env.FECHA || c.hoyNY(-1);
-  console.log(`Jornada: ${fecha} · modo: ${c.SOLO_IMAGEN ? 'solo imagen' : c.MODO} · destacados: ${N_DEST}`);
-  const ps = partidos(await c.scoreboard(fecha));
-  if (!ps.length) { console.log('No hubo partidos terminados esa jornada: no se publica nada.'); return; }
+  // Jornada = fecha de Nueva York de hace 10 h (de noche es la de hoy; a las 10:00 de Chile, la de ayer)
+  const fecha = process.env.FECHA || new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(Date.now() - 10 * 3600e3));
+  const titulo = `Resultados NBA ${fecha}`;
+  console.log(`Jornada: ${fecha} · modo: ${c.SOLO_IMAGEN ? 'solo imagen' : c.MODO} · destacados: ${DEST}${c.FORZAR ? ' · manual' : ''}`);
+  const sb = await c.scoreboard(fecha);
+  const ps = partidos(sb);
+  if (!ps.length) { console.log('No hubo partidos terminados esa jornada: no se publica nada.'); return c.marcar(false); }
+  if (!c.FORZAR && !c.SOLO_IMAGEN) {
+    if (await c.buscarBorrador(titulo)) { console.log('Los resultados de esta jornada ya están publicados.'); return c.marcar(false); }
+    const { total, terminados } = jornadaTerminada(sb);
+    // Respaldo: entre las 9:00 y las 12:00 de Chile se publica con lo que haya terminado
+    const h = c.horaChile();
+    if (terminados < total && !(h >= 9 && h < 12)) { console.log(`Aún no termina la jornada (${terminados}/${total} partidos).`); return c.marcar(false); }
+  }
+  if (c.CHEQUEAR) return c.marcar(true);
 
   // Boxscores → jugadores destacados
   let jugadores = [];
@@ -315,7 +333,7 @@ async function main() {
     const grupo = ds.slice(i, i + 4);
     posts.push({ texto: textoDestacados(grupo, i / 4 + 1, partes), imagenes: imgDest.slice(i, i + 4), alt: 'Destacados: ' + grupo.map((j) => lineaJugador(j)).join('; ') });
   }
-  await c.publicar(`Resultados NBA ${fecha}`, posts);
+  await c.publicar(titulo, posts);
 }
 
-main().catch((e) => { console.error(e.message || e); process.exit(1); });
+if (require.main === module) main().catch((e) => { console.error(e.message || e); process.exit(1); });

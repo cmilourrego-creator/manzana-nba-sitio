@@ -1,10 +1,11 @@
-name: Tweet diario de resultados y destacados NBA
+name: Resultados y destacados NBA (al terminar la jornada)
 
 on:
   schedule:
-    # 10:00 hora Chile. Chile cambia de hora (UTC-3 en verano, UTC-4 en invierno):
-    # se programa en las dos horas UTC posibles y el paso «hora» deja seguir solo a la que corresponde.
-    - cron: '3 13,14 * * *'
+    # Cada 20 min entre las 22:00 y las 06:00 hora Chile: publica apenas terminan todos los partidos.
+    - cron: '*/20 1-9 * * *'
+    # Respaldo entre las 9:00 y las 11:00 hora Chile, por si algún partido no cerró de madrugada.
+    - cron: '7 12,13,14 * * *'
   workflow_dispatch:
     inputs:
       modo:
@@ -13,7 +14,7 @@ on:
         options: [borrador, publicar, cola]
         default: borrador
       fecha:
-        description: 'Jornada YYYY-MM-DD (vacío = ayer)'
+        description: 'Jornada YYYY-MM-DD (vacío = la última jornada)'
         required: false
 
 concurrency:
@@ -24,39 +25,31 @@ jobs:
   tweet:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      TYPEFULLY_API_KEY: ${{ secrets.TYPEFULLY_API_KEY }}
+      TYPEFULLY_SOCIAL_SET: ${{ vars.TYPEFULLY_SOCIAL_SET || '376799' }}
+      MODO: ${{ inputs.modo || vars.TWEET_MODO || 'publicar' }}
+      FECHA: ${{ inputs.fecha }}
+      DESTACADOS: ${{ vars.DESTACADOS || 'por-juego' }}
+      FORZAR: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
     steps:
-      - name: ¿Son las 10:00 en Chile?
-        id: hora
-        run: |
-          H=$(TZ=America/Santiago date +%H)
-          if [ "${{ github.event_name }}" = "schedule" ] && [ "$H" != "10" ]; then
-            echo "En Chile son las $H h: esta ejecución no corresponde, se omite."; echo "seguir=no" >> "$GITHUB_OUTPUT"
-          else
-            echo "seguir=si" >> "$GITHUB_OUTPUT"
-          fi
       - uses: actions/checkout@v4
-        if: steps.hora.outputs.seguir == 'si'
       - uses: actions/setup-node@v4
-        if: steps.hora.outputs.seguir == 'si'
         with:
           node-version: 20
+      - name: ¿Terminó la jornada?
+        id: chk
+        run: node bot/tweet-resultados.js --chequear
       - name: Instalar Playwright
-        if: steps.hora.outputs.seguir == 'si'
+        if: steps.chk.outputs.toca == 'si'
         run: |
           npm install --no-save playwright@1
           npx playwright install --with-deps chromium
-      - name: Generar imagen y publicar
-        if: steps.hora.outputs.seguir == 'si'
-        env:
-          TYPEFULLY_API_KEY: ${{ secrets.TYPEFULLY_API_KEY }}
-          TYPEFULLY_SOCIAL_SET: ${{ vars.TYPEFULLY_SOCIAL_SET || '376799' }}
-          # Programado: usa la variable TWEET_MODO del repo (por defecto publicar). Manual: lo que elijas.
-          MODO: ${{ inputs.modo || vars.TWEET_MODO || 'publicar' }}
-          FECHA: ${{ inputs.fecha }}
-          DESTACADOS: ${{ vars.DESTACADOS || 'por-juego' }}
+      - name: Generar resultados y destacados y publicar
+        if: steps.chk.outputs.toca == 'si'
         run: node bot/tweet-resultados.js
-      - name: Guardar imagen y texto
-        if: always() && steps.hora.outputs.seguir == 'si'
+      - name: Guardar imágenes y texto
+        if: always() && steps.chk.outputs.toca == 'si'
         uses: actions/upload-artifact@v4
         with:
           name: tweet-resultados

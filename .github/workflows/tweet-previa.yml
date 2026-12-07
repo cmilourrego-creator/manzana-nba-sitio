@@ -1,0 +1,56 @@
+name: Previa diaria NBA (lesiones y proyecciones)
+
+on:
+  schedule:
+    # Cada 15 min entre las 11:00 y la 01:00 hora Chile (cubre horario de verano e invierno).
+    # El script revisa la hora del primer partido en ESPN y programa la previa para 30 min antes;
+    # si el horario cambia, la reprograma. El resto de las ejecuciones termina en segundos.
+    - cron: '*/15 14-23,0-4 * * *'
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: 'publicar (sale ya en X) · cola (próximo horario de Typefully) · borrador (solo queda en Typefully)'
+        type: choice
+        options: [borrador, publicar, cola]
+        default: borrador
+      fecha:
+        description: 'Jornada YYYY-MM-DD (vacío = hoy)'
+        required: false
+
+concurrency:
+  group: tweet-previa
+  cancel-in-progress: false
+
+jobs:
+  tweet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TYPEFULLY_API_KEY: ${{ secrets.TYPEFULLY_API_KEY }}
+      TYPEFULLY_SOCIAL_SET: ${{ vars.TYPEFULLY_SOCIAL_SET || '376799' }}
+      MODO: ${{ inputs.modo || vars.TWEET_MODO || 'publicar' }}
+      FECHA: ${{ inputs.fecha }}
+      FORZAR: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: ¿Toca publicar la previa?
+        id: chk
+        run: node bot/tweet-previa.js --chequear
+      - name: Instalar Playwright
+        if: steps.chk.outputs.toca == 'si'
+        run: |
+          npm install --no-save playwright@1
+          npx playwright install --with-deps chromium
+      - name: Generar previa y publicar
+        if: steps.chk.outputs.toca == 'si'
+        run: node bot/tweet-previa.js
+      - name: Guardar imágenes y texto
+        if: always() && steps.chk.outputs.toca == 'si'
+        uses: actions/upload-artifact@v4
+        with:
+          name: tweet-previa
+          path: salida/
+          if-no-files-found: ignore
