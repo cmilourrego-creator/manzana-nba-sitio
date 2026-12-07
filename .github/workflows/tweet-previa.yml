@@ -49,9 +49,22 @@ jobs:
         run: |
           npm install --no-save playwright@1
           npx playwright install --with-deps chromium
+      - name: Recuperar registro de Telegram
+        if: steps.chk.outputs.toca == 'si'
+        uses: actions/cache/restore@v4
+        with:
+          path: estado
+          key: telegram-tweet-previa-${{ github.run_id }}
+          restore-keys: telegram-tweet-previa-
       - name: Generar previa y publicar
         if: steps.chk.outputs.toca == 'si'
         run: node bot/tweet-previa.js
+      - name: Guardar registro de Telegram
+        if: always() && steps.chk.outputs.toca == 'si'
+        uses: actions/cache/save@v4
+        with:
+          path: estado
+          key: telegram-tweet-previa-${{ github.run_id }}
       - name: Guardar imágenes y texto
         if: always() && steps.chk.outputs.toca == 'si'
         uses: actions/upload-artifact@v4

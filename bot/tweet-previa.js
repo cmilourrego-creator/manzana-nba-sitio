@@ -196,7 +196,7 @@ async function publicarTelegram(ps, porEquipo, fecha, imgLes, imgProy) {
       const op = (t) => `${t.nombre}${t.record ? ` (${t.record})` : ''}`;
       await tg.encuesta(`🔮 ¿Quién gana? ${p.visita.abr} @ ${p.local.abr} · ${p.hora} (Chile)`, [op(p.visita), op(p.local)], { silencio: i > 0 });
     }
-  });
+  }, `previa-${fecha}`);
 }
 
 async function main() {
@@ -246,8 +246,11 @@ async function main() {
     { texto: pr.texto(ps, fecha), imagenes: imgs.slice(gLes.length),
       alt: `Proyecciones NBA del ${c.fechaLarga(fecha)}` },
   ];
-  await c.publicar(titulo, posts, c.FORZAR ? null : objetivo.toISOString());
+  // Telegram se publica aunque falle X (p. ej. límite de Typefully); el error de X se informa al final
+  let errorX = null;
+  try { await c.publicar(titulo, posts, c.FORZAR ? null : objetivo.toISOString()); } catch (e) { errorX = e; console.error(`X: ${e.message}`); }
   await publicarTelegram(ps, rep.porEquipo, fecha, imgs.slice(0, gLes.length), imgs.slice(gLes.length));
+  if (errorX) throw errorX;
 }
 
 main().catch((e) => { console.error(e.message || e); process.exit(1); });

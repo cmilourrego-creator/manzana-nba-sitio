@@ -92,11 +92,24 @@ async function encuesta(pregunta, opciones, { silencio = false, multiple = false
   });
 }
 
+// Registro de lo ya publicado (carpeta estado/telegram, que el workflow guarda en la caché de Actions):
+// así, si X falla y el workflow reintenta, Telegram no se repite.
+const ESTADO = path.join(process.cwd(), 'estado', 'telegram');
+const archivoClave = (clave) => path.join(ESTADO, `${CANAL}-${clave}`.replace(/[^\w-]+/g, '_'));
+const yaPublicado = (clave) => !!clave && fs.existsSync(archivoClave(clave));
+function marcarPublicado(clave) {
+  if (!clave) return;
+  fs.mkdirSync(ESTADO, { recursive: true });
+  fs.writeFileSync(archivoClave(clave), new Date().toISOString());
+}
+
 // Ejecuta la publicación en Telegram sin tumbar lo ya publicado en X: si falla, el job queda en rojo al final
-async function seguro(nombre, fn) {
+async function seguro(nombre, fn, clave) {
   if (!activo()) return;
+  if (!c.FORZAR && yaPublicado(clave)) { console.log(`Telegram: ${nombre} ya estaba publicado (${clave}).`); return; }
   try {
     await fn();
+    marcarPublicado(clave);
     console.log(`Telegram: ${nombre} publicado en ${CANAL}.`);
   } catch (e) {
     console.error(`Telegram: no pude publicar ${nombre}: ${e.message}`);
