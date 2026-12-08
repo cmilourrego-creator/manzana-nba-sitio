@@ -1319,7 +1319,7 @@
 #hl-capture .hl-url{position:absolute;left:60px;bottom:22px;font-size:24px;color:#93A1BC;font-weight:600}
 </style>
   <!-- Estilos Tailwind compilados (antes se generaban en el navegador con cdn.tailwindcss.com). Regenerar si se agregan clases nuevas: ver README -->
-  <link rel="stylesheet" href="tailwind.css?v=83" />
+  <link rel="stylesheet" href="tailwind.css?v=84" />
 </head>
 <body class="min-h-screen flex flex-col selection:bg-emerald-500 selection:text-white">
 
@@ -1977,7 +1977,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v83</span> · © 2026 Manzana NBA</p>
+      <p class="mzf-ver"><span id="app-ver">v84</span> · © 2026 Manzana NBA</p>
     </div>
   </footer>
 
@@ -4346,8 +4346,10 @@
         // Color del equipo; si es muy oscuro (Pelicans, Nets...) se usa el segundo color para que se vea el borde
         const lum = (h) => { const n = parseInt(String(h || '').replace('#', '').slice(0, 6), 16); return isNaN(n) ? 0 : (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
         const pal = tm && CX_COL[tm[0]] ? CX_COL[tm[0]] : ['#' + String(x.team?.color || '334155').replace('#', '')];
-        const col = lum(pal[0]) < 0.22 && pal[1] && lum(pal[1]) > lum(pal[0]) ? pal[1] : pal[0];
-        tInfo[id] = { ab, col, logo: tm ? `https://a.espncdn.com/i/teamlogos/nba/500/${tm[3]}.png` : '' };
+        // Se aclara el MISMO color (no se cambia por el secundario) para que cada equipo conserve su identidad
+        const mx = (h) => { const n = parseInt(String(h || '').replace('#', '').slice(0, 6), 16); return isNaN(n) ? 0 : Math.max(n >> 16, (n >> 8) & 255, n & 255) / 255; };
+        const col = mx(pal[0]) < 0.45 ? mlMix(pal[0], lum(pal[0]) < 0.06 ? 45 : 60, '#ffffff') : pal[0];
+        tInfo[id] = { ab, col, bg: pal[0], logo: tm ? `https://a.espncdn.com/i/teamlogos/nba/500/${tm[3]}.png` : '' };
       });
       const names = {};
       (c.teams || []).forEach((t) => (t.players || []).forEach((p) => { names[p.id] = { n: p.name, full: p.fullName, photo: p.photo }; }));
@@ -4427,7 +4429,7 @@
         const ti = tInfo[x.tid] || {}, nm = names[x.who] || {};
         const ld = x.aS === x.hS ? '' : (x.aS > x.hS ? 'a' : 'h');
         const ph = nm.photo || (x.who ? `https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${x.who}.png&w=96&h=70` : '');
-        return `<div class="pb" style="--pc:${ti.col || '#334155'};--pc2:${mlMix(ti.col || '#334155', 75, '#10141b')}"><div class="pb-av"><span>${bxEsc(bxInitials(nm.full || ''))}</span>${ph ? `<img src="${bxEsc(ph)}" alt="" loading="lazy" onload="if(this.previousElementSibling)this.previousElementSibling.style.opacity=0" onerror="this.remove()">` : ''}</div><div><div class="pb-mt">${awLogo ? `<img src="${bxEsc(awLogo)}" alt="">` : ''}<b class="${ld === 'a' ? 'ld' : ''}">${x.aS}</b>-<b class="${ld === 'h' ? 'ld' : ''}">${x.hS}</b>${hmLogo ? `<img src="${bxEsc(hmLogo)}" alt="">` : ''}<i>·</i>${bxPer(x.per)} ${bxEsc(x.clock)}</div><div class="pb-t">${x.title}</div><div class="pb-s">${x.sub}</div>${x.tags.length ? `<div class="pb-tags">${x.tags.map((g) => `<span class="${g[0]}">${bxEsc(g[1])}</span>`).join('')}</div>` : ''}</div></div>`;
+        return `<div class="pb" style="--pc:${ti.col || '#334155'};--pc2:${mlMix(ti.bg || '#334155', 80, '#10141b')}"><div class="pb-av"><span>${bxEsc(bxInitials(nm.full || ''))}</span>${ph ? `<img src="${bxEsc(ph)}" alt="" loading="lazy" onload="if(this.previousElementSibling)this.previousElementSibling.style.opacity=0" onerror="this.remove()">` : ''}</div><div><div class="pb-mt">${awLogo ? `<img src="${bxEsc(awLogo)}" alt="">` : ''}<b class="${ld === 'a' ? 'ld' : ''}">${x.aS}</b>-<b class="${ld === 'h' ? 'ld' : ''}">${x.hS}</b>${hmLogo ? `<img src="${bxEsc(hmLogo)}" alt="">` : ''}<i>·</i>${bxPer(x.per)} ${bxEsc(x.clock)}</div><div class="pb-t">${x.title}</div><div class="pb-s">${x.sub}</div>${x.tags.length ? `<div class="pb-tags">${x.tags.map((g) => `<span class="${g[0]}">${bxEsc(g[1])}</span>`).join('')}</div>` : ''}</div></div>`;
       }).join('');
     }
     function renderBoxscoreView() {
