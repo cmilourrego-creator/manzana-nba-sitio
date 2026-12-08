@@ -629,7 +629,19 @@
     #welcome-panel .wlp .wlp-ph { position: relative; width: 44px; height: 44px; flex: none; border-radius: 50%; object-fit: cover; object-position: top center; background: #E5E7EB; box-shadow: 0 0 0 2.5px #22C55E; }
     #welcome-panel .wlp .wlp-n { position: relative; align-self: center; min-width: 0; display: flex; flex-direction: column; line-height: 1.1; }
     #welcome-panel .wlp .wlp-n small { font-size: 10.5px; font-weight: 700; color: rgba(255,255,255,.75); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #welcome-panel .wlp .wlp-rk { position: absolute; left: 3px; top: 3px; z-index: 2; min-width: 19px; height: 19px; padding: 0 4px; border-radius: 99px; background: #F2C94C; color: #1a1200; font: 900 10.5px/19px Inter, sans-serif; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,.45); }
+    #welcome-panel .wlp .wlp-n em { font-style: normal; font-size: 10px; font-weight: 700; color: rgba(255,255,255,.7); white-space: nowrap; margin-top: 2px; }
+    #welcome-panel .wlp .wlp-n em i { font-style: normal; color: #fff; font-weight: 900; }
+    body.welcome.wl-closed #welcome-panel.mvp::before { content: 'Carrera al MVP · índice Manzana'; }
+    #welcome-panel.mvp .wl-chips::after { content: 'Puntos / rebotes / asistencias por partido · índice propio con datos de NBA.com'; grid-column: 1 / -1; font-size: 10px; font-weight: 600; color: #6B7689; margin-top: 2px; }
     #welcome-panel .wlp .wlp-n b { font-size: 15px; font-weight: 900; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Celular: sin hueco entre Jugadores populares y el pie; la fecha de datos ya va en la barra inferior */
+    @media (max-width: 699px) {
+      body.welcome main { padding-bottom: 8px; }
+      body.welcome #welcome-panel, body.welcome.wl-closed #welcome-panel { margin-bottom: 8px; }
+      .mzf-data { display: none !important; }
+    }
 
     /* Pie de página */
     .mzf { max-width: 72rem; margin: 8px auto 0; padding: 0 16px calc(28px + env(safe-area-inset-bottom, 0px)); text-align: center; }
@@ -1278,7 +1290,7 @@
 #hl-capture .hl-url{position:absolute;left:60px;bottom:22px;font-size:24px;color:#93A1BC;font-weight:600}
 </style>
   <!-- Estilos Tailwind compilados (antes se generaban en el navegador con cdn.tailwindcss.com). Regenerar si se agregan clases nuevas: ver README -->
-  <link rel="stylesheet" href="tailwind.css?v=81" />
+  <link rel="stylesheet" href="tailwind.css?v=82" />
 </head>
 <body class="min-h-screen flex flex-col selection:bg-emerald-500 selection:text-white">
 
@@ -1626,7 +1638,9 @@
         var box = document.querySelector('#welcome-panel .wl-chips'); if (!box) return;
         var b = Array.prototype.slice.call(box.children);
         for (var i = b.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = b[i]; b[i] = b[j]; b[j] = t; }
-        b.slice(4).forEach(function (x) { x.hidden = true; });
+        // 4 jugadores de equipos distintos (sin dos de los Lakers juntos)
+        var vistos = {}, n = 0;
+        b.forEach(function (x) { var tm = x.getAttribute('data-tm'); if (n < 4 && !vistos[tm]) { vistos[tm] = 1; n++; x.hidden = false; } else x.hidden = true; });
       })();
     </script>
 
@@ -1934,7 +1948,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v81</span> · © 2026 Manzana NBA</p>
+      <p class="mzf-ver"><span id="app-ver">v82</span> · © 2026 Manzana NBA</p>
     </div>
   </footer>
 
@@ -2998,6 +3012,45 @@
       const tbd = document.getElementById('tb-data-txt');
       if (tbd) tbd.innerHTML = `ESPN · NBA.com · Actualizado <b>${txt}</b>`;
     }
+    // Carrera al MVP: los 6 mejores según un índice propio (producción + impacto en el marcador)
+    function mzMvpRank(n) {
+      const J = Object.values(NBA_INDEX);
+      const maxPj = J.reduce((m, p) => Math.max(m, p.pj || 0), 0);
+      const v = (p, k) => Number(p.stats?.[k]?.valor) || 0;
+      const seen = new Set();
+      return J.filter((p) => (p.pj || 0) >= maxPj * 0.6 && (p.min || 0) >= 28 && !seen.has(p.nombre) && seen.add(p.nombre))
+        .map((p) => ({ p, s: v(p, 'PTS') + 1.2 * v(p, 'REB') + 1.5 * v(p, 'AST') + 2 * (v(p, 'STL') + v(p, 'BLK')) + 0.6 * v(p, 'PLUS_MINUS') }))
+        .sort((a, b) => b.s - a.s).slice(0, n).map((x) => x.p);
+    }
+    function mzEspnId(name) {
+      let c = {}; try { c = JSON.parse(localStorage.getItem('mzIdCache') || '{}'); } catch (e) { /* sin almacenamiento */ }
+      const k = nbaNorm(name);
+      if (c[k] && c[k].d > Date.now() - 30 * 864e5) return Promise.resolve(c[k].id);
+      return fetch(`https://site.web.api.espn.com/apis/common/v3/search?query=${encodeURIComponent(name)}&limit=5&type=player&sport=basketball&league=nba`)
+        .then((r) => (r.ok ? r.json() : null)).then((d) => {
+          const it = (d?.items || []).find((x) => nbaNorm(x.displayName) === k);
+          if (it?.id) { c[k] = { id: String(it.id), d: Date.now() }; try { localStorage.setItem('mzIdCache', JSON.stringify(c)); } catch (e) { /* sin almacenamiento */ } }
+          return it?.id ? String(it.id) : null;
+        }).catch(() => null);
+    }
+    async function mzMvpRace() {
+      const box = document.querySelector('#welcome-panel .wl-chips');
+      if (!box) return;
+      const top = mzMvpRank(6);
+      if (top.length < 6) return;
+      const seed = {};
+      box.querySelectorAll('.wlp').forEach((b) => { const m = (b.getAttribute('onclick') || '').match(/'(\d+)','([^']+)'/); if (m) seed[nbaNorm(m[2])] = m[1]; });
+      const ids = await Promise.all(top.map((p) => seed[nbaNorm(p.nombre)] || mzEspnId(p.nombre)));
+      if (ids.some((x) => !x)) return; // si falta alguno, quedan los jugadores populares
+      const f1 = (p, k) => { const x = Number(p.stats?.[k]?.valor); return isNaN(x) ? '–' : x.toFixed(1); };
+      box.innerHTML = top.map((p, i) => {
+        const parts = p.nombre.split(' '), c = ttColor(p.equipo);
+        const last = parts.slice(1).join(' ') || p.nombre;
+        const fs = last.length > 12 ? 'font-size:12px;white-space:normal;line-height:1.1' : last.length > 9 ? 'font-size:13.5px' : '';
+        return `<button type="button" class="wlp" data-tm="${bxEsc(p.equipo)}" style="--tcx:${mlMix(c, 92, '#121620')};--tcx2:${mlMix(c, 45, '#121620')}" onclick="pickWelcomePlayer('${ids[i]}','${bxEsc(p.nombre).replace(/'/g, '&#39;')}')">${ttWm(p.equipo, 'wlp-wm')}<span class="wlp-rk">${i + 1}</span><img class="wlp-ph" src="https://a.espncdn.com/i/headshots/nba/players/full/${ids[i]}.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span class="wlp-n"><small>${bxEsc(parts[0])}</small><b style="${fs}">${bxEsc(last)}</b><em title="Puntos / rebotes / asistencias por partido"><i>${f1(p, 'PTS')}</i> / ${f1(p, 'REB')} / ${f1(p, 'AST')}</em></span></button>`;
+      }).join('');
+      document.getElementById('welcome-panel')?.classList.add('mvp');
+    }
     const nbaDataReady = fetchNbaData()
       .then((d) => {
         if (d && Array.isArray(d.jugadores)) {
@@ -3010,6 +3063,7 @@
           window.NBA_ACTUALIZADO = d.actualizado || null;
           window.NBA_MIN_PJ = Math.ceil(Math.max(3, maxPj * 0.3));
           try { renderCard(); } catch (e) { console.warn('re-render tras cargar datos NBA:', e); }
+          setTimeout(() => { mzMvpRace().catch(() => {}); }, 0);
         }
       })
       .catch(() => {});
@@ -4338,7 +4392,7 @@
       const head = `<div class="pv-hd" style="--awc:${cA};--awc2:${mlMix(cA, 45, '#10141b')};--hmc:${cH};--hmc2:${mlMix(cH, 45, '#10141b')};--awl:url(${logoOf(tmA)});--hml:url(${logoOf(tmH)})">${sideH(away, tmA, cA, false)}<div class="pv-mid"><small>PREVIA</small><b>${bxEsc(st2[0])}</b><span>${bxEsc(st2[1] || '')}</span></div>${sideH(home, tmH, cH, true)}</div>`;
 
       // Últimos 5 partidos
-      const l5 = (ab) => ((data.lastFiveGames || []).find((t) => t.team?.abbreviation === ab)?.events || []);
+      const l5 = (ab) => ((data.lastFiveGames || []).find((t) => t.team?.abbreviation === ab)?.events || []).slice().sort((x, y) => String(y.gameDate || '').localeCompare(String(x.gameDate || '')));
       const l5Col = (ab) => {
         const ev = l5(ab);
         if (!ev.length) return '<div class="pv-l5c"><em>Sin datos</em></div>';
@@ -4400,8 +4454,46 @@
           return x || null;
         });
       };
-      const fa = five(ra, A), fh = five(rh, H);
-      const SLOTS = ['BASE', 'ESCOLTA', 'ALERO', 'ALA-PÍVOT', 'PÍVOT'];
+      // Quinteto del último partido jugado (titulares reales); si alguno está de baja, entra el suplente
+      // de su misma posición con más minutos. Sin último partido, se usa el estimado por minutos.
+      const lastStarters = async (ab, roster) => {
+        const ev = l5(ab)[0];
+        if (!ev?.id) return null;
+        try {
+          const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=${ev.id}`);
+          const d = r.ok ? await r.json() : null;
+          const box = (d?.boxscore?.players || []).find((p) => p.team?.abbreviation === ab);
+          const ath = box?.statistics?.[0]?.athletes || [];
+          const st = ath.filter((x) => x.starter && x.athlete?.displayName);
+          if (st.length !== 5) return null;
+          const out = outSet(ab);
+          const byName = new Map((roster || []).map((a) => [nbaNorm(a.displayName), a]));
+          const mk = (x) => { const a = byName.get(nbaNorm(x.athlete.displayName)) || x.athlete; return { a, p: getNbaPlayer(a.displayName), pos: String(x.athlete.position?.abbreviation || a.position?.abbreviation || '') }; };
+          const five5 = st.map(mk);
+          const bench = ath.filter((x) => !x.starter && x.athlete?.displayName).map(mk)
+            .concat((roster || []).map((a) => ({ a, p: getNbaPlayer(a.displayName), pos: String(a.position?.abbreviation || '') })))
+            .filter((x) => x.p && !out.has(nbaNorm(x.a.displayName)))
+            .sort((x, y) => (y.p.min || 0) - (x.p.min || 0));
+          const used = new Set(five5.map((x) => nbaNorm(x.a.displayName)));
+          const res = five5.map((x) => {
+            if (!out.has(nbaNorm(x.a.displayName))) return x;
+            const sub = bench.find((q) => !used.has(nbaNorm(q.a.displayName)) && q.pos.charAt(0) === x.pos.charAt(0)) || bench.find((q) => !used.has(nbaNorm(q.a.displayName)));
+            if (sub) used.add(nbaNorm(sub.a.displayName));
+            return sub || null;
+          });
+          const ord = { G: 0, F: 1, C: 2 };
+          return res.sort((x, y) => (ord[(x?.pos || 'F').charAt(0)] ?? 1) - (ord[(y?.pos || 'F').charAt(0)] ?? 1) || ((y?.p?.min || 0) - (x?.p?.min || 0)));
+        } catch (e) { return null; }
+      };
+      const [la, lh] = await Promise.all([lastStarters(A, ra), lastStarters(H, rh)]);
+      if (currentBoxscoreEventId !== eventId) return;
+      const fromLast = !!(la && lh);
+      const fa = fromLast ? la : five(ra, A), fh = fromLast ? lh : five(rh, H);
+      const POSN = { G: 'BASE', F: 'ALERO', C: 'PÍVOT' };
+      const posLb = (x) => POSN[String(x?.pos || '').charAt(0)] || '';
+      const SLOTS = fromLast
+        ? fa.map((x, i) => { const p1 = posLb(x), p2 = posLb(fh[i]); return p1 && p2 && p1 !== p2 ? `◂ ${p1}<br>${p2} ▸` : (p1 || p2 || '—'); })
+        : ['BASE', 'ESCOLTA', 'ALERO', 'ALA-PÍVOT', 'PÍVOT'];
       const sv = (x, k) => x?.p?.stats?.[k]?.valor;
       const pl = (x, ab, right) => {
         if (!x) return `<div class="pv-pl${right ? ' r' : ''}"><em>—</em></div>`;
@@ -4417,7 +4509,7 @@
           const win = pa != null && ph != null && pa !== ph ? (pa > ph ? 'a' : 'h') : '';
           return `<div class="pv-du ${win ? 'w' + win : ''}" style="--ca:${cA};--ch:${cH}">${pl(fa[i], A, false)}<div class="pv-pos">${lb}</div>${pl(fh[i], H, true)}</div>`;
         }).join('');
-        duel = `<div class="pv-card"><div class="pv-ct"><h3>Duelo por posición</h3><span>quinteto probable</span></div>${duel}<p class="pv-nt">Quinteto estimado con los jugadores de más minutos en cada posición, sin los lesionados que no juegan. Promedios de la temporada.</p></div>`;
+        duel = `<div class="pv-card"><div class="pv-ct"><h3>Duelo por posición</h3><span>quinteto probable</span></div>${duel}<p class="pv-nt">${fromLast ? 'Titulares del último partido de cada equipo; si alguno está de baja, entra el suplente de su posición con más minutos.' : 'Quinteto estimado con los jugadores de más minutos en cada posición, sin los lesionados que no juegan.'} Promedios de la temporada.</p></div>`;
       }
 
       // Bajas confirmadas y dudas
