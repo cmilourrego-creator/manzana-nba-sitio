@@ -43,6 +43,7 @@ jobs:
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CANAL: ${{ vars.TELEGRAM_CANAL || '@manzana_nba_reportinjury' }}
       TELEGRAM_PRUEBA: ${{ vars.TELEGRAM_PRUEBA }}
+      TELEGRAM_GRUPO: ${{ vars.TELEGRAM_GRUPO || '@manzana_nba_comunidad' }}
       TELEGRAM_ENCUESTAS: ${{ vars.TELEGRAM_ENCUESTAS || '4' }}
     steps:
       - uses: actions/checkout@v4

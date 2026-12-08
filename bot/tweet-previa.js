@@ -213,8 +213,17 @@ function textoLesionesTelegram(ps, porEquipo, fecha) {
   return txt;
 }
 
+// Grupo de la comunidad: pronósticos del día + encuesta pública del partido de la noche
+function textoGrupoPrevia(ps, fecha) {
+  const lin = ps.filter((p) => p.estado === 'pre').map((p) => `🕘 ${p.hora} · ${tg.escH(p.visita.abr)} @ ${tg.escH(p.local.abr)}`);
+  return `🔮 <b>PRONÓSTICOS DE HOY · ${c.fechaCorta(fecha)}</b>\n\n${lin.join('\n')}\n<i>(hora Chile)</i>\n\n`
+    + `✍️ Responde con tus ganadores y el marcador del partido que más te guste.\nMañana vemos quién acertó 👀`;
+}
+const partidoDeLaNoche = (ps) => ps.filter((p) => p.estado === 'pre').map((p) => `${p.visita.abr} @ ${p.local.abr} (${p.hora})`);
+
 async function publicarTelegram(ps, porEquipo, fecha, imgLes, imgProy) {
   console.log(`\n--- Telegram (previa)\n${textoLesionesTelegram(ps, porEquipo, fecha)}\n`);
+  console.log(`--- Grupo (previa)\n${textoGrupoPrevia(ps, fecha)}\nEncuesta pública: ${partidoDeLaNoche(ps).join(' | ')}\n`);
   await tg.seguro('previa', async () => {
     await tg.fotos(imgLes, textoLesionesTelegram(ps, porEquipo, fecha));
     await tg.fotos(imgProy, tg.escH(pr.texto(ps, fecha).replace(/\n*#\S+(\s+#\S+)*\s*$/, '')) + await tg.invitacionBot(), { silencio: true });
@@ -225,6 +234,11 @@ async function publicarTelegram(ps, porEquipo, fecha, imgLes, imgProy) {
       const op = (t) => `${t.nombre}${t.record ? ` (${t.record})` : ''}`;
       await tg.encuesta(`🔮 ¿Quién gana? ${p.visita.abr} @ ${p.local.abr} · ${p.hora} (Chile)`, [op(p.visita), op(p.local)], { silencio: i > 0 });
     }
+  }, `previa-${fecha}`);
+  await tg.enGrupo('pronósticos', async (chat) => {
+    await tg.mensaje(textoGrupoPrevia(ps, fecha), { chat });
+    const ops = partidoDeLaNoche(ps);
+    if (ops.length >= 2) await tg.encuesta('🔥 ¿Cuál será el partido de la noche?', ops, { chat, anonima: false, silencio: true });
   }, `previa-${fecha}`);
 }
 
@@ -283,4 +297,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch((e) => { console.error(e.message || e); process.exit(1); });
-module.exports = { reporteLesiones };
+module.exports = { reporteLesiones, textoGrupoPrevia, partidoDeLaNoche };
