@@ -27,7 +27,9 @@ const PARTE = {
   abdomen: 'abdomen', oblique: 'oblicuo', neck: 'cuello', head: 'cabeza', face: 'cara', eye: 'ojo', nose: 'nariz', leg: 'pierna',
   'lower leg': 'pierna', chest: 'pecho', ribs: 'costillas', thumb: 'pulgar', heel: 'talón', 'not injury related': 'no lesión',
 };
-const parteES = (t) => (t ? PARTE[String(t).toLowerCase()] || String(t).toLowerCase() : '');
+// Correcciones de traducciones automáticas del canal (calf → «ternero», etc.)
+const ARREGLO = { ternero: 'pantorrilla', 'lesión en el isquiotibial': 'isquiotibial', isquiotibiales: 'isquiotibial', 'lesión en la rodilla': 'rodilla', 'lesión en el tobillo': 'tobillo' };
+const parteES = (t) => { if (!t) return ''; const x = String(t).toLowerCase().trim(); const y = PARTE[x] || x; return ARREGLO[y] || y; };
 const ESTADO_ESPN = (s) => {
   const x = String(s || '').toLowerCase();
   if (x === 'out' || x.includes('out for')) return 'baja';
@@ -100,11 +102,14 @@ function reporteLesiones(ps, les, espn, temporada) {
     r.pts = j && j.stats && j.stats.PTS ? j.stats.PTS.valor : 0;
     (porEquipo[r.equipo] = porEquipo[r.equipo] || []).push(r);
   }
+  // completo: todos (para el texto de Telegram); porEquipo: los más importantes (para la imagen)
+  const completo = {};
   for (const a of Object.keys(porEquipo)) {
     porEquipo[a].sort((x, y) => (x.estado === y.estado ? 0 : x.estado === 'baja' ? -1 : 1) || y.pts - x.pts);
+    completo[a] = porEquipo[a];
     porEquipo[a] = porEquipo[a].slice(0, MAX_POR_EQUIPO);
   }
-  return { porEquipo, estado: (nombre) => (out[c.norm(nombre)] || {}).estado || null };
+  return { porEquipo, completo, estado: (nombre) => (out[c.norm(nombre)] || {}).estado || null };
 }
 
 const corto = (n) => n.replace(/^(\S)\S*\s/, '$1. ');
@@ -292,7 +297,7 @@ async function main() {
   // Telegram se publica aunque falle X (p. ej. límite de Typefully); el error de X se informa al final
   let errorX = null;
   try { await c.publicar(titulo, posts, c.FORZAR ? null : objetivo.toISOString()); } catch (e) { errorX = e; console.error(`X: ${e.message}`); }
-  await publicarTelegram(ps, rep.porEquipo, fecha, imgs.slice(0, gLes.length), imgs.slice(gLes.length));
+  await publicarTelegram(ps, rep.completo, fecha, imgs.slice(0, gLes.length), imgs.slice(gLes.length));
   if (errorX) throw errorX;
 }
 
