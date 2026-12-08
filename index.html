@@ -1278,7 +1278,7 @@
 #hl-capture .hl-url{position:absolute;left:60px;bottom:22px;font-size:24px;color:#93A1BC;font-weight:600}
 </style>
   <!-- Estilos Tailwind compilados (antes se generaban en el navegador con cdn.tailwindcss.com). Regenerar si se agregan clases nuevas: ver README -->
-  <link rel="stylesheet" href="tailwind.css?v=81" />
+  <link rel="stylesheet" href="tailwind.css?v=82" />
 </head>
 <body class="min-h-screen flex flex-col selection:bg-emerald-500 selection:text-white">
 
@@ -1934,7 +1934,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v81</span> · © 2026 Manzana NBA</p>
+      <p class="mzf-ver"><span id="app-ver">v82</span> · © 2026 Manzana NBA</p>
     </div>
   </footer>
 
@@ -4338,7 +4338,7 @@
       const head = `<div class="pv-hd" style="--awc:${cA};--awc2:${mlMix(cA, 45, '#10141b')};--hmc:${cH};--hmc2:${mlMix(cH, 45, '#10141b')};--awl:url(${logoOf(tmA)});--hml:url(${logoOf(tmH)})">${sideH(away, tmA, cA, false)}<div class="pv-mid"><small>PREVIA</small><b>${bxEsc(st2[0])}</b><span>${bxEsc(st2[1] || '')}</span></div>${sideH(home, tmH, cH, true)}</div>`;
 
       // Últimos 5 partidos
-      const l5 = (ab) => ((data.lastFiveGames || []).find((t) => t.team?.abbreviation === ab)?.events || []);
+      const l5 = (ab) => ((data.lastFiveGames || []).find((t) => t.team?.abbreviation === ab)?.events || []).slice().sort((x, y) => String(y.gameDate || '').localeCompare(String(x.gameDate || '')));
       const l5Col = (ab) => {
         const ev = l5(ab);
         if (!ev.length) return '<div class="pv-l5c"><em>Sin datos</em></div>';
@@ -4400,8 +4400,46 @@
           return x || null;
         });
       };
-      const fa = five(ra, A), fh = five(rh, H);
-      const SLOTS = ['BASE', 'ESCOLTA', 'ALERO', 'ALA-PÍVOT', 'PÍVOT'];
+      // Quinteto del último partido jugado (titulares reales); si alguno está de baja, entra el suplente
+      // de su misma posición con más minutos. Sin último partido, se usa el estimado por minutos.
+      const lastStarters = async (ab, roster) => {
+        const ev = l5(ab)[0];
+        if (!ev?.id) return null;
+        try {
+          const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=${ev.id}`);
+          const d = r.ok ? await r.json() : null;
+          const box = (d?.boxscore?.players || []).find((p) => p.team?.abbreviation === ab);
+          const ath = box?.statistics?.[0]?.athletes || [];
+          const st = ath.filter((x) => x.starter && x.athlete?.displayName);
+          if (st.length !== 5) return null;
+          const out = outSet(ab);
+          const byName = new Map((roster || []).map((a) => [nbaNorm(a.displayName), a]));
+          const mk = (x) => { const a = byName.get(nbaNorm(x.athlete.displayName)) || x.athlete; return { a, p: getNbaPlayer(a.displayName), pos: String(x.athlete.position?.abbreviation || a.position?.abbreviation || '') }; };
+          const five5 = st.map(mk);
+          const bench = ath.filter((x) => !x.starter && x.athlete?.displayName).map(mk)
+            .concat((roster || []).map((a) => ({ a, p: getNbaPlayer(a.displayName), pos: String(a.position?.abbreviation || '') })))
+            .filter((x) => x.p && !out.has(nbaNorm(x.a.displayName)))
+            .sort((x, y) => (y.p.min || 0) - (x.p.min || 0));
+          const used = new Set(five5.map((x) => nbaNorm(x.a.displayName)));
+          const res = five5.map((x) => {
+            if (!out.has(nbaNorm(x.a.displayName))) return x;
+            const sub = bench.find((q) => !used.has(nbaNorm(q.a.displayName)) && q.pos.charAt(0) === x.pos.charAt(0)) || bench.find((q) => !used.has(nbaNorm(q.a.displayName)));
+            if (sub) used.add(nbaNorm(sub.a.displayName));
+            return sub || null;
+          });
+          const ord = { G: 0, F: 1, C: 2 };
+          return res.sort((x, y) => (ord[(x?.pos || 'F').charAt(0)] ?? 1) - (ord[(y?.pos || 'F').charAt(0)] ?? 1) || ((y?.p?.min || 0) - (x?.p?.min || 0)));
+        } catch (e) { return null; }
+      };
+      const [la, lh] = await Promise.all([lastStarters(A, ra), lastStarters(H, rh)]);
+      if (currentBoxscoreEventId !== eventId) return;
+      const fromLast = !!(la && lh);
+      const fa = fromLast ? la : five(ra, A), fh = fromLast ? lh : five(rh, H);
+      const POSN = { G: 'BASE', F: 'ALERO', C: 'PÍVOT' };
+      const posLb = (x) => POSN[String(x?.pos || '').charAt(0)] || '';
+      const SLOTS = fromLast
+        ? fa.map((x, i) => { const p1 = posLb(x), p2 = posLb(fh[i]); return p1 && p2 && p1 !== p2 ? `◂ ${p1}<br>${p2} ▸` : (p1 || p2 || '—'); })
+        : ['BASE', 'ESCOLTA', 'ALERO', 'ALA-PÍVOT', 'PÍVOT'];
       const sv = (x, k) => x?.p?.stats?.[k]?.valor;
       const pl = (x, ab, right) => {
         if (!x) return `<div class="pv-pl${right ? ' r' : ''}"><em>—</em></div>`;
@@ -4417,7 +4455,7 @@
           const win = pa != null && ph != null && pa !== ph ? (pa > ph ? 'a' : 'h') : '';
           return `<div class="pv-du ${win ? 'w' + win : ''}" style="--ca:${cA};--ch:${cH}">${pl(fa[i], A, false)}<div class="pv-pos">${lb}</div>${pl(fh[i], H, true)}</div>`;
         }).join('');
-        duel = `<div class="pv-card"><div class="pv-ct"><h3>Duelo por posición</h3><span>quinteto probable</span></div>${duel}<p class="pv-nt">Quinteto estimado con los jugadores de más minutos en cada posición, sin los lesionados que no juegan. Promedios de la temporada.</p></div>`;
+        duel = `<div class="pv-card"><div class="pv-ct"><h3>Duelo por posición</h3><span>quinteto probable</span></div>${duel}<p class="pv-nt">${fromLast ? 'Titulares del último partido de cada equipo; si alguno está de baja, entra el suplente de su posición con más minutos.' : 'Quinteto estimado con los jugadores de más minutos en cada posición, sin los lesionados que no juegan.'} Promedios de la temporada.</p></div>`;
       }
 
       // Bajas confirmadas y dudas
