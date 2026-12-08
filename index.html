@@ -631,6 +631,13 @@
     #welcome-panel .wlp .wlp-n small { font-size: 10.5px; font-weight: 700; color: rgba(255,255,255,.75); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #welcome-panel .wlp .wlp-n b { font-size: 15px; font-weight: 900; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+    /* Celular: sin hueco entre Jugadores populares y el pie; la fecha de datos ya va en la barra inferior */
+    @media (max-width: 699px) {
+      body.welcome main { padding-bottom: 8px; }
+      body.welcome #welcome-panel, body.welcome.wl-closed #welcome-panel { margin-bottom: 8px; }
+      .mzf-data { display: none !important; }
+    }
+
     /* Pie de página */
     .mzf { max-width: 72rem; margin: 8px auto 0; padding: 0 16px calc(28px + env(safe-area-inset-bottom, 0px)); text-align: center; }
     .mzf-in { border-top: 1px solid #1F1F24; padding-top: 22px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
@@ -1626,7 +1633,9 @@
         var box = document.querySelector('#welcome-panel .wl-chips'); if (!box) return;
         var b = Array.prototype.slice.call(box.children);
         for (var i = b.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = b[i]; b[i] = b[j]; b[j] = t; }
-        b.slice(4).forEach(function (x) { x.hidden = true; });
+        // 4 jugadores de equipos distintos (sin dos de los Lakers juntos)
+        var vistos = {}, n = 0;
+        b.forEach(function (x) { var tm = x.getAttribute('data-tm'); if (n < 4 && !vistos[tm]) { vistos[tm] = 1; n++; x.hidden = false; } else x.hidden = true; });
       })();
     </script>
 
