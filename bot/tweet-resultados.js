@@ -305,6 +305,16 @@ function candidatosMVP(ds, jugadores) {
   }
   return out.sort((a, b) => nota(b) - nota(a));
 }
+// Grupo de la comunidad: resultados en corto y pregunta para conversar
+function textoGrupoResultados(ps, fecha) {
+  const lin = ps.map((p) => {
+    const [g, q] = p.visita.gana ? [p.visita, p.local] : [p.local, p.visita];
+    return `🏀 <b>${tg.escH(g.abr)} ${g.pts}</b>-${q.pts} ${tg.escH(q.abr)}${p.ot ? ' (' + tg.escH(p.ot) + ')' : ''}`;
+  });
+  return `🗣️ <b>¿QUÉ TE PARECIÓ LA NOCHE? · ${c.fechaCorta(fecha)}</b>\n\n${lin.join('\n')}\n\n`
+    + `💬 ¿Quién fue tu figura? ¿Acertaste tus pronósticos?\nLo mejor y lo peor de la jornada, aquí abajo 👇`;
+}
+
 async function publicarTelegram({ ps, fecha, maxPts, ds, jugadores, imgRes, imgDest }) {
   // Se deja en el registro todo lo que irá a Telegram, para poder revisarlo en un ensayo (modo borrador)
   console.log(`\n--- Telegram (resultados)\n${textoTelegram(ps, fecha, maxPts)}\n\n${textoDestacadosTelegram(ds)}\n\nEncuesta MVP:\n${candidatosMVP(ds, jugadores).map((j) => '  · ' + lineaJugador(j, true)).join('\n')}\n`);
@@ -315,6 +325,8 @@ async function publicarTelegram({ ps, fecha, maxPts, ds, jugadores, imgRes, imgD
     const cand = candidatosMVP(ds, jugadores);
     await tg.encuesta(`🏆 ¿Quién fue el MVP de la noche? (${c.fechaCorta(fecha)})`, cand.map((j) => lineaJugador(j, true)));
   }, `resultados-${fecha}`);
+  console.log(`\n--- Grupo (resultados)\n${textoGrupoResultados(ps, fecha)}\n`);
+  await tg.enGrupo('conversación de resultados', (chat) => tg.mensaje(textoGrupoResultados(ps, fecha), { chat }), `resultados-${fecha}`);
 }
 
 async function main() {
@@ -382,3 +394,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch((e) => { console.error(e.message || e); process.exit(1); });
+module.exports = { textoGrupoResultados };

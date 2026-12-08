@@ -59,3 +59,13 @@ node bot/tweet-previa.js --chequear        # solo dice si toca publicar
 `node bot/telegram-semanal.js --solo-imagen` muestra la encuesta de la semana sin publicarla (`TIPO=mvp|campeon|anotador|defensor`).
 
 `node bot/tweet-proyecciones.js --solo-imagen` genera solo la tarjeta de proyecciones. Imágenes y textos quedan en `salida/`.
+
+### Grupo de la comunidad (t.me/manzana_nba_comunidad)
+
+Además del canal, los bots publican en el grupo (variable `TELEGRAM_GRUPO`, por defecto `@manzana_nba_comunidad`;
+el bot debe ser administrador del grupo):
+
+- **Previa:** «🔮 Pronósticos de hoy» con los partidos y la hora de Chile, y una encuesta pública «¿Cuál será el partido de la noche?».
+- **Resultados:** «🗣️ ¿Qué te pareció la noche?» con los marcadores y una pregunta para conversar.
+
+Si el grupo falla (por ejemplo, el bot no es administrador), solo queda un aviso en el registro: el canal y X no se ven afectados.

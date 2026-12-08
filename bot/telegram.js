@@ -5,6 +5,8 @@
 //   TELEGRAM_CANAL       canal destino (por defecto @manzana_nba_reportinjury).
 //   TELEGRAM_PRUEBA      chat de pruebas (tu chat privado con el bot, o un canal de prueba): si está, se publica ahí
 //                        en vez del canal, y además funciona en modo «borrador».
+//   TELEGRAM_GRUPO       grupo de la comunidad (por defecto @manzana_nba_comunidad): pronósticos antes de los partidos
+//                        y conversación después. El bot debe ser administrador del grupo. Si falla, no tumba el job.
 //   TELEGRAM_API         solo para pruebas locales (servidor falso); por defecto https://api.telegram.org
 //
 // Sin token no se publica nada en Telegram y los bots de X siguen igual.
@@ -16,6 +18,7 @@ const c = require('./comun');
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
 const PRUEBA = process.env.TELEGRAM_PRUEBA || '';
 const CANAL = PRUEBA || process.env.TELEGRAM_CANAL || '@manzana_nba_reportinjury';
+const GRUPO = PRUEBA || process.env.TELEGRAM_GRUPO || '@manzana_nba_comunidad';
 const API = (process.env.TELEGRAM_API || 'https://api.telegram.org').replace(/\/$/, '');
 const ENLACE = 't.me/manzana_nba_reportinjury';
 
@@ -78,17 +81,18 @@ async function fotos(imagenes, texto, { silencio = false } = {}) {
   return null;
 }
 
-function mensaje(texto, { silencio = false } = {}) {
-  return api('sendMessage', { chat_id: CANAL, text: corta(texto, 4096), parse_mode: 'HTML', disable_notification: silencio, link_preview_options: { is_disabled: true } });
+function mensaje(texto, { silencio = false, chat = CANAL } = {}) {
+  return api('sendMessage', { chat_id: chat, text: corta(texto, 4096), parse_mode: 'HTML', disable_notification: silencio, link_preview_options: { is_disabled: true } });
 }
 
 // Encuesta (en canales siempre es anónima). Telegram admite de 2 a 10 opciones de hasta 100 caracteres.
-async function encuesta(pregunta, opciones, { silencio = false, multiple = false } = {}) {
+// En un grupo puede ser pública (anonima: false): se ve quién votó qué y eso genera conversación.
+async function encuesta(pregunta, opciones, { silencio = false, multiple = false, chat = CANAL, anonima = true } = {}) {
   const ops = [...new Set(opciones.map((o) => corta(o, 100)))].slice(0, 10);
   if (ops.length < 2) { console.log(`Telegram: encuesta «${pregunta}» sin opciones suficientes, se omite.`); return null; }
   return api('sendPoll', {
-    chat_id: CANAL, question: corta(pregunta, 300), options: ops.map((text) => ({ text })),
-    is_anonymous: true, allows_multiple_answers: multiple, disable_notification: silencio,
+    chat_id: chat, question: corta(pregunta, 300), options: ops.map((text) => ({ text })),
+    is_anonymous: anonima, allows_multiple_answers: multiple, disable_notification: silencio,
   });
 }
 
@@ -117,6 +121,20 @@ async function seguro(nombre, fn, clave) {
   }
 }
 
+// Publicación en el grupo de la comunidad: opcional, si falla (p. ej. el bot no es admin) solo avisa en el registro
+async function enGrupo(nombre, fn, clave) {
+  if (!activo()) return;
+  const k = `grupo-${clave}`;
+  if (process.env.TELEGRAM_REPETIR !== '1' && yaPublicado(k)) { console.log(`Telegram: ${nombre} ya estaba en el grupo (${k}).`); return; }
+  try {
+    await fn(GRUPO);
+    marcarPublicado(k);
+    console.log(`Telegram: ${nombre} publicado en el grupo ${GRUPO}.`);
+  } catch (e) {
+    console.warn(`Telegram: no pude publicar ${nombre} en el grupo ${GRUPO} (¿el bot es administrador?): ${e.message}`);
+  }
+}
+
 // Usuario del bot (getMe): los posts invitan a usar sus comandos (/totales, /destacados, comparar jugadores)
 let _usuario;
 async function usuarioBot() {
@@ -131,4 +149,4 @@ async function invitacionBot() {
 // ¿Está configurado el bot? (para mencionar las encuestas en X solo si existen)
 const configurado = () => !!TOKEN;
 
-module.exports = { activo, configurado, usuarioBot, invitacionBot, api, fotos, mensaje, encuesta, seguro, escH, corta, CANAL, ENLACE };
+module.exports = { activo, configurado, usuarioBot, invitacionBot, api, fotos, mensaje, encuesta, seguro, enGrupo, escH, corta, CANAL, GRUPO, ENLACE };
