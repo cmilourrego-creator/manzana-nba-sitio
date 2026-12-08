@@ -1319,7 +1319,7 @@
 #hl-capture .hl-url{position:absolute;left:60px;bottom:22px;font-size:24px;color:#93A1BC;font-weight:600}
 </style>
   <!-- Estilos Tailwind compilados (antes se generaban en el navegador con cdn.tailwindcss.com). Regenerar si se agregan clases nuevas: ver README -->
-  <link rel="stylesheet" href="tailwind.css?v=84" />
+  <link rel="stylesheet" href="tailwind.css?v=85" />
 </head>
 <body class="min-h-screen flex flex-col selection:bg-emerald-500 selection:text-white">
 
@@ -1977,7 +1977,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v84</span> · © 2026 Manzana NBA</p>
+      <p class="mzf-ver"><span id="app-ver">v85</span> · © 2026 Manzana NBA</p>
     </div>
   </footer>
 
@@ -4383,8 +4383,10 @@
         if (p.scoringPlay && lead !== lastLead) leadTag = lead === 0 ? 'Empata' : 'Pasa adelante';
         if (p.scoringPlay) lastLead = lead;
         const stl = txt.match(/\(([^()]+?) steals\)/i), blk = txt.match(/^(.+?) blocks /i);
+        const ftMade = p.scoringPlay && /free throw/i.test(typ);
         let kind = '';
         if (made) kind = 'fg';
+        else if (ftMade) kind = 'ft';
         else if (stl) kind = 'stl';
         else if (blk) kind = 'blk';
         else return;
@@ -4394,11 +4396,23 @@
         const ast = (txt.match(/\(([^()]+?) assists\)/i) || [])[1];
         let who = pid, title = '', sub = '';
         const tags = [];
-        if (kind === 'fg') {
+        // Hito: cruza 30, 40, 50 o 60 puntos con esta jugada
+        const ptsNow = st[pid]?.pts || 0, before = ptsNow - val;
+        const hito = [60, 50, 40, 30].find((h) => before < h && ptsNow >= h);
+        if (kind === 'ft') {
+          if (!clutch && !hito) return;
+          const fx = (typ.match(/(\d+) of (\d+)/) || []);
+          title = `Tiro libre${fx[1] ? ` ${fx[1]} de ${fx[2]}` : ''}`;
+          sub = `${bxEsc(shortN(names[pid]?.full || txt.split(' makes')[0]))} · <em>${ptsNow} pts</em>`;
+          if (hito) tags.push(['cl', `🏆 Llega a ${hito} pts`]);
+          if (leadTag) tags.push(['ld', leadTag]);
+          if (clutch) tags.push(['cl', 'Momento decisivo']);
+        } else if (kind === 'fg') {
           title = bxShotEs(typ, txt, val);
           const s0 = st[pid] || { pts: 0, t3: 0 };
           sub = `${bxEsc(shortN(names[pid]?.full || txt.split(' makes')[0]))} · <em>${s0.pts} pts${s0.t3 ? `, ${s0.t3} triple${s0.t3 > 1 ? 's' : ''}` : ''}</em>`;
           if (ast) sub += `<br><em>Asistencia de ${bxEsc(shortN(ast))}</em>`;
+          if (hito) tags.push(['cl', `🏆 Llega a ${hito} pts`]);
           if ((streak[pid] || 0) >= 4) tags.push(['hot', `🔥 ${streak[pid]} canastas seguidas`]);
           if ((qPts[k] || 0) >= 12) tags.push(['hot', `${qPts[k]} pts en el cuarto`]);
           if (run.a >= 8 && run.t === tid) tags.push(['run', `Parcial ${run.a}-0 ${tInfo[tid]?.ab || ''}`]);
@@ -4416,7 +4430,7 @@
           title = 'Tapón';
           sub = `${bxEsc(shortN(blk[1]))}`;
         }
-        const dest = kind === 'fg' ? (val === 3 || dunk || !!leadTag || clutch || tags.some((x) => x[0] === 'hot' || x[0] === 'run')) : clutch;
+        const dest = kind === 'fg' ? (val === 3 || dunk || !!leadTag || clutch || !!hito || tags.some((x) => x[0] === 'hot' || x[0] === 'run')) : (clutch || !!hito);
         out.push({ per, clock, aS, hS, tid: String(p.team?.id || tid), who, title, sub, tags, dest, kind, val });
       });
       const filt = out.filter((x) => x.q || bxPlayFilter === 'todas' || x.dest);
