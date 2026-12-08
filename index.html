@@ -528,6 +528,11 @@
     .bx-k .pts { background: var(--tca); border: 1px solid rgba(255,255,255,.08); }
     .bx-k b { font-size: 17px; }
     .bx-tab-sec { display: none; }
+    .sb-empty { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 26px 14px; text-align: center; border: 1px dashed #2A303B; border-radius: 18px; background: #0E1117; }
+    .sb-empty b { font-size: 15px; font-weight: 900; color: #E2E8F0; }
+    .sb-empty b::first-letter { text-transform: uppercase; }
+    .sb-empty span { font-size: 12.5px; font-weight: 600; color: #8A94A8; }
+    .sb-empty button { border: 0; border-radius: 99px; padding: 10px 16px; background: linear-gradient(135deg, #34D399, #059669); color: #04140d; font-weight: 900; font-size: 13px; cursor: pointer; }
     /* Jugadas: jugada a jugada con las destacadas */
     .bx-tabs button.pl.on { background: rgba(242,201,76,.22); box-shadow: inset 0 0 0 1px rgba(242,201,76,.55); color: #F7D774; }
     .pb-f { display: flex; gap: 4px; margin-top: 8px; padding: 3px; background: #151a23; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; flex: none; }
@@ -662,6 +667,7 @@
     #welcome-panel .wlp .wlp-n em { font-style: normal; font-size: 10px; font-weight: 700; color: rgba(255,255,255,.7); white-space: nowrap; margin-top: 2px; }
     #welcome-panel .wlp .wlp-n em i { font-style: normal; color: #fff; font-weight: 900; }
     body.welcome.wl-closed #welcome-panel.mvp::before { content: 'Carrera al MVP · índice Manzana'; }
+    body.welcome:not(.wl-closed) #welcome-panel.mvp .wl-chips::before { content: 'Carrera al MVP · índice Manzana'; grid-column: 1 / -1; margin: 4px 0 2px; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #93A1BC; }
     #welcome-panel.mvp .wl-chips::after { content: 'Puntos / rebotes / asistencias por partido · índice propio con datos de NBA.com'; grid-column: 1 / -1; font-size: 10px; font-weight: 600; color: #6B7689; margin-top: 2px; }
     #welcome-panel .wlp .wlp-n b { font-size: 15px; font-weight: 900; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -1319,7 +1325,7 @@
 #hl-capture .hl-url{position:absolute;left:60px;bottom:22px;font-size:24px;color:#93A1BC;font-weight:600}
 </style>
   <!-- Estilos Tailwind compilados (antes se generaban en el navegador con cdn.tailwindcss.com). Regenerar si se agregan clases nuevas: ver README -->
-  <link rel="stylesheet" href="tailwind.css?v=84" />
+  <link rel="stylesheet" href="tailwind.css?v=85" />
 </head>
 <body class="min-h-screen flex flex-col selection:bg-emerald-500 selection:text-white">
 
@@ -1977,7 +1983,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v84</span> · © 2026 Manzana NBA</p>
+      <p class="mzf-ver"><span id="app-ver">v85</span> · © 2026 Manzana NBA</p>
     </div>
   </footer>
 
@@ -3783,7 +3789,27 @@
       currentScoreboardDate = t;
       const picker = document.getElementById('scoreboard-date-picker');
       if (picker) picker.value = formatInputDate(t);
-      fetchNBAScoreboard();
+      // Fecha elegida a propósito: si ese día no hay partidos, se avisa (no se salta a otro día)
+      fetchNBAScoreboard(formatYYYYMMDD(t));
+    }
+    // Día sin partidos: busca la próxima jornada (hasta 10 días) y ofrece ir
+    async function sbNextGameDay(from) {
+      for (let i = 1; i <= 10; i++) {
+        const d = new Date(from); d.setDate(d.getDate() + i);
+        try {
+          const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${formatYYYYMMDD(d)}`);
+          const j = r.ok ? await r.json() : null;
+          if ((j?.events || []).length) return { d, n: j.events.length };
+        } catch (e) { return null; }
+      }
+      return null;
+    }
+    function sbGoDate(ymd) {
+      const t = new Date(+ymd.slice(0, 4), +ymd.slice(4, 6) - 1, +ymd.slice(6, 8));
+      currentScoreboardDate = t;
+      const picker = document.getElementById('scoreboard-date-picker');
+      if (picker) picker.value = formatInputDate(t);
+      fetchNBAScoreboard(ymd);
     }
     function sbMarkTab() {
       const dia = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
@@ -3842,7 +3868,7 @@
         let data = res.ok ? await res.json() : null;
 
         // If selected date has 0 games and user just opened the app, fallback to default active NBA scoreboard day
-        if ((!data?.events || data.events.length === 0) && !customYYYYMMDD) {
+        if ((!data?.events || data.events.length === 0) && !customYYYYMMDD && ymd === formatYYYYMMDD(new Date())) {
           const defaultRes = await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?_cb=${cacheBuster}`);
           if (defaultRes.ok) {
             const defaultData = await defaultRes.json();
@@ -3870,11 +3896,16 @@
         if (sbTt) sbTt.textContent = scoreboardHasLive ? 'En vivo' : 'Jornada NBA';
 
         if (!events.length) {
-          strip.innerHTML = `
-            <div class="text-xs text-slate-400 py-3 px-2">
-              No hay partidos programados en esta fecha. Usa los botones "Ayer", "Hoy" o el selector de calendario para revisar otra jornada.
-            </div>
-          `;
+          const dia = currentScoreboardDate.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+          strip.innerHTML = `<div class="sb-empty"><b>No hay partidos el ${bxEsc(dia)}</b><span>Buscando la próxima jornada…</span></div>`;
+          const asked = currentScoreboardDate.getTime();
+          sbNextGameDay(currentScoreboardDate).then((nx) => {
+            if (currentScoreboardDate.getTime() !== asked || !strip.querySelector('.sb-empty')) return;
+            const sp = strip.querySelector('.sb-empty span');
+            if (!nx) { sp.textContent = 'Usa Anoche, Hoy o el calendario para ver otra jornada.'; return; }
+            const nd = nx.d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+            sp.outerHTML = `<button type="button" onclick="sbGoDate('${formatYYYYMMDD(nx.d)}')">Ver la próxima jornada: ${bxEsc(nd)} · ${nx.n} ${nx.n === 1 ? 'partido' : 'partidos'} ›</button>`;
+          });
           return;
         }
 
@@ -4383,8 +4414,10 @@
         if (p.scoringPlay && lead !== lastLead) leadTag = lead === 0 ? 'Empata' : 'Pasa adelante';
         if (p.scoringPlay) lastLead = lead;
         const stl = txt.match(/\(([^()]+?) steals\)/i), blk = txt.match(/^(.+?) blocks /i);
+        const ftMade = p.scoringPlay && /free throw/i.test(typ);
         let kind = '';
         if (made) kind = 'fg';
+        else if (ftMade) kind = 'ft';
         else if (stl) kind = 'stl';
         else if (blk) kind = 'blk';
         else return;
@@ -4394,11 +4427,23 @@
         const ast = (txt.match(/\(([^()]+?) assists\)/i) || [])[1];
         let who = pid, title = '', sub = '';
         const tags = [];
-        if (kind === 'fg') {
+        // Hito: cruza 30, 40, 50 o 60 puntos con esta jugada
+        const ptsNow = st[pid]?.pts || 0, before = ptsNow - val;
+        const hito = [60, 50, 40, 30].find((h) => before < h && ptsNow >= h);
+        if (kind === 'ft') {
+          if (!clutch && !hito) return;
+          const fx = (typ.match(/(\d+) of (\d+)/) || []);
+          title = `Tiro libre${fx[1] ? ` ${fx[1]} de ${fx[2]}` : ''}`;
+          sub = `${bxEsc(shortN(names[pid]?.full || txt.split(' makes')[0]))} · <em>${ptsNow} pts</em>`;
+          if (hito) tags.push(['cl', `🏆 Llega a ${hito} pts`]);
+          if (leadTag) tags.push(['ld', leadTag]);
+          if (clutch) tags.push(['cl', 'Momento decisivo']);
+        } else if (kind === 'fg') {
           title = bxShotEs(typ, txt, val);
           const s0 = st[pid] || { pts: 0, t3: 0 };
           sub = `${bxEsc(shortN(names[pid]?.full || txt.split(' makes')[0]))} · <em>${s0.pts} pts${s0.t3 ? `, ${s0.t3} triple${s0.t3 > 1 ? 's' : ''}` : ''}</em>`;
           if (ast) sub += `<br><em>Asistencia de ${bxEsc(shortN(ast))}</em>`;
+          if (hito) tags.push(['cl', `🏆 Llega a ${hito} pts`]);
           if ((streak[pid] || 0) >= 4) tags.push(['hot', `🔥 ${streak[pid]} canastas seguidas`]);
           if ((qPts[k] || 0) >= 12) tags.push(['hot', `${qPts[k]} pts en el cuarto`]);
           if (run.a >= 8 && run.t === tid) tags.push(['run', `Parcial ${run.a}-0 ${tInfo[tid]?.ab || ''}`]);
@@ -4416,7 +4461,7 @@
           title = 'Tapón';
           sub = `${bxEsc(shortN(blk[1]))}`;
         }
-        const dest = kind === 'fg' ? (val === 3 || dunk || !!leadTag || clutch || tags.some((x) => x[0] === 'hot' || x[0] === 'run')) : clutch;
+        const dest = kind === 'fg' ? (val === 3 || dunk || !!leadTag || clutch || !!hito || tags.some((x) => x[0] === 'hot' || x[0] === 'run')) : (clutch || !!hito);
         out.push({ per, clock, aS, hS, tid: String(p.team?.id || tid), who, title, sub, tags, dest, kind, val });
       });
       const filt = out.filter((x) => x.q || bxPlayFilter === 'todas' || x.dest);
