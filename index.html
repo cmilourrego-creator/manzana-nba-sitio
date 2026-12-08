@@ -677,6 +677,42 @@
     #app-sheet .ash-st b { color: #fff; }
     #app-sheet .ash-st svg { display: inline-block; width: 18px; height: 18px; vertical-align: -4px; color: #60A5FA; }
     #app-sheet .ash-note { margin: 14px 2px 0; font-size: 12px; line-height: 1.45; color: #7C879B; }
+
+    /* Barra inferior tipo app + secciones a pantalla completa (celular) */
+    #mz-tabbar { display: none; }
+    @media (max-width: 699px) {
+      :root { --tbh: calc(76px + env(safe-area-inset-bottom, 0px)); }
+      body { padding-bottom: var(--tbh); }
+      body.has-install { padding-bottom: calc(var(--tbh) + 100px); }
+      #wl-install { bottom: calc(var(--tbh) + 8px); }
+      #mz-toolbar { display: none; }
+      #mz-tabbar { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 58; padding: 6px 6px calc(4px + env(safe-area-inset-bottom, 0px)); background: rgba(9,9,11,.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid #1F1F24; box-shadow: 0 -8px 24px rgba(0,0,0,.45); }
+      #mz-tabbar .tb-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
+      #mz-tabbar button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 3px 0 2px; border: 0; background: none; color: #8A94A8; font-size: 10.5px; font-weight: 800; cursor: pointer; min-width: 0; -webkit-tap-highlight-color: transparent; }
+      #mz-tabbar .tbc { width: 34px; height: 30px; border-radius: 10px; display: grid; place-items: center; color: #9AA6BC; transition: background .15s, color .15s, transform .12s; }
+      #mz-tabbar .tbc svg { width: 19px; height: 19px; }
+      #mz-tabbar button:active .tbc { transform: scale(.9); }
+      #mz-tabbar .tbl { white-space: nowrap; }
+      #mz-tabbar button.on { color: #fff; }
+      #mz-tabbar .home.on .tbc { background: #1E2430; color: #fff; }
+      #mz-tabbar .star.on .tbc { background: linear-gradient(135deg, #F7D774, #D9961A); color: #2a1a00; box-shadow: 0 4px 12px rgba(242,201,76,.35); }
+      #mz-tabbar .inj.on .tbc { background: linear-gradient(135deg, #FB7185, #DC2626); color: #fff; box-shadow: 0 4px 12px rgba(248,113,113,.35); }
+      #mz-tabbar .lead.on .tbc { background: linear-gradient(135deg, #34D399, #047857); color: #fff; box-shadow: 0 4px 12px rgba(52,211,153,.35); }
+      #mz-tabbar .cmp.on .tbc { background: linear-gradient(135deg, #60A5FA, #1D4ED8); color: #fff; box-shadow: 0 4px 12px rgba(96,165,250,.35); }
+      #mz-tabbar .star .tbc { color: #F2C94C; } #mz-tabbar .inj .tbc { color: #F87171; } #mz-tabbar .lead .tbc { color: #34D399; } #mz-tabbar .cmp .tbc { color: #60A5FA; }
+      #mz-tabbar .tb-data { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 4px; font-size: 9.5px; font-weight: 600; color: #6B7689; white-space: nowrap; overflow: hidden; }
+      #mz-tabbar .tb-data #tb-data-txt { overflow: hidden; text-overflow: ellipsis; }
+      #mz-tabbar .tb-data b { color: #A3AEC2; font-weight: 800; }
+      #mz-tabbar .tb-data .mzf-dot { width: 6px; height: 6px; }
+      body:has(#boxscore-modal:not(.hidden)) #mz-tabbar, body:has(#editor-modal:not(.hidden)) #mz-tabbar, body:has(#game-editor-modal:not(.hidden)) #mz-tabbar, body:has(.hl-modal.hl-open) #mz-tabbar, body:has(#app-sheet.open) #mz-tabbar { display: none; }
+      /* Centro Manzana como pantalla de app */
+      #mz-overlay.mz-overlay { bottom: var(--tbh); padding: 0; background: #0B0B0D; backdrop-filter: none; align-items: stretch; }
+      .mz-overlay .mz-modal { max-width: none; max-height: none; height: 100%; border: 0; border-radius: 0; box-shadow: none; animation: mzIn .2s ease-out; }
+      @keyframes mzIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+      .mz-overlay .mz-head { padding: calc(12px + env(safe-area-inset-top, 0px)) 14px 12px; background: #09090B; }
+      .mz-overlay .mz-head h2 { font-size: 18px; }
+      .mz-overlay .mz-nav { display: none; }
+    }
     /* Accesos del Centro Manzana: botones tipo app */
     .mz-toolbar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 12px 0 6px; }
     .mz-toolbar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; min-width: 0; padding: 12px 4px 10px; border-radius: 16px; background: linear-gradient(180deg, #18181D, #0F0F13); border: 1px solid #26262B; color: #E2E8F0; font-size: 11.5px; font-weight: 800; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 8px 18px rgba(0,0,0,.35); transition: transform .12s, border-color .15s; }
@@ -1181,7 +1217,7 @@
 #hl-capture .hl-url{position:absolute;left:60px;bottom:22px;font-size:24px;color:#93A1BC;font-weight:600}
 </style>
   <!-- Estilos Tailwind compilados (antes se generaban en el navegador con cdn.tailwindcss.com). Regenerar si se agregan clases nuevas: ver README -->
-  <link rel="stylesheet" href="tailwind.css?v=79" />
+  <link rel="stylesheet" href="tailwind.css?v=80" />
 </head>
 <body class="min-h-screen flex flex-col selection:bg-emerald-500 selection:text-white">
 
@@ -1837,7 +1873,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v79</span> · © 2026 Manzana NBA</p>
+      <p class="mzf-ver"><span id="app-ver">v80</span> · © 2026 Manzana NBA</p>
     </div>
   </footer>
 
@@ -1869,6 +1905,11 @@
   <!-- ===================================================================== -->
   <!-- MODAL FOR CUSTOMIZING PLAYER DATA & STATS                             -->
   <!-- ===================================================================== -->
+  <!-- Barra inferior tipo app (solo celular) -->
+  <nav id="mz-tabbar" aria-label="Secciones">
+    <div class="tb-row"><button type="button" class="home on" data-tb="home" onclick="mzTbHome()"><span class="tbc"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.2l9 7.6V21a1 1 0 01-1 1h-5.5v-6.5h-5V22H4a1 1 0 01-1-1V10.8z"/></svg></span><span class="tbl">Inicio</span></button><button type="button" class="star" data-tb="dest" onclick="openManzanaHub('dest')"><span class="tbc"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"/></svg></span><span class="tbl">Destacados</span></button><button type="button" class="inj" data-tb="inj" onclick="openManzanaHub('inj')"><span class="tbc"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg></span><span class="tbl">Lesiones</span></button><button type="button" class="lead" data-tb="lead" onclick="openManzanaHub('lead')"><span class="tbc"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="12" width="4.5" height="9" rx="1.2"/><rect x="9.75" y="3" width="4.5" height="18" rx="1.2"/><rect x="16.5" y="8" width="4.5" height="13" rx="1.2"/></svg></span><span class="tbl">Líderes</span></button><button type="button" class="cmp" data-tb="cmp" onclick="openManzanaHub('cmp')"><span class="tbc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg></span><span class="tbl">Comparar</span></button></div>
+    <div class="tb-data"><span class="mzf-dot"></span><span id="tb-data-txt">Datos de ESPN y NBA.com</span></div>
+  </nav>
   <!-- MODAL: CENTRO MANZANA (Destacados, Lesionados, Líderes, Comparar) -->
   <div id="mz-overlay" class="mz-overlay" onclick="if (event.target === this) closeManzanaHub()">
     <div class="mz-modal" role="dialog" aria-label="Centro Manzana">
@@ -2893,6 +2934,8 @@
       const txt = t.toLocaleString('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
       const old = (Date.now() - t.getTime()) / 36e5 > 36;
       el.innerHTML = `Datos actualizados: <b>${txt}</b>` + (old ? ' <span class="text-amber-400">· datos con más de un día</span>' : '');
+      const tbd = document.getElementById('tb-data-txt');
+      if (tbd) tbd.innerHTML = `ESPN · NBA.com · Actualizado <b>${txt}</b>`;
     }
     const nbaDataReady = fetchNbaData()
       .then((d) => {
@@ -5727,6 +5770,16 @@
     function closeManzanaHub() {
       const ov = document.getElementById('mz-overlay');
       if (ov) { ov.classList.remove('open'); ov.style.display = ''; }
+      mzTbSync();
+    }
+    // Barra inferior: marca la sección abierta
+    function mzTbSync() {
+      const open = document.getElementById('mz-overlay')?.classList.contains('open');
+      document.querySelectorAll('#mz-tabbar button').forEach((b) => b.classList.toggle('on', open ? b.dataset.tb === mzTab : b.dataset.tb === 'home'));
+    }
+    function mzTbHome() {
+      const open = document.getElementById('mz-overlay')?.classList.contains('open');
+      if (open) closeManzanaHub(); else window.scrollTo({ top: 0, behavior: 'smooth' });
     }
     function setManzanaTab(t) {
       mzTab = t;
@@ -5782,6 +5835,10 @@
       if (ovEl) ovEl.classList.toggle('mz-top', mzTab === 'cmp');
       const tabs = [['dest', '★ Destacados'], ['inj', 'Lesionados'], ['lead', 'Líderes'], ['cmp', 'Comparar']];
       nav.innerHTML = tabs.map(([k, l]) => `<button type="button" class="${k === mzTab ? 'on' : ''}" onclick="setManzanaTab('${k}')">${l}</button>`).join('');
+      const mzT = { dest: ['Destacados', 'Las mejores actuaciones de la jornada'], inj: ['Lesiones', 'Reporte de lesionados por equipo'], lead: ['Líderes', 'Los mejores de la temporada'], cmp: ['Comparar', 'Jugador contra jugador'] }[mzTab];
+      const hd = document.querySelector('#mz-overlay .mz-head');
+      if (hd && mzT) { hd.querySelector('h2').textContent = mzT[0]; hd.querySelector('p').textContent = mzT[1]; }
+      mzTbSync();
       if (mzTab === 'dest') mzRenderDest(body);
       else if (mzTab === 'inj') mzRenderInj(body);
       else if (mzTab === 'lead') mzRenderLead(body);

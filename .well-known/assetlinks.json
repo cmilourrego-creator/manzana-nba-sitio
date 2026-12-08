@@ -1,0 +1,15 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.manzanabasket.app",
+    "sha256_cert_fingerprints": ["29:B0:F1:B6:29:A3:D9:7A:63:F5:55:6B:30:46:5D:D1:42:20:2A:3D:55:DA:13:8C:AA:E7:B5:20:ED:16:19:0F"]
+  }
+}, {
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.manzanabasket.app.beta",
+    "sha256_cert_fingerprints": ["29:B0:F1:B6:29:A3:D9:7A:63:F5:55:6B:30:46:5D:D1:42:20:2A:3D:55:DA:13:8C:AA:E7:B5:20:ED:16:19:0F"]
+  }
+}]

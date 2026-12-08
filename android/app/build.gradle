@@ -1,0 +1,20 @@
+plugins { id 'com.android.application' }
+android {
+  namespace 'com.manzanabasket.app'
+  compileSdk 35
+  defaultConfig {
+    applicationId 'com.manzanabasket.app'
+    minSdk 21
+    targetSdk 35
+    versionCode 1
+    versionName '1.0'
+    manifestPlaceholders = [hostName: 'manzanabasket.com', defaultUrl: 'https://manzanabasket.com/?utm_source=app']
+  }
+  buildTypes { release { minifyEnabled false } }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0' }
+android {
+  signingConfigs { release { storeFile file(System.getenv('KS_FILE') ?: 'manzana-nba-upload.jks'); storePassword System.getenv('KS_PW'); keyAlias 'manzana'; keyPassword System.getenv('KS_PW') } }
+  buildTypes { release { signingConfig signingConfigs.release } }
+}
