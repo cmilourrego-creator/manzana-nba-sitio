@@ -170,6 +170,9 @@ async function publicar(titulo, posts, cuando) {
   console.log(`\n${resumenTxt}\n`);
   if (SOLO_IMAGEN) return;
   if (!process.env.TYPEFULLY_API_KEY) throw new Error('Falta el secreto TYPEFULLY_API_KEY');
+  // X (vía Typefully) rechaza la publicación directa de posts con enlaces: se avisa antes de intentar
+  const conEnlace = posts.find((p) => /\b[\w-]+\.(com|me|co|net|org|io)\b|https?:\/\//i.test(p.texto));
+  if (conEnlace) throw new Error(`El texto para X lleva un enlace y X no lo permite: «${conEnlace.texto.slice(0, 80)}…»`);
   const xPosts = [];
   for (const p of posts) {
     const media = [];

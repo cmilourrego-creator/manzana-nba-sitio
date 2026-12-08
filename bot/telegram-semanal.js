@@ -63,9 +63,8 @@ async function main() {
   const { pregunta, opciones } = await encuestaDe(tipo);
   console.log(`Encuesta semanal (${tipo}): ${pregunta}\n${opciones.map((o) => '  · ' + o).join('\n')}`);
   if (opciones.length < 2) throw new Error('No hay datos suficientes para la encuesta');
-  if (!tg.activo()) return;
-  await tg.encuesta(pregunta, opciones);
-  console.log(`Telegram: encuesta publicada en ${tg.CANAL}.`);
+  const anio = new Date().getUTCFullYear();
+  await tg.seguro(`encuesta semanal (${tipo})`, () => tg.encuesta(pregunta, opciones), `semanal-${anio}-${semanaISO()}-${tipo}`);
 }
 
 if (require.main === module) main().catch((e) => { console.error(e.message || e); process.exit(1); });

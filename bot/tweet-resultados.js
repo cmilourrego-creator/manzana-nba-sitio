@@ -250,8 +250,8 @@ function textoResultados(ps, fecha, top) {
   const simple = ps.map((p) => `${p.visita.abr} ${p.visita.pts}-${p.local.pts} ${p.local.abr}${p.ot ? ` (${p.ot})` : ''}`);
   const cab = `🏀 Resultados NBA · ${c.fechaCorta(fecha)}`;
   const mvp = top ? `\n\n🔥 ${top.nombre}: ${top.pts} PTS` : '';
-  const pie = '\n\n📊 manzanabasket.com\n#NBA #NBAenEspañol';
-  const voto = tg.configurado() ? `\n\n🗳️ Vota el MVP de la noche: ${tg.ENLACE}` : '';
+  const pie = '\n\n📊 Más datos en la web (link en la bio)\n#NBA #NBAenEspañol';
+  const voto = tg.configurado() ? '\n\n🗳️ Vota el MVP de la noche en nuestro Telegram (link en la bio)' : '';
   return c.primeroQueQuepa([
     `${cab}\n\n${conCheck.join('\n')}${mvp}${voto}${pie}`,
     `${cab}\n\n${simple.join('\n')}${mvp}${voto}${pie}`,
@@ -306,6 +306,9 @@ function candidatosMVP(ds, jugadores) {
   return out.sort((a, b) => nota(b) - nota(a));
 }
 async function publicarTelegram({ ps, fecha, maxPts, ds, jugadores, imgRes, imgDest }) {
+  // Se deja en el registro todo lo que irá a Telegram, para poder revisarlo en un ensayo (modo borrador)
+  console.log(`\n--- Telegram (resultados)\n${textoTelegram(ps, fecha, maxPts)}\n\n${textoDestacadosTelegram(ds)}\n\nEncuesta MVP:\n${candidatosMVP(ds, jugadores).map((j) => '  · ' + lineaJugador(j, true)).join('\n')}\n`);
+  console.log('Partidos: ' + ps.map((p) => `${p.visita.abr} ${p.visita.pts}-${p.local.pts} ${p.local.abr}${p.ot ? ' ' + p.ot : ''} (gana ${(p.visita.gana ? p.visita : p.local).abr})`).join(' | '));
   await tg.seguro('resultados', async () => {
     await tg.fotos(imgRes, textoTelegram(ps, fecha, maxPts) + await tg.invitacionBot());
     if (imgDest.length) await tg.fotos(imgDest, textoDestacadosTelegram(ds), { silencio: true });

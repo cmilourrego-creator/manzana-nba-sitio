@@ -18,7 +18,7 @@ const { esc } = c;
 
 const ANTES = 30 * 60e3;        // se publica 30 min antes del primer partido
 const PREPARA = 60 * 60e3;      // se prepara hasta 60 min antes de esa hora
-const MAX_POR_EQUIPO = 3;
+const MAX_POR_EQUIPO = 4;
 
 const PARTE = {
   knee: 'rodilla', ankle: 'tobillo', hamstring: 'isquiotibial', back: 'espalda', foot: 'pie', hip: 'cadera', shoulder: 'hombro',
@@ -37,30 +37,58 @@ const ESTADO_ESPN = (s) => {
 
 // Une el canal de Telegram (prioridad) con el reporte de ESPN → { norm(nombre): { nombre, equipo(abr), estado, parte } }
 function reporteLesiones(ps, les, espn, temporada) {
-  const porNombreEquipo = {}, porCompleto = {};
-  for (const p of ps) for (const t of [p.visita, p.local]) { porNombreEquipo[c.norm(t.nombre)] = t.abr; porCompleto[c.norm(t.completo)] = t.abr; }
+  const porNombreEquipo = {}, porCompleto = {}, hoy = new Set();
+  for (const p of ps) for (const t of [p.visita, p.local]) { porNombreEquipo[c.norm(t.nombre)] = t.abr; porCompleto[c.norm(t.completo)] = t.abr; hoy.add(t.abr); }
+  const equipoDe = (txt) => porNombreEquipo[c.norm(txt)] || porCompleto[c.norm(txt)] || null;
+  // Jugadores de los equipos de hoy (datos_nba.json) para reconocer nombres sin equipo o con otra ortografía
+  const canon = {}, porApellido = {};
+  const registrar = (nombre, abr) => {
+    const k = c.norm(nombre);
+    if (!k || !hoy.has(abr) || canon[k]) return;
+    canon[k] = { nombre, abr };
+    const ap = k.split(' ').slice(1).join(' ') || k;
+    (porApellido[ap] = porApellido[ap] || []).push(canon[k]);
+  };
+  for (const j of temporada || []) registrar(j.nombre, c.aEspn(j.equipo));
+  // → { nombre canónico, abr } o null si no se puede ubicar en un equipo de hoy
+  const ubicar = (nombre, abrTxt) => {
+    const k = c.norm(nombre);
+    if (canon[k] && (!abrTxt || canon[k].abr === abrTxt)) return canon[k];
+    const ap = k.split(' ').slice(1).join(' ') || k;
+    // Por apellido solo si el nombre es compatible (misma inicial y mismas 3 primeras letras: Benedict ≈ Bennedict),
+    // para no confundir a Jamal Murray con Dejounte Murray
+    const pri = k.split(' ').length > 1 ? k.split(' ')[0] : '';
+    const compatible = (x) => !pri || c.norm(x.nombre).split(' ')[0].slice(0, Math.min(3, pri.length)) === pri.slice(0, 3);
+    const cands = (porApellido[ap] || porApellido[k.split(' ').pop()] || []).filter((x) => (!abrTxt || x.abr === abrTxt) && compatible(x));
+    if (cands.length === 1) return cands[0];
+    return abrTxt ? { nombre, abr: abrTxt } : null;
+  };
   const out = {};
   for (const eq of (espn && espn.injuries) || []) {
-    const abr = porCompleto[c.norm(eq.displayName)] || porNombreEquipo[c.norm(eq.displayName)];
+    const abr = equipoDe(eq.displayName);
     if (!abr) continue;
     for (const it of eq.injuries || []) {
       const est = ESTADO_ESPN(it.status);
-      const nombre = it.athlete?.displayName;
-      if (!est || !nombre) continue;
-      out[c.norm(nombre)] = { nombre, equipo: abr, estado: est, parte: parteES(it.details?.type), fuente: 'espn' };
+      const n = it.athlete?.displayName;
+      if (!est || !n) continue;
+      const u = ubicar(n, abr);
+      out[c.norm(u.nombre)] = { nombre: u.nombre, equipo: abr, estado: est, parte: parteES(it.details?.type), fuente: 'espn' };
+      registrar(n, abr);
     }
   }
-  const lim = Date.now() - 36 * 3600e3, vistos = {};
+  const lim = Date.now() - 36 * 3600e3;
   for (const it of ((les && les.items) || []).slice().sort((a, b) => String(a.t).localeCompare(String(b.t)))) {
     if (it.tipo !== 'jugador' || !it.jugador || new Date(it.t).getTime() < lim) continue;
-    const abr = porNombreEquipo[c.norm(it.equipo)] || porCompleto[c.norm(it.equipo)];
-    if (!abr) continue;
-    const est = it.estado === 'baja' ? 'baja' : ['dudoso', 'cuestionable', 'gtd'].includes(it.estado) ? 'dudoso' : it.estado === 'probable' ? 'fuera' : null;
-    const k = c.norm(it.jugador);
+    // Muchos posts del canal no traen el equipo: se ubica al jugador por su nombre (o apellido) entre los equipos de hoy
+    if (it.equipo && !equipoDe(it.equipo)) continue; // reporte de un equipo que hoy no juega
+    const u = ubicar(it.jugador, it.equipo ? equipoDe(it.equipo) : null);
+    if (!u) continue;
+    const est = it.estado === 'baja' ? 'baja' : ['dudoso', 'cuestionable', 'gtd'].includes(it.estado) ? 'dudoso'
+      : ['probable', 'disponible', 'regreso'].includes(it.estado) ? 'fuera' : null;
+    const k = c.norm(u.nombre);
     if (est === 'fuera') { delete out[k]; continue; }
     if (!est) continue;
-    out[k] = { nombre: it.jugador, equipo: abr, estado: est, parte: it.parte || (out[k] && out[k].parte) || '', fuente: 'telegram' };
-    vistos[k] = true;
+    out[k] = { nombre: u.nombre, equipo: u.abr, estado: est, parte: parteES(it.parte) || (out[k] && out[k].parte) || '', fuente: 'telegram' };
   }
   // Importancia: minutos y puntos de la temporada
   const info = {};
@@ -146,7 +174,7 @@ function tarjetaLesiones(ps, porEquipo, fecha) {
 
 function textoLesiones(ps, porEquipo, fecha) {
   const cab = `🚑 Bajas clave NBA · ${c.fechaCorta(fecha)} (hora Chile)`;
-  const pie = '\n\nReporte completo en Telegram: t.me/manzana_nba_reportinjury';
+  const pie = '\n\n📲 Reporte completo en nuestro Telegram (link en la bio)';
   const apellido = (n) => n.split(' ').slice(1).join(' ') || n;
   const linea = (p, soloBajas, max = 9) => {
     const js = [...(porEquipo[p.visita.abr] || []), ...(porEquipo[p.local.abr] || [])].filter((r) => !soloBajas || r.estado === 'baja')
@@ -186,6 +214,7 @@ function textoLesionesTelegram(ps, porEquipo, fecha) {
 }
 
 async function publicarTelegram(ps, porEquipo, fecha, imgLes, imgProy) {
+  console.log(`\n--- Telegram (previa)\n${textoLesionesTelegram(ps, porEquipo, fecha)}\n`);
   await tg.seguro('previa', async () => {
     await tg.fotos(imgLes, textoLesionesTelegram(ps, porEquipo, fecha));
     await tg.fotos(imgProy, tg.escH(pr.texto(ps, fecha).replace(/\n*#\S+(\s+#\S+)*\s*$/, '')) + await tg.invitacionBot(), { silencio: true });
@@ -253,4 +282,5 @@ async function main() {
   if (errorX) throw errorX;
 }
 
-main().catch((e) => { console.error(e.message || e); process.exit(1); });
+if (require.main === module) main().catch((e) => { console.error(e.message || e); process.exit(1); });
+module.exports = { reporteLesiones };
