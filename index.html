@@ -635,6 +635,10 @@
     .sbc-st { display: inline-block; margin-top: 7px; font-style: normal; font-size: 10px; font-weight: 900; letter-spacing: .06em; padding: 3px 8px; border-radius: 6px; background: rgba(16,185,129,.14); color: #6EE7B7; border: 1px solid rgba(52,211,153,.3); }
     .sbc-st.pre { background: #1E1E25; color: #94A3B8; border-color: #2E2E36; }
     .sbc-st.in { background: rgba(244,63,94,.16); color: #FDA4AF; border-color: rgba(244,63,94,.45); }
+    .sbc.star, .sbc.tc.star { border-color: rgba(242,201,76,.8); box-shadow: 0 0 0 1px rgba(242,201,76,.35), 0 8px 20px rgba(0,0,0,.3); }
+    .sbc-why { margin-bottom: 8px; line-height: 1.25; }
+    .sbc-why b { display: block; font-size: 10.5px; font-weight: 900; letter-spacing: .07em; color: #F2C94C; }
+    .sbc-why span { display: block; font-size: 12px; font-weight: 600; color: #E2E8F0; }
     .sbc-f { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; padding-top: 8px; border-top: 1px solid #22222A; font-size: 11.5px; color: #94A3B8; }
     .sbc-f span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sbc-f span em { font-style: normal; color: #F2C94C; font-weight: 800; }
@@ -1325,7 +1329,7 @@
 #hl-capture .hl-url{position:absolute;left:60px;bottom:22px;font-size:24px;color:#93A1BC;font-weight:600}
 </style>
   <!-- Estilos Tailwind compilados (antes se generaban en el navegador con cdn.tailwindcss.com). Regenerar si se agregan clases nuevas: ver README -->
-  <link rel="stylesheet" href="tailwind.css?v=86" />
+  <link rel="stylesheet" href="tailwind.css?v=87" />
 </head>
 <body class="min-h-screen flex flex-col selection:bg-emerald-500 selection:text-white">
 
@@ -1983,7 +1987,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v86</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v87</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3849,6 +3853,29 @@
       fetchNBAScoreboard();
     }
 
+    /* ---------- PARTIDO DE LA NOCHE: el más interesante de una jornada ya terminada ---------- */
+    function mzStarGame(strip) {
+      const cards = [...strip.querySelectorAll('.sbc')];
+      if (cards.length < 2 || !cards.every((c) => c._mz && c._mz.done)) return;   // solo con la jornada completa
+      let best = null;
+      cards.forEach((c) => {
+        const m = c._mz, margin = Math.abs(m.a - m.h), ot = (/(\d)OT/.exec(m.det) || [0, /OT/.test(m.det) ? 1 : 0])[1] | 0;
+        const score = Math.max(0, 25 - margin) + (ot ? 12 + 3 * ot : 0) + Math.min(10, Math.max(0, (m.a + m.h - 200) / 4)) +
+                      (m.pts >= 40 ? 10 + Math.min(8, (m.pts - 40) / 2) : Math.max(0, (m.pts - 25) / 2));
+        let why = '';
+        if (ot) why = ot > 1 ? 'Se definió en ' + (ot === 2 ? 'dos' : ot === 3 ? 'tres' : ot) + ' tiempos extra' : 'Se definió en tiempo extra';
+        else if (margin <= 3) why = 'Final apretado: ' + margin + (margin === 1 ? ' punto' : ' puntos');
+        else if (m.pts >= 40 && m.who) why = m.who + ' anotó ' + m.pts;
+        else if (m.who && m.pts >= 30) why = 'Gran noche de ' + m.who + ': ' + m.pts + ' puntos';
+        else why = 'Un duelo de muchos puntos: ' + (m.a + m.h) + ' en total';
+        if (!best || score > best.score) best = { c, score, why };
+      });
+      if (!best) return;
+      best.c.classList.add('star');
+      best.c.insertAdjacentHTML('afterbegin', '<div class="sbc-why"><b>⭐ PARTIDO DE LA NOCHE</b><span>' + bxEsc(best.why) + '</span></div>');
+      strip.prepend(best.c);
+    }
+
     async function fetchNBAScoreboard(customYYYYMMDD = null) {
       const strip = document.getElementById('scoreboard-games-strip');
       const spinIcon = document.getElementById('scoreboard-spin-icon');
@@ -3972,8 +3999,11 @@
             <div class="sbc-f"><span>${foot}</span><b>${hasScore ? 'Boxscore' : 'Cara a cara'} ›</b></div>`;
 
           card.addEventListener('click', () => openGameBoxscoreModal(ev.id));
+          card._mz = { done: isCompleted, a: Number(awayScore), h: Number(homeScore), det: String(statusType.shortDetail || statusType.detail || ''),
+                       pts: sbBest ? Number(sbBest.value) : 0, who: sbBest?.athlete?.shortName || '' };
           strip.appendChild(card);
         });
+        mzStarGame(strip);
         strip.scrollLeft = prevStripScroll;
       } catch (err) {
         console.warn('Error fetching NBA Scoreboard:', err);
