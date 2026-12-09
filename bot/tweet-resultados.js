@@ -46,6 +46,8 @@ function partidos(sb) {
         record: t.records?.find((r) => r.type === 'total' || r.name === 'overall')?.summary || '',
         gana: !!t.winner,
         pts_lider: lider(t, 'points'),
+        reb_lider: lider(t, 'rebounds'),
+        ast_lider: lider(t, 'assists'),
       };
     };
     const visita = eq('away'), local = eq('home');
@@ -91,7 +93,21 @@ function nota(j) {
 }
 
 // ---------------- Tarjeta de resultados ----------------
-function filaHTML(p) {
+// Partido de la noche: el más reñido (mismo criterio que el resumen de Telegram). Solo con 2 o más partidos.
+function partidoDeLaNoche(ps) {
+  if (ps.length < 2) return null;
+  const m = ps.map((p) => {
+    const dif = Math.abs(p.visita.pts - p.local.pts), total = p.visita.pts + p.local.pts;
+    return { id: p.id, dif, total, nota: Math.max(0, 25 - dif) + Math.min(10, Math.max(0, (total - 200) / 4)) };
+  }).sort((a, b) => b.nota - a.nota || b.total - a.total)[0];
+  if (m.dif > 10 && m.total < 235) return null;      // ningún partido fue reñido ni de muchos puntos: no se inventa un destacado
+  const motivo = m.dif <= 3 ? `Final apretado: ${m.dif} punto${m.dif === 1 ? '' : 's'}`
+    : m.dif <= 8 ? `Duelo parejo: ${m.dif} puntos`
+    : m.total >= 240 ? `Muchos puntos: ${m.total} en total` : `El más reñido: ${m.dif} puntos`;
+  return { id: m.id, motivo };
+}
+
+function filaHTML(p, alto, estrella) {
   const lado = (t, der) => `
     <div class="eq ${t.gana ? 'w' : 'l'} ${der ? 'der' : ''}">
       <div class="lg" style="background:radial-gradient(circle at 50% 40%, ${t.color}55, transparent 70%)"><img src="${esc(t.logo)}"></div>
@@ -99,16 +115,30 @@ function filaHTML(p) {
       <div class="pt">${t.pts}</div>
     </div>`;
   const top = [p.visita, p.local].filter((t) => t.pts_lider).sort((a, b) => b.pts_lider.valor - a.pts_lider.valor)[0];
-  return `<div class="row">
+  const alta = alto >= 200;     // con pocos partidos la fila es alta y muestra los líderes de cada equipo
+  const star = estrella && estrella.id === p.id;
+  const lideres = (t) => [['PTS', t.pts_lider], ['REB', t.reb_lider], ['AST', t.ast_lider]].filter((x) => x[1])
+    .map(([k, l]) => `<div class="ld"><b>${l.valor}</b><u>${k}</u><span>${esc(l.corto)}</span></div>`).join('');
+  const centro = `<span>${p.ot ? 'FINAL · ' + esc(p.ot) : 'FINAL'}</span>${!alta && top ? `<em>${esc(top.pts_lider.corto)} ${top.pts_lider.valor} PTS</em>` : ''}${star ? `<strong>⭐ PARTIDO DE LA NOCHE</strong><small>${esc(estrella.motivo)}</small>` : ''}`;
+  if (!alta) return `<div class="row ${star ? 'star' : ''}">
     ${lado(p.visita, false)}
-    <div class="mid"><span>${p.ot ? 'FINAL · ' + esc(p.ot) : 'FINAL'}</span>${top ? `<em>${esc(top.pts_lider.corto)} ${top.pts_lider.valor} PTS</em>` : ''}</div>
+    <div class="mid">${centro}</div>
     ${lado(p.local, true)}
+  </div>`;
+  return `<div class="row alta ${star ? 'star' : ''}" style="height:${alto}px">
+    <div class="main">${lado(p.visita, false)}<div class="mid">${centro}</div>${lado(p.local, true)}</div>
+    <div class="lds"><div class="lc">${lideres(p.visita)}</div><div class="lc der">${lideres(p.local)}</div></div>
   </div>`;
 }
 
-function tarjetaResultados(ps, fecha, pagina, paginas) {
+function tarjetaResultados(ps, fecha, pagina, paginas, estrella) {
   const titulo = paginas > 1 ? `Resultados<br><span>NBA ${pagina}/${paginas}</span>` : 'Resultados<br><span>NBA</span>';
-  const n = ps.length, h = Math.min(150, Math.floor((1080 - 12 * (n - 1)) / Math.max(n, 1)));
+  const n = ps.length;
+  // Pocos partidos -> filas más altas con los líderes de cada equipo (antes quedaba media imagen vacía)
+  const tope = n <= 2 ? 440 : n === 3 ? 320 : n <= 5 ? 220 : 150;
+  const h = Math.min(tope, Math.floor((1080 - 12 * (n - 1)) / Math.max(n, 1)));
+  const hb = Math.min(h, 150);   // los logos y cifras del marcador conservan el tamaño de la tarjeta compacta
+  const hf = h >= 200 ? Math.round(h * 0.56) : h;       // alto de la franja principal (marcador) en filas altas
   return `<!DOCTYPE html><html><head><meta charset="utf-8">${c.FUENTES}
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
@@ -120,26 +150,39 @@ function tarjetaResultados(ps, fecha, pagina, paginas) {
   .hd h1 span{background:linear-gradient(90deg,#E5484D,#F59E1B,#F2C94C,#2FB86B);-webkit-background-clip:text;background-clip:text;color:transparent}
   .dt{flex:none;padding:12px 20px;border:1px solid #23232A;border-radius:16px;background:#121216;text-align:right;font-size:16px;font-weight:800;letter-spacing:.08em;line-height:1.5;text-transform:uppercase;color:#9CA3AF}
   .dt b{color:#fff}
-  .list{display:flex;flex-direction:column;gap:12px;padding:6px 46px 0}
+  .list{position:absolute;left:0;right:0;top:182px;bottom:84px;display:flex;flex-direction:column;justify-content:${n <= 5 ? 'center' : 'flex-start'};gap:12px;padding:6px 46px 0}
   .row{display:flex;align-items:center;height:${h}px;border:1px solid #1C1C22;border-radius:20px;background:linear-gradient(90deg,#101014,#0B0B0E 50%,#101014);padding:0 22px}
   .eq{flex:1;display:flex;align-items:center;gap:16px;min-width:0}
   .eq.der{flex-direction:row-reverse;text-align:right}
-  .lg{flex:none;width:${Math.round(h * 0.68)}px;height:${Math.round(h * 0.68)}px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+  .lg{flex:none;width:${Math.round(hb * 0.68)}px;height:${Math.round(hb * 0.68)}px;border-radius:50%;display:flex;align-items:center;justify-content:center}
   .lg img{width:84%;height:84%;object-fit:contain}
-  .tx b{display:block;font-family:'Archivo Black',sans-serif;font-size:${Math.round(h * 0.26)}px;letter-spacing:.01em}
+  .tx b{display:block;font-family:'Archivo Black',sans-serif;font-size:${Math.round(hb * 0.26)}px;letter-spacing:.01em}
   .tx i{font-style:normal;font-size:16px;font-weight:600;color:#6B7280}
-  .pt{margin:0 6px 0 auto;font-family:'Archivo Black',sans-serif;font-size:${Math.round(h * 0.42)}px;font-variant-numeric:tabular-nums}
+  .pt{margin:0 6px 0 auto;font-family:'Archivo Black',sans-serif;font-size:${Math.round(hb * 0.42)}px;font-variant-numeric:tabular-nums}
   .eq.der .pt{margin:0 auto 0 6px}
   .eq.l .pt,.eq.l .tx b{color:#5B5F69}
   .mid{flex:none;width:250px;text-align:center;display:flex;flex-direction:column;gap:6px}
   .mid span{font-size:15px;font-weight:900;letter-spacing:.14em;color:#F59E1B}
   .mid em{font-style:normal;font-size:15px;font-weight:700;color:#9CA3AF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row.star{border-color:#F2C94C;background:linear-gradient(90deg,#1B170A,#0F0D07 50%,#1B170A);box-shadow:0 0 0 1px #F2C94C33}
+  .row.alta{flex-direction:column;align-items:stretch;justify-content:center;padding:0 22px}
+  .row.alta .main{display:flex;align-items:center;height:${hf}px}
+  .lds{display:flex;gap:18px;height:${h - hf}px;padding:0 4px 14px;align-items:flex-start;border-top:1px solid #1C1C22;padding-top:16px}
+  .lc{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}
+  .lc.der{align-items:flex-end;text-align:right}
+  .ld{display:flex;align-items:baseline;gap:10px;font-size:20px;font-weight:700;color:#C9CED8;white-space:nowrap;max-width:100%}
+  .lc.der .ld{flex-direction:row-reverse}
+  .ld b{font-family:'Archivo Black',sans-serif;font-weight:400;font-size:28px;color:#fff;min-width:38px;text-align:center}
+  .ld u{text-decoration:none;font-size:13px;font-weight:900;letter-spacing:.12em;color:#F59E1B}
+  .ld span{overflow:hidden;text-overflow:ellipsis}
+  .mid strong{font-size:13px;font-weight:900;letter-spacing:.08em;color:#F2C94C;white-space:nowrap}
+  .mid small{font-size:13px;font-weight:700;color:#B8A35A;white-space:nowrap}
   .ft{position:absolute;left:46px;right:46px;bottom:28px;display:flex;justify-content:space-between;font-size:16px;font-weight:800;letter-spacing:.06em;color:#6B7280;white-space:nowrap}
   .ft b{color:#fff}
 </style></head><body><div class="cap">
   <div class="hd">${c.logoMarca(100)}<h1>${titulo}</h1>
     <div class="dt"><b>${esc(c.fechaLarga(fecha))}</b><br>${n} partido${n === 1 ? '' : 's'}</div></div>
-  <div class="list">${ps.map(filaHTML).join('')}</div>
+  <div class="list">${ps.map((p) => filaHTML(p, h, estrella)).join('')}</div>
   <div class="ft"><span><b>MANZANA NBA</b> · manzanabasket.com</span><span>ESPN · @manzanaNBA</span></div>
 </div></body></html>`;
 }
@@ -366,10 +409,11 @@ async function main() {
   const temporada = ds.length ? ((await c.datosNBA()) || {}).jugadores : null;
 
   const nimg = Math.min(4, Math.ceil(ps.length / POR_IMAGEN)), tam = Math.ceil(ps.length / nimg);
+  const estrella = partidoDeLaNoche(ps);
   const grupos = [];
   for (let i = 0; i < ps.length; i += tam) grupos.push(ps.slice(i, i + tam));
   const paginas = [
-    ...grupos.map((g, i) => ({ html: tarjetaResultados(g, fecha, i + 1, grupos.length), nombre: `resultados_${fecha}_${i + 1}.png` })),
+    ...grupos.map((g, i) => ({ html: tarjetaResultados(g, fecha, i + 1, grupos.length, estrella), nombre: `resultados_${fecha}_${i + 1}.png` })),
     ...ds.map((j, i) => ({ html: tarjetaDestacado(j, fecha, temporada), nombre: `destacado_${fecha}_${i + 1}_${c.norm(j.nombre).replace(/ /g, '_')}.png` })),
   ];
   const imgs = await c.renderizar(paginas);
