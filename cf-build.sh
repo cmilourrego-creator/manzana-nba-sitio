@@ -4,7 +4,7 @@
 set -e
 rm -rf dist
 mkdir -p dist/.well-known
-cp index.html tailwind.css sw.js manifest.json datos_nba.json _headers \
+cp index.html privacidad.html tailwind.css sw.js manifest.json datos_nba.json _headers \
    favicon.ico icon-192.png icon-512.png icon-maskable-512.png \
    apple-touch-icon.png apple-touch-icon-precomposed.png og-manzana.png dist/
 cp .well-known/assetlinks.json dist/.well-known/
