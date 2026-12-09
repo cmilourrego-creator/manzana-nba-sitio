@@ -669,17 +669,6 @@
     .sbc.tc .sbc-st.in { background: #E11D48; border-color: #FB7185; color: #fff; }
     .sbc.tc .sbc-f { border-top-color: rgba(255,255,255,.16); color: rgba(255,255,255,.85); }
     .sbc.tc .sbc-f b { color: #fff; background: rgba(0,0,0,.3); padding: 2px 9px; border-radius: 99px; }
-    /* Jornada con muchos partidos: solo el Partido de la noche va grande; el resto, en filas compactas (~70px) */
-    .sbc.mini { padding: 8px 12px 7px; border-radius: 14px; }
-    .sbc.mini .sbc-m { grid-template-columns: 1fr auto 1fr; gap: 6px; }
-    .sbc.mini .sbc-t { flex-direction: row; gap: 7px; }
-    .sbc.mini .sbc-t:last-child { flex-direction: row-reverse; }
-    .sbc.mini .sbc-t img, .sbc.tc.mini .sbc-t img { width: 30px; height: 30px; padding: 3px; }
-    .sbc.mini .sbc-t b { font-size: 14px; } .sbc.mini .sbc-t small { display: none; }
-    .sbc.mini .sbc-s { font-size: 24px; gap: 6px; } .sbc.mini .sbc-h { font-size: 17px; }
-    .sbc.mini .sbc-st { margin-top: 3px; font-size: 9px; padding: 1px 6px; }
-    .sbc.mini .sbc-f { margin-top: 5px; padding-top: 5px; font-size: 10.5px; }
-    .sbc.mini::before, .sbc.mini::after { width: 80px; height: 80px; }
     /* Jugadores populares: tarjetas con foto y colores del equipo */
     #welcome-panel .wl-chips button.wlp { position: relative; overflow: hidden; display: flex; align-items: center; gap: 9px; height: 62px; padding: 0 8px 0 9px; border-radius: 14px; border: 1px solid rgba(255,255,255,.1); text-align: left; background: linear-gradient(100deg, var(--tcx, #151a23) 0%, var(--tcx2, #151a23) 48%, #121620 100%); box-shadow: 0 6px 16px rgba(0,0,0,.3); }
     #welcome-panel .wl-chips button.wlp:active { transform: scale(.97); }
@@ -2008,7 +1997,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v92</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v93</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3897,12 +3886,6 @@
       strip.prepend(best.c);
     }
 
-    function mzCompact(strip) {
-      const cards = [...strip.querySelectorAll('.sbc')];
-      if (cards.length < 5) return;                       // con pocos partidos, todas grandes
-      cards.forEach((c) => { if (!c.classList.contains('star')) c.classList.add('mini'); });
-    }
-
     async function fetchNBAScoreboard(customYYYYMMDD = null) {
       const strip = document.getElementById('scoreboard-games-strip');
       const spinIcon = document.getElementById('scoreboard-spin-icon');
@@ -4031,7 +4014,6 @@
           strip.appendChild(card);
         });
         mzStarGame(strip);
-        mzCompact(strip);
         strip.scrollLeft = prevStripScroll;
       } catch (err) {
         console.warn('Error fetching NBA Scoreboard:', err);
