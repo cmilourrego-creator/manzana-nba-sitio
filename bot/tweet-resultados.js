@@ -46,6 +46,8 @@ function partidos(sb) {
         record: t.records?.find((r) => r.type === 'total' || r.name === 'overall')?.summary || '',
         gana: !!t.winner,
         pts_lider: lider(t, 'points'),
+        reb_lider: lider(t, 'rebounds'),
+        ast_lider: lider(t, 'assists'),
       };
     };
     const visita = eq('away'), local = eq('home');
@@ -91,56 +93,120 @@ function nota(j) {
 }
 
 // ---------------- Tarjeta de resultados ----------------
-function filaHTML(p) {
+// Partido de la noche: el más reñido (mismo criterio que el resumen de Telegram). Solo con 2 o más partidos.
+function partidoDeLaNoche(ps) {
+  if (ps.length < 2) return null;
+  const m = ps.map((p) => {
+    const dif = Math.abs(p.visita.pts - p.local.pts), total = p.visita.pts + p.local.pts;
+    return { id: p.id, dif, total, nota: Math.max(0, 25 - dif) + Math.min(10, Math.max(0, (total - 200) / 4)) };
+  }).sort((a, b) => b.nota - a.nota || b.total - a.total)[0];
+  if (m.dif > 10 && m.total < 235) return null;      // ningún partido fue reñido ni de muchos puntos: no se inventa un destacado
+  const motivo = m.dif <= 3 ? `Final apretado: ${m.dif} punto${m.dif === 1 ? '' : 's'}`
+    : m.dif <= 8 ? `Duelo parejo: ${m.dif} puntos`
+    : m.total >= 240 ? `Muchos puntos: ${m.total} en total` : `El más reñido: ${m.dif} puntos`;
+  return { id: m.id, motivo };
+}
+
+function filaHTML(p, alto, estrella, hb) {
+  const alta = alto >= 190;     // con pocos partidos la fila es alta y muestra los líderes de cada equipo
+  const star = estrella && estrella.id === p.id;
   const lado = (t, der) => `
     <div class="eq ${t.gana ? 'w' : 'l'} ${der ? 'der' : ''}">
-      <div class="lg" style="background:radial-gradient(circle at 50% 40%, ${t.color}55, transparent 70%)"><img src="${esc(t.logo)}"></div>
+      <div class="lg"><img src="${esc(t.logo)}"></div>
       <div class="tx"><b>${esc(t.abr)}</b><i>${esc(t.record)}</i></div>
       <div class="pt">${t.pts}</div>
     </div>`;
   const top = [p.visita, p.local].filter((t) => t.pts_lider).sort((a, b) => b.pts_lider.valor - a.pts_lider.valor)[0];
-  return `<div class="row">
-    ${lado(p.visita, false)}
-    <div class="mid"><span>${p.ot ? 'FINAL · ' + esc(p.ot) : 'FINAL'}</span>${top ? `<em>${esc(top.pts_lider.corto)} ${top.pts_lider.valor} PTS</em>` : ''}</div>
-    ${lado(p.local, true)}
+  const lideres = (t) => [['PTS', t.pts_lider], ['REB', t.reb_lider], ['AST', t.ast_lider]].filter((x) => x[1])
+    .map(([k, l]) => `<div class="ld"><b>${l.valor}</b><u>${k}</u><span>${esc(l.corto)}</span></div>`).join('');
+  const centro = `<span class="fi">${p.ot ? 'FINAL · ' + esc(p.ot) : 'FINAL'}</span>${!alta && top && !star ? `<em>${esc(top.pts_lider.corto)} ${top.pts_lider.valor} PTS</em>` : ''}${star ? `<strong>★ PARTIDO DE LA NOCHE</strong>${alta ? `<small>${esc(estrella.motivo)}</small>` : `<em>${esc(estrella.motivo)}</em>`}` : ''}`;
+  const main = `<div class="main">${lado(p.visita, false)}<div class="mid">${centro}</div>${lado(p.local, true)}</div>`;
+  if (!alta) return `<div class="row ${star ? 'star' : ''}" style="height:${alto}px">${main}</div>`;
+  return `<div class="row alta ${star ? 'star' : ''}" style="height:${alto}px">${main}
+    <div class="lds"><div class="lc">${lideres(p.visita)}</div><div class="lc der">${lideres(p.local)}</div></div>
   </div>`;
 }
 
-function tarjetaResultados(ps, fecha, pagina, paginas) {
-  const titulo = paginas > 1 ? `Resultados<br><span>NBA ${pagina}/${paginas}</span>` : 'Resultados<br><span>NBA</span>';
-  const n = ps.length, h = Math.min(150, Math.floor((1080 - 12 * (n - 1)) / Math.max(n, 1)));
+// Estilo de los posts de Instagram de Manzana NBA: fondo azul noche, Barlow Condensed en cursiva,
+// franja de 4 colores, líneas de cancha, pie con degradado de marca.
+function tarjetaResultados(ps, fecha, pagina, paginas, estrella) {
+  const n = ps.length;
+  const compacto = n >= 6;                       // con muchos partidos el título va en una sola línea
+  const top = compacto ? 330 : 440, fondo = 1180;
+  const tope = n <= 2 ? 330 : n === 3 ? 236 : n <= 5 ? 176 : 150;
+  const h = Math.min(tope, Math.floor((fondo - top - 10 * (n - 1)) / Math.max(n, 1)));
+  const hf = h >= 190 ? Math.round(h * 0.56) : h;        // alto de la franja del marcador
+  const hb = Math.min(hf, 124);                          // tamaño base de logos y cifras
+  const sufijo = paginas > 1 ? ` ${pagina}/${paginas}` : '';
+  const titulo = compacto
+    ? `<div class="big one"><span>Resultados</span><span class="l2">NBA${sufijo}</span></div>`
+    : `<div class="big"><span>Resultados</span><span class="l2">NBA${sufijo}</span></div>`;
   return `<!DOCTYPE html><html><head><meta charset="utf-8">${c.FUENTES}
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,800;1,900&display=swap" rel="stylesheet">
 <style>
+  :root{--bg:#0B1220;--line:#1A2744;--muted:#8A99B8;--red:#E5484D;--orange:#F59E1B;--yellow:#F2C94C;--green:#2FB86B;--text:#F3F7FF}
   *{box-sizing:border-box;margin:0;padding:0}
-  body{width:1080px;height:1350px;background:#050506;color:#fff;font-family:'Inter',sans-serif;overflow:hidden}
-  .cap{position:relative;width:1080px;height:1350px}
-  .hd{display:flex;align-items:center;gap:22px;height:176px;padding:40px 46px 26px}
-  .hd svg{flex:none;width:100px;height:100px}
-  .hd h1{flex:1;font-family:'Archivo Black','Inter',sans-serif;font-size:66px;line-height:.92;letter-spacing:-.02em;text-transform:uppercase;white-space:nowrap}
-  .hd h1 span{background:linear-gradient(90deg,#E5484D,#F59E1B,#F2C94C,#2FB86B);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .dt{flex:none;padding:12px 20px;border:1px solid #23232A;border-radius:16px;background:#121216;text-align:right;font-size:16px;font-weight:800;letter-spacing:.08em;line-height:1.5;text-transform:uppercase;color:#9CA3AF}
-  .dt b{color:#fff}
-  .list{display:flex;flex-direction:column;gap:12px;padding:6px 46px 0}
-  .row{display:flex;align-items:center;height:${h}px;border:1px solid #1C1C22;border-radius:20px;background:linear-gradient(90deg,#101014,#0B0B0E 50%,#101014);padding:0 22px}
-  .eq{flex:1;display:flex;align-items:center;gap:16px;min-width:0}
+  body{width:1080px;height:1350px;background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;overflow:hidden}
+  .cap{position:relative;width:1080px;height:1350px;overflow:hidden}
+  .bc,.big,.tag,.date,.fi,.tx b,.pt,.ft,.mid strong,.mid small,.ld b,.ld u{font-family:'Barlow Condensed','Arial Narrow',Arial,sans-serif}
+  .court{position:absolute;inset:0;width:100%;height:100%}
+  .slash{position:absolute;left:80px;top:74px;display:flex;transform:skewX(-24deg);transform-origin:left top}
+  .slash i{display:block;width:34px;height:16px}
+  .slash i:nth-child(1){background:var(--red)}.slash i:nth-child(2){background:var(--orange)}
+  .slash i:nth-child(3){background:var(--yellow)}.slash i:nth-child(4){background:var(--green)}
+  .tag{position:absolute;left:290px;top:62px;font-weight:700;font-size:30px;letter-spacing:6px;color:var(--yellow);text-transform:uppercase}
+  .date{position:absolute;right:80px;top:62px;font-weight:600;font-size:30px;letter-spacing:3px;color:var(--muted);text-transform:uppercase;text-align:right}
+  .big{position:absolute;left:70px;top:${compacto ? 130 : 150}px;font-weight:900;font-style:italic;line-height:.84;letter-spacing:-2px;font-size:${compacto ? 150 : 190}px;text-transform:uppercase}
+  .big span{display:block}
+  .big .l2{color:transparent;-webkit-text-stroke:4px var(--text)}
+  .big.one span{display:inline-block;margin-right:28px}
+  .list{position:absolute;left:80px;right:80px;top:${top}px;bottom:${1350 - fondo}px;display:flex;flex-direction:column;justify-content:${n <= 5 ? 'center' : 'flex-start'};gap:10px}
+  .row{position:relative;display:flex;flex-direction:column;justify-content:center;border-top:2px solid var(--line)}
+  .row:last-child{border-bottom:2px solid var(--line)}
+  .main{display:flex;align-items:center;height:${hf}px}
+  .row:not(.alta) .main{height:100%}
+  .eq{flex:1;display:flex;align-items:center;gap:14px;min-width:0}
   .eq.der{flex-direction:row-reverse;text-align:right}
-  .lg{flex:none;width:${Math.round(h * 0.68)}px;height:${Math.round(h * 0.68)}px;border-radius:50%;display:flex;align-items:center;justify-content:center}
-  .lg img{width:84%;height:84%;object-fit:contain}
-  .tx b{display:block;font-family:'Archivo Black',sans-serif;font-size:${Math.round(h * 0.26)}px;letter-spacing:.01em}
-  .tx i{font-style:normal;font-size:16px;font-weight:600;color:#6B7280}
-  .pt{margin:0 6px 0 auto;font-family:'Archivo Black',sans-serif;font-size:${Math.round(h * 0.42)}px;font-variant-numeric:tabular-nums}
-  .eq.der .pt{margin:0 auto 0 6px}
-  .eq.l .pt,.eq.l .tx b{color:#5B5F69}
-  .mid{flex:none;width:250px;text-align:center;display:flex;flex-direction:column;gap:6px}
-  .mid span{font-size:15px;font-weight:900;letter-spacing:.14em;color:#F59E1B}
-  .mid em{font-style:normal;font-size:15px;font-weight:700;color:#9CA3AF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .ft{position:absolute;left:46px;right:46px;bottom:28px;display:flex;justify-content:space-between;font-size:16px;font-weight:800;letter-spacing:.06em;color:#6B7280;white-space:nowrap}
-  .ft b{color:#fff}
+  .lg{flex:none;width:${Math.round(hb * 0.62)}px;height:${Math.round(hb * 0.62)}px;display:flex;align-items:center;justify-content:center}
+  .lg img{width:100%;height:100%;object-fit:contain}
+  .tx b{display:block;font-weight:800;font-size:${Math.round(hb * 0.5)}px;line-height:.95;text-transform:uppercase;letter-spacing:.5px}
+  .tx i{font-style:normal;font-size:${Math.max(17, Math.round(hb * 0.17))}px;font-weight:600;color:var(--muted)}
+  .pt{margin:0 4px 0 auto;font-weight:900;font-style:italic;font-size:${Math.round(hb * 0.72)}px;line-height:1;font-variant-numeric:tabular-nums}
+  .eq.der .pt{margin:0 auto 0 4px}
+  .eq.l .pt,.eq.l .tx b{color:#46567a}
+  .eq.w .tx b{color:var(--text)}
+  .mid{flex:none;width:236px;text-align:center;display:flex;flex-direction:column;gap:4px}
+  .mid .fi{font-weight:700;font-size:26px;letter-spacing:5px;color:var(--orange)}
+  .mid em{font-style:normal;font-size:16px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row:not(.alta) .mid strong{font-size:19px;letter-spacing:1px}
+  .mid strong{font-weight:800;font-size:22px;letter-spacing:2px;color:var(--yellow);white-space:nowrap}
+  .mid small{font-weight:600;font-size:20px;letter-spacing:1px;color:#B8A35A;white-space:nowrap}
+  .row.star{border-top-color:var(--yellow);background:linear-gradient(90deg,#1c1a12,#111827 50%,#1c1a12)}
+  .row.star .eq.w .pt{color:var(--yellow)}
+  .lds{display:flex;gap:18px;height:${h - hf}px;padding:14px 4px 10px;border-top:2px solid var(--line)}
+  .lc{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+  .lc.der{align-items:flex-end;text-align:right}
+  .ld{display:flex;align-items:baseline;gap:10px;font-size:22px;font-weight:600;color:#C9D3E8;white-space:nowrap;max-width:100%}
+  .lc.der .ld{flex-direction:row-reverse}
+  .ld b{font-weight:900;font-style:italic;font-size:36px;color:var(--text);min-width:44px;text-align:center;line-height:1}
+  .ld u{text-decoration:none;font-weight:700;font-size:19px;letter-spacing:3px;color:var(--orange)}
+  .ld span{overflow:hidden;text-overflow:ellipsis}
+  .ft{position:absolute;left:80px;right:80px;bottom:56px;display:flex;align-items:center;gap:22px}
+  .ft .lg2{width:64px;height:64px}
+  .ft b{display:block;font-size:34px;font-weight:800;letter-spacing:1px;text-transform:uppercase;line-height:1}
+  .ft span{color:var(--muted);font-size:24px;font-weight:600}
+  .ft .url{margin-left:auto;font-weight:700;font-size:27px;letter-spacing:.5px}
+  .ft:before{content:"";position:absolute;left:0;right:0;top:-30px;height:3px;background:linear-gradient(90deg,var(--red) 0 25%,var(--orange) 25% 50%,var(--yellow) 50% 75%,var(--green) 75%)}
 </style></head><body><div class="cap">
-  <div class="hd">${c.logoMarca(100)}<h1>${titulo}</h1>
-    <div class="dt"><b>${esc(c.fechaLarga(fecha))}</b><br>${n} partido${n === 1 ? '' : 's'}</div></div>
-  <div class="list">${ps.map(filaHTML).join('')}</div>
-  <div class="ft"><span><b>MANZANA NBA</b> · manzanabasket.com</span><span>ESPN · @manzanaNBA</span></div>
+  <svg class="court" viewBox="0 0 1080 1350" fill="none" stroke="#1A2744" stroke-width="3">
+    <circle cx="1080" cy="0" r="420"/><circle cx="1080" cy="0" r="760"/>
+  </svg>
+  <div class="slash"><i></i><i></i><i></i><i></i></div>
+  <div class="tag">La jornada</div>
+  <div class="date">${esc(c.fechaLarga(fecha))} · ${n} partido${n === 1 ? '' : 's'}</div>
+  ${titulo}
+  <div class="list">${ps.map((p) => filaHTML(p, h, estrella, hb)).join('')}</div>
+  <div class="ft"><div class="lg2">${c.logoMarca(64, 'mkbF')}</div><div><b>Manzana NBA</b><span>@manzanaNBA · ESPN</span></div><div class="url">manzanabasket.com</div></div>
 </div></body></html>`;
 }
 
@@ -366,10 +432,11 @@ async function main() {
   const temporada = ds.length ? ((await c.datosNBA()) || {}).jugadores : null;
 
   const nimg = Math.min(4, Math.ceil(ps.length / POR_IMAGEN)), tam = Math.ceil(ps.length / nimg);
+  const estrella = partidoDeLaNoche(ps);
   const grupos = [];
   for (let i = 0; i < ps.length; i += tam) grupos.push(ps.slice(i, i + tam));
   const paginas = [
-    ...grupos.map((g, i) => ({ html: tarjetaResultados(g, fecha, i + 1, grupos.length), nombre: `resultados_${fecha}_${i + 1}.png` })),
+    ...grupos.map((g, i) => ({ html: tarjetaResultados(g, fecha, i + 1, grupos.length, estrella), nombre: `resultados_${fecha}_${i + 1}.png` })),
     ...ds.map((j, i) => ({ html: tarjetaDestacado(j, fecha, temporada), nombre: `destacado_${fecha}_${i + 1}_${c.norm(j.nombre).replace(/ /g, '_')}.png` })),
   ];
   const imgs = await c.renderizar(paginas);
