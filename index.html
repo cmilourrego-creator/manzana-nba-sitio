@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
+  <!-- Las direcciones viejas (Netlify, workers.dev) mandan a la oficial para que todas las visitas sumen en un solo lugar -->
+  <script>try{if(/(^|\.)netlify\.app$|\.workers\.dev$/.test(location.hostname))location.replace('https://manzanabasket.com'+location.pathname+location.search+location.hash)}catch(e){}</script>
   <title>Manzana NBA · Estadísticas, percentiles y lesiones NBA en español</title>
   <link rel="canonical" href="https://manzanabasket.com/" />
   <meta property="og:url" content="https://manzanabasket.com/" />
@@ -545,7 +547,7 @@
     .pb-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
     .pb-q { text-align: center; font-weight: 900; font-size: 12.5px; letter-spacing: .04em; color: #CBD5E1; padding: 8px 0 2px; }
     .pb-q span { color: #8A94A8; font-weight: 800; }
-    .pb { position: relative; display: grid; grid-template-columns: 48px 1fr; align-items: center; min-height: 128px; gap: 10px; padding: 11px 12px 11px 10px; border-radius: 14px; background: linear-gradient(100deg, var(--pc2, #141922) 0%, #10141b 70%); border: 1px solid rgba(255,255,255,.07); overflow: hidden; }
+    .pb { position: relative; display: grid; grid-template-columns: 48px 1fr; align-items: center; min-height: 132px; gap: 10px; padding: 11px 12px 11px 10px; border-radius: 14px; background: linear-gradient(100deg, var(--pc2, #141922) 0%, #10141b 70%); border: 1px solid rgba(255,255,255,.07); overflow: hidden; }
     .pb::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--pc, #334155); }
     .pb-av { position: relative; width: 46px; height: 46px; border-radius: 50%; background: #1e2430; overflow: hidden; box-shadow: 0 0 0 2px var(--pc, #334155); align-self: center; }
     .pb-av img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: cover; object-position: top center; }
@@ -1337,7 +1339,7 @@
 #hl-capture .hl-url{position:absolute;left:60px;bottom:22px;font-size:24px;color:#93A1BC;font-weight:600}
 </style>
   <!-- Estilos Tailwind compilados (antes se generaban en el navegador con cdn.tailwindcss.com). Regenerar si se agregan clases nuevas: ver README -->
-  <link rel="stylesheet" href="tailwind.css?v=88" />
+  <link rel="stylesheet" href="tailwind.css?v=91" />
 </head>
 <body class="min-h-screen flex flex-col selection:bg-emerald-500 selection:text-white">
 
@@ -1995,7 +1997,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v88</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v91</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -4392,17 +4394,22 @@
     function bxPer(n) { return n <= 4 ? `${n}C` : (n === 5 ? 'TE' : `TE${n - 4}`); }
     function bxPerLong(n) { return n <= 4 ? `${BX_ORD[n]} cuarto` : (n === 5 ? 'tiempo extra' : `${n - 4}º tiempo extra`); }
     function bxShotEs(type, text, val) {
-      const t = `${type} ${text}`.toLowerCase();
+      // Se lee solo la descripción de la jugada (sin el nombre del jugador: «Tipton», «Hooker»... no deben activar palabras clave)
+      const t = `${type} ${String(text).replace(/^.*?\bmakes\b/i, '')}`.toLowerCase();
       const ft = (text.match(/(\d+)-foot/) || [])[1];
       const m = ft ? `${(Number(ft) * 0.3048).toFixed(1).replace('.', ',')} m` : '';
-      const mod = /step ?back/.test(t) ? ' step-back' : /fade ?away/.test(t) ? ' en fadeaway' : /pull ?up/.test(t) ? ' tras bote' : /float/.test(t) ? ' flotado' : /turnaround/.test(t) ? ' en giro' : /running/.test(t) ? ' en carrera' : '';
-      if (val === 3) return `<span class="x3">Triple</span>${mod}${m ? ' de ' + m : ''}`;
+      const dist = m ? ` de ${m}` : '';
+      const bank = /bank/.test(t) ? ' con tablero' : '';
+      const mod = (/step ?back/.test(t) ? ' en step-back' : /fade ?away/.test(t) ? ' en fadeaway' : /pull ?up/.test(t) ? ' tras bote' : /turnaround/.test(t) ? ' en giro' : /running/.test(t) ? ' en carrera' : '') + bank;
+      if (val === 3) return /heave/.test(t) ? '<span class="x3">Triple</span> desde media cancha' : `<span class="x3">Triple</span>${mod}${dist}`;
       if (/alley ?oop/.test(t)) return /dunk/.test(t) ? 'Alley-oop con mate' : 'Alley-oop';
-      if (/dunk/.test(t)) return /putback|tip/.test(t) ? 'Mate de palmeo' : /driving|cutting|running/.test(t) ? 'Mate en penetración' : 'Mate';
-      if (/putback|tip shot/.test(t)) return 'Palmeo';
-      if (/hook/.test(t)) return `Gancho${m ? ' de ' + m : ''}`;
-      if (/layup|finger roll/.test(t)) return /reverse/.test(t) ? 'Bandeja reversa' : /driving|cutting/.test(t) ? 'Bandeja en penetración' : 'Bandeja';
-      return `Tiro${mod}${m ? ' de ' + m : ''}`;
+      if (/dunk/.test(t)) return /putback|\btip\b/.test(t) ? 'Mate de palmeo' : /reverse/.test(t) ? 'Mate reverso' : 'Mate';
+      if (/putback|\btip\b/.test(t)) return 'Palmeo';
+      if (/hook/.test(t)) return `Gancho${/turnaround/.test(t) ? ' en giro' : ''}${bank}${dist}`;
+      if (/layup|finger roll/.test(t)) return /reverse/.test(t) ? 'Bandeja reversa' : 'Bandeja';
+      if (/float/.test(t)) return `Floater${bank}${dist}`;
+      if (/heave/.test(t)) return 'Tiro desde media cancha';
+      return `Tiro${mod}${dist}`;
     }
     function bxPlaysHtml(c) {
       const plays = c.plays || [];
@@ -4418,7 +4425,7 @@
         // Se aclara el MISMO color (no se cambia por el secundario) para que cada equipo conserve su identidad
         const mx = (h) => { const n = parseInt(String(h || '').replace('#', '').slice(0, 6), 16); return isNaN(n) ? 0 : Math.max(n >> 16, (n >> 8) & 255, n & 255) / 255; };
         const col = mx(pal[0]) < 0.45 ? mlMix(pal[0], lum(pal[0]) < 0.06 ? 45 : 60, '#ffffff') : pal[0];
-        tInfo[id] = { ab, name: tm ? tm[1] : ab, col, bg: pal[0], logo: tm ? `https://a.espncdn.com/i/teamlogos/nba/500/${tm[3]}.png` : '' };
+        tInfo[id] = { ab, name: String(x.team?.location || (tm ? tm[1] : ab)).replace(/^Los Angeles$/, 'Los Ángeles'), col, bg: pal[0], logo: tm ? `https://a.espncdn.com/i/teamlogos/nba/500/${tm[3]}.png` : '' };
       });
       const names = {};
       (c.teams || []).forEach((t) => (t.players || []).forEach((p) => { names[p.id] = { n: p.name, full: p.fullName, photo: p.photo }; }));
@@ -4454,7 +4461,7 @@
         if (p.shootingPlay && !/free throw/i.test(typ) && pid) streak[pid] = made ? (streak[pid] || 0) + 1 : 0;
         const lead = Math.sign(aS - hS);
         let leadTag = '';
-        if (p.scoringPlay && lead !== lastLead) leadTag = lead === 0 ? 'Empata' : 'Pasa adelante';
+        if (p.scoringPlay && lead !== lastLead) leadTag = lead === 0 ? 'Empata' : 'Pasa al frente';
         if (p.scoringPlay) lastLead = lead;
         const stl = txt.match(/\(([^()]+?) steals\)/i), blk = txt.match(/^(.+?) blocks /i);
         const ftMade = p.scoringPlay && /free throw/i.test(typ);
