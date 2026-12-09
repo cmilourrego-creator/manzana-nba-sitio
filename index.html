@@ -1339,7 +1339,7 @@
 #hl-capture .hl-url{position:absolute;left:60px;bottom:22px;font-size:24px;color:#93A1BC;font-weight:600}
 </style>
   <!-- Estilos Tailwind compilados (antes se generaban en el navegador con cdn.tailwindcss.com). Regenerar si se agregan clases nuevas: ver README -->
-  <link rel="stylesheet" href="tailwind.css?v=90" />
+  <link rel="stylesheet" href="tailwind.css?v=91" />
 </head>
 <body class="min-h-screen flex flex-col selection:bg-emerald-500 selection:text-white">
 
@@ -1997,7 +1997,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v90</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v91</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -4403,10 +4403,10 @@
       const mod = (/step ?back/.test(t) ? ' en step-back' : /fade ?away/.test(t) ? ' en fadeaway' : /pull ?up/.test(t) ? ' tras bote' : /turnaround/.test(t) ? ' en giro' : /running/.test(t) ? ' en carrera' : '') + bank;
       if (val === 3) return /heave/.test(t) ? '<span class="x3">Triple</span> desde media cancha' : `<span class="x3">Triple</span>${mod}${dist}`;
       if (/alley ?oop/.test(t)) return /dunk/.test(t) ? 'Alley-oop con mate' : 'Alley-oop';
-      if (/dunk/.test(t)) return /putback|\btip\b/.test(t) ? 'Mate de palmeo' : /driving/.test(t) ? 'Mate en penetración' : /cutting/.test(t) ? 'Mate en corte' : /running/.test(t) ? 'Mate en carrera' : /reverse/.test(t) ? 'Mate reverso' : 'Mate';
+      if (/dunk/.test(t)) return /putback|\btip\b/.test(t) ? 'Mate de palmeo' : /reverse/.test(t) ? 'Mate reverso' : 'Mate';
       if (/putback|\btip\b/.test(t)) return 'Palmeo';
-      if (/hook/.test(t)) return `Gancho${/turnaround/.test(t) ? ' en giro' : /driving/.test(t) ? ' en penetración' : ''}${bank}${dist}`;
-      if (/layup|finger roll/.test(t)) return /reverse/.test(t) ? 'Bandeja reversa' : /driving/.test(t) ? 'Bandeja en penetración' : /cutting/.test(t) ? 'Bandeja en corte' : /running/.test(t) ? 'Bandeja en carrera' : 'Bandeja';
+      if (/hook/.test(t)) return `Gancho${/turnaround/.test(t) ? ' en giro' : ''}${bank}${dist}`;
+      if (/layup|finger roll/.test(t)) return /reverse/.test(t) ? 'Bandeja reversa' : 'Bandeja';
       if (/float/.test(t)) return `Floater${bank}${dist}`;
       if (/heave/.test(t)) return 'Tiro desde media cancha';
       return `Tiro${mod}${dist}`;
