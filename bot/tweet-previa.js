@@ -201,21 +201,36 @@ function textoLesiones(ps, porEquipo, fecha) {
 const ENCUESTAS = Math.max(0, Math.min(10, Number(process.env.TELEGRAM_ENCUESTAS ?? 4)));
 const pctVictorias = (rec) => { const [g, p] = String(rec || '').split('-').map(Number); return g + p > 0 ? g / (g + p) : 0.5; };
 
-function textoLesionesTelegram(ps, porEquipo, fecha) {
+// Reporte de bajas para Telegram → { cab, bloques, pie }. Va completo: si no cabe en el pie de foto (1024),
+// la foto lleva solo la cabecera y el detalle sale en mensajes aparte.
+function partesLesionesTelegram(ps, porEquipo, fecha) {
   const eq = (t) => {
     const ls = porEquipo[t.abr] || [];
     return ls.length ? ls.map((r) => `${r.estado === 'baja' ? '🔴' : '🟠'} ${tg.escH(r.nombre)}${r.parte ? ` <i>(${tg.escH(r.parte)})</i>` : ''}`).join(', ') : '✅ sin bajas importantes';
   };
-  const bloques = ps.map((p) => `🕘 <b>${tg.escH(p.hora)} · ${tg.escH(p.visita.abr)} @ ${tg.escH(p.local.abr)}</b>\n${tg.escH(p.visita.abr)}: ${eq(p.visita)}\n${tg.escH(p.local.abr)}: ${eq(p.local)}`);
-  const cab = `🚑 <b>Bajas clave NBA · ${c.fechaCorta(fecha)}</b> (hora Chile)\n🔴 baja · 🟠 duda\n\n`;
-  const pie = '\n\n🔮 Abajo: proyecciones y encuestas ¿Quién gana? 👇';
-  let txt = cab + bloques.join('\n\n') + pie;
-  // Si no cabe en el pie de foto (1024), solo partidos y bajas confirmadas
-  if (txt.length > 1024) txt = cab + ps.map((p) => {
-    const b = [...(porEquipo[p.visita.abr] || []), ...(porEquipo[p.local.abr] || [])].filter((r) => r.estado === 'baja').map((r) => tg.escH(r.nombre.split(' ').slice(1).join(' ') || r.nombre));
-    return `• <b>${tg.escH(p.hora)} ${tg.escH(p.visita.abr)} @ ${tg.escH(p.local.abr)}</b>${b.length ? ': ' + b.join(', ') : ''}`;
-  }).join('\n') + pie;
-  return txt;
+  return {
+    cab: `🚑 <b>Bajas clave NBA · ${c.fechaCorta(fecha)}</b> (hora Chile)\n🔴 baja · 🟠 duda`,
+    bloques: ps.map((p) => `🕘 <b>${tg.escH(p.hora)} · ${tg.escH(p.visita.abr)} @ ${tg.escH(p.local.abr)}</b>\n${tg.escH(p.visita.abr)}: ${eq(p.visita)}\n${tg.escH(p.local.abr)}: ${eq(p.local)}`),
+    pie: '🔮 Abajo: proyecciones y encuestas ¿Quién gana? 👇',
+  };
+}
+function textoLesionesTelegram(ps, porEquipo, fecha) {
+  const { cab, bloques, pie } = partesLesionesTelegram(ps, porEquipo, fecha);
+  return [cab, ...bloques, pie].join('\n\n');
+}
+// Mensajes a enviar: [pie de foto, ...mensajes de detalle] (cada mensaje ≤ 3800 caracteres)
+function mensajesLesionesTelegram(ps, porEquipo, fecha) {
+  const { cab, bloques, pie } = partesLesionesTelegram(ps, porEquipo, fecha);
+  const todo = [cab, ...bloques, pie].join('\n\n');
+  if (todo.length <= 1024) return [todo];
+  const msgs = [];
+  let act = '';
+  for (const b of [...bloques, pie]) {
+    if (act && (act + '\n\n' + b).length > 3800) { msgs.push(act); act = ''; }
+    act = act ? act + '\n\n' + b : b;
+  }
+  if (act) msgs.push(act);
+  return [`${cab}\n\n📋 Detalle por partido aquí abajo 👇`, ...msgs];
 }
 
 // Grupo de la comunidad: pronósticos del día + encuesta pública del partido de la noche
@@ -224,13 +239,19 @@ function textoGrupoPrevia(ps, fecha) {
   return `🔮 <b>PRONÓSTICOS DE HOY · ${c.fechaCorta(fecha)}</b>\n\n${lin.join('\n')}\n<i>(hora Chile)</i>\n\n`
     + `✍️ Responde con tus ganadores y el marcador del partido que más te guste.\nMañana vemos quién acertó 👀`;
 }
-const partidoDeLaNoche = (ps) => ps.filter((p) => p.estado === 'pre').map((p) => `${p.visita.abr} @ ${p.local.abr} (${p.hora})`);
+// Telegram admite 10 opciones: si hay más partidos, quedan los 10 de mejor récord combinado (en orden de hora)
+const partidoDeLaNoche = (ps) => ps.filter((p) => p.estado === 'pre')
+  .map((p, i) => ({ p, i, n: pctVictorias(p.visita.record) + pctVictorias(p.local.record) }))
+  .sort((a, b) => b.n - a.n).slice(0, 10).sort((a, b) => a.i - b.i)
+  .map(({ p }) => `${p.visita.abr} @ ${p.local.abr} (${p.hora})`);
 
 async function publicarTelegram(ps, porEquipo, fecha, imgLes, imgProy) {
-  console.log(`\n--- Telegram (previa)\n${textoLesionesTelegram(ps, porEquipo, fecha)}\n`);
+  const lesMsgs = mensajesLesionesTelegram(ps, porEquipo, fecha);
+  console.log(`\n--- Telegram (previa)\n${lesMsgs.join('\n\n[siguiente mensaje]\n')}\n`);
   console.log(`--- Grupo (previa)\n${textoGrupoPrevia(ps, fecha)}\nEncuesta pública: ${partidoDeLaNoche(ps).join(' | ')}\n`);
   await tg.seguro('previa', async () => {
-    await tg.fotos(imgLes, textoLesionesTelegram(ps, porEquipo, fecha));
+    await tg.fotos(imgLes, lesMsgs[0]);
+    for (const m of lesMsgs.slice(1)) await tg.mensaje(m, { silencio: true });
     await tg.fotos(imgProy, tg.escH(pr.texto(ps, fecha).replace(/\n*#\S+(\s+#\S+)*\s*$/, '')) + await tg.invitacionBot(), { silencio: true });
     const top = ps.filter((p) => p.estado === 'pre')
       .sort((a, b) => (pctVictorias(b.visita.record) + pctVictorias(b.local.record)) - (pctVictorias(a.visita.record) + pctVictorias(a.local.record)))
@@ -303,4 +324,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch((e) => { console.error(e.message || e); process.exit(1); });
-module.exports = { reporteLesiones, textoGrupoPrevia, partidoDeLaNoche };
+module.exports = { reporteLesiones, textoGrupoPrevia, partidoDeLaNoche, mensajesLesionesTelegram };
