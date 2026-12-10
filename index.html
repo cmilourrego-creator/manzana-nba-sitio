@@ -842,6 +842,8 @@
     .mz-toolbar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; min-width: 0; padding: 12px 4px 10px; border-radius: 16px; background: linear-gradient(180deg, #18181D, #0F0F13); border: 1px solid #26262B; color: #E2E8F0; font-size: 11.5px; font-weight: 800; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 8px 18px rgba(0,0,0,.35); transition: transform .12s, border-color .15s; }
     .mz-toolbar button:active { transform: scale(.95); }
     .mz-toolbar button span:last-child { white-space: nowrap; }
+    .mz-dot { position: absolute; top: -5px; right: -7px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #E5484D; color: #fff; font: 800 10.5px/14px system-ui, sans-serif; text-align: center; border: 2px solid #000; box-sizing: border-box; pointer-events: none; }
+    .mzb-chip, #mz-tabbar .tbc { position: relative; }
     .mzb-chip { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.3); }
     .mzb-chip svg { width: 21px; height: 21px; }
     .mz-toolbar .star .mzb-chip { background: linear-gradient(135deg, #F7D774, #D9961A); color: #2a1a00; box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 5px 14px rgba(242,201,76,.3); }
@@ -6731,6 +6733,40 @@
       mzCh = { t: Date.now(), data: d };
       return d;
     }
+    // Aviso en el botón Lesiones: cuántas figuras (una por equipo) están de baja según los reportes de las últimas 24 h.
+    // Es un círculo sobre el ícono: no agrega alto a la página.
+    const MZ_FIGURAS = ['Jalen Johnson', 'Julius Randle', 'Jayson Tatum', 'Donovan Mitchell', 'Cooper Flagg', 'Nikola Jokic', 'Cade Cunningham', 'Stephen Curry',
+      'Kevin Durant', 'Tyrese Haliburton', 'Luka Doncic', 'Giannis Antetokounmpo', 'Trae Young', 'Tyler Herro', 'Anthony Edwards', 'Zion Williamson', 'Jalen Brunson',
+      'Shai Gilgeous-Alexander', 'Paolo Banchero', 'Devin Booker', 'Ja Morant', 'Victor Wembanyama', 'Domantas Sabonis', 'Scottie Barnes', 'Jaren Jackson',
+      'LeBron James', 'Brandon Ingram'].map((n) => nbaNorm(n));
+    async function mzBadgeLes() {
+      try {
+        const d = await mzFetchCh();
+        const desde = Date.now() - 864e5;
+        const ult = {};
+        (d.items || []).forEach((it) => {
+          if (!it || it.tipo !== 'jugador' || !it.jugador) return;
+          const t = new Date(it.t).getTime();
+          if (!(t >= desde)) return;
+          const k = nbaNorm(it.jugador);
+          if (!MZ_FIGURAS.some((f) => k === f || k.startsWith(f + ' '))) return;
+          if (!ult[k] || t > ult[k].t) ult[k] = { t, e: it.estado };
+        });
+        const n = Object.values(ult).filter((x) => x.e === 'baja').length;
+        document.querySelectorAll('.mzb-chip, #mz-tabbar .tbc').forEach((c) => {
+          const b = c.closest('button.inj, button[data-tb="inj"]');
+          if (!b) return;
+          let dot = c.querySelector('.mz-dot');
+          if (!n) { if (dot) dot.remove(); b.removeAttribute('title'); return; }
+          if (!dot) { dot = document.createElement('i'); dot.className = 'mz-dot'; c.appendChild(dot); }
+          dot.textContent = String(n);
+          b.title = n + (n === 1 ? ' figura de baja' : ' figuras de baja') + ' en las últimas 24 h';
+        });
+      } catch (e) { /* sin datos: no se muestra nada */ }
+    }
+    setTimeout(mzBadgeLes, 4000);
+    setInterval(mzBadgeLes, 300000);
+
     function mzAgo(iso) {
       const t = new Date(iso);
       if (isNaN(t.getTime())) return '';
