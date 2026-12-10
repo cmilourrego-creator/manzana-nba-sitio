@@ -2000,7 +2000,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v95</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v96</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3889,6 +3889,21 @@
       strip.prepend(best.c);
     }
 
+    // Picks del día (los publica el bot). Se muestran en el pie de la tarjeta de los partidos que no han empezado.
+    let mzPicksAt = 0, mzPicksData = {};
+    async function mzPicks() {
+      if (Date.now() - mzPicksAt < 300000) return mzPicksData;
+      mzPicksAt = Date.now();
+      try {
+        const r = await fetch('https://raw.githubusercontent.com/cmilourrego-creator/manzana-nba-datos/main/picks.json?v=' + Math.floor(Date.now() / 300000));
+        const j = r.ok ? await r.json() : null;
+        const o = {};
+        ((j && j.picks) || []).forEach((p) => { if (p && p.id) o[String(p.id)] = p; });
+        mzPicksData = o;
+      } catch (e) { mzPicksData = {}; }
+      return mzPicksData;
+    }
+
     async function fetchNBAScoreboard(customYYYYMMDD = null) {
       const strip = document.getElementById('scoreboard-games-strip');
       const spinIcon = document.getElementById('scoreboard-spin-icon');
@@ -3925,6 +3940,7 @@
         }
 
         const events = data?.events || [];
+        const mzPk = await mzPicks();
         lastScoreboardEvents = events;
         scoreboardHasLive = events.some((ev) => ev.status?.type?.state === 'in');
         if (dateLabel) {
@@ -4007,9 +4023,11 @@
           const foot = sbL?.athlete?.shortName
             ? `${isCompleted ? '★ ' : ''}<em>${bxEsc(sbL.athlete.shortName)}</em>: ${bxEsc(sbVal(sbL.displayValue))}`
             : (hasScore ? 'Estadísticas del partido' : 'Previa del partido');
+          const pk = !hasScore && mzPk[String(ev.id)];
+          const footTxt = pk && /^[A-Z]{2,4}$/.test(pk.pick) ? `🎯 Pick: <em>${bxEsc(pk.pick)}</em>${pk.conf ? ' · confianza ' + bxEsc(String(pk.conf).replace('-', ' ')) : ''}` : foot;
           card.innerHTML = `
             <div class="sbc-m">${sbTeam(away, homeWon, 'VIS')}<div class="sbc-c">${center}${badge}</div>${sbTeam(home, awayWon, 'LOC')}</div>
-            <div class="sbc-f"><span>${foot}</span><b>${hasScore ? 'Boxscore' : 'Cara a cara'} ›</b></div>`;
+            <div class="sbc-f"><span>${footTxt}</span><b>${hasScore ? 'Boxscore' : 'Cara a cara'} ›</b></div>`;
 
           card.addEventListener('click', () => openGameBoxscoreModal(ev.id));
           card._mz = { done: isCompleted, a: Number(awayScore), h: Number(homeScore), det: String(statusType.shortDetail || statusType.detail || ''),
