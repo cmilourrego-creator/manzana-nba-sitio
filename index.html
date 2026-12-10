@@ -627,7 +627,8 @@
     .sb-cal input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
     .sb-list { display: grid; grid-template-columns: 1fr; gap: 9px; padding: 6px 0 2px; }
     @media (min-width: 640px) { .sb-list { grid-template-columns: 1fr 1fr; } }
-    @media (min-width: 1024px) { .sb-list { grid-template-columns: 1fr 1fr 1fr; } }
+    /* Solo PC: tarjetas de ancho cómodo y centradas (con 2 partidos ya no queda un hueco a la derecha). Celular y app (<1024px) no cambian. */
+    @media (min-width: 1024px) { .sb-list { grid-template-columns: repeat(auto-fit, minmax(300px, 370px)); justify-content: center; } }
     .sbc { display: block; width: 100%; text-align: left; border-radius: 18px; padding: 12px 14px 10px; background: linear-gradient(180deg, #16161B, #0E0E12); border: 1px solid #26262B; box-shadow: inset 0 1px 0 rgba(255,255,255,.04), 0 8px 20px rgba(0,0,0,.3); transition: border-color .15s, transform .12s; }
     .sbc:hover { border-color: rgba(52,211,153,.5); }
     .sbc:active { transform: scale(.985); }
@@ -1999,7 +2000,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v94</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v95</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
