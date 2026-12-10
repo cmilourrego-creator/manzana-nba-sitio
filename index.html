@@ -842,6 +842,9 @@
     .mz-toolbar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; min-width: 0; padding: 12px 4px 10px; border-radius: 16px; background: linear-gradient(180deg, #18181D, #0F0F13); border: 1px solid #26262B; color: #E2E8F0; font-size: 11.5px; font-weight: 800; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 8px 18px rgba(0,0,0,.35); transition: transform .12s, border-color .15s; }
     .mz-toolbar button:active { transform: scale(.95); }
     .mz-toolbar button span:last-child { white-space: nowrap; }
+    #mz-alerta { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 30px; padding: 5px 12px; border-radius: 10px; background: rgba(229,72,77,.14); border: 1px solid rgba(229,72,77,.45); color: #FECACA; font-size: 12.5px; font-weight: 700; text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    #mz-alerta[hidden] { display: none; }
+    #mz-alerta b { color: #fff; } #mz-alerta small { margin-left: auto; color: #FCA5A5; font-weight: 600; flex: none; }
     .mz-dot { position: absolute; top: -5px; right: -7px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #E5484D; color: #fff; font: 800 10.5px/14px system-ui, sans-serif; text-align: center; border: 2px solid #000; box-sizing: border-box; pointer-events: none; }
     .mzb-chip, #mz-tabbar .tbc { position: relative; }
     .mzb-chip { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.3); }
@@ -1557,6 +1560,8 @@
   <!-- ===================================================================== -->
   <section class="bg-slate-950/90 border-b border-slate-800/90 px-3 sm:px-5 py-2.5">
     <div class="max-w-6xl mx-auto flex flex-col gap-2">
+      <!-- Alerta: última baja de una figura (solo aparece si hay una reciente) -->
+      <button type="button" id="mz-alerta" hidden onclick="openManzanaHub('inj')"></button>
       <!-- Jornada: título, pestañas Anoche / Hoy / Mañana / calendario -->
       <div class="sb-head">
         <div class="sb-title"><span id="sb-live-dot" class="sb-dot"></span><b id="sb-title-txt">Jornada NBA</b><span id="scoreboard-date-label" class="sb-date"></span></div>
@@ -6750,9 +6755,20 @@
           if (!(t >= desde)) return;
           const k = nbaNorm(it.jugador);
           if (!MZ_FIGURAS.some((f) => k === f || k.startsWith(f + ' '))) return;
-          if (!ult[k] || t > ult[k].t) ult[k] = { t, e: it.estado };
+          if (!ult[k] || t > ult[k].t) ult[k] = { t, e: it.estado, nombre: String(it.jugador) };
         });
         const n = Object.values(ult).filter((x) => x.e === 'baja').length;
+        // Alerta: el reporte más reciente (últimas 3 h) de una figura que queda de baja o se va al vestuario
+        let alerta = null;
+        Object.keys(ult).forEach((k) => { const x = ult[k]; if ((x.e === 'baja' || x.e === 'vestuario') && Date.now() - x.t < 3 * 36e5 && (!alerta || x.t > alerta.t)) alerta = Object.assign({ n: x.nombre }, x); });
+        const al = document.getElementById('mz-alerta');
+        if (al) {
+          if (alerta) {
+            const ap = alerta.nombre.split(' ').slice(1).join(' ') || alerta.nombre;
+            al.innerHTML = `<span>🚨</span><span><b>${bxEsc(ap)}</b>, ${alerta.e === 'baja' ? 'baja' : 'al vestuario'}</span><small>${bxEsc(mzAgo(new Date(alerta.t).toISOString()))}</small>`;
+            al.hidden = false;
+          } else { al.hidden = true; }
+        }
         document.querySelectorAll('.mzb-chip, #mz-tabbar .tbc').forEach((c) => {
           const b = c.closest('button.inj, button[data-tb="inj"]');
           if (!b) return;
