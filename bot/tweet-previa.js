@@ -96,8 +96,19 @@ function reporteLesiones(ps, les, espn, temporada) {
   const info = {};
   for (const j of temporada || []) info[c.norm(j.nombre)] = j;
   const porEquipo = {};
+  // Un mismo jugador escrito distinto (P.J. Washington / PJ Washington) cuenta una sola vez: manda el canal
+  const sinSignos = (k) => k.replace(/[^a-z0-9]/g, '');
+  const vistos = {};
   for (const [k, r] of Object.entries(out)) {
-    const j = info[k];
+    const ks = sinSignos(k), prev = vistos[ks];
+    if (prev) {
+      const [tel, otro] = r.fuente === 'telegram' ? [r, prev] : [prev, r];
+      Object.assign(prev, { nombre: otro.nombre.length >= tel.nombre.length ? otro.nombre : tel.nombre, estado: tel.estado, parte: tel.parte || otro.parte, fuente: tel.fuente });
+      delete out[k];
+    } else vistos[ks] = r;
+  }
+  for (const [k, r] of Object.entries(out)) {
+    const j = info[k] || info[Object.keys(info).find((x) => sinSignos(x) === sinSignos(k))];
     if (!(r.fuente === 'telegram' || (j && j.min >= 20))) continue;
     r.pts = j && j.stats && j.stats.PTS ? j.stats.PTS.valor : 0;
     (porEquipo[r.equipo] = porEquipo[r.equipo] || []).push(r);
