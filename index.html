@@ -842,6 +842,11 @@
     .mz-toolbar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; min-width: 0; padding: 12px 4px 10px; border-radius: 16px; background: linear-gradient(180deg, #18181D, #0F0F13); border: 1px solid #26262B; color: #E2E8F0; font-size: 11.5px; font-weight: 800; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 8px 18px rgba(0,0,0,.35); transition: transform .12s, border-color .15s; }
     .mz-toolbar button:active { transform: scale(.95); }
     .mz-toolbar button span:last-child { white-space: nowrap; }
+    .mz-rum { border: 1px solid #2E2E36; background: #111116; border-radius: 14px; padding: 11px 13px; margin: 0 0 9px; }
+    .mz-rum-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12.5px; color: #fff; }
+    .mz-rum-h small { color: #9AA6BC; font-weight: 600; }
+    .mz-rum p { margin: 6px 0 0; font-size: 13.5px; line-height: 1.4; color: #E5E7EB; }
+    .mz-rum em { display: block; margin-top: 6px; font-size: 11.5px; color: #FBBF24; font-style: normal; }
     #mz-alerta { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 30px; padding: 5px 12px; border-radius: 10px; background: rgba(229,72,77,.14); border: 1px solid rgba(229,72,77,.45); color: #FECACA; font-size: 12.5px; font-weight: 700; text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
     #mz-alerta[hidden] { display: none; }
     #mz-alerta b { color: #fff; } #mz-alerta small { margin-left: auto; color: #FCA5A5; font-weight: 600; flex: none; }
@@ -2007,7 +2012,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v97</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v98</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -6733,8 +6738,10 @@
       // Un aviso que en realidad dice que está fuera ("estará de baja al menos 6 semanas") se muestra como Baja, no como Aviso
       const MZ_OUT = /\bde baja\b|estar[aá] fuera|\bfuera (?:para|por|al menos|el resto|toda|indefinid)|se perder[aá]|descartad|no jugar[aá]|\bout for\b|cirug|operaci[oó]n|resto de la temporada|al menos \d+ (?:semanas?|meses?)/i;
       const mzReclas = (it) => (it && it.tipo === 'aviso' && it.estado === 'aviso' && MZ_OUT.test(it.detalle || '') ? Object.assign({}, it, { estado: 'baja' }) : it);
-      d = Object.assign({}, d, { items: d.items.filter((it) => !mzNoJug(it) && !mzPropio(it)).map(mzReclas) });
-      if (!d.items.length) throw new Error('sin reportes del canal');
+      // Rumores y traspasos (los guarda el bot con su propio tipo): van aparte, solo para el chip «Rumores»
+      const mzRum = d.items.filter((it) => it && (it.tipo === 'rumor' || it.tipo === 'traspaso') && it.detalle);
+      d = Object.assign({}, d, { items: d.items.filter((it) => !mzNoJug(it) && !mzPropio(it)).map(mzReclas), rumores: mzRum });
+      if (!d.items.length && !mzRum.length) throw new Error('sin reportes del canal');
       mzCh = { t: Date.now(), data: d };
       return d;
     }
@@ -7019,8 +7026,10 @@
       const byGames = hasGames && !mzChAll;
       const sortIt = (x, y) => ((MZ_CH_ST[x.estado] || [0, 0, 9])[2] - (MZ_CH_ST[y.estado] || [0, 0, 9])[2]) || (x.t < y.t ? 1 : -1);
 
-      const cnt = (f) => (f === 'quin' ? lineups.length : players.filter((p) => mzChFilterOk(p, f)).length);
-      const chips = MZ_CH_FILTERS.map(([k, l]) => `<button type="button" class="${k === mzChFilter ? 'on' : ''}" onclick="mzSetChFilter('${k}')">${l} <i>${cnt(k)}</i></button>`).join('');
+      const rumores = [...(mzCh.data.rumores || [])].sort((a, b) => (a.t < b.t ? 1 : -1));
+      if (mzChFilter === 'rum' && !rumores.length) mzChFilter = 'all';
+      const cnt = (f) => (f === 'quin' ? lineups.length : f === 'rum' ? rumores.length : players.filter((p) => mzChFilterOk(p, f)).length);
+      const chips = MZ_CH_FILTERS.concat(rumores.length ? [['rum', 'Rumores']] : []).map(([k, l]) => `<button type="button" class="${k === mzChFilter ? 'on' : ''}" onclick="mzSetChFilter('${k}')">${l} <i>${cnt(k)}</i></button>`).join('');
       const seg = hasGames ? `<div class="mz-seg"><button type="button" class="${byGames ? 'on' : ''}" onclick="mzSetChAll(false)">Partidos de hoy</button><button type="button" class="${!byGames ? 'on' : ''}" onclick="mzSetChAll(true)">Toda la liga</button></div>` : '';
       const gen = mzCh.data.generado ? mzAgo(mzCh.data.generado) : '';
       let dismissed = false; try { dismissed = localStorage.getItem('mz_ch_banner') === '1'; } catch (e) { /* ok */ }
@@ -7030,7 +7039,9 @@
       const fresh = `<p class="mz-hint">${dayTxt}${players.length} jugadores vigentes${oldPlayers.length ? ` (+${oldPlayers.length} reportes anteriores abajo)` : ''} · último reporte nuevo del canal ${gen ? bxEsc(gen) : ''}. Toca una tarjeta para ver el mensaje original.</p>`;
 
       let body = '';
-      if (mzChFilter === 'quin') {
+      if (mzChFilter === 'rum') {
+        body = rumores.map((r) => `<div class="mz-rum"><div class="mz-rum-h"><b>${r.tipo === 'traspaso' ? '✅ Traspaso' : '🔄 Rumor'}</b><small>${bxEsc(mzAgo(r.t))}</small></div><p>${bxEsc(r.detalle)}</p>${r.tipo === 'traspaso' ? '' : '<em>Aún no confirmado: se informa según fuentes.</em>'}</div>`).join('');
+      } else if (mzChFilter === 'quin') {
         let ls = lineups;
         if (byGames) { const inG = ls.filter((l) => playing.has(l.tm[0])); ls = inG.length ? inG : ls; }
         ls = [...ls].sort((a, b) => (a.t < b.t ? 1 : -1));
@@ -7062,7 +7073,7 @@
         const oldList = oldPlayers.filter((p) => mzChFilterOk(p, mzChFilter)).sort((x, y) => (x.t < y.t ? 1 : -1));
         if (oldList.length) body += `<details class="mz-old"><summary>Reportes anteriores (${oldList.length}) · ya pasó el día</summary>${oldList.map(mzChCard).join('')}</details>`;
       }
-      box.innerHTML = mzInjToggle() + banner + `<div class="mz-chips">${chips}</div>` + MZ_ST_LEG + seg + fresh + body +
+      box.innerHTML = mzInjToggle() + banner + `<div class="mz-chips">${chips}</div>` + (mzChFilter === 'rum' ? '' : MZ_ST_LEG + seg + fresh) + body +
         `<a class="mz-btn" href="${MZ_CH_LINK}" target="_blank" rel="noopener">Seguir los reportes en Telegram →</a>`;
       mlFillPhotos(box);
       mzQnFill(box);
