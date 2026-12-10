@@ -404,7 +404,7 @@ async function main() {
   const ps = partidos(sb);
   if (!ps.length) { console.log('No hubo partidos terminados esa jornada: no se publica nada.'); return c.marcar(false); }
   if (!c.FORZAR && !c.SOLO_IMAGEN) {
-    if (await c.buscarBorrador(titulo)) { console.log('Los resultados de esta jornada ya están publicados.'); return c.marcar(false); }
+    if (c.X_ACTIVO ? await c.buscarBorrador(titulo) : tg.yaPublicado(`resultados-${fecha}`)) { console.log('Los resultados de esta jornada ya están publicados.'); return c.marcar(false); }
     const { total, terminados } = jornadaTerminada(sb);
     // Respaldo: entre las 9:00 y las 12:00 de Chile se publica con lo que haya terminado
     const h = c.horaChile();

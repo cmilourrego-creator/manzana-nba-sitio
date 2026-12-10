@@ -163,12 +163,16 @@ const horaChile = (d = new Date()) => Number(new Intl.DateTimeFormat('en-GB', { 
 
 // posts: [{ texto, imagenes: [archivo], alt }] → un hilo en X
 // cuando: ISO para programar a esa hora (si el modo es publicar); por defecto se publica ya
+// X (vía Typefully) se puede pausar sin tocar Telegram: variable X_ACTIVO=0
+const X_ACTIVO = process.env.X_ACTIVO !== '0';
+
 async function publicar(titulo, posts, cuando) {
   const resumenTxt = posts.map((p, i) => `--- post ${i + 1} (${largoX(p.texto)} caracteres) · ${p.imagenes.map((a) => path.basename(a)).join(', ')}\n${p.texto}`).join('\n\n');
   fs.mkdirSync(SALIDA, { recursive: true });
   fs.writeFileSync(path.join(SALIDA, `${titulo.replace(/[^\w-]+/g, '_')}.txt`), resumenTxt);
   console.log(`\n${resumenTxt}\n`);
   if (SOLO_IMAGEN) return;
+  if (!X_ACTIVO) { console.log(`X en pausa (X_ACTIVO=0): ${titulo} no se publica en X.`); return null; }
   if (!process.env.TYPEFULLY_API_KEY) throw new Error('Falta el secreto TYPEFULLY_API_KEY');
   // X (vía Typefully) rechaza la publicación directa de posts con enlaces: se avisa antes de intentar
   const conEnlace = posts.find((p) => /\b[\w-]+\.(com|me|co|net|org|io)\b|https?:\/\//i.test(p.texto));
@@ -200,6 +204,6 @@ function estadosLesion(les) {
 }
 
 module.exports = {
-  SOLO_IMAGEN, CHEQUEAR, FORZAR, MODO, lesionesESPN, buscarBorrador, reprogramar, marcar, horaChile, SALIDA, esc, norm, hoyNY, fechaLarga, fechaCorta, horaCL, scoreboard, resumen, datosNBA, lesiones, posiciones,
+  SOLO_IMAGEN, CHEQUEAR, FORZAR, MODO, X_ACTIVO, lesionesESPN, buscarBorrador, reprogramar, marcar, horaChile, SALIDA, esc, norm, hoyNY, fechaLarga, fechaCorta, horaCL, scoreboard, resumen, datosNBA, lesiones, posiciones,
   aEspn, logoEquipo, logoMarca, FUENTES, renderizar, largoX, primeroQueQuepa, publicar, estadosLesion, opt,
 };

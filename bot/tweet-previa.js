@@ -257,7 +257,8 @@ async function main() {
   console.log(`Primer partido: ${ps[0].visita.abr} @ ${ps[0].local.abr} a las ${ps[0].hora} (Chile) · publicar a las ${c.horaCL(objetivo.toISOString())}`);
 
   if (!c.FORZAR && !c.SOLO_IMAGEN) {
-    const ya = await c.buscarBorrador(titulo);
+    // Con X en pausa, lo ya publicado se sabe por el registro de Telegram
+    const ya = c.X_ACTIVO ? await c.buscarBorrador(titulo) : (tg.yaPublicado(`previa-${fecha}`) ? { status: 'telegram' } : null);
     if (ya) {
       // Si cambió la hora del primer partido, se mueve la publicación
       if (ya.status === 'scheduled' && ya.scheduled_date && Math.abs(new Date(ya.scheduled_date) - objetivo) > 2 * 60e3 && objetivo > new Date(ahora.getTime() + 3 * 60e3)) {
