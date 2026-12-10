@@ -41,6 +41,7 @@ jobs:
       DESTACADOS: ${{ vars.DESTACADOS || 'por-juego' }}
       FORZAR: ${{ github.event_name == 'workflow_dispatch' && !inputs.auto && '1' || '0' }}
       # Canal de Telegram (opcional): sin el secreto no se publica ahí
+      X_ACTIVO: ${{ vars.X_ACTIVO || '0' }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CANAL: ${{ vars.TELEGRAM_CANAL || '@manzana_nba_reportinjury' }}
       TELEGRAM_PRUEBA: ${{ vars.TELEGRAM_PRUEBA }}

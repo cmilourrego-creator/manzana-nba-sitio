@@ -149,4 +149,4 @@ async function invitacionBot() {
 // ¿Está configurado el bot? (para mencionar las encuestas en X solo si existen)
 const configurado = () => !!TOKEN;
 
-module.exports = { activo, configurado, usuarioBot, invitacionBot, api, fotos, mensaje, encuesta, seguro, enGrupo, escH, corta, CANAL, GRUPO, ENLACE };
+module.exports = { activo, configurado, usuarioBot, invitacionBot, api, fotos, mensaje, encuesta, seguro, enGrupo, yaPublicado, escH, corta, CANAL, GRUPO, ENLACE };
