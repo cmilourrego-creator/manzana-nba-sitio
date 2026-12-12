@@ -45,6 +45,16 @@
 @font-face{font-family:'Bebas Neue';font-style:normal;font-display:swap;font-weight:400;src:url(fonts/bebas-neue-latin-ext-400-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:'Bebas Neue';font-style:normal;font-display:swap;font-weight:400;src:url(fonts/bebas-neue-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
   </style>
+  <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
+  <script>
+    window.__sbEarly = (function () {
+      try {
+        var d = new Date(), z = function (n) { return String(n).padStart(2, '0'); };
+        var ymd = '' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate());
+        return { ymd: ymd, p: fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=' + ymd + '&_cb=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }) };
+      } catch (e) { return null; }
+    })();
+  </script>
   <!-- Librerías de exportar PNG: se cargan solo cuando hacen falta (no frenan la apertura de la página) -->
   <script>
     window.mzLibsPNG = (function () {
@@ -514,7 +524,7 @@
     .bx-sd.lead .bx-sn b, .bx-sd.lead .bx-ss { color: #f3f5f8; }
     .bx-sm { display: flex; flex-direction: column; align-items: center; padding: 0 9px; border-left: 1px solid rgba(255,255,255,.08); border-right: 1px solid rgba(255,255,255,.08); text-align: center; }
     .bx-sm b { font-size: 10px; font-weight: 800; letter-spacing: .05em; color: #e5e9f2; white-space: nowrap; }
-    .bx-sm span { margin-top: 2px; font-size: 9px; color: #8B97AD; white-space: nowrap; min-height: 11px; }
+    .bx-sm span { margin-top: 2px; font-size: 9px; color: #8B97AD; white-space: nowrap; min-height: 520px; }
     @media (max-width: 370px) { .bx-ss { font-size: 19px; } .bx-sn b { font-size: 10.5px; } .bx-sm { padding: 0 6px; } }
     .bx-tabs { padding: 3px; border-radius: 12px; }
     .bx-tabs button { display: block; padding: 8px 4px; font-size: 11px; font-weight: 800; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 9px; }
@@ -703,7 +713,7 @@
 
     /* Pie de página */
     /* Reserva el espacio de la lista de partidos mientras carga: evita que el resto de la página salte hacia abajo */
-    #scoreboard-games-strip:has(.ph-spinner) { min-height: 520px; }
+    #scoreboard-games-strip:has(.ph-spinner) { min-height: 420px; }
     .mzf { max-width: 72rem; margin: 8px auto 0; padding: 0 16px calc(28px + env(safe-area-inset-bottom, 0px)); text-align: center; }
     .mzf-in { border-top: 1px solid #1F1F24; padding-top: 22px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
     .mzf-brand { display: flex; align-items: center; gap: 10px; text-align: left; }
@@ -1263,7 +1273,7 @@
     .mc-val { font-family: 'Archivo Black', 'Inter', sans-serif; font-size: 23px; line-height: 1; color: #F4F7FB; white-space: nowrap; }
     .mc-val.long { font-size: 18px; }
     .mc-val.nodata { color: #5B6B88; }
-    .mc-lab { font-size: 10.5px; color: #93A1BC; font-weight: 600; line-height: 1.15; min-height: 24px; }
+    .mc-lab { font-size: 10.5px; color: #93A1BC; font-weight: 600; line-height: 1.15; min-height: 520px; }
     .mc-track { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
     .mc-track i { height: 7px; border-radius: 4px; background: #232329; overflow: hidden; display: block; }
     .mc-track b { display: block; height: 100%; }
@@ -1281,7 +1291,7 @@
     .mc-game .pts { text-align: center; } .mc-game .pts b { font-family: 'Archivo Black', sans-serif; font-size: 16px; font-weight: 400; color: #F4F7FB; }
     .mc-game .sub { text-align: center; color: #F4F7FB; background: #050506; border-radius: 6px; padding: 2px 0; }
     .mc-foot { margin-top: 14px; border-top: 1px solid #1F1F24; padding-top: 14px; display: flex; align-items: center; gap: 12px; }
-    .mc-pick { flex: 1; min-width: 0; background: linear-gradient(90deg, #1F9D6B, #2BB58A); border-radius: 16px; padding: 8px 12px; color: #fff; display: flex; align-items: center; gap: 10px; cursor: pointer; min-height: 48px; }
+    .mc-pick { flex: 1; min-width: 0; background: linear-gradient(90deg, #1F9D6B, #2BB58A); border-radius: 16px; padding: 8px 12px; color: #fff; display: flex; align-items: center; gap: 10px; cursor: pointer; min-height: 520px; }
     .mc-pick .ball { width: 32px; height: 32px; min-width: 32px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; padding: 4px; overflow: hidden; }
     .mc-pick .ball img { width: 100%; height: 100%; object-fit: contain; display: block; }
     #kalshi-playoff-text small { display: block; font-size: 10px; opacity: .92; font-weight: 600; line-height: 1.2; }
@@ -2023,7 +2033,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v100</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v101</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3861,8 +3871,11 @@
     // Al abrir: «Hoy», salvo que anoche siga un partido en vivo o que hoy no haya partidos
     async function sbSmartStart() {
       try {
-        const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${formatYYYYMMDD(new Date())}&_cb=${Date.now()}`);
-        const d = r.ok ? await r.json() : null;
+        const hoy = formatYYYYMMDD(new Date());
+        let d = null;
+        if (window.__sbEarly && window.__sbEarly.ymd === hoy) d = await window.__sbEarly.p;
+        else { const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${hoy}&_cb=${Date.now()}`); d = r.ok ? await r.json() : null; }
+        if (d) window.__sbLast = { ymd: hoy, data: d, t: Date.now() };   // fetchNBAScoreboard lo reutiliza una vez (evita pedir lo mismo dos veces)
         const evs = d?.events || [];
         // Abre siempre en «Hoy». Solo muestra anoche si un partido de anoche sigue en vivo
         // (pasada la medianoche) o si hoy no hay partidos.
@@ -3927,8 +3940,10 @@
           ? `https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${ymd}&_cb=${cacheBuster}`
           : `https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${ymd}&_cb=${cacheBuster}`;
 
-        let res = await fetch(url);
-        let data = res.ok ? await res.json() : null;
+        let data = null;
+        const prev = window.__sbLast; window.__sbLast = null;
+        if (!customYYYYMMDD && prev && prev.ymd === ymd && Date.now() - prev.t < 15000) data = prev.data;
+        else { const res = await fetch(url); data = res.ok ? await res.json() : null; }
 
         // If selected date has 0 games and user just opened the app, fallback to default active NBA scoreboard day
         if ((!data?.events || data.events.length === 0) && !customYYYYMMDD && ymd === formatYYYYMMDD(new Date())) {
