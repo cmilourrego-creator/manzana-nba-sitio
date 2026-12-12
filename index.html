@@ -1104,6 +1104,38 @@
     .cx-ft { position: absolute; left: 54px; right: 54px; bottom: 30px; display: flex; justify-content: space-between; font-size: 22px; letter-spacing: .12em; color: #8B97AE; white-space: nowrap; }
     .cx-ft b { font-weight: 400; color: #FFFFFF; }
     /* Lista de líderes con colores de equipo */
+    .mzp-seg { margin-bottom: 10px; width: 100%; box-sizing: border-box; } .mzp-seg button { white-space: nowrap; padding: 9px 2px; font-size: 11.5px; }
+    .mzp-t { background: #0E0E11; border: 1px solid #1F1F24; border-radius: 14px; overflow: hidden; }
+    .mzp-h, .mzp-r { display: grid; grid-template-columns: 22px 1fr 30px 30px 44px 40px 40px; align-items: center; gap: 4px; padding: 0 10px; font-size: 11px; text-align: center; color: #C9C9CF; font-variant-numeric: tabular-nums; }
+    .mzp-h { height: 30px; color: #6F6F78; font-weight: 800; letter-spacing: .1em; font-size: 9px; text-transform: uppercase; border-bottom: 1px solid #1F1F24; }
+    .mzp-r { height: 38px; border-bottom: 1px solid #16161B; cursor: pointer; }
+    .mzp-r.open { background: #14141A; }
+    .mzp-h .l, .mzp-r .l { text-align: left; display: flex; align-items: center; gap: 7px; }
+    .mzp-r b { font-family: 'Bebas Neue', var(--font-display); font-size: 17px; font-weight: 400; letter-spacing: .04em; color: #fff; }
+    .mzp-r .rk { font-family: 'Bebas Neue', var(--font-display); font-size: 16px; color: #8E8E96; }
+    .mzp-r.po { box-shadow: inset 3px 0 0 #34C77B; } .mzp-r.pi { box-shadow: inset 3px 0 0 #F2C94C; }
+    .mzp-r .w { color: #34D399; font-weight: 800; } .mzp-r .lo { color: #F43F5E; font-weight: 800; }
+    .mzp-sep { padding: 5px 10px; font-size: 9px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #6F6F78; background: #0A0A0C; }
+    .mzp-leg { display: flex; gap: 14px; margin: 10px 0 0; font-size: 10px; color: #8E8E96; }
+    .mzp-leg i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
+    .mzp-cal { background: #0A0A0C; border-bottom: 1px solid #1F1F24; padding: 4px 0 6px; }
+    .mzp-gt { padding: 8px 12px 4px; font-size: 9px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #6F6F78; }
+    .mzp-g { display: grid; grid-template-columns: 78px 1fr auto; align-items: center; gap: 8px; padding: 6px 12px; font-size: 12px; color: #C9C9CF; }
+    .mzp-g .dt { font-size: 11px; color: #8E8E96; font-weight: 700; text-transform: capitalize; }
+    .mzp-g .o { display: flex; align-items: center; gap: 7px; } .mzp-g .o b { font-family: 'Bebas Neue', var(--font-display); font-size: 17px; font-weight: 400; color: #fff; letter-spacing: .03em; }
+    .mzp-g .rs { font-weight: 800; font-variant-numeric: tabular-nums; } .mzp-g .rs.h { color: #8E8E96; font-weight: 700; }
+    .mzp-g .rs i { font-style: normal; display: inline-block; width: 18px; height: 18px; line-height: 18px; border-radius: 5px; text-align: center; margin-right: 6px; font-size: 10px; }
+    .mzp-g .rs i.W { background: #0F2B1F; color: #34D399; } .mzp-g .rs i.L { background: #2B1016; color: #F43F5E; }
+    .mzp-ttl { font-family: 'Bebas Neue', var(--font-display); font-size: 20px; letter-spacing: .06em; color: #fff; margin: 14px 0 8px; }
+    .mzp-box { padding: 0; overflow: hidden; }
+    .mzp-hc { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #16161B; cursor: pointer; }
+    .mzp-hc:last-child { border-bottom: 0; }
+    .mzp-hc .ph { flex: none; width: 44px; height: 44px; border-radius: 50%; background: #16161B; border: 1px solid #26262B; overflow: hidden; display: flex; align-items: center; justify-content: center; position: relative; }
+    .mzp-hc .ph .ml-hs { position: absolute; bottom: 0; left: 50%; width: 52px; max-width: none; height: auto; transform: translateX(-50%); }
+    .mzp-hc .n { flex: 1; min-width: 0; } .mzp-hc .n b { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-family: 'Bebas Neue', var(--font-display); font-size: 19px; font-weight: 400; letter-spacing: .03em; color: #fff; line-height: 1.05; }
+    .mzp-hc small { font-size: 10px; color: #8E8E96; } .mzp-hc .v { text-align: right; flex: none; }
+    .mzp-hc .v strong { display: block; font-family: 'Bebas Neue', var(--font-display); font-size: 24px; line-height: 1; font-weight: 400; }
+    .mzp-hc .v em { font-style: normal; font-size: 10px; color: #8E8E96; } .mzp-hc .up { color: #34D399; } .mzp-hc .dn { color: #F43F5E; }
     .mzt { position: relative; display: flex; align-items: center; gap: 10px; height: 74px; padding: 0 14px 0 10px; overflow: hidden; border-radius: 14px; cursor: pointer; color: #FFFFFF; }
     .mzt-wm { position: absolute; right: 54px; top: 50%; width: 118px; height: 118px; transform: translateY(-50%); object-fit: contain; opacity: .16; pointer-events: none; }
     .mzt-rk { position: relative; flex: none; width: 30px; text-align: center; font-family: 'Bebas Neue', var(--font-display); font-size: 30px; line-height: 1; }
@@ -7122,9 +7154,109 @@
     }
     function mzSetLead(k) {
       mzLeaderKey = k;
-      mzRenderLead(document.getElementById('mz-body'));
+      mzRenderLead();
     }
-    function mzRenderLead(body) {
+    /* Líderes: Estadísticas | Posiciones | Calientes y fríos */
+    let mzLeadView = 'stats', mzPosConf = 'E', mzStandCache = null, mzStandAt = 0;
+    const MZ_LV = [['stats', 'Estadísticas'], ['pos', 'Posiciones'], ['hot', 'Calientes y fríos']];
+    function mzSetLeadView(v) { mzLeadView = v; mzRenderLead(); }
+    function mzRenderLead() {
+      const body = document.getElementById('mz-body');
+      if (!body) return;
+      body.innerHTML = `<div class="mz-seg mzp-seg">${MZ_LV.map(([k, l]) => `<button type="button" class="${k === mzLeadView ? 'on' : ''}" onclick="mzSetLeadView('${k}')">${l}</button>`).join('')}</div><div id="mzp-view"></div>`;
+      const box = document.getElementById('mzp-view');
+      if (mzLeadView === 'pos') mzRenderPos(box);
+      else if (mzLeadView === 'hot') mzRenderHot(box);
+      else mzRenderLeadStats(box);
+    }
+    async function mzGetStand() {
+      if (mzStandCache && Date.now() - mzStandAt < 600000) return mzStandCache;
+      const r = await fetch('https://site.api.espn.com/apis/v2/sports/basketball/nba/standings');
+      if (!r.ok) throw new Error('standings ' + r.status);
+      const j = await r.json(), out = {};
+      (j.children || []).forEach((c) => {
+        out[/^east/i.test(c.name) ? 'E' : 'W'] = c.standings.entries.map((e) => {
+          const s = {}; e.stats.forEach((x) => { s[x.name] = x.displayValue; });
+          return { id: e.team.id, ab: e.team.abbreviation, s };
+        }).sort((a, b) => (+a.s.playoffSeed) - (+b.s.playoffSeed));
+      });
+      if (!out.E || !out.W) throw new Error('standings vacio');
+      mzStandCache = out; mzStandAt = Date.now();
+      return out;
+    }
+    const mzPosRach = (v) => String(v || '-').replace('W', 'G').replace('L', 'P');
+    function mzSetPosConf(c) { mzPosConf = c; mzRenderLead(); }
+    function mzRenderPos(box) {
+      box.innerHTML = '<div class="mz-empty">Cargando posiciones…</div>';
+      mzGetStand().then((st) => {
+        if (mzTab !== 'lead' || mzLeadView !== 'pos') return;
+        const rows = st[mzPosConf];
+        let h = `<div class="mz-seg mzp-seg"><button type="button" class="${mzPosConf === 'E' ? 'on' : ''}" onclick="mzSetPosConf('E')">Este</button><button type="button" class="${mzPosConf === 'W' ? 'on' : ''}" onclick="mzSetPosConf('W')">Oeste</button></div>`;
+        h += '<div class="mzp-t"><div class="mzp-h"><span>#</span><span class="l">Equipo</span><span>G</span><span>P</span><span>DIF</span><span>Rach.</span><span>U10</span></div>';
+        rows.forEach((r, i) => {
+          if (i === 6) h += '<div class="mzp-sep">Play-In</div>';
+          if (i === 10) h += '<div class="mzp-sep">Fuera de zona</div>';
+          const sk = mzPosRach(r.s.streak);
+          h += `<div class="mzp-r${i < 6 ? ' po' : i < 10 ? ' pi' : ''}" onclick="mzToggleCal('${r.id}',this)"><span class="rk">${bxEsc(r.s.playoffSeed)}</span><span class="l">${mlLogo(r.ab, 22)}<b>${bxEsc(r.ab)}</b></span><span>${bxEsc(r.s.wins)}</span><span>${bxEsc(r.s.losses)}</span><span>${bxEsc(r.s.differential)}</span><span class="${sk[0] === 'G' ? 'w' : 'lo'}">${bxEsc(sk)}</span><span>${bxEsc(r.s['Last Ten Games'] || '-')}</span></div><div class="mzp-cal" hidden></div>`;
+        });
+        h += '</div><div class="mzp-leg"><span><i style="background:#34C77B"></i>Clasificados (1–6)</span><span><i style="background:#F2C94C"></i>Play-In (7–10)</span></div><p class="mz-hint">Toca un equipo para ver sus últimos 5 resultados y sus próximos 5 partidos. Fuente: ESPN.</p>';
+        box.innerHTML = h;
+      }).catch(() => { box.innerHTML = '<div class="mz-empty">No pudimos cargar las posiciones ahora. Intenta de nuevo en un momento.</div>'; });
+    }
+    const mzCalCache = {};
+    async function mzToggleCal(id, row) {
+      const panel = row.nextElementSibling;
+      if (!panel || !panel.classList.contains('mzp-cal')) return;
+      if (!panel.hidden) { panel.hidden = true; row.classList.remove('open'); return; }
+      document.querySelectorAll('.mzp-cal').forEach((p) => { p.hidden = true; });
+      document.querySelectorAll('.mzp-r.open').forEach((r) => r.classList.remove('open'));
+      row.classList.add('open'); panel.hidden = false;
+      panel.innerHTML = '<div class="mz-empty">Cargando calendario…</div>';
+      try {
+        let ev = mzCalCache[id];
+        if (!ev || Date.now() - ev.t > 600000) {
+          const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/${encodeURIComponent(id)}/schedule`);
+          if (!r.ok) throw new Error('sched');
+          const j = await r.json();
+          ev = mzCalCache[id] = { t: Date.now(), list: (j.events || []).map((e) => {
+            const c = e.competitions && e.competitions[0]; if (!c) return null;
+            const me = c.competitors.find((x) => String(x.team.id) === String(id)), op = c.competitors.find((x) => String(x.team.id) !== String(id));
+            if (!me || !op) return null;
+            const sc = (x) => { const v = x.score; return v && typeof v === 'object' ? v.displayValue : v; };
+            return { d: new Date(e.date), home: me.homeAway === 'home', opp: op.team.abbreviation, done: !!(c.status && c.status.type && c.status.type.completed), w: !!me.winner, a: sc(me), b: sc(op) };
+          }).filter(Boolean) };
+        }
+        if (panel.hidden) return;
+        const fmtD = (d) => d.toLocaleDateString('es', { weekday: 'short', day: 'numeric', month: 'short' }).replace('.', '');
+        const line = (g) => `<div class="mzp-g"><span class="dt">${bxEsc(fmtD(g.d))}</span><span class="o">${mlLogo(g.opp, 20)}<b>${g.home ? 'vs' : '@'} ${bxEsc(g.opp)}</b></span>${g.done ? `<span class="rs"><i class="${g.w ? 'W' : 'L'}">${g.w ? 'G' : 'P'}</i>${bxEsc(g.a)}–${bxEsc(g.b)}</span>` : `<span class="rs h">${bxEsc(g.d.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }))}</span>`}</div>`;
+        const past = ev.list.filter((g) => g.done).slice(-5).reverse(), next = ev.list.filter((g) => !g.done).slice(0, 5);
+        panel.innerHTML = `<div class="mzp-gt">Últimos 5</div>${past.map(line).join('') || '<div class="mz-empty">Sin partidos jugados.</div>'}<div class="mzp-gt">Próximos 5</div>${next.map(line).join('') || '<div class="mz-empty">Sin partidos programados.</div>'}`;
+      } catch (e) { panel.innerHTML = '<div class="mz-empty">No pudimos cargar el calendario ahora.</div>'; }
+    }
+    function mzRenderHot(box) {
+      box.innerHTML = '<div class="mz-empty">Calculando rachas…</div>';
+      Promise.resolve(nbaDataReady).then(() => {
+        if (mzTab !== 'lead' || mzLeadView !== 'hot') return;
+        const rows = [];
+        (NBA_POOL_LIST || []).forEach((p) => {
+          const g = (p.juegos || []).filter((x) => x && x.f).sort((a, b) => (a.f < b.f ? 1 : -1)).slice(0, 5);
+          const sea = p.stats && p.stats.FG_PCT && p.stats.FG_PCT.valor;
+          if (g.length < 5 || (p.pj || 0) < 12 || (p.min || 0) < 24 || typeof sea !== 'number') return;
+          const fgm = g.reduce((a, x) => a + (x.fgm || 0), 0), fga = g.reduce((a, x) => a + (x.fga || 0), 0);
+          if (fga < 45) return;
+          const l5 = (100 * fgm) / fga;
+          rows.push({ p, l5, sea, d: l5 - sea, pts: p.stats.PTS && p.stats.PTS.valor });
+        });
+        if (rows.length < 10) { box.innerHTML = '<div class="mz-empty">Aún no hay datos suficientes. Vuelve en un momento.</div>'; return; }
+        rows.sort((a, b) => b.d - a.d);
+        const card = (r, hot) => `<div class="mzp-hc" onclick="mzLoadByName('${bxEsc(r.p.nombre).replace(/&#39;/g, '')}')"><span class="ph" data-hs="${bxEsc(r.p.nombre)}" data-tm="${bxEsc(r.p.equipo)}">${mlLogo(r.p.equipo, 30)}</span><div class="n"><b>${bxEsc(r.p.nombre)}</b><small>${bxEsc(r.p.equipo || '')}${typeof r.pts === 'number' ? ' · ' + r.pts.toFixed(1) + ' PTS por juego' : ''}</small></div><div class="v"><strong class="${hot ? 'up' : 'dn'}">${r.l5.toFixed(1)}%</strong><em>últ. 5 · prom. ${r.sea.toFixed(1)}% (${r.d > 0 ? '+' : ''}${r.d.toFixed(1)})</em></div></div>`;
+        box.innerHTML = `<p class="mz-hint" style="margin-top:0">Acierto en tiros de campo en los últimos 5 partidos frente a su promedio de la temporada. Mínimo 12 partidos jugados y 45 tiros.</p>
+          <div class="mzp-ttl">🔥 Calientes</div><div class="mz-card mzp-box">${rows.slice(0, 5).map((r) => card(r, true)).join('')}</div>
+          <div class="mzp-ttl">🧊 Fríos</div><div class="mz-card mzp-box">${rows.slice(-5).reverse().map((r) => card(r, false)).join('')}</div>`;
+        mlFillPhotos(box);
+      });
+    }
+    function mzRenderLeadStats(body) {
       const tabs = MZ_LEADS.map(([k, l]) => `<button type="button" class="${k === mzLeaderKey ? 'on' : ''}" onclick="mzSetLead('${k}')">${l}</button>`).join('');
       body.innerHTML = `<div class="mz-chips">${tabs}</div><div id="mz-lead" class="mz-list"><div class="mz-empty">Cargando datos de la temporada…</div></div>`;
       Promise.resolve(nbaDataReady).then(() => {
