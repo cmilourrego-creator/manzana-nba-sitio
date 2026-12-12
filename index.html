@@ -7048,9 +7048,12 @@
       const sortIt = (x, y) => ((MZ_CH_ST[x.estado] || [0, 0, 9])[2] - (MZ_CH_ST[y.estado] || [0, 0, 9])[2]) || (x.t < y.t ? 1 : -1);
 
       const rumores = [...(mzCh.data.rumores || [])].sort((a, b) => (a.t < b.t ? 1 : -1));
-      if (mzChFilter === 'rum' && !rumores.length) mzChFilter = 'all';
-      const cnt = (f) => (f === 'quin' ? lineups.length : f === 'rum' ? rumores.length : players.filter((p) => mzChFilterOk(p, f)).length);
-      const chips = MZ_CH_FILTERS.concat(rumores.length ? [['rum', 'Rumores']] : []).map(([k, l]) => `<button type="button" class="${k === mzChFilter ? 'on' : ''}" onclick="mzSetChFilter('${k}')">${l} <i>${cnt(k)}</i></button>`).join('');
+      // Jugadores que el canal marca con «traspaso pendiente» (llegan como parte de lesiones): también van al chip Traspasos
+      const pend = built.players.filter((p) => /traspas/i.test(p.parte || '')).sort((a, b) => (a.t < b.t ? 1 : -1));
+      const nTras = rumores.length + pend.length;
+      if (mzChFilter === 'rum' && !nTras) mzChFilter = 'all';
+      const cnt = (f) => (f === 'quin' ? lineups.length : f === 'rum' ? nTras : players.filter((p) => mzChFilterOk(p, f)).length);
+      const chips = MZ_CH_FILTERS.concat(nTras ? [['rum', 'Traspasos']] : []).map(([k, l]) => `<button type="button" class="${k === mzChFilter ? 'on' : ''}" onclick="mzSetChFilter('${k}')">${l} <i>${cnt(k)}</i></button>`).join('');
       const seg = hasGames ? `<div class="mz-seg"><button type="button" class="${byGames ? 'on' : ''}" onclick="mzSetChAll(false)">Partidos de hoy</button><button type="button" class="${!byGames ? 'on' : ''}" onclick="mzSetChAll(true)">Toda la liga</button></div>` : '';
       const gen = mzCh.data.generado ? mzAgo(mzCh.data.generado) : '';
       let dismissed = false; try { dismissed = localStorage.getItem('mz_ch_banner') === '1'; } catch (e) { /* ok */ }
@@ -7061,7 +7064,8 @@
 
       let body = '';
       if (mzChFilter === 'rum') {
-        body = rumores.map((r) => `<div class="mz-rum"><div class="mz-rum-h"><b>${r.tipo === 'traspaso' ? '✅ Traspaso' : '🔄 Rumor'}</b><small>${bxEsc(mzAgo(r.t))}</small></div><p>${bxEsc(r.detalle)}</p>${r.tipo === 'traspaso' ? '' : '<em>Aún no confirmado: se informa según fuentes.</em>'}</div>`).join('');
+        const pendHtml = pend.length ? `<div class="mz-card"><div class="mz-th"><b>⏳ Traspaso pendiente</b><span class="mz-qt">${pend.length}</span></div>${pend.map(mzChCard).join('')}</div>` : '';
+        body = pendHtml + rumores.map((r) => `<div class="mz-rum"><div class="mz-rum-h"><b>${r.tipo === 'traspaso' ? '✅ Traspaso' : '🔄 Rumor'}</b><small>${bxEsc(mzAgo(r.t))}</small></div><p>${bxEsc(r.detalle)}</p>${r.tipo === 'traspaso' ? '' : '<em>Aún no confirmado: se informa según fuentes.</em>'}</div>`).join('');
       } else if (mzChFilter === 'quin') {
         let ls = lineups;
         if (byGames) { const inG = ls.filter((l) => playing.has(l.tm[0])); ls = inG.length ? inG : ls; }
