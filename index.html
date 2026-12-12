@@ -630,6 +630,32 @@
     .sb-dot { width: 8px; height: 8px; border-radius: 50%; background: #475569; flex: none; }
     .sb-dot.on { background: #F43F5E; box-shadow: 0 0 0 0 rgba(244,63,94,.6); animation: sbPulse 1.6s infinite; }
     @keyframes sbPulse { 70% { box-shadow: 0 0 0 7px rgba(244,63,94,0); } 100% { box-shadow: 0 0 0 0 rgba(244,63,94,0); } }
+    .sb-btns { display: flex; gap: 8px; flex: none; }
+    .sb-fav { background: rgba(242,201,76,.12); border-color: rgba(242,201,76,.4); color: #F2C94C; font-size: 17px; line-height: 1; }
+    .mzfav { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; min-height: 52px; }
+    .mzfav[hidden] { display: none; }
+    .mzfav-c { flex: 1 0 118px; display: flex; align-items: center; gap: 9px; min-height: 52px; padding: 6px 10px; border-radius: 12px; background: #0E0E11; border: 1px solid #26262B; text-align: left; color: #fff; cursor: pointer; }
+    .mzfav-c img { flex: none; object-fit: contain; }
+    .mzfav-c span { min-width: 0; line-height: 1.1; }
+    .mzfav-c b { display: block; font-family: 'Bebas Neue', var(--font-display); font-size: 19px; font-weight: 400; letter-spacing: .05em; }
+    .mzfav-c small { display: block; font-size: 10px; font-weight: 700; color: #8E8E96; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 130px; }
+    .mzfav-c.live { border-color: rgba(244,63,94,.6); } .mzfav-c.live small { color: #F43F5E; }
+    .mzfav-c.w small { color: #34D399; } .mzfav-c.l small { color: #F43F5E; }
+    .sbc.flash { animation: mzflash 1.4s ease-out; }
+    @keyframes mzflash { 0%, 40% { box-shadow: 0 0 0 3px #F2C94C; } 100% { box-shadow: 0 0 0 0 rgba(242,201,76,0); } }
+    .mzfp { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.72); }
+    .mzfp[hidden] { display: none; }
+    .mzfp-s { width: 100%; max-width: 520px; max-height: 88vh; overflow-y: auto; background: #0A0A0C; border: 1px solid #1F1F24; border-radius: 20px 20px 0 0; padding: 16px 14px calc(16px + env(safe-area-inset-bottom)); }
+    .mzfp-h { display: flex; justify-content: space-between; align-items: center; }
+    .mzfp-h h3 { margin: 0; font-family: 'Bebas Neue', var(--font-display); font-size: 26px; font-weight: 400; letter-spacing: .05em; color: #fff; }
+    .mzfp-x { width: 34px; height: 34px; border-radius: 10px; border: 0; background: #16161B; color: #fff; font-size: 15px; }
+    .mzfp-p { margin: 4px 0 12px; font-size: 12px; color: #8E8E96; line-height: 1.4; }
+    .mzfp-g { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .mzfp-t { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px 8px; border-radius: 12px; background: #0E0E11; border: 1px solid #1F1F24; color: #C9C9CF; cursor: pointer; }
+    .mzfp-t b { font-family: 'Bebas Neue', var(--font-display); font-size: 17px; font-weight: 400; letter-spacing: .05em; color: #fff; }
+    .mzfp-t small { font-size: 10px; color: #8E8E96; }
+    .mzfp-t.on { border-color: #34D399; background: #0F2B1F; }
+    .mzfp-t.on::after { content: '★'; position: absolute; top: 4px; right: 7px; font-size: 12px; color: #F2C94C; }
     .sb-ref { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 10px; background: rgba(16,185,129,.12); border: 1px solid rgba(52,211,153,.4); color: #6EE7B7; font-size: 15px; }
     .sb-seg { display: flex; gap: 3px; background: #121216; border: 1px solid #26262B; border-radius: 13px; padding: 3px; margin: 10px 0 4px; }
     .sb-seg button, .sb-cal { flex: 1; height: 36px; border-radius: 10px; font-size: 13px; font-weight: 800; color: #94A3B8; display: flex; align-items: center; justify-content: center; gap: 5px; transition: background .15s, color .15s; }
@@ -1614,9 +1640,22 @@
       <!-- Alerta: última baja de una figura (solo aparece si hay una reciente) -->
       <button type="button" id="mz-alerta" hidden onclick="openManzanaHub('inj')"></button>
       <!-- Jornada: título, pestañas Anoche / Hoy / Mañana / calendario -->
+      <div id="mzfav-strip" class="mzfav" hidden></div>
+      <script>
+      /* Mis equipos: se pinta al instante desde el teléfono (sin esperar a ESPN) para no mover la página */
+      (function () {
+        try {
+          var f = JSON.parse(localStorage.getItem('manzana_favs_v1') || '[]'), el = document.getElementById('mzfav-strip');
+          if (!el || !f.length) return;
+          el.innerHTML = f.map(function (t) { return '<button type="button" class="mzfav-c" data-k="' + t.k + '"><img src="https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/' + t.lg + '.png&w=80&h=80" width="30" height="30" alt="" onerror="this.style.visibility=\'hidden\'"><span><b>' + t.ab + '</b><small>&middot;</small></span></button>'; }).join('');
+          el.hidden = false;
+        } catch (e) {}
+      })();
+      </script>
       <div class="sb-head">
         <div class="sb-title"><span id="sb-live-dot" class="sb-dot"></span><b id="sb-title-txt">Jornada NBA</b><span id="scoreboard-date-label" class="sb-date"></span></div>
-        <button id="refresh-scoreboard-btn" type="button" onclick="fetchNBAScoreboard()" class="sb-ref" title="Actualizar" aria-label="Actualizar"><i id="scoreboard-spin-icon" class="ph-bold ph-arrows-clockwise"></i></button>
+        <div class="sb-btns"><button id="mzfav-open" type="button" class="sb-ref sb-fav" onclick="mzFavOpen()" title="Mis equipos" aria-label="Mis equipos">★</button>
+        <button id="refresh-scoreboard-btn" type="button" onclick="fetchNBAScoreboard()" class="sb-ref" title="Actualizar" aria-label="Actualizar"><i id="scoreboard-spin-icon" class="ph-bold ph-arrows-clockwise"></i></button></div>
       </div>
       <div id="sb-seg" class="sb-seg">
         <button type="button" data-d="-1" onclick="sbGo(-1)">Anoche</button>
@@ -2058,7 +2097,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v104</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v105</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3989,6 +4028,7 @@
 
         const events = data?.events || [];
         lastScoreboardEvents = events;
+        try { mzFavPaint(events); } catch (e) { /* favoritos: no debe afectar a la jornada */ }
         scoreboardHasLive = events.some((ev) => ev.status?.type?.state === 'in');
         if (dateLabel) {
           dateLabel.textContent = `${currentScoreboardDate.toLocaleDateString('es-ES', { weekday: 'short', day: '2-digit', month: 'short' }).replace(/\./g, '')} · ${events.length} ${events.length === 1 ? 'partido' : 'partidos'}`;
@@ -4042,6 +4082,7 @@
           const card = document.createElement('button');
           card.type = 'button';
           card.className = 'sbc tc' + (isInProgress ? ' live' : '');
+          card.dataset.tm = [away, home].map((t) => { const m = mzTeam((t.team && t.team.abbreviation) || ''); return m ? m[0] : ''; }).join(' ');
           // Colores de cada equipo (mitad visitante / mitad local) para identificarlos de un vistazo
           const sbCol = (t) => { const ab = t.team?.abbreviation || ''; const tm = mzTeam(ab);
             if (tm && CX_COL[tm[0]]) return CX_COL[tm[0]][0];
@@ -6761,6 +6802,69 @@
       const w = nbaNorm(x).split(' ');
       const last = w[w.length - 1];
       return MZ_TEAM_BY[last] || (MZ_TEAM_ALIAS[last] && MZ_TEAM_BY[MZ_TEAM_ALIAS[last]]) || null;
+    }
+    /* ---------------- MIS EQUIPOS (favoritos guardados solo en este teléfono) ---------------- */
+    const MZ_FAV_KEY = 'manzana_favs_v1', MZ_FAV_MAX = 5;
+    function mzFavGet() { try { const f = JSON.parse(localStorage.getItem(MZ_FAV_KEY) || '[]'); return Array.isArray(f) ? f.filter((t) => t && t.k) : []; } catch (e) { return []; } }
+    function mzFavSet(f) { try { localStorage.setItem(MZ_FAV_KEY, JSON.stringify(f)); } catch (e) { /* modo privado: no se guarda */ } }
+    function mzFavOpen() {
+      let p = document.getElementById('mzfp');
+      if (!p) {
+        p = document.createElement('div'); p.id = 'mzfp'; p.className = 'mzfp'; p.hidden = true;
+        p.addEventListener('click', (e) => { if (e.target === p) mzFavClose(); });
+        document.body.appendChild(p);
+      }
+      mzFavDraw(p); p.hidden = false;
+    }
+    function mzFavClose() { const p = document.getElementById('mzfp'); if (p) p.hidden = true; }
+    function mzFavDraw(p) {
+      const on = new Set(mzFavGet().map((t) => t.k));
+      p.innerHTML = `<div class="mzfp-s" role="dialog" aria-label="Mis equipos"><div class="mzfp-h"><h3>★ Mis equipos</h3><button type="button" class="mzfp-x" onclick="mzFavClose()" aria-label="Cerrar">✕</button></div>
+        <p class="mzfp-p">Elige hasta ${MZ_FAV_MAX} equipos. Aparecen arriba en Inicio con su próximo partido. Se guardan solo en este teléfono, sin cuenta.</p>
+        <div class="mzfp-g">${MZ_TEAMS.map((t) => `<button type="button" class="mzfp-t${on.has(t[0]) ? ' on' : ''}" onclick="mzFavToggle('${t[0]}')"><img class="ml-tl" style="width:34px;height:34px" src="https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/${t[3]}.png&w=80&h=80" alt="" loading="lazy"><b>${t[2].split(' ')[0]}</b><small>${bxEsc(t[1])}</small></button>`).join('')}</div></div>`;
+    }
+    function mzFavToggle(k) {
+      let f = mzFavGet();
+      if (f.some((t) => t.k === k)) f = f.filter((t) => t.k !== k);
+      else {
+        if (f.length >= MZ_FAV_MAX) { const p = document.querySelector('#mzfp .mzfp-p'); if (p) { p.textContent = `Máximo ${MZ_FAV_MAX} equipos: quita uno para agregar otro.`; p.style.color = '#F2C94C'; } return; }
+        const t = MZ_TEAM_BY[k]; if (!t) return;
+        f.push({ k: t[0], ab: t[2].split(' ')[0], lg: t[3] });
+      }
+      mzFavSet(f); mzFavDraw(document.getElementById('mzfp')); mzFavRender(); mzFavPaint(lastScoreboardEvents || []);
+    }
+    function mzFavRender() {
+      const el = document.getElementById('mzfav-strip'); if (!el) return;
+      const f = mzFavGet();
+      el.hidden = !f.length;
+      el.innerHTML = f.map((t) => `<button type="button" class="mzfav-c" data-k="${bxEsc(t.k)}" onclick="mzFavGo('${bxEsc(t.k)}')"><img src="https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/${bxEsc(t.lg)}.png&w=80&h=80" width="30" height="30" alt="" onerror="this.style.visibility='hidden'"><span><b>${bxEsc(t.ab)}</b><small>·</small></span></button>`).join('');
+    }
+    // Texto de cada equipo favorito según los partidos que se muestran en la jornada
+    function mzFavPaint(events) {
+      const el = document.getElementById('mzfav-strip'); if (!el || el.hidden) return;
+      el.querySelectorAll('.mzfav-c').forEach((b) => {
+        const k = b.dataset.k; b.onclick = () => mzFavGo(k); b.classList.remove('live', 'w', 'l');
+        let txt = 'Sin partido', cls = '';
+        for (const ev of events || []) {
+          const cs = (ev.competitions && ev.competitions[0] && ev.competitions[0].competitors) || [];
+          const me = cs.find((c) => { const t = mzTeam((c.team && c.team.abbreviation) || ''); return t && t[0] === k; });
+          if (!me) continue;
+          const op = cs.find((c) => c !== me) || {}, ab = (op.team && op.team.abbreviation) || '', st = (ev.status && ev.status.type) || {};
+          const vs = (me.homeAway === 'home' ? 'vs ' : '@ ') + ab;
+          if (st.state === 'in') { txt = `En vivo ${me.score || 0}-${op.score || 0}`; cls = 'live'; }
+          else if (st.completed) { txt = `${Number(me.score) > Number(op.score) ? 'G' : 'P'} ${me.score}-${op.score}`; cls = Number(me.score) > Number(op.score) ? 'w' : 'l'; }
+          else txt = `${mzGameTimeEs(ev.date)} ${vs}`;
+          break;
+        }
+        const sm = b.querySelector('small'); if (sm) sm.textContent = txt;
+        if (cls) b.classList.add(cls);
+      });
+    }
+    function mzFavGo(k) {
+      const c = [...document.querySelectorAll('#scoreboard-games-strip .sbc')].find((x) => (x.dataset.tm || '').split(' ').includes(k));
+      if (!c) return;
+      c.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash');
     }
     const MZ_CH_ST = {
       baja: ['Baja', 'r', 0], dudoso: ['Dudoso', 'o', 1], gtd: ['Último momento', 'o', 2], cuestionable: ['En duda', 'y', 3],
