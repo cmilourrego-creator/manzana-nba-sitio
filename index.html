@@ -1354,6 +1354,7 @@
   <link rel="stylesheet" href="tailwind.css?v=91" />
 </head>
 <body class="min-h-screen flex flex-col selection:bg-emerald-500 selection:text-white">
+<script>/* Pantalla de bienvenida decidida antes de pintar: evita que la página salte al cargar */(function(){var w=1;try{var r=localStorage.getItem('manzana_nba_recent_players_v2');if(r&&localStorage.getItem('manzana_card_closed')!=='1'){var p=JSON.parse(r);if(Array.isArray(p)&&p.length>0&&p[0].stats)w=0}}catch(e){}if(w)document.body.classList.add('welcome')})();</script>
 
   <!-- ===================================================================== -->
   <!-- TOP NAVIGATION & SEARCH BAR                                           -->
