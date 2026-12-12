@@ -641,6 +641,13 @@
     .mzfav { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; min-height: 52px; }
     .mzfav[hidden] { display: none; }
     .mzfav-c { flex: 1 0 118px; display: flex; align-items: center; gap: 9px; min-height: 52px; padding: 6px 10px; border-radius: 12px; background: #0E0E11; border: 1px solid #26262B; text-align: left; color: #fff; cursor: pointer; }
+    .mzfav-add { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 12px; border-radius: 12px; background: linear-gradient(135deg, rgba(242,201,76,.14), rgba(242,201,76,.04)); border: 1px solid rgba(242,201,76,.45); color: #fff; text-align: left; cursor: pointer; }
+    .mzfav-add[hidden] { display: none; }
+    .mzfav-add .st { flex: none; font-size: 22px; color: #F2C94C; line-height: 1; }
+    .mzfav-add .tx { flex: 1; min-width: 0; line-height: 1.15; } .mzfav-add .tx b { display: block; font-size: 14px; font-weight: 800; } .mzfav-add .tx small { display: block; font-size: 11px; color: #A3A3AC; }
+    .mzfav-add .go { flex: none; padding: 6px 10px; border-radius: 9px; background: #F2C94C; color: #1A1400; font-size: 12px; font-weight: 800; }
+    .mzfav-e { flex: 0 0 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; border-radius: 12px; background: #0E0E11; border: 1px dashed #3A3A42; color: #F2C94C; cursor: pointer; }
+    .mzfav-e span { font-size: 16px; line-height: 1; } .mzfav-e small { font-size: 10px; font-weight: 700; color: #A3A3AC; }
     .mzfav-c img { flex: none; object-fit: contain; }
     .mzfav-c span { min-width: 0; line-height: 1.1; }
     .mzfav-c b { display: block; font-family: 'Bebas Neue', var(--font-display); font-size: 19px; font-weight: 400; letter-spacing: .05em; }
@@ -1646,6 +1653,7 @@
       <!-- Alerta: última baja de una figura (solo aparece si hay una reciente) -->
       <button type="button" id="mz-alerta" hidden onclick="openManzanaHub('inj')"></button>
       <!-- Jornada: título, pestañas Anoche / Hoy / Mañana / calendario -->
+      <button id="mzfav-add" type="button" class="mzfav-add" onclick="mzFavOpen()"><span class="st">★</span><span class="tx"><b>Elige tus equipos favoritos</b><small>Mira su próximo partido aquí arriba</small></span><span class="go">Elegir ›</span></button>
       <div id="mzfav-strip" class="mzfav" hidden></div>
       <script>
       /* Mis equipos: se pinta al instante desde el teléfono (sin esperar a ESPN) para no mover la página */
@@ -1653,15 +1661,15 @@
         try {
           var f = JSON.parse(localStorage.getItem('manzana_favs_v1') || '[]'), el = document.getElementById('mzfav-strip');
           if (!el || !f.length) return;
-          el.innerHTML = f.map(function (t) { return '<button type="button" class="mzfav-c" data-k="' + t.k + '"><img src="https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/' + t.lg + '.png&w=80&h=80" width="30" height="30" alt="" onerror="this.style.visibility=\'hidden\'"><span><b>' + t.ab + '</b><small>&middot;</small></span></button>'; }).join('');
+          document.getElementById('mzfav-add').hidden = true;
+          el.innerHTML = f.map(function (t) { return '<button type="button" class="mzfav-c" data-k="' + t.k + '"><img src="https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/' + t.lg + '.png&w=80&h=80" width="30" height="30" alt="" onerror="this.style.visibility=\'hidden\'"><span><b>' + t.ab + '</b><small>&middot;</small></span></button>'; }).join('') + '<button type="button" class="mzfav-e" onclick="mzFavOpen()" aria-label="Editar mis equipos"><span>✎</span><small>Editar</small></button>';
           el.hidden = false;
         } catch (e) {}
       })();
       </script>
       <div class="sb-head">
         <div class="sb-title"><span id="sb-live-dot" class="sb-dot"></span><b id="sb-title-txt">Jornada NBA</b><span id="scoreboard-date-label" class="sb-date"></span></div>
-        <div class="sb-btns"><button id="mzfav-open" type="button" class="sb-ref sb-fav" onclick="mzFavOpen()" title="Mis equipos" aria-label="Mis equipos">★</button>
-        <button id="refresh-scoreboard-btn" type="button" onclick="fetchNBAScoreboard()" class="sb-ref" title="Actualizar" aria-label="Actualizar"><i id="scoreboard-spin-icon" class="ph-bold ph-arrows-clockwise"></i></button></div>
+        <div class="sb-btns"><button id="refresh-scoreboard-btn" type="button" onclick="fetchNBAScoreboard()" class="sb-ref" title="Actualizar" aria-label="Actualizar"><i id="scoreboard-spin-icon" class="ph-bold ph-arrows-clockwise"></i></button></div>
       </div>
       <div id="sb-seg" class="sb-seg">
         <button type="button" data-d="-1" onclick="sbGo(-1)">Anoche</button>
@@ -2103,7 +2111,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v106</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v107</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -6864,7 +6872,8 @@
       const el = document.getElementById('mzfav-strip'); if (!el) return;
       const f = mzFavGet();
       el.hidden = !f.length;
-      el.innerHTML = f.map((t) => `<button type="button" class="mzfav-c" data-k="${bxEsc(t.k)}" onclick="mzFavGo('${bxEsc(t.k)}')"><img src="https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/${bxEsc(t.lg)}.png&w=80&h=80" width="30" height="30" alt="" onerror="this.style.visibility='hidden'"><span><b>${bxEsc(t.ab)}</b><small>·</small></span></button>`).join('');
+      const add = document.getElementById('mzfav-add'); if (add) add.hidden = f.length > 0;
+      el.innerHTML = f.map((t) => `<button type="button" class="mzfav-c" data-k="${bxEsc(t.k)}" onclick="mzFavGo('${bxEsc(t.k)}')"><img src="https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/${bxEsc(t.lg)}.png&w=80&h=80" width="30" height="30" alt="" onerror="this.style.visibility='hidden'"><span><b>${bxEsc(t.ab)}</b><small>·</small></span></button>`).join('') + '<button type="button" class="mzfav-e" onclick="mzFavOpen()" aria-label="Editar mis equipos"><span>✎</span><small>Editar</small></button>';
     }
     // Texto de cada equipo favorito según los partidos que se muestran en la jornada
     function mzFavPaint(events) {
