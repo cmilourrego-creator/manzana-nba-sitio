@@ -702,6 +702,8 @@
     }
 
     /* Pie de página */
+    /* Reserva el espacio de la lista de partidos mientras carga: evita que el resto de la página salte hacia abajo */
+    #scoreboard-games-strip:has(.ph-spinner) { min-height: 520px; }
     .mzf { max-width: 72rem; margin: 8px auto 0; padding: 0 16px calc(28px + env(safe-area-inset-bottom, 0px)); text-align: center; }
     .mzf-in { border-top: 1px solid #1F1F24; padding-top: 22px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
     .mzf-brand { display: flex; align-items: center; gap: 10px; text-align: left; }
@@ -1590,7 +1592,7 @@
 
       <!-- Partidos de la jornada -->
       <div id="scoreboard-games-strip" class="sb-list">
-        <div class="text-xs text-slate-400 flex items-center gap-2 py-2">
+        <div class="text-xs text-slate-400 flex items-start gap-2 py-2">
           <i class="ph ph-spinner animate-spin text-emerald-400"></i> Cargando partidos de la jornada desde ESPN...
         </div>
       </div>
@@ -2021,7 +2023,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v99</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v100</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
