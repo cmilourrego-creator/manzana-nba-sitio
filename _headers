@@ -13,8 +13,6 @@
 /manifest.json
   Cache-Control: public, max-age=86400
 
-# Fuentes y estilos: se guardan en el celular (menos descargas, más rápido al volver)
-/fonts/*
-  Cache-Control: public, max-age=31536000, immutable
+# Estilos: se guardan 7 días en el celular
 /tailwind.css
   Cache-Control: public, max-age=604800
