@@ -630,6 +630,12 @@
     .sb-dot { width: 8px; height: 8px; border-radius: 50%; background: #475569; flex: none; }
     .sb-dot.on { background: #F43F5E; box-shadow: 0 0 0 0 rgba(244,63,94,.6); animation: sbPulse 1.6s infinite; }
     @keyframes sbPulse { 70% { box-shadow: 0 0 0 7px rgba(244,63,94,0); } 100% { box-shadow: 0 0 0 0 rgba(244,63,94,0); } }
+    .pv-rs { text-align: center; padding: 4px 0 2px; }
+    .pv-rs b { display: block; font-family: 'Bebas Neue', var(--font-display); font-size: 26px; font-weight: 400; letter-spacing: .04em; color: #fff; line-height: 1.05; }
+    .pv-rs b.a { color: #F2C94C; }
+    .pv-rs small { display: block; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #8E8E96; margin-top: 2px; }
+    .pv-rs i { display: inline-block; margin-top: 6px; padding: 3px 8px; border-radius: 999px; font-style: normal; font-size: 10px; font-weight: 800; }
+    .pv-rs i.a { background: #2B2410; color: #F2C94C; border: 1px solid #6B5A1F; }
     .sb-btns { display: flex; gap: 8px; flex: none; }
     .sb-fav { background: rgba(242,201,76,.12); border-color: rgba(242,201,76,.4); color: #F2C94C; font-size: 17px; line-height: 1; }
     .mzfav { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; min-height: 52px; }
@@ -2097,7 +2103,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v105</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v106</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -4881,7 +4887,28 @@
       };
       const injHtml = `<div class="pv-card"><div class="pv-ct"><h3>Lesionados</h3><span>reporte de ESPN</span></div><div class="pv-two">${injCol(A)}${injCol(H)}</div></div>`;
 
-      body.innerHTML = `<div class="bx pv">${head}${ssHtml}${tblHtml}${l5Html}${duel}${injHtml}<p class="pv-nt c">Solo estadísticas · sin cuotas ni líneas de apuesta</p></div>`;
+      // Descanso: días libres desde su último partido (días de calendario en hora del Este, como la NBA)
+      const etDay = (iso) => { const t = new Date(iso); return isNaN(t.getTime()) ? null : Math.round(Date.parse(t.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }) + 'T00:00:00Z') / 86400000); };
+      const gameDay = etDay(data.header?.competitions?.[0]?.date);
+      const rest = (ab) => {
+        const ds = l5(ab).map((e) => etDay(e.gameDate)).filter((d) => d !== null && gameDay !== null && d < gameDay);
+        if (!ds.length) return null;
+        return { days: gameDay - Math.max(...ds) - 1, in4: ds.filter((d) => gameDay - d <= 3).length };
+      };
+      const restCol = (ab) => {
+        const r = rest(ab);
+        if (!r) return '<div class="pv-rs"><em>Sin datos</em></div>';
+        const big = r.days <= 0 ? 'Back-to-back' : r.days === 1 ? '1 día' : `${r.days} días`;
+        const tag = r.days <= 0 ? '<i class="a">Jugó anoche</i>' : (r.in4 >= 2 ? `<i class="a">${r.in4 + 1}.º partido en 4 noches</i>` : '');
+        return `<div class="pv-rs"><b class="${r.days <= 0 ? 'a' : ''}">${big}</b><small>${r.days <= 0 ? 'sin descanso' : 'de descanso'}</small>${tag}</div>`;
+      };
+      const ra2 = rest(A), rh2 = rest(H);
+      let restNote = '';
+      if (ra2 && rh2 && ra2.days !== rh2.days) { const [w, n] = ra2.days > rh2.days ? [A, ra2.days - rh2.days] : [H, rh2.days - ra2.days]; restNote = `<p class="pv-nt">${bxEsc(w)} llega con ${n} ${n === 1 ? 'día' : 'días'} más de descanso.</p>`; }
+      else if (ra2 && rh2) restNote = '<p class="pv-nt">Ambos llegan con el mismo descanso.</p>';
+      const restHtml = (ra2 || rh2) ? `<div class="pv-card"><div class="pv-ct"><h3>Descanso</h3><span>desde su último partido</span></div><div class="pv-two">${restCol(A)}${restCol(H)}</div>${restNote}</div>` : '';
+
+      body.innerHTML = `<div class="bx pv">${head}${ssHtml}${restHtml}${tblHtml}${l5Html}${duel}${injHtml}<p class="pv-nt c">Solo estadísticas · sin cuotas ni líneas de apuesta</p></div>`;
     }
 
     async function openGameBoxscoreModal(eventId, silent = false) {
