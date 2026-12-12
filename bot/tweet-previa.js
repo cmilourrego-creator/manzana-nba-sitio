@@ -97,7 +97,9 @@ function reporteLesiones(ps, les, espn, temporada) {
   for (const j of temporada || []) info[c.norm(j.nombre)] = j;
   const porEquipo = {};
   // Un mismo jugador escrito distinto (P.J. Washington / PJ Washington) cuenta una sola vez: manda el canal
-  const sinSignos = (k) => k.replace(/[^a-z0-9]/g, '');
+  // Apodos: el mismo jugador con su nombre de pila o su apodo (Deuce / Miles McBride)
+  const APODOS = { deucemcbride: 'milesmcbride' };
+  const sinSignos = (k) => { const s = k.replace(/[^a-z0-9]/g, ''); return APODOS[s] || s; };
   const vistos = {};
   for (const [k, r] of Object.entries(out)) {
     const ks = sinSignos(k), prev = vistos[ks];
