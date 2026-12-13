@@ -2119,7 +2119,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v108</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v109</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -7120,10 +7120,13 @@
       if (target == null) return days >= 2; // sin día: solo vale el de hoy y el de ayer
       return target < today;
     }
+    const MZ_ALIAS_JUG = { 'deuce mcbride': 'Miles McBride', 'moe wagner': 'Moritz Wagner' };
     function mzChBuild(d) {
       const players = {}, lineups = {};
       const items = [...d.items].sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : (a.id || 0) - (b.id || 0)));
-      items.forEach((it) => {
+      items.forEach((it0) => {
+        // Un mismo jugador con su apodo en un reporte y su nombre real en otro (Deuce / Miles McBride) cuenta como uno solo
+        const it = it0.jugador && MZ_ALIAS_JUG[nbaNorm(it0.jugador)] ? { ...it0, jugador: MZ_ALIAS_JUG[nbaNorm(it0.jugador)] } : it0;
         if (it.tipo === 'quinteto') {
           const tm = mzTeam(it.equipo);
           if (tm && Date.now() - new Date(it.t).getTime() < 24 * 36e5) lineups[tm[0]] = { ...it, tm }; // quintetos de hace más de 24 h ya no sirven
