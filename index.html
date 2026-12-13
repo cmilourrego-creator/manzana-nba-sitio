@@ -317,8 +317,9 @@
     body:has(input:focus) #wl-install, body:has(textarea:focus) #wl-install { display: none !important; }
     #card-close-row { position: relative; z-index: 20; width: 100%; max-width: 560px; height: 0; }
     #card-close-btn { position: absolute; top: 6px; right: 6px; width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,.28); background: rgba(0,0,0,.72); color: #fff; font-size: 24px; line-height: 1; font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
-    #card-follow-btn { position: absolute; top: 4px; right: 52px; height: 34px; padding: 0 11px; border-radius: 17px; border: 1px solid rgba(242,201,76,.55); background: rgba(0,0,0,.72); color: #F2C94C; font-size: 12px; font-weight: 800; display: flex; align-items: center; gap: 5px; cursor: pointer; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
-    #card-follow-btn .s { font-size: 17px; line-height: 1; }
+    #card-follow-btn { position: absolute; top: 6px; right: 52px; width: 38px; height: 38px; padding: 0; border-radius: 50%; border: 1px solid rgba(242,201,76,.55); background: rgba(0,0,0,.72); color: #F2C94C; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; cursor: pointer; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+    #card-follow-btn .s { font-size: 21px; line-height: 1; }
+    #card-follow-btn .t { display: none; }
     #card-follow-btn.on { background: #F2C94C; color: #1A1400; border-color: #F2C94C; }
     .mz-fv { color: #F2C94C; margin-right: 4px; }
     .mzfp-sec { margin: 16px 0 8px; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #6F6F78; }
@@ -1821,7 +1822,7 @@
       <!-- ================================================================= -->
       <div id="workspace-card-col" class="xl:col-span-6 flex flex-col items-center">
         <!-- Botón X: cierra la tarjeta y vuelve al inicio. Está fuera de la tarjeta, no aparece en el PNG -->
-        <div id="card-close-row"><button type="button" id="card-follow-btn" onclick="mzFollowToggle()" aria-pressed="false"><span class="s">☆</span><span class="t">Seguir</span></button><button type="button" id="card-close-btn" aria-label="Cerrar tarjeta del jugador" onclick="mzCloseCard()">×</button></div>
+        <div id="card-close-row"><button type="button" id="card-follow-btn" onclick="mzFollowToggle()" aria-pressed="false" aria-label="Seguir jugador" title="Seguir jugador"><span class="s">☆</span><span class="t">Seguir</span></button><button type="button" id="card-close-btn" aria-label="Cerrar tarjeta del jugador" onclick="mzCloseCard()">×</button></div>
         <!-- Responsive Scale Wrapper (Preserves exact 560px layout proportions on mobile & desktop) -->
         <div id="card-outer-wrapper" class="w-full flex justify-center items-start overflow-visible">
           <div id="card-scale-target" class="card-scale-container">
@@ -2119,7 +2120,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v109</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v110</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -6924,7 +6925,7 @@
       const btn = document.getElementById('card-follow-btn'); if (!btn) return;
       const on = mzFvpHas(mzCardName());
       btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-      btn.querySelector('.s').textContent = on ? '★' : '☆'; btn.querySelector('.t').textContent = on ? 'Siguiendo' : 'Seguir';
+      btn.querySelector('.s').textContent = on ? '★' : '☆'; btn.querySelector('.t').textContent = on ? 'Siguiendo' : 'Seguir'; btn.title = btn.ariaLabel = on ? 'Dejar de seguir' : 'Seguir jugador';
     }
     function mzFollowToggle() {
       const raw = mzCardName(); if (!raw) return;
