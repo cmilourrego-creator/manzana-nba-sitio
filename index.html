@@ -317,6 +317,14 @@
     body:has(input:focus) #wl-install, body:has(textarea:focus) #wl-install { display: none !important; }
     #card-close-row { position: relative; z-index: 20; width: 100%; max-width: 560px; height: 0; }
     #card-close-btn { position: absolute; top: 6px; right: 6px; width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,.28); background: rgba(0,0,0,.72); color: #fff; font-size: 24px; line-height: 1; font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+    #card-follow-btn { position: absolute; top: 4px; right: 52px; height: 34px; padding: 0 11px; border-radius: 17px; border: 1px solid rgba(242,201,76,.55); background: rgba(0,0,0,.72); color: #F2C94C; font-size: 12px; font-weight: 800; display: flex; align-items: center; gap: 5px; cursor: pointer; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+    #card-follow-btn .s { font-size: 17px; line-height: 1; }
+    #card-follow-btn.on { background: #F2C94C; color: #1A1400; border-color: #F2C94C; }
+    .mz-fv { color: #F2C94C; margin-right: 4px; }
+    .mzfp-sec { margin: 16px 0 8px; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #6F6F78; }
+    .mzfp-pl { display: flex; flex-wrap: wrap; gap: 6px; }
+    .mzfp-pl button { display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; border-radius: 999px; background: #0F2B1F; border: 1px solid #1F6B4A; color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .mzfp-pl button i { font-style: normal; color: #F2C94C; }
     #card-close-btn:active { background: rgba(255,255,255,.18); }
     body.welcome #search-wrap { flex-basis: 100%; max-width: none; }
     body.welcome #workspace-grid, body.welcome #view-mode-bar, body.welcome #header-bottom-row,
@@ -1813,7 +1821,7 @@
       <!-- ================================================================= -->
       <div id="workspace-card-col" class="xl:col-span-6 flex flex-col items-center">
         <!-- Botón X: cierra la tarjeta y vuelve al inicio. Está fuera de la tarjeta, no aparece en el PNG -->
-        <div id="card-close-row"><button type="button" id="card-close-btn" aria-label="Cerrar tarjeta del jugador" onclick="mzCloseCard()">×</button></div>
+        <div id="card-close-row"><button type="button" id="card-follow-btn" onclick="mzFollowToggle()" aria-pressed="false"><span class="s">☆</span><span class="t">Seguir</span></button><button type="button" id="card-close-btn" aria-label="Cerrar tarjeta del jugador" onclick="mzCloseCard()">×</button></div>
         <!-- Responsive Scale Wrapper (Preserves exact 560px layout proportions on mobile & desktop) -->
         <div id="card-outer-wrapper" class="w-full flex justify-center items-start overflow-visible">
           <div id="card-scale-target" class="card-scale-container">
@@ -2111,7 +2119,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v107</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v108</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -6856,8 +6864,9 @@
       const on = new Set(mzFavGet().map((t) => t.k));
       p.innerHTML = `<div class="mzfp-s" role="dialog" aria-label="Mis equipos"><div class="mzfp-h"><h3>★ Mis equipos</h3><button type="button" class="mzfp-x" onclick="mzFavClose()" aria-label="Cerrar">✕</button></div>
         <p class="mzfp-p">Elige hasta ${MZ_FAV_MAX} equipos. Aparecen arriba en Inicio con su próximo partido. Se guardan solo en este teléfono, sin cuenta.</p>
-        <div class="mzfp-g">${MZ_TEAMS.map((t) => `<button type="button" class="mzfp-t${on.has(t[0]) ? ' on' : ''}" onclick="mzFavToggle('${t[0]}')"><img class="ml-tl" style="width:34px;height:34px" src="https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/${t[3]}.png&w=80&h=80" alt="" loading="lazy"><b>${t[2].split(' ')[0]}</b><small>${bxEsc(t[1])}</small></button>`).join('')}</div></div>`;
+        ${mzFvpGet().length ? `<div class="mzfp-sec" style="margin-top:0">Jugadores que sigues</div><div class="mzfp-pl">${mzFvpGet().map((x, i) => `<button type="button" onclick="mzFvpDel(${i})">${bxEsc(x.n)} <i>✕</i></button>`).join('')}</div><div class="mzfp-sec">Equipos</div>` : ''}<div class="mzfp-g">${MZ_TEAMS.map((t) => `<button type="button" class="mzfp-t${on.has(t[0]) ? ' on' : ''}" onclick="mzFavToggle('${t[0]}')"><img class="ml-tl" style="width:34px;height:34px" src="https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/${t[3]}.png&w=80&h=80" alt="" loading="lazy"><b>${t[2].split(' ')[0]}</b><small>${bxEsc(t[1])}</small></button>`).join('')}</div></div>`;
     }
+    function mzFvpDel(i) { const f = mzFvpGet(); f.splice(i, 1); mzFvpSet(f); mzFavDraw(document.getElementById('mzfp')); mzFollowSync(); if (mzCh) mzDrawChSoon(); }
     function mzFavToggle(k) {
       let f = mzFavGet();
       if (f.some((t) => t.k === k)) f = f.filter((t) => t.k !== k);
@@ -6901,6 +6910,46 @@
       if (!c) return;
       c.scrollIntoView({ behavior: 'smooth', block: 'center' });
       c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash');
+    }
+    /* ---------------- SEGUIR JUGADORES (guardados solo en este teléfono) ---------------- */
+    const MZ_FVP_KEY = 'manzana_favp_v1', MZ_FVP_MAX = 15;
+    function mzFvpGet() { try { const f = JSON.parse(localStorage.getItem(MZ_FVP_KEY) || '[]'); return Array.isArray(f) ? f.filter((x) => x && x.n) : []; } catch (e) { return []; } }
+    function mzFvpSet(f) { try { localStorage.setItem(MZ_FVP_KEY, JSON.stringify(f)); } catch (e) { /* modo privado */ } }
+    function mzFvpHas(name) { const k = nbaNorm(name); return !!k && mzFvpGet().some((x) => nbaNorm(x.n) === k); }
+    function mzCardName() {
+      const a = (document.getElementById('card-first-name') || {}).textContent || '', b = (document.getElementById('card-last-name') || {}).textContent || '';
+      return (a + ' ' + b).trim().replace(/\s+/g, ' ');
+    }
+    function mzFollowSync() {
+      const btn = document.getElementById('card-follow-btn'); if (!btn) return;
+      const on = mzFvpHas(mzCardName());
+      btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.querySelector('.s').textContent = on ? '★' : '☆'; btn.querySelector('.t').textContent = on ? 'Siguiendo' : 'Seguir';
+    }
+    function mzFollowToggle() {
+      const raw = mzCardName(); if (!raw) return;
+      const name = raw.split(' ').map((w) => w.charAt(0) + w.slice(1).toLowerCase()).join(' ');
+      let f = mzFvpGet();
+      if (mzFvpHas(raw)) f = f.filter((x) => nbaNorm(x.n) !== nbaNorm(raw));
+      else { if (f.length >= MZ_FVP_MAX) { alert(`Máximo ${MZ_FVP_MAX} jugadores. Quita uno en ★ Mis equipos.`); return; } f.push({ n: name }); }
+      mzFvpSet(f); mzFollowSync();
+      if (mzCh) mzDrawChSoon();
+    }
+    (function () {
+      const ids = ['card-first-name', 'card-last-name'];
+      const go = () => {
+        if (!document.getElementById('card-last-name')) return;
+        ids.forEach((i) => { const el = document.getElementById(i); if (el) new MutationObserver(mzFollowSync).observe(el, { childList: true, characterData: true, subtree: true }); });
+        mzFollowSync();
+      };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+    })();
+    // «Mío»: jugador que sigues o jugador de uno de tus equipos favoritos
+    function mzMine(it) {
+      if (!it) return false;
+      if (mzFvpHas(it.jugador)) return true;
+      const tk = it.tm && it.tm[0];
+      return !!tk && mzFavGet().some((t) => t.k === tk);
     }
     const MZ_CH_ST = {
       baja: ['Baja', 'r', 0], dudoso: ['Dudoso', 'o', 1], gtd: ['Último momento', 'o', 2], cuestionable: ['En duda', 'y', 3],
@@ -7093,6 +7142,7 @@
       if (f === 'dudoso') return it.estado === 'dudoso';
       if (f === 'cuest') return it.estado === 'cuestionable' || it.estado === 'gtd';
       if (f === 'aviso') return !['baja', 'dudoso', 'cuestionable', 'gtd'].includes(it.estado);
+      if (f === 'mine') return mzMine(it);
       return true;
     }
     function mzTeamLogo(tm, cls) {
@@ -7105,7 +7155,7 @@
       const antes = it.antes && MZ_CH_ST[it.antes] && it.estado === 'regreso' ? `<span class="mz-was">antes: ${bxEsc(MZ_CH_ST[it.antes][0])}</span>` : '';
       return `<a class="mz-ic" href="${MZ_CH_LINK}/${bxEsc(it.id)}" target="_blank" rel="noopener">
         <span class="mz-icw"><span class="mz-icph" data-hs="${bxEsc(it.jugador)}"${it.tm ? ` data-tm="${bxEsc(it.tm[2].split(' ')[0])}"` : ''}>${mzTeamLogo(it.tm)}</span>${it.tm ? mzTeamLogo(it.tm, 'mz-icb') : ''}</span>
-        <span class="mz-icm"><b>${bxEsc(it.jugador)}</b><small>${bxEsc(sub)}</small>${extra}${antes}</span>
+        <span class="mz-icm"><b>${mzFvpHas(it.jugador) ? '<span class="mz-fv">★</span>' : ''}${bxEsc(it.jugador)}</b><small>${bxEsc(sub)}</small>${extra}${antes}</span>
         <span class="mz-st ${st[1]}">${bxEsc(st[0])}</span></a>`;
     }
     // Quintetos: lista vertical con foto, posición y nombre completo (plantilla de ESPN)
@@ -7223,9 +7273,11 @@
       // Jugadores que el canal marca con «traspaso pendiente» (llegan como parte de lesiones): también van al chip Traspasos
       const pend = built.players.filter((p) => /traspas/i.test(p.parte || '')).sort((a, b) => (a.t < b.t ? 1 : -1));
       const nTras = rumores.length + pend.length;
+      const hasMine = mzFvpGet().length > 0 || mzFavGet().length > 0;
       if (mzChFilter === 'rum' && !nTras) mzChFilter = 'all';
+      if (mzChFilter === 'mine' && !hasMine) mzChFilter = 'all';
       const cnt = (f) => (f === 'quin' ? lineups.length : f === 'rum' ? nTras : players.filter((p) => mzChFilterOk(p, f)).length);
-      const chips = MZ_CH_FILTERS.concat(nTras ? [['rum', 'Traspasos']] : []).map(([k, l]) => `<button type="button" class="${k === mzChFilter ? 'on' : ''}" onclick="mzSetChFilter('${k}')">${l} <i>${cnt(k)}</i></button>`).join('');
+      const chips = (hasMine ? [['mine', '★ Míos']] : []).concat(MZ_CH_FILTERS, nTras ? [['rum', 'Traspasos']] : []).map(([k, l]) => `<button type="button" class="${k === mzChFilter ? 'on' : ''}" onclick="mzSetChFilter('${k}')">${l} <i>${cnt(k)}</i></button>`).join('');
       const seg = hasGames ? `<div class="mz-seg"><button type="button" class="${byGames ? 'on' : ''}" onclick="mzSetChAll(false)">Partidos de hoy</button><button type="button" class="${!byGames ? 'on' : ''}" onclick="mzSetChAll(true)">Toda la liga</button></div>` : '';
       const gen = mzCh.data.generado ? mzAgo(mzCh.data.generado) : '';
       let dismissed = false; try { dismissed = localStorage.getItem('mz_ch_banner') === '1'; } catch (e) { /* ok */ }
