@@ -35,7 +35,7 @@ Claude-Session: <URL de la sesión>
 No poner nombres de modelo en títulos/cuerpos de PR ni en comentarios de código. Las PR no se crean sin que el usuario lo pida.
 
 ## Panel de tareas
-- Artefacto "admin" con slug `720d92d7-6888-4bef-b7f5-97363d279eae`; colecciones `tareas`, `gastos`, `metricas`.
+- Artefacto "admin" (el slug está en el repo privado de los bots, skill `reglas-manzana`); colecciones `tareas`, `gastos`, `metricas`.
 - Leer con `db_get` (slug + path, p. ej. `tareas/t44`) o `db_list`; escribir con `db_write` (ops `merge`/`set`, con `ifVersion` si el documento ya existe).
 - Tarea: `{area, estado: pendiente|hecha|fija, fecha, hecha, nota, prio, t, titulo}`. Las ids siguen la secuencia `tNN`.
 
