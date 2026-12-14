@@ -2120,7 +2120,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v110</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v111</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -7434,10 +7434,16 @@
       Promise.resolve(nbaDataReady).then(() => {
         if (mzTab !== 'lead' || mzLeadView !== 'hot') return;
         const rows = [];
+        // Solo jugadores en actividad: su último partido debe estar a 7 días o menos del partido más reciente de la liga
+        // (un lesionado de larga duración no tiene "últimos 5 partidos" de ahora, son de hace semanas).
+        let ultimo = '';
+        (NBA_POOL_LIST || []).forEach((p) => (p.juegos || []).forEach((x) => { if (x && x.f && x.f > ultimo) ultimo = x.f; }));
+        const limite = ultimo ? new Date(Date.parse(ultimo + 'T12:00:00Z') - 7 * 864e5).toISOString().slice(0, 10) : '';
         (NBA_POOL_LIST || []).forEach((p) => {
           const g = (p.juegos || []).filter((x) => x && x.f).sort((a, b) => (a.f < b.f ? 1 : -1)).slice(0, 5);
           const sea = p.stats && p.stats.FG_PCT && p.stats.FG_PCT.valor;
           if (g.length < 5 || (p.pj || 0) < 12 || (p.min || 0) < 24 || typeof sea !== 'number') return;
+          if (limite && g[0].f < limite) return;
           const fgm = g.reduce((a, x) => a + (x.fgm || 0), 0), fga = g.reduce((a, x) => a + (x.fga || 0), 0);
           if (fga < 45) return;
           const l5 = (100 * fgm) / fga;
@@ -7446,7 +7452,7 @@
         if (rows.length < 10) { box.innerHTML = '<div class="mz-empty">Aún no hay datos suficientes. Vuelve en un momento.</div>'; return; }
         rows.sort((a, b) => b.d - a.d);
         const card = (r, hot) => `<div class="mzp-hc" onclick="mzLoadByName('${bxEsc(r.p.nombre).replace(/&#39;/g, '')}')"><span class="ph" data-hs="${bxEsc(r.p.nombre)}" data-tm="${bxEsc(r.p.equipo)}">${mlLogo(r.p.equipo, 30)}</span><div class="n"><b>${bxEsc(r.p.nombre)}</b><small>${bxEsc(r.p.equipo || '')}${typeof r.pts === 'number' ? ' · ' + r.pts.toFixed(1) + ' PTS por juego' : ''}</small></div><div class="v"><strong class="${hot ? 'up' : 'dn'}">${r.l5.toFixed(1)}%</strong><em>últ. 5 · prom. ${r.sea.toFixed(1)}% (${r.d > 0 ? '+' : ''}${r.d.toFixed(1)})</em></div></div>`;
-        box.innerHTML = `<p class="mz-hint" style="margin-top:0">Acierto en tiros de campo en los últimos 5 partidos frente a su promedio de la temporada. Mínimo 12 partidos jugados y 45 tiros.</p>
+        box.innerHTML = `<p class="mz-hint" style="margin-top:0">Acierto en tiros de campo en los últimos 5 partidos frente a su promedio de la temporada. Mínimo 12 partidos jugados y 45 tiros. Solo jugadores que han jugado en la última semana.</p>
           <div class="mzp-ttl">🔥 Calientes</div><div class="mz-card mzp-box">${rows.slice(0, 5).map((r) => card(r, true)).join('')}</div>
           <div class="mzp-ttl">🧊 Fríos</div><div class="mz-card mzp-box">${rows.slice(-5).reverse().map((r) => card(r, false)).join('')}</div>`;
         mlFillPhotos(box);
