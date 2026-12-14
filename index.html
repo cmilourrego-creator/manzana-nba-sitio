@@ -650,11 +650,15 @@
     .mzfav { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; min-height: 52px; }
     .mzfav[hidden] { display: none; }
     .mzfav-c { flex: 1 0 118px; display: flex; align-items: center; gap: 9px; min-height: 52px; padding: 6px 10px; border-radius: 12px; background: #0E0E11; border: 1px solid #26262B; text-align: left; color: #fff; cursor: pointer; }
-    .mzfav-add { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 12px; border-radius: 12px; background: linear-gradient(135deg, rgba(242,201,76,.14), rgba(242,201,76,.04)); border: 1px solid rgba(242,201,76,.45); color: #fff; text-align: left; cursor: pointer; }
+    .mzfav-add { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 6px 12px; border-radius: 12px; background: linear-gradient(135deg, #F7D56A, #E3A90B); border: 1px solid #FDE68A; color: #1A1400; text-align: left; cursor: pointer; box-shadow: 0 4px 14px -6px rgba(242,201,76,.7); }
     .mzfav-add[hidden] { display: none; }
-    .mzfav-add .st { flex: none; font-size: 22px; color: #F2C94C; line-height: 1; }
-    .mzfav-add .tx { flex: 1; min-width: 0; line-height: 1.15; } .mzfav-add .tx b { display: block; font-size: 14px; font-weight: 800; } .mzfav-add .tx small { display: block; font-size: 11px; color: #A3A3AC; }
-    .mzfav-add .go { flex: none; padding: 6px 10px; border-radius: 9px; background: #F2C94C; color: #1A1400; font-size: 12px; font-weight: 800; }
+    .mzfav-add .st { flex: none; font-size: 22px; color: #1A1400; line-height: 1; }
+    .mzfav-add .tx { flex: 1; min-width: 0; line-height: 1.15; } .mzfav-add .tx b { display: block; font-size: 14px; font-weight: 800; color: #1A1400; } .mzfav-add .tx small { display: block; font-size: 11px; font-weight: 600; color: #4A3A00; }
+    .mzfav-add .go { flex: none; padding: 5px 9px; border-radius: 9px; background: #1A1400; color: #F2C94C; font-size: 12px; font-weight: 800; }
+    .mzfav-h { position: sticky; left: 0; z-index: 2; flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; min-height: 52px; padding: 4px 11px; border-radius: 12px; background: linear-gradient(135deg, #F7D56A, #E3A90B); border: 1px solid #FDE68A; color: #1A1400; cursor: pointer; box-shadow: 8px 0 8px -2px #000; }
+    .mzfav-h .t1 { font-size: 14px; font-weight: 800; line-height: 1; color: #1A1400; } .mzfav-h .t1 em { font-style: normal; font-size: 11px; color: #4A3A00; margin-left: 5px; font-weight: 800; }
+    .mzfav-h .t2 { font-size: 10.5px; font-weight: 800; color: #1A1400; line-height: 1.1; white-space: nowrap; }
+    .mzfav.more { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent); }
     .mzfav-e { flex: 0 0 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; border-radius: 12px; background: #0E0E11; border: 1px dashed #3A3A42; color: #F2C94C; cursor: pointer; }
     .mzfav-e span { font-size: 16px; line-height: 1; } .mzfav-e small { font-size: 10px; font-weight: 700; color: #A3A3AC; }
     .mzfav-c img { flex: none; object-fit: contain; }
@@ -908,9 +912,9 @@
     .mz-rum-h small { color: #9AA6BC; font-weight: 600; }
     .mz-rum p { margin: 6px 0 0; font-size: 13.5px; line-height: 1.4; color: #E5E7EB; }
     .mz-rum em { display: block; margin-top: 6px; font-size: 11.5px; color: #FBBF24; font-style: normal; }
-    #mz-alerta { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 30px; padding: 5px 12px; border-radius: 10px; background: rgba(229,72,77,.14); border: 1px solid rgba(229,72,77,.45); color: #FECACA; font-size: 12.5px; font-weight: 700; text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    #mz-alerta { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 6px 12px; border-radius: 12px; background: linear-gradient(135deg, #F43F5E, #BE123C); border: 1px solid #FB7185; color: #fff; font-size: 14px; font-weight: 800; text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; box-shadow: 0 4px 14px -6px rgba(244,63,94,.7); }
     #mz-alerta[hidden] { display: none; }
-    #mz-alerta b { color: #fff; } #mz-alerta small { margin-left: auto; color: #FCA5A5; font-weight: 600; flex: none; }
+    #mz-alerta > span:first-child { font-size: 22px; line-height: 1; flex: none; } #mz-alerta b { color: #fff; } #mz-alerta small { margin-left: auto; flex: none; padding: 5px 9px; border-radius: 9px; background: #fff; color: #BE123C; font-size: 12px; font-weight: 800; }
     .mz-dot { position: absolute; top: -5px; right: -7px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #E5484D; color: #fff; font: 800 10.5px/14px system-ui, sans-serif; text-align: center; border: 2px solid #000; box-sizing: border-box; pointer-events: none; }
     .mzb-chip, #mz-tabbar .tbc { position: relative; }
     .mzb-chip { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.3); }
@@ -1671,7 +1675,7 @@
           var f = JSON.parse(localStorage.getItem('manzana_favs_v1') || '[]'), el = document.getElementById('mzfav-strip');
           if (!el || !f.length) return;
           document.getElementById('mzfav-add').hidden = true;
-          el.innerHTML = f.map(function (t) { return '<button type="button" class="mzfav-c" data-k="' + t.k + '"><img src="https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/' + t.lg + '.png&w=80&h=80" width="30" height="30" alt="" onerror="this.style.visibility=\'hidden\'"><span><b>' + t.ab + '</b><small>&middot;</small></span></button>'; }).join('') + '<button type="button" class="mzfav-e" onclick="mzFavOpen()" aria-label="Editar mis equipos"><span>✎</span><small>Editar</small></button>';
+          el.innerHTML = '<button type="button" class="mzfav-h" onclick="mzFavOpen()" aria-label="Mis equipos"><span class="t1">★<em>' + f.length + '/10</em></span><span class="t2">Mis equipos</span></button>' + f.map(function (t) { return '<button type="button" class="mzfav-c" data-k="' + t.k + '"><img src="https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/' + t.lg + '.png&w=80&h=80" width="30" height="30" alt="" onerror="this.style.visibility=\'hidden\'"><span><b>' + t.ab + '</b><small>&middot;</small></span></button>'; }).join('');
           el.hidden = false;
         } catch (e) {}
       })();
@@ -2120,7 +2124,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v111</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v112</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -6848,7 +6852,7 @@
       return MZ_TEAM_BY[last] || (MZ_TEAM_ALIAS[last] && MZ_TEAM_BY[MZ_TEAM_ALIAS[last]]) || null;
     }
     /* ---------------- MIS EQUIPOS (favoritos guardados solo en este teléfono) ---------------- */
-    const MZ_FAV_KEY = 'manzana_favs_v1', MZ_FAV_MAX = 5;
+    const MZ_FAV_KEY = 'manzana_favs_v1', MZ_FAV_MAX = 10;
     function mzFavGet() { try { const f = JSON.parse(localStorage.getItem(MZ_FAV_KEY) || '[]'); return Array.isArray(f) ? f.filter((t) => t && t.k) : []; } catch (e) { return []; } }
     function mzFavSet(f) { try { localStorage.setItem(MZ_FAV_KEY, JSON.stringify(f)); } catch (e) { /* modo privado: no se guarda */ } }
     function mzFavOpen() {
@@ -6883,11 +6887,18 @@
       const f = mzFavGet();
       el.hidden = !f.length;
       const add = document.getElementById('mzfav-add'); if (add) add.hidden = f.length > 0;
-      el.innerHTML = f.map((t) => `<button type="button" class="mzfav-c" data-k="${bxEsc(t.k)}" onclick="mzFavGo('${bxEsc(t.k)}')"><img src="https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/${bxEsc(t.lg)}.png&w=80&h=80" width="30" height="30" alt="" onerror="this.style.visibility='hidden'"><span><b>${bxEsc(t.ab)}</b><small>·</small></span></button>`).join('') + '<button type="button" class="mzfav-e" onclick="mzFavOpen()" aria-label="Editar mis equipos"><span>✎</span><small>Editar</small></button>';
+      el.innerHTML = `<button type="button" class="mzfav-h" onclick="mzFavOpen()" aria-label="Mis equipos"><span class="t1">★<em>${f.length}/${MZ_FAV_MAX}</em></span><span class="t2">Mis equipos</span></button>` + f.map((t) => `<button type="button" class="mzfav-c" data-k="${bxEsc(t.k)}" onclick="mzFavGo('${bxEsc(t.k)}')"><img src="https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/${bxEsc(t.lg)}.png&w=80&h=80" width="30" height="30" alt="" onerror="this.style.visibility='hidden'"><span><b>${bxEsc(t.ab)}</b><small>·</small></span></button>`).join('');
+      mzFavMore(el);
+    }
+    // Aviso visual: si hay más equipos a la derecha, la franja se desvanece al borde
+    function mzFavMore(el) {
+      if (!el._mw) { el._mw = 1; el.addEventListener('scroll', () => mzFavMore(el), { passive: true }); }
+      el.classList.toggle('more', el.scrollWidth - el.clientWidth - el.scrollLeft > 4);
     }
     // Texto de cada equipo favorito según los partidos que se muestran en la jornada
     function mzFavPaint(events) {
       const el = document.getElementById('mzfav-strip'); if (!el || el.hidden) return;
+      mzFavMore(el);
       el.querySelectorAll('.mzfav-c').forEach((b) => {
         const k = b.dataset.k; b.onclick = () => mzFavGo(k); b.classList.remove('live', 'w', 'l');
         let txt = 'Sin partido', cls = '';
