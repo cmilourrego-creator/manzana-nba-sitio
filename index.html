@@ -227,19 +227,19 @@
     #wl-install::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: linear-gradient(90deg, #E5484D 0 25%, #F59E0B 0 50%, #F2C94C 0 75%, #2FB86B 0); }
     #wl-install .wl-i-ic { width: 42px; height: 42px; border-radius: 11px; flex: none; box-shadow: 0 0 0 1px #2A2A31; }
     #wl-install .wl-i-b { flex: 1; min-width: 0; }
-    #wl-install .wl-i-t { font-size: 13px; font-weight: 900; color: #F4F7FB; margin: 0 0 3px; letter-spacing: -.005em; padding-right: 16px; }
+    #wl-install .wl-i-t { font-size: 15px; font-weight: 900; color: #F4F7FB; margin: 0 0 3px; letter-spacing: -.005em; padding-right: 16px; }
     #wl-install .wl-i-x { position: absolute; top: 5px; right: 7px; width: 18px; height: 18px; border-radius: 50%; border: 0; background: #1c222e; color: #9AA6BC; font-size: 14px; line-height: 18px; padding: 0; cursor: pointer; display: grid; place-items: center; }
     #wl-install .wl-i-x:active { background: #2a3140; color: #fff; }
-    #wl-install .wl-st { display: flex; align-items: center; gap: 6px; font-size: 11.5px; line-height: 1.35; color: #93A1BC; }
+    #wl-install .wl-st { display: flex; align-items: center; gap: 7px; font-size: 13px; line-height: 1.35; color: #93A1BC; }
     #wl-install .wl-st + .wl-st { margin-top: 4px; }
-    #wl-install .wl-st i { flex: none; width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 9.5px; font-weight: 900; color: #04210f; background: #2FB86B; }
+    #wl-install .wl-st i { flex: none; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 9.5px; font-weight: 900; color: #04210f; background: #2FB86B; }
     #wl-install .wl-st b { color: #e2e8f0; }
     #wl-install .wl-ic { display: inline-block; flex: none; width: 15px; height: 15px; vertical-align: -3px; margin: 0 1px; color: #7FB6FF; }
-    #wl-install .wl-i-d { font-size: 11.5px; line-height: 1.35; color: #93A1BC; margin: 0; max-width: none; }
+    #wl-install .wl-i-d { font-size: 13px; line-height: 1.35; color: #93A1BC; margin: 0; max-width: none; }
     #wl-install .wl-i-d b { color: #e2e8f0; }
     #wl-install button.wl-i-go { flex: none; align-self: flex-end; padding: 11px 16px; border-radius: 12px; border: 0; background: linear-gradient(135deg, #34C77B, #1F9D6B); color: #04210f; font-size: 13px; font-weight: 900; cursor: pointer; animation: wlpulse 2.2s infinite; }
     @keyframes wlpulse { 0% { box-shadow: 0 0 0 0 rgba(47,184,107,.55); } 70% { box-shadow: 0 0 0 9px rgba(47,184,107,0); } 100% { box-shadow: 0 0 0 0 rgba(47,184,107,0); } }
-    body.has-install { padding-bottom: 104px; }
+    body.has-install { padding-bottom: 120px; }
     @media (max-width: 639px) {
       #search-wrap { flex: 1 1 100%; max-width: none; }
       #util-btns { flex: 1 1 100%; width: 100%; gap: 6px; }
@@ -321,6 +321,9 @@
     #card-follow-btn .s { font-size: 21px; line-height: 1; }
     #card-follow-btn .t { display: none; }
     #card-follow-btn.on { background: #F2C94C; color: #1A1400; border-color: #F2C94C; }
+    #card-cmp-btn { position: absolute; top: 6px; right: 98px; width: 38px; height: 38px; padding: 0; border-radius: 50%; border: 1px solid rgba(96,165,250,.6); background: rgba(0,0,0,.72); color: #60A5FA; display: flex; align-items: center; justify-content: center; cursor: pointer; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+    #card-cmp-btn svg { width: 20px; height: 20px; }
+    #card-cmp-btn:active { background: rgba(96,165,250,.25); }
     .mz-fv { color: #F2C94C; margin-right: 4px; }
     .mzfp-sec { margin: 16px 0 8px; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #6F6F78; }
     .mzfp-pl { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -826,8 +829,8 @@
       #mz-tabbar .star.on .tbc { background: linear-gradient(135deg, #F7D774, #D9961A); color: #2a1a00; box-shadow: 0 4px 12px rgba(242,201,76,.35); }
       #mz-tabbar .inj.on .tbc { background: linear-gradient(135deg, #FB7185, #DC2626); color: #fff; box-shadow: 0 4px 12px rgba(248,113,113,.35); }
       #mz-tabbar .lead.on .tbc { background: linear-gradient(135deg, #34D399, #047857); color: #fff; box-shadow: 0 4px 12px rgba(52,211,153,.35); }
-      #mz-tabbar .cmp.on .tbc { background: linear-gradient(135deg, #60A5FA, #1D4ED8); color: #fff; box-shadow: 0 4px 12px rgba(96,165,250,.35); }
-      #mz-tabbar .star .tbc { color: #F2C94C; } #mz-tabbar .inj .tbc { color: #F87171; } #mz-tabbar .lead .tbc { color: #34D399; } #mz-tabbar .cmp .tbc { color: #60A5FA; }
+      #mz-tabbar .fav.on .tbc { background: linear-gradient(135deg, #60A5FA, #1D4ED8); color: #fff; box-shadow: 0 4px 12px rgba(96,165,250,.35); }
+      #mz-tabbar .star .tbc { color: #F2C94C; } #mz-tabbar .inj .tbc { color: #F87171; } #mz-tabbar .lead .tbc { color: #34D399; } #mz-tabbar .fav .tbc { color: #60A5FA; }
       #mz-tabbar .tb-data { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 4px; font-size: 9.5px; font-weight: 600; color: #6B7689; white-space: nowrap; overflow: hidden; }
       #mz-tabbar .tb-data #tb-data-txt { overflow: hidden; text-overflow: ellipsis; }
       #mz-tabbar .tb-data b { color: #A3AEC2; font-weight: 800; }
@@ -922,9 +925,9 @@
     .mz-toolbar .star .mzb-chip { background: linear-gradient(135deg, #F7D774, #D9961A); color: #2a1a00; box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 5px 14px rgba(242,201,76,.3); }
     .mz-toolbar .inj .mzb-chip { background: linear-gradient(135deg, #FB7185, #DC2626); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 5px 14px rgba(248,113,113,.3); }
     .mz-toolbar .lead .mzb-chip { background: linear-gradient(135deg, #34D399, #047857); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 5px 14px rgba(52,211,153,.3); }
-    .mz-toolbar .cmp .mzb-chip { background: linear-gradient(135deg, #60A5FA, #1D4ED8); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 5px 14px rgba(96,165,250,.3); }
+    .mz-toolbar .fav .mzb-chip { background: linear-gradient(135deg, #60A5FA, #1D4ED8); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 5px 14px rgba(96,165,250,.3); }
     .mz-toolbar .star:hover { border-color: rgba(242,201,76,.5); } .mz-toolbar .inj:hover { border-color: rgba(248,113,113,.5); }
-    .mz-toolbar .lead:hover { border-color: rgba(52,211,153,.5); } .mz-toolbar .cmp:hover { border-color: rgba(96,165,250,.5); }
+    .mz-toolbar .lead:hover { border-color: rgba(52,211,153,.5); } .mz-toolbar .fav:hover { border-color: rgba(96,165,250,.5); }
     .mzb-ic { width: 14px; height: 14px; flex: none; display: inline-block; }
     .mzb-ic.mzb-star { width: auto; height: auto; font-size: 14px; line-height: 1; }
     #welcome-panel .wl-actions .wl-inj { color: #F87171; border-color: rgba(248,113,113,.5); background: rgba(248,113,113,.09); }
@@ -1178,6 +1181,25 @@
     .mzp-g .rs { font-weight: 800; font-variant-numeric: tabular-nums; } .mzp-g .rs.h { color: #8E8E96; font-weight: 700; }
     .mzp-g .rs i { font-style: normal; display: inline-block; width: 18px; height: 18px; line-height: 18px; border-radius: 5px; text-align: center; margin-right: 6px; font-size: 10px; }
     .mzp-g .rs i.W { background: #0F2B1F; color: #34D399; } .mzp-g .rs i.L { background: #2B1016; color: #F43F5E; }
+    .mzp-seg4 { display: grid !important; grid-template-columns: repeat(4, 1fr); width: 100%; } .mzp-seg4 button, .mzp-seg3 button { min-width: 0; padding: 9px 0 !important; font-size: 11.5px; letter-spacing: 0 !important; white-space: nowrap; }
+    .mzp-seg3 { display: grid !important; grid-template-columns: repeat(3, 1fr); width: 100%; margin-bottom: 10px; }
+    .mzf-top { margin-bottom: 10px; }
+    .mzf-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .mzf-h b { font-family: 'Bebas Neue', var(--font-display); font-size: 20px; font-weight: 400; letter-spacing: .06em; color: #fff; }
+    .mzf-h b em { font-style: normal; font-family: system-ui, sans-serif; font-size: 11px; font-weight: 800; color: #8E8E96; letter-spacing: 0; margin-left: 8px; }
+    .mzf-ed { border: 1px solid rgba(242,201,76,.5); background: #16161B; color: #F2C94C; font-weight: 800; font-size: 12px; border-radius: 10px; padding: 7px 12px; cursor: pointer; }
+    .mzf-g { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 0; }
+    .mzf-g span { width: 20%; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+    .mzf-g em { font-style: normal; font-family: 'Bebas Neue', var(--font-display); font-size: 15px; letter-spacing: .05em; color: #C9C9CF; line-height: 1; }
+    .mzf-pl { margin-top: 12px; padding-top: 10px; border-top: 1px solid #1F1F24; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .mzf-pl small { width: 100%; font-size: 9px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #6F6F78; }
+    .mzf-pl button { border: 1px solid #26262B; background: #16161B; color: #E2E8F0; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 6px 11px; cursor: pointer; }
+    .mzf-all { display: block; width: 100%; margin-top: 12px; padding: 12px; border-radius: 12px; border: 1px solid #26262B; background: #0E0E11; color: #34D399; font-weight: 800; font-size: 12.5px; cursor: pointer; }
+    .mzf-empty { text-align: center; padding: 36px 18px 20px; }
+    .mzf-ic { width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 20px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #60A5FA, #1D4ED8); box-shadow: 0 10px 26px rgba(96,165,250,.3); } .mzf-ic svg { width: 32px; height: 32px; }
+    .mzf-empty h3 { font-size: 20px; font-weight: 900; color: #fff; margin: 0 0 8px; }
+    .mzf-empty p { font-size: 13px; line-height: 1.55; color: #94a3b8; margin: 0 auto 20px; max-width: 320px; }
+    .mzf-cta { border: 0; cursor: pointer; padding: 14px 26px; border-radius: 14px; font-weight: 900; font-size: 15px; color: #2a1a00; background: linear-gradient(135deg, #F7D774, #D9961A); box-shadow: 0 8px 20px rgba(242,201,76,.28); }
     .mzp-ttl { font-family: 'Bebas Neue', var(--font-display); font-size: 20px; letter-spacing: .06em; color: #fff; margin: 14px 0 8px; }
     .mzp-box { padding: 0; overflow: hidden; }
     .mzp-hc { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #16161B; cursor: pointer; }
@@ -1703,7 +1725,7 @@
         <button type="button" class="star" onclick="openManzanaHub('dest')"><span class="mzb-chip"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"/></svg></span><span>Destacados</span></button>
         <button type="button" class="inj" onclick="openManzanaHub('inj')"><span class="mzb-chip"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg></span><span>Lesiones</span></button>
         <button type="button" class="lead" onclick="openManzanaHub('lead')"><span class="mzb-chip"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="12" width="4.5" height="9" rx="1.2"/><rect x="9.75" y="3" width="4.5" height="18" rx="1.2"/><rect x="16.5" y="8" width="4.5" height="13" rx="1.2"/></svg></span><span>Líderes</span></button>
-        <button type="button" class="cmp" onclick="openManzanaHub('cmp')"><span class="mzb-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg></span><span>Comparar</span></button>
+        <button type="button" class="fav" onclick="openManzanaHub('fav')"><span class="mzb-chip"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></span><span>Mis equipos</span></button>
       </div>
     </div>
   </section>
@@ -1826,7 +1848,7 @@
       <!-- ================================================================= -->
       <div id="workspace-card-col" class="xl:col-span-6 flex flex-col items-center">
         <!-- Botón X: cierra la tarjeta y vuelve al inicio. Está fuera de la tarjeta, no aparece en el PNG -->
-        <div id="card-close-row"><button type="button" id="card-follow-btn" onclick="mzFollowToggle()" aria-pressed="false" aria-label="Seguir jugador" title="Seguir jugador"><span class="s">☆</span><span class="t">Seguir</span></button><button type="button" id="card-close-btn" aria-label="Cerrar tarjeta del jugador" onclick="mzCloseCard()">×</button></div>
+        <div id="card-close-row"><button type="button" id="card-cmp-btn" onclick="mzCmpFromCard()" aria-label="Comparar con otro jugador" title="Comparar con otro jugador"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg></button><button type="button" id="card-follow-btn" onclick="mzFollowToggle()" aria-pressed="false" aria-label="Seguir jugador" title="Seguir jugador"><span class="s">☆</span><span class="t">Seguir</span></button><button type="button" id="card-close-btn" aria-label="Cerrar tarjeta del jugador" onclick="mzCloseCard()">×</button></div>
         <!-- Responsive Scale Wrapper (Preserves exact 560px layout proportions on mobile & desktop) -->
         <div id="card-outer-wrapper" class="w-full flex justify-center items-start overflow-visible">
           <div id="card-scale-target" class="card-scale-container">
@@ -2124,7 +2146,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v112</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v113</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -2158,7 +2180,7 @@
   <!-- ===================================================================== -->
   <!-- Barra inferior tipo app (solo celular) -->
   <nav id="mz-tabbar" aria-label="Secciones">
-    <div class="tb-row"><button type="button" class="home on" data-tb="home" onclick="mzTbHome()"><span class="tbc"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.2l9 7.6V21a1 1 0 01-1 1h-5.5v-6.5h-5V22H4a1 1 0 01-1-1V10.8z"/></svg></span><span class="tbl">Inicio</span></button><button type="button" class="star" data-tb="dest" onclick="openManzanaHub('dest')"><span class="tbc"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"/></svg></span><span class="tbl">Destacados</span></button><button type="button" class="inj" data-tb="inj" onclick="openManzanaHub('inj')"><span class="tbc"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg></span><span class="tbl">Lesiones</span></button><button type="button" class="lead" data-tb="lead" onclick="openManzanaHub('lead')"><span class="tbc"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="12" width="4.5" height="9" rx="1.2"/><rect x="9.75" y="3" width="4.5" height="18" rx="1.2"/><rect x="16.5" y="8" width="4.5" height="13" rx="1.2"/></svg></span><span class="tbl">Líderes</span></button><button type="button" class="cmp" data-tb="cmp" onclick="openManzanaHub('cmp')"><span class="tbc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg></span><span class="tbl">Comparar</span></button></div>
+    <div class="tb-row"><button type="button" class="home on" data-tb="home" onclick="mzTbHome()"><span class="tbc"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.2l9 7.6V21a1 1 0 01-1 1h-5.5v-6.5h-5V22H4a1 1 0 01-1-1V10.8z"/></svg></span><span class="tbl">Inicio</span></button><button type="button" class="star" data-tb="dest" onclick="openManzanaHub('dest')"><span class="tbc"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"/></svg></span><span class="tbl">Destacados</span></button><button type="button" class="inj" data-tb="inj" onclick="openManzanaHub('inj')"><span class="tbc"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg></span><span class="tbl">Lesiones</span></button><button type="button" class="lead" data-tb="lead" onclick="openManzanaHub('lead')"><span class="tbc"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="12" width="4.5" height="9" rx="1.2"/><rect x="9.75" y="3" width="4.5" height="18" rx="1.2"/><rect x="16.5" y="8" width="4.5" height="13" rx="1.2"/></svg></span><span class="tbl">Líderes</span></button><button type="button" class="fav" data-tb="fav" onclick="openManzanaHub('fav')"><span class="tbc"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></span><span class="tbl">Mis equipos</span></button></div>
     <div class="tb-data"><span class="mzf-dot"></span><span id="tb-data-txt">Datos de ESPN y NBA.com</span></div>
   </nav>
   <!-- MODAL: CENTRO MANZANA (Destacados, Lesionados, Líderes, Comparar) -->
@@ -6462,7 +6484,7 @@
     // Barra inferior: marca la sección abierta
     function mzTbSync() {
       const open = document.getElementById('mz-overlay')?.classList.contains('open');
-      document.querySelectorAll('#mz-tabbar button').forEach((b) => b.classList.toggle('on', open ? b.dataset.tb === mzTab : b.dataset.tb === 'home'));
+      document.querySelectorAll('#mz-tabbar button').forEach((b) => b.classList.toggle('on', open ? b.dataset.tb === (mzTab === 'cmp' ? 'lead' : mzTab) : b.dataset.tb === 'home'));
     }
     function mzTbHome() {
       const open = document.getElementById('mz-overlay')?.classList.contains('open');
@@ -6520,16 +6542,17 @@
       // En Comparar la ventana se pega arriba para que el teclado del celular no la tape
       const ovEl = document.getElementById('mz-overlay');
       if (ovEl) ovEl.classList.toggle('mz-top', mzTab === 'cmp');
-      const tabs = [['dest', '★ Destacados'], ['inj', 'Lesionados'], ['lead', 'Líderes'], ['cmp', 'Comparar']];
-      nav.innerHTML = tabs.map(([k, l]) => `<button type="button" class="${k === mzTab ? 'on' : ''}" onclick="setManzanaTab('${k}')">${l}</button>`).join('');
-      const mzT = { dest: ['Destacados', 'Las mejores actuaciones de la jornada'], inj: ['Lesiones', 'Reporte de lesionados por equipo'], lead: ['Líderes', 'Los mejores de la temporada'], cmp: ['Comparar', 'Jugador contra jugador'] }[mzTab];
+      const tabs = [['dest', '★ Destacados'], ['inj', 'Lesionados'], ['lead', 'Líderes'], ['fav', '♥ Mis equipos']];
+      nav.innerHTML = tabs.map(([k, l]) => `<button type="button" class="${k === mzTab || (k === 'lead' && mzTab === 'cmp') ? 'on' : ''}" onclick="setManzanaTab('${k}')">${l}</button>`).join('');
+      const mzT = { dest: ['Destacados', 'Las mejores actuaciones de la jornada'], inj: ['Lesiones', 'Reporte de lesionados por equipo'], lead: ['Líderes', 'Los mejores de la temporada'], cmp: ['Líderes', 'Comparar: jugador contra jugador'], fav: ['Mis equipos', 'Tus equipos y jugadores en un solo lugar'] }[mzTab];
       const hd = document.querySelector('#mz-overlay .mz-head');
       if (hd && mzT) { hd.querySelector('h2').textContent = mzT[0]; hd.querySelector('p').textContent = mzT[1]; }
       mzTbSync();
       if (mzTab === 'dest') mzRenderDest(body);
       else if (mzTab === 'inj') mzRenderInj(body);
       else if (mzTab === 'lead') mzRenderLead(body);
-      else mzRenderCmp(body);
+      else if (mzTab === 'fav') mzRenderFav(body);
+      else { body.innerHTML = mzLeadSeg() + '<div id="mzp-view"></div>'; mzRenderCmp(document.getElementById('mzp-view')); }
     }
 
     /* ---------------- 1. DESTACADOS ---------------- */
@@ -6871,7 +6894,7 @@
         <p class="mzfp-p">Elige hasta ${MZ_FAV_MAX} equipos. Aparecen arriba en Inicio con su próximo partido. Se guardan solo en este teléfono, sin cuenta.</p>
         ${mzFvpGet().length ? `<div class="mzfp-sec" style="margin-top:0">Jugadores que sigues</div><div class="mzfp-pl">${mzFvpGet().map((x, i) => `<button type="button" onclick="mzFvpDel(${i})">${bxEsc(x.n)} <i>✕</i></button>`).join('')}</div><div class="mzfp-sec">Equipos</div>` : ''}<div class="mzfp-g">${MZ_TEAMS.map((t) => `<button type="button" class="mzfp-t${on.has(t[0]) ? ' on' : ''}" onclick="mzFavToggle('${t[0]}')"><img class="ml-tl" style="width:34px;height:34px" src="https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/${t[3]}.png&w=80&h=80" alt="" loading="lazy"><b>${t[2].split(' ')[0]}</b><small>${bxEsc(t[1])}</small></button>`).join('')}</div></div>`;
     }
-    function mzFvpDel(i) { const f = mzFvpGet(); f.splice(i, 1); mzFvpSet(f); mzFavDraw(document.getElementById('mzfp')); mzFollowSync(); if (mzCh) mzDrawChSoon(); }
+    function mzFvpDel(i) { const f = mzFvpGet(); f.splice(i, 1); mzFvpSet(f); mzFavDraw(document.getElementById('mzfp')); mzFollowSync(); if (mzCh) mzDrawChSoon(); mzFavHubRefresh(); }
     function mzFavToggle(k) {
       let f = mzFavGet();
       if (f.some((t) => t.k === k)) f = f.filter((t) => t.k !== k);
@@ -6880,7 +6903,7 @@
         const t = MZ_TEAM_BY[k]; if (!t) return;
         f.push({ k: t[0], ab: t[2].split(' ')[0], lg: t[3] });
       }
-      mzFavSet(f); mzFavDraw(document.getElementById('mzfp')); mzFavRender(); mzFavPaint(lastScoreboardEvents || []);
+      mzFavSet(f); mzFavDraw(document.getElementById('mzfp')); mzFavRender(); mzFavPaint(lastScoreboardEvents || []); mzFavHubRefresh();
     }
     function mzFavRender() {
       const el = document.getElementById('mzfav-strip'); if (!el) return;
@@ -6931,6 +6954,14 @@
     function mzCardName() {
       const a = (document.getElementById('card-first-name') || {}).textContent || '', b = (document.getElementById('card-last-name') || {}).textContent || '';
       return (a + ' ' + b).trim().replace(/\s+/g, ' ');
+    }
+    // Botón «Comparar» de la tarjeta: abre Líderes > Comparar con este jugador ya cargado como Jugador A
+    function mzCmpFromCard() {
+      Promise.resolve(nbaDataReady).then(() => {
+        const hit = getNbaPlayer(mzCardName());
+        if (hit) { mzCmp.a = hit; if (mzCmp.b && mzCmp.b.nombre === hit.nombre) mzCmp.b = null; }
+        openManzanaHub('cmp');
+      });
     }
     function mzFollowSync() {
       const btn = document.getElementById('card-follow-btn'); if (!btn) return;
@@ -7365,12 +7396,19 @@
     }
     /* Líderes: Estadísticas | Posiciones | Calientes y fríos */
     let mzLeadView = 'stats', mzPosConf = 'E', mzStandCache = null, mzStandAt = 0;
-    const MZ_LV = [['stats', 'Estadísticas'], ['pos', 'Posiciones'], ['hot', 'Calientes y fríos']];
-    function mzSetLeadView(v) { mzLeadView = v; mzRenderLead(); }
+    const MZ_LV = [['stats', 'Estadísticas'], ['pos', 'Posiciones'], ['hot', 'Calientes'], ['cmp', 'Comparar']];
+    function mzLeadSeg() {
+      const cur = mzTab === 'cmp' ? 'cmp' : mzLeadView;
+      return `<div class="mz-seg mzp-seg mzp-seg4">${MZ_LV.map(([k, l]) => `<button type="button" class="${k === cur ? 'on' : ''}" onclick="mzSetLeadView('${k}')">${l}</button>`).join('')}</div>`;
+    }
+    function mzSetLeadView(v) {
+      if (v === 'cmp') mzTab = 'cmp'; else { mzTab = 'lead'; mzLeadView = v; }
+      renderManzanaHub();
+    }
     function mzRenderLead() {
       const body = document.getElementById('mz-body');
       if (!body) return;
-      body.innerHTML = `<div class="mz-seg mzp-seg">${MZ_LV.map(([k, l]) => `<button type="button" class="${k === mzLeadView ? 'on' : ''}" onclick="mzSetLeadView('${k}')">${l}</button>`).join('')}</div><div id="mzp-view"></div>`;
+      body.innerHTML = mzLeadSeg() + '<div id="mzp-view"></div>';
       const box = document.getElementById('mzp-view');
       if (mzLeadView === 'pos') mzRenderPos(box);
       else if (mzLeadView === 'hot') mzRenderHot(box);
@@ -7440,29 +7478,37 @@
         panel.innerHTML = `<div class="mzp-gt">Últimos 5</div>${past.map(line).join('') || '<div class="mz-empty">Sin partidos jugados.</div>'}<div class="mzp-gt">Próximos 5</div>${next.map(line).join('') || '<div class="mz-empty">Sin partidos programados.</div>'}`;
       } catch (e) { panel.innerHTML = '<div class="mz-empty">No pudimos cargar el calendario ahora.</div>'; }
     }
+    // Filas de «Calientes y fríos»: acierto de los últimos 5 partidos frente al promedio de la temporada
+    function mzHotRows() {
+      const rows = [];
+      // Solo jugadores en actividad: su último partido debe estar a 7 días o menos del partido más reciente de la liga
+      // (un lesionado de larga duración no tiene "últimos 5 partidos" de ahora, son de hace semanas).
+      let ultimo = '';
+      (NBA_POOL_LIST || []).forEach((p) => (p.juegos || []).forEach((x) => { if (x && x.f && x.f > ultimo) ultimo = x.f; }));
+      const limite = ultimo ? new Date(Date.parse(ultimo + 'T12:00:00Z') - 7 * 864e5).toISOString().slice(0, 10) : '';
+      (NBA_POOL_LIST || []).forEach((p) => {
+        const g = (p.juegos || []).filter((x) => x && x.f).sort((a, b) => (a.f < b.f ? 1 : -1)).slice(0, 5);
+        const sea = p.stats && p.stats.FG_PCT && p.stats.FG_PCT.valor;
+        if (g.length < 5 || (p.pj || 0) < 12 || (p.min || 0) < 24 || typeof sea !== 'number') return;
+        if (limite && g[0].f < limite) return;
+        const fgm = g.reduce((a, x) => a + (x.fgm || 0), 0), fga = g.reduce((a, x) => a + (x.fga || 0), 0);
+        if (fga < 45) return;
+        const l5 = (100 * fgm) / fga;
+        rows.push({ p, l5, sea, d: l5 - sea, pts: p.stats.PTS && p.stats.PTS.valor });
+      });
+      return rows;
+    }
+    function mzHotCard(r, hot) {
+      return `<div class="mzp-hc" onclick="mzLoadByName('${bxEsc(r.p.nombre).replace(/&#39;/g, '')}')"><span class="ph" data-hs="${bxEsc(r.p.nombre)}" data-tm="${bxEsc(r.p.equipo)}">${mlLogo(r.p.equipo, 30)}</span><div class="n"><b>${bxEsc(r.p.nombre)}</b><small>${bxEsc(r.p.equipo || '')}${typeof r.pts === 'number' ? ' · ' + r.pts.toFixed(1) + ' PTS por juego' : ''}</small></div><div class="v"><strong class="${hot ? 'up' : 'dn'}">${r.l5.toFixed(1)}%</strong><em>últ. 5 · prom. ${r.sea.toFixed(1)}% (${r.d > 0 ? '+' : ''}${r.d.toFixed(1)})</em></div></div>`;
+    }
     function mzRenderHot(box) {
       box.innerHTML = '<div class="mz-empty">Calculando rachas…</div>';
       Promise.resolve(nbaDataReady).then(() => {
         if (mzTab !== 'lead' || mzLeadView !== 'hot') return;
-        const rows = [];
-        // Solo jugadores en actividad: su último partido debe estar a 7 días o menos del partido más reciente de la liga
-        // (un lesionado de larga duración no tiene "últimos 5 partidos" de ahora, son de hace semanas).
-        let ultimo = '';
-        (NBA_POOL_LIST || []).forEach((p) => (p.juegos || []).forEach((x) => { if (x && x.f && x.f > ultimo) ultimo = x.f; }));
-        const limite = ultimo ? new Date(Date.parse(ultimo + 'T12:00:00Z') - 7 * 864e5).toISOString().slice(0, 10) : '';
-        (NBA_POOL_LIST || []).forEach((p) => {
-          const g = (p.juegos || []).filter((x) => x && x.f).sort((a, b) => (a.f < b.f ? 1 : -1)).slice(0, 5);
-          const sea = p.stats && p.stats.FG_PCT && p.stats.FG_PCT.valor;
-          if (g.length < 5 || (p.pj || 0) < 12 || (p.min || 0) < 24 || typeof sea !== 'number') return;
-          if (limite && g[0].f < limite) return;
-          const fgm = g.reduce((a, x) => a + (x.fgm || 0), 0), fga = g.reduce((a, x) => a + (x.fga || 0), 0);
-          if (fga < 45) return;
-          const l5 = (100 * fgm) / fga;
-          rows.push({ p, l5, sea, d: l5 - sea, pts: p.stats.PTS && p.stats.PTS.valor });
-        });
+        const rows = mzHotRows();
         if (rows.length < 10) { box.innerHTML = '<div class="mz-empty">Aún no hay datos suficientes. Vuelve en un momento.</div>'; return; }
         rows.sort((a, b) => b.d - a.d);
-        const card = (r, hot) => `<div class="mzp-hc" onclick="mzLoadByName('${bxEsc(r.p.nombre).replace(/&#39;/g, '')}')"><span class="ph" data-hs="${bxEsc(r.p.nombre)}" data-tm="${bxEsc(r.p.equipo)}">${mlLogo(r.p.equipo, 30)}</span><div class="n"><b>${bxEsc(r.p.nombre)}</b><small>${bxEsc(r.p.equipo || '')}${typeof r.pts === 'number' ? ' · ' + r.pts.toFixed(1) + ' PTS por juego' : ''}</small></div><div class="v"><strong class="${hot ? 'up' : 'dn'}">${r.l5.toFixed(1)}%</strong><em>últ. 5 · prom. ${r.sea.toFixed(1)}% (${r.d > 0 ? '+' : ''}${r.d.toFixed(1)})</em></div></div>`;
+        const card = mzHotCard;
         box.innerHTML = `<p class="mz-hint" style="margin-top:0">Acierto en tiros de campo en los últimos 5 partidos frente a su promedio de la temporada. Mínimo 12 partidos jugados y 45 tiros. Solo jugadores que han jugado en la última semana.</p>
           <div class="mzp-ttl">🔥 Calientes</div><div class="mz-card mzp-box">${rows.slice(0, 5).map((r) => card(r, true)).join('')}</div>
           <div class="mzp-ttl">🧊 Fríos</div><div class="mz-card mzp-box">${rows.slice(-5).reverse().map((r) => card(r, false)).join('')}</div>`;
@@ -7939,6 +7985,81 @@
         </div>`;
     }
 
+    /* ---------------- MIS EQUIPOS (pestaña de la barra) ---------------- */
+    let mzFavView = 'pos';
+    const MZ_FV = [['pos', 'Posiciones'], ['inj', 'Bajas'], ['hot', 'Calientes y fríos']];
+    function mzSetFavView(v) { mzFavView = v; mzRenderFav(document.getElementById('mz-body')); }
+    function mzFavHubRefresh() { if (mzTab === 'fav' && document.getElementById('mz-overlay')?.classList.contains('open')) mzRenderFav(document.getElementById('mz-body')); }
+    function mzRenderFav(body) {
+      if (!body) return;
+      const teams = mzFavGet(), pls = mzFvpGet();
+      if (!teams.length && !pls.length) {
+        body.innerHTML = `<div class="mzf-empty"><div class="mzf-ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>
+          <h3>Elige tus equipos favoritos</h3>
+          <p>Sigue hasta ${MZ_FAV_MAX} equipos y verás aquí su posición en la tabla, sus bajas y sus jugadores calientes y fríos. Se guardan solo en este teléfono, sin cuenta.</p>
+          <button type="button" class="mzf-cta" onclick="mzFavOpen()">★ Elegir equipos</button></div>`;
+        return;
+      }
+      const logos = teams.map((t) => `<span>${mlLogo(t.ab, 30)}<em>${bxEsc(t.ab)}</em></span>`).join('');
+      const pchips = pls.length ? `<div class="mzf-pl"><small>Jugadores que sigues</small>${pls.map((x) => `<button type="button" onclick="mzLoadByName('${bxEsc(x.n).replace(/&#39;/g, '')}')">${bxEsc(x.n)}</button>`).join('')}</div>` : '';
+      body.innerHTML = `<div class="mz-card mzf-top"><div class="mzf-h"><b>Tus equipos<em>${teams.length}/${MZ_FAV_MAX}</em></b><button type="button" class="mzf-ed" onclick="mzFavOpen()">✎ Editar</button></div>${teams.length ? `<div class="mzf-g">${logos}</div>` : '<p class="mz-hint" style="margin:0">Aún no sigues equipos. Toca «Editar» para elegirlos.</p>'}${pchips}</div>
+        <div class="mz-seg mzp-seg mzp-seg3">${MZ_FV.map(([k, l]) => `<button type="button" class="${k === mzFavView ? 'on' : ''}" onclick="mzSetFavView('${k}')">${l}</button>`).join('')}</div><div id="mzf-view"></div>`;
+      const box = document.getElementById('mzf-view');
+      if (mzFavView === 'inj') mzFavInj(box); else if (mzFavView === 'hot') mzFavHot(box); else mzFavPos(box);
+    }
+    function mzFavPos(box) {
+      const keys = new Set(mzFavGet().map((t) => t.k));
+      if (!keys.size) { box.innerHTML = '<div class="mz-empty">Elige al menos un equipo para ver su posición en la tabla.</div>'; return; }
+      box.innerHTML = '<div class="mz-empty">Cargando posiciones…</div>';
+      mzGetStand().then((st) => {
+        if (mzTab !== 'fav' || mzFavView !== 'pos' || !document.getElementById('mzf-view')) return;
+        let h = '<div class="mzp-t"><div class="mzp-h"><span>#</span><span class="l">Equipo</span><span>G</span><span>P</span><span>DIF</span><span>Rach.</span><span>U10</span></div>';
+        [['E', 'Este'], ['W', 'Oeste']].forEach(([c, nm]) => {
+          const rows = st[c].filter((r) => { const t = mzTeam(r.ab); return t && keys.has(t[0]); });
+          if (!rows.length) return;
+          h += `<div class="mzp-sep">${nm}</div>`;
+          rows.forEach((r) => {
+            const i = (+r.s.playoffSeed) - 1, sk = mzPosRach(r.s.streak);
+            h += `<div class="mzp-r${i < 6 ? ' po' : i < 10 ? ' pi' : ''}" onclick="mzToggleCal('${r.id}',this)"><span class="rk">${bxEsc(r.s.playoffSeed)}</span><span class="l">${mlLogo(r.ab, 22)}<b>${bxEsc(r.ab)}</b></span><span>${bxEsc(r.s.wins)}</span><span>${bxEsc(r.s.losses)}</span><span>${bxEsc(r.s.differential)}</span><span class="${sk[0] === 'G' ? 'w' : 'lo'}">${bxEsc(sk)}</span><span>${bxEsc(r.s['Last Ten Games'] || '-')}</span></div><div class="mzp-cal" hidden></div>`;
+          });
+        });
+        h += '</div><div class="mzp-leg"><span><i style="background:#34C77B"></i>Clasificados (1–6)</span><span><i style="background:#F2C94C"></i>Play-In (7–10)</span></div><p class="mz-hint">Toca un equipo para ver sus últimos 5 resultados y sus próximos 5 partidos. Fuente: ESPN.</p>';
+        box.innerHTML = h;
+      }).catch(() => { box.innerHTML = '<div class="mz-empty">No pudimos cargar las posiciones ahora. Intenta de nuevo en un momento.</div>'; });
+    }
+    function mzFavInj(box) {
+      box.innerHTML = '<div class="mz-empty">Cargando reportes del canal…</div>';
+      (async () => {
+        try {
+          const d = await mzFetchCh();
+          await nbaDataReady;
+          await mzLoadToday();
+          if (mzTab !== 'fav' || mzFavView !== 'inj' || !document.getElementById('mzf-view')) return;
+          const ord = (x) => (MZ_CH_ST[x.estado] || [0, 0, 9])[2];
+          const list = mzChBuild(d).players.filter((p) => !p.old && mzMine(p)).sort((a, b) => (ord(a) - ord(b)) || (a.t < b.t ? 1 : -1));
+          box.innerHTML = (list.length ? `<div class="mz-list">${list.map(mzChCard).join('')}</div>${MZ_ST_LEG}` : '<div class="mz-empty">Ahora mismo no hay reportes de lesión de tus equipos ni de los jugadores que sigues. 🙌</div>')
+            + '<button type="button" class="mzf-all" onclick="mzChFilter = \'mine\'; try { localStorage.setItem(\'mz_ch_filter\', \'mine\'); } catch (e) {} setManzanaTab(\'inj\')">Ver todas las lesiones de la liga ›</button>';
+          mlFillPhotos(box);
+        } catch (e) {
+          if (document.getElementById('mzf-view')) box.innerHTML = '<div class="mz-empty">No pudimos cargar las lesiones ahora. Intenta de nuevo en un momento.</div>';
+        }
+      })();
+    }
+    function mzFavHot(box) {
+      box.innerHTML = '<div class="mz-empty">Calculando rachas…</div>';
+      Promise.resolve(nbaDataReady).then(() => {
+        if (mzTab !== 'fav' || mzFavView !== 'hot' || !document.getElementById('mzf-view')) return;
+        const keys = new Set(mzFavGet().map((t) => t.k));
+        const mine = mzHotRows().filter((r) => { const t = mzTeam(r.p.equipo); return (t && keys.has(t[0])) || mzFvpHas(r.p.nombre); });
+        mine.sort((a, b) => b.d - a.d);
+        const hot = mine.filter((r) => r.d > 0).slice(0, 5), cold = mine.filter((r) => r.d < 0).slice(-5).reverse();
+        if (!hot.length && !cold.length) { box.innerHTML = '<div class="mz-empty">Todavía no hay jugadores de tus equipos con datos suficientes (mínimo 12 partidos y 45 tiros).</div>'; return; }
+        const sec = (t, a, h) => (a.length ? `<div class="mzp-ttl">${t}</div><div class="mz-card mzp-box">${a.map((r) => mzHotCard(r, h)).join('')}</div>` : '');
+        box.innerHTML = `<p class="mz-hint" style="margin-top:0">Acierto en tiros de campo en los últimos 5 partidos frente a su promedio de la temporada, solo de tus equipos y de los jugadores que sigues.</p>${sec('🔥 Calientes', hot, true)}${sec('🧊 Fríos', cold, false)}`;
+        mlFillPhotos(box);
+      });
+    }
+
     /* ---------------- 4. COMPARAR ---------------- */
     const MZ_CMP_ROWS = [['PTS', 'Puntos', 1], ['REB', 'Rebotes', 1], ['AST', 'Asistencias', 1], ['STL', 'Robos', 1], ['BLK', 'Bloqueos', 1],
       ['FG_PCT', '% Tiros', 1, '%'], ['FG3_PCT', '% Triples', 1, '%'], ['PLUS_MINUS', '+/-', 1]];
@@ -8124,7 +8245,7 @@
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
-      var TABS = { destacados: 'dest', lesionados: 'inj', lesiones: 'inj', lideres: 'lead', comparar: 'cmp' };
+      var TABS = { destacados: 'dest', lesionados: 'inj', lesiones: 'inj', lideres: 'lead', comparar: 'cmp', equipos: 'fav', favoritos: 'fav' };
       function openTab(name) {
         try {
           var t = TABS[String(name || '').toLowerCase()];
@@ -8194,6 +8315,7 @@
   function inTelegram(){ try{ return !!(window.Telegram && Telegram.WebApp && Telegram.WebApp.initData); }catch(e){ return false; } }
   var ua=navigator.userAgent||'';
   var isIOS=force || /iPad|iPhone|iPod/.test(ua) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+  var inApp=/FBAN|FBAV|FB_IAB|FBIOS|Instagram|TikTok|musical_ly|Line\/|MicroMessenger|Snapchat|Twitter/i.test(ua) && !force; // navegador interno de otra app
   var isMobile=force || /Android|iPad|iPhone|iPod/i.test(ua) || isIOS;
   var SHARE='<svg class="wl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg>';
   var PLUS='<svg class="wl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
@@ -8211,7 +8333,11 @@
     if(!force && standalone()){ lsSet('mzInst','1'); hide(); return; }
     if(inTelegram()||!isMobile||alreadyInstalled()){ hide(); return; }
     var d=document.getElementById('wl-i-d'), go=document.getElementById('wl-i-go');
-    if(dp && !force){ d.innerHTML='Sin descargar nada y con su propio ícono.'; go.style.display='inline-block'; }
+    if(inApp){
+      d.innerHTML=step(1,'Toca <b>⋮</b> o <b>•••</b> arriba a la derecha')+step(2,'Elige <b>Abrir en '+(isIOS?'Safari':'Chrome')+'</b> y ahí instala la app');
+      go.style.display='none';
+    }
+    else if(dp && !force){ d.innerHTML='Sin descargar nada y con su propio ícono.'; go.style.display='inline-block'; }
     else if(isIOS){
       d.innerHTML=step(1,'Toca '+SHARE+' <b>Compartir</b>')+step(2,'Elige '+PLUS+' <b>Agregar a pantalla de inicio</b>');
       go.style.display='none';
