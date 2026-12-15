@@ -777,8 +777,9 @@
     .mzf-brand b { display: block; font: 400 17px 'Archivo Black', sans-serif; color: #fff; letter-spacing: .01em; }
     .mzf-brand b span { color: #F59E1B; }
     .mzf-brand small { display: block; font-size: 11.5px; font-weight: 600; color: #93A1BC; }
-    .mzf-soc { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-    .mzf-soc a { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 15px; border-radius: 12px; font-size: 12.5px; font-weight: 800; color: #fff; text-decoration: none; }
+    .mzf-soc { display: grid; grid-template-columns: 1fr 1fr; gap: var(--mz-gap); max-width: 420px; margin: 0 auto; }
+    .mzf-soc a { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: var(--mz-h-sub); padding: 0 10px; border-radius: var(--mz-r-ctl); font-size: 13px; font-weight: 800; color: #fff; text-decoration: none; box-sizing: border-box; }
+    .mzf-soc a.x { grid-column: 1 / -1; }
     .mzf-soc a.tg { background: #229ED9; box-shadow: 0 4px 14px rgba(34,158,217,.3); }
     .mzf-soc a.tgc { background: #1B7FB0; box-shadow: 0 4px 14px rgba(34,158,217,.25); }
     .mzf-soc a.x { background: #000; border: 1px solid #2E2E36; }
@@ -1208,6 +1209,12 @@
     .mzf-empty h3 { font-size: 20px; font-weight: 900; color: #fff; margin: 0 0 8px; }
     .mzf-empty p { font-size: 13px; line-height: 1.55; color: #94a3b8; margin: 0 auto 20px; max-width: 320px; }
     .mzf-cta { border: 0; cursor: pointer; padding: 14px 26px; border-radius: 14px; font-weight: 900; font-size: 15px; color: #2a1a00; background: linear-gradient(135deg, #F7D774, #D9961A); box-shadow: 0 8px 20px rgba(242,201,76,.28); }
+    #search-results-dropdown { border-radius: var(--mz-r-ctl); background: #12141A; border-color: #26262B; box-shadow: 0 16px 40px rgba(0,0,0,.55); max-height: 62vh; }
+    .mzsh-t { padding: 10px 14px 4px; font-size: 9.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #6F6F78; }
+    .mzsh-r { display: flex; align-items: center; gap: 11px; width: 100%; padding: 8px 14px; border: 0; background: none; text-align: left; cursor: pointer; color: #fff; }
+    .mzsh-r:hover, .mzsh-r:active { background: rgba(255,255,255,.05); }
+    .mzsh-r img { flex: none; width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: #1C1F27; border: 1px solid #26262B; }
+    .mzsh-r span { min-width: 0; } .mzsh-r b { display: block; font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mzsh-r small { display: block; font-size: 11px; font-weight: 700; color: #8E8E96; }
     .mzl[hidden] { display: none; }
     .mzl { margin-top: 6px; padding-top: var(--mz-gap); border-top: 1px solid #151518; }
     .mzl-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px; }
@@ -2171,7 +2178,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v115</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v116</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -5790,7 +5797,7 @@
     async function triggerSearch() {
       const q = searchInput.value.trim();
       if (q.length < 2) {
-        dropdown.classList.add('hidden');
+        mzSearchHome();
         return;
       }
 
@@ -5831,10 +5838,10 @@
           <div class="flex items-center gap-1.5 shrink-0">
             ${
               matchedPreset
-                ? `<button type="button" data-mode="preset" class="text-[10px] font-bold text-amber-300 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 px-2 py-1 rounded-md transition">Preset 10/10</button>`
+                ? `<button type="button" data-mode="preset" class="text-[10px] font-bold text-amber-300 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 px-2 py-1 rounded-md transition" title="Datos guardados de este jugador">Guardado</button>`
                 : ''
             }
-            <button type="button" data-mode="live" class="text-[10px] font-bold text-emerald-300 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 px-2 py-1 rounded-md transition">API Live</button>
+            <button type="button" data-mode="live" class="text-[10px] font-bold text-emerald-300 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 px-2 py-1 rounded-md transition" title="Datos en vivo de ESPN">En vivo</button>
           </div>
         `;
 
@@ -5864,6 +5871,42 @@
       clearTimeout(searchTimeout);
       searchTimeout = setTimeout(triggerSearch, 300);
     });
+
+    // Nombres de los jugadores populares: se achican hasta caber (sin «Wembanya…»)
+    function mzFitNames() {
+      document.querySelectorAll('#welcome-panel .wlp .wlp-n b').forEach((b) => {
+        b.style.fontSize = ''; b.style.whiteSpace = 'nowrap'; b.style.textOverflow = 'clip'; let fs = parseFloat(getComputedStyle(b).fontSize);
+        while (b.scrollWidth > b.clientWidth + 1 && fs > 10.5) { fs -= 0.5; b.style.fontSize = fs + 'px'; }
+      });
+    }
+    window.addEventListener('load', () => { [100, 900, 2500].forEach((ms) => setTimeout(mzFitNames, ms)); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => setTimeout(mzFitNames, 50)); });
+    window.addEventListener('resize', () => { clearTimeout(window.__mzFitT); window.__mzFitT = setTimeout(mzFitNames, 200); });
+
+    // Buscador vacío: en vez de no mostrar nada, ofrece Recientes y Populares (un toque abre la tarjeta)
+    function mzSearchHome() {
+      const rec = (typeof recentPlayersHistory !== 'undefined' ? recentPlayersHistory : []).slice(0, 4);
+      const pop = [];
+      document.querySelectorAll('#welcome-panel button.wlp').forEach((b) => {
+        const m = /pickWelcomePlayer\('(\d+)','([^']+)'\)/.exec(b.getAttribute('onclick') || ''), im = b.querySelector('img');
+        if (m && !pop.some((x) => x.id === m[1])) pop.push({ id: m[1], n: m[2], tm: b.dataset.tm || '', src: im ? im.getAttribute('src') : '' });
+      });
+      if (!rec.length && !pop.length) { dropdown.classList.add('hidden'); return; }
+      const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const row = (src, n, sub, act) => `<button type="button" class="mzsh-r" data-act="${act}"><img src="${esc(src || '')}" alt="" onerror="this.style.visibility='hidden'"><span><b>${esc(n)}</b><small>${esc(sub)}</small></span></button>`;
+      let h = '';
+      if (rec.length) h += `<div class="mzsh-t">Recientes</div>` + rec.map((p, i) => row(p.headshot, `${p.firstName} ${p.lastName}`.replace(/\b(\w)(\w*)/g, (m, a, b) => a.toUpperCase() + b.toLowerCase()), p.teamName || p.team || 'Visto hace poco', 'r' + i)).join('');
+      if (pop.length) h += `<div class="mzsh-t">Populares</div>` + pop.slice(0, 6).map((p, i) => row(p.src, p.n, p.tm, 'p' + i)).join('');
+      dropdown.innerHTML = h; dropdown.classList.remove('hidden');
+      dropdown.querySelectorAll('.mzsh-r').forEach((b) => b.addEventListener('click', () => {
+        const a = b.dataset.act; dropdown.classList.add('hidden'); searchInput.value = '';
+        if (a[0] === 'r') {
+          const player = rec[+a.slice(1)]; if (!player) return;
+          currentCardData = JSON.parse(JSON.stringify(player)); addPlayerToRecentHistory(currentCardData); renderCard();
+          if (currentCardData.espnId || currentCardData.id) syncCurrentPlayerPostGameday(currentCardData.espnId || currentCardData.id, true);
+        } else { const p = pop[+a.slice(1)]; if (p) pickWelcomePlayer(p.id, p.n); }
+      }));
+    }
+    searchInput.addEventListener('focus', () => { if (searchInput.value.trim().length < 2) mzSearchHome(); });
 
     searchInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
