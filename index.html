@@ -1200,6 +1200,16 @@
     .mzf-empty h3 { font-size: 20px; font-weight: 900; color: #fff; margin: 0 0 8px; }
     .mzf-empty p { font-size: 13px; line-height: 1.55; color: #94a3b8; margin: 0 auto 20px; max-width: 320px; }
     .mzf-cta { border: 0; cursor: pointer; padding: 14px 26px; border-radius: 14px; font-weight: 900; font-size: 15px; color: #2a1a00; background: linear-gradient(135deg, #F7D774, #D9961A); box-shadow: 0 8px 20px rgba(242,201,76,.28); }
+    .mzl { margin-top: 6px; padding-top: 12px; border-top: 1px solid #151518; }
+    .mzl-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .mzl-h b { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 900; letter-spacing: .14em; color: #fff; }
+    .mzl-h b i { width: 7px; height: 7px; border-radius: 50%; background: #34C77B; }
+    .mzl-more { border: 0; background: none; color: #34D399; font-weight: 800; font-size: 12px; cursor: pointer; padding: 6px 0 6px 10px; }
+    .mzl .mzp-seg3 { margin-bottom: 10px; }
+    .mzl-body { min-height: 390px; }
+    .mzl-cf { margin-bottom: 8px; }
+    .mzl .mzp-r { cursor: default; } .mzl .mzp-r.fv { background: rgba(242,201,76,.08); } .mzl .mzp-r.fv b::after { content: ' ★'; color: #F2C94C; font-size: 11px; }
+    .mzl .mzp-hc { cursor: pointer; }
     .mzp-ttl { font-family: 'Bebas Neue', var(--font-display); font-size: 20px; letter-spacing: .06em; color: #fff; margin: 14px 0 8px; }
     .mzp-box { padding: 0; overflow: hidden; }
     .mzp-hc { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #16161B; cursor: pointer; }
@@ -1727,6 +1737,12 @@
         <button type="button" class="lead" onclick="openManzanaHub('lead')"><span class="mzb-chip"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="12" width="4.5" height="9" rx="1.2"/><rect x="9.75" y="3" width="4.5" height="18" rx="1.2"/><rect x="16.5" y="8" width="4.5" height="13" rx="1.2"/></svg></span><span>Líderes</span></button>
         <button type="button" class="fav" onclick="openManzanaHub('fav')"><span class="mzb-chip"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></span><span>Mis equipos</span></button>
       </div>
+      <!-- La liga hoy: posiciones, calientes y fríos a la vista en Inicio -->
+      <div id="mz-liga" class="mzl">
+        <div class="mzl-h"><b><i></i>LA LIGA HOY</b><button type="button" class="mzl-more" onclick="mzLigaOpen()">Ver completa ›</button></div>
+        <div class="mz-seg mzp-seg mzp-seg3" id="mzl-seg"><button type="button" class="on" onclick="mzLigaSet('pos')">Posiciones</button><button type="button" onclick="mzLigaSet('hot')">Calientes</button><button type="button" onclick="mzLigaSet('cold')">Fríos</button></div>
+        <div id="mzl-body" class="mzl-body"><div class="mz-empty">Cargando…</div></div>
+      </div>
     </div>
   </section>
 
@@ -2146,7 +2162,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v113</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v114</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -8059,6 +8075,51 @@
         mlFillPhotos(box);
       });
     }
+
+    /* ---------------- LA LIGA HOY (Inicio) ---------------- */
+    let mzlView = 'pos', mzlConf = null, mzlTok = 0;
+    function mzLigaSet(v) { mzlView = v; mzLigaDraw(); }
+    function mzLigaConf(c) { mzlConf = c; mzLigaDraw(); }
+    function mzLigaOpen() {
+      if (mzlView === 'pos') { mzLeadView = 'pos'; mzPosConf = mzlConf || 'E'; } else mzLeadView = 'hot';
+      openManzanaHub('lead');
+    }
+    async function mzLigaDraw() {
+      const box = document.getElementById('mzl-body'); if (!box) return;
+      const tok = ++mzlTok;
+      document.querySelectorAll('#mzl-seg button').forEach((b, i) => b.classList.toggle('on', ['pos', 'hot', 'cold'][i] === mzlView));
+      const fail = () => { if (tok === mzlTok) box.innerHTML = '<div class="mz-empty">No pudimos cargar esto ahora. <button type="button" class="mzl-more" onclick="mzLigaDraw()">Reintentar</button></div>'; };
+      try {
+        if (mzlView === 'pos') {
+          const st = await mzGetStand(); if (tok !== mzlTok) return;
+          const favs = new Set(mzFavGet().map((t) => t.k));
+          if (!mzlConf) mzlConf = (st.W.some((r) => { const t = mzTeam(r.ab); return t && favs.has(t[0]); }) && !st.E.some((r) => { const t = mzTeam(r.ab); return t && favs.has(t[0]); })) ? 'W' : 'E';
+          let h = `<div class="mz-seg mzp-seg mzl-cf"><button type="button" class="${mzlConf === 'E' ? 'on' : ''}" onclick="mzLigaConf('E')">Este</button><button type="button" class="${mzlConf === 'W' ? 'on' : ''}" onclick="mzLigaConf('W')">Oeste</button></div>`;
+          h += '<div class="mzp-t"><div class="mzp-h"><span>#</span><span class="l">Equipo</span><span>G</span><span>P</span><span>DIF</span><span>Rach.</span><span>U10</span></div>';
+          st[mzlConf].slice(0, 6).forEach((r) => {
+            const sk = mzPosRach(r.s.streak), t = mzTeam(r.ab);
+            h += `<div class="mzp-r po${t && favs.has(t[0]) ? ' fv' : ''}"><span class="rk">${bxEsc(r.s.playoffSeed)}</span><span class="l">${mlLogo(r.ab, 22)}<b>${bxEsc(r.ab)}</b></span><span>${bxEsc(r.s.wins)}</span><span>${bxEsc(r.s.losses)}</span><span>${bxEsc(r.s.differential)}</span><span class="${sk[0] === 'G' ? 'w' : 'lo'}">${bxEsc(sk)}</span><span>${bxEsc(r.s['Last Ten Games'] || '-')}</span></div>`;
+          });
+          box.innerHTML = h + '</div><p class="mz-hint" style="margin:8px 0 0">Los 6 primeros de cada conferencia. Tus equipos van marcados con ★. Fuente: ESPN.</p>';
+        } else {
+          await nbaDataReady; if (tok !== mzlTok) return;
+          const rows = mzHotRows().sort((a, b) => b.d - a.d);
+          if (rows.length < 10) { box.innerHTML = '<div class="mz-empty">Aún no hay datos suficientes. Vuelve en un momento.</div>'; return; }
+          const hot = mzlView === 'hot', list = hot ? rows.slice(0, 5) : rows.slice(-5).reverse();
+          box.innerHTML = `<div class="mz-card mzp-box">${list.map((r) => mzHotCard(r, hot)).join('')}</div><p class="mz-hint" style="margin:8px 0 0">Acierto en tiros de campo en los últimos 5 partidos frente a su promedio de la temporada.</p>`;
+          mlFillPhotos(box);
+        }
+      } catch (e) { fail(); }
+    }
+    (function () {
+      const go = () => {
+        const el = document.getElementById('mz-liga'); if (!el) return;
+        if (!('IntersectionObserver' in window)) { mzLigaDraw(); return; }
+        const io = new IntersectionObserver((en) => { if (en.some((x) => x.isIntersecting)) { io.disconnect(); mzLigaDraw(); } }, { rootMargin: '400px' });
+        io.observe(el);
+      };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+    })();
 
     /* ---------------- 4. COMPARAR ---------------- */
     const MZ_CMP_ROWS = [['PTS', 'Puntos', 1], ['REB', 'Rebotes', 1], ['AST', 'Asistencias', 1], ['STL', 'Robos', 1], ['BLK', 'Bloqueos', 1],
