@@ -1170,7 +1170,7 @@
     /* Lista de líderes con colores de equipo */
     .mzp-seg { margin-bottom: 10px; width: 100%; box-sizing: border-box; } .mzp-seg button { white-space: nowrap; padding: 9px 2px; font-size: 11.5px; }
     .mzp-t { background: #0E0E11; border: 1px solid #1F1F24; border-radius: 14px; overflow: hidden; }
-    .mzp-h, .mzp-r { display: grid; grid-template-columns: 22px 1fr 30px 30px 44px 40px 40px; align-items: center; gap: 4px; padding: 0 10px; font-size: 11px; text-align: center; color: #C9C9CF; font-variant-numeric: tabular-nums; }
+    .mzp-h, .mzp-r { display: grid; grid-template-columns: 22px 1fr 28px 28px 38px 42px 36px 38px; align-items: center; gap: 4px; padding: 0 10px; font-size: 11px; text-align: center; color: #C9C9CF; font-variant-numeric: tabular-nums; }
     .mzp-h { height: 30px; color: #6F6F78; font-weight: 800; letter-spacing: .1em; font-size: 9px; text-transform: uppercase; border-bottom: 1px solid #1F1F24; }
     .mzp-r { height: 38px; border-bottom: 1px solid #16161B; cursor: pointer; }
     .mzp-r.open { background: #14141A; }
@@ -1178,6 +1178,7 @@
     .mzp-r b { font-family: 'Bebas Neue', var(--font-display); font-size: 17px; font-weight: 400; letter-spacing: .04em; color: #fff; }
     .mzp-r .rk { font-family: 'Bebas Neue', var(--font-display); font-size: 16px; color: #8E8E96; }
     .mzp-r.po { box-shadow: inset 3px 0 0 #34C77B; } .mzp-r.pi { box-shadow: inset 3px 0 0 #F2C94C; }
+    .mzp-r .pj { color: #F2C94C; font-weight: 800; }
     .mzp-r .w { color: #34D399; font-weight: 800; } .mzp-r .lo { color: #F43F5E; font-weight: 800; }
     .mzp-sep { padding: 5px 10px; font-size: 9px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #6F6F78; background: #0A0A0C; }
     .mzp-leg { display: flex; gap: 14px; margin: 10px 0 0; font-size: 10px; color: #8E8E96; }
@@ -1209,7 +1210,8 @@
     .mzf-empty h3 { font-size: 20px; font-weight: 900; color: #fff; margin: 0 0 8px; }
     .mzf-empty p { font-size: 13px; line-height: 1.55; color: #94a3b8; margin: 0 auto 20px; max-width: 320px; }
     .mzf-cta { border: 0; cursor: pointer; padding: 14px 26px; border-radius: 14px; font-weight: 900; font-size: 15px; color: #2a1a00; background: linear-gradient(135deg, #F7D774, #D9961A); box-shadow: 0 8px 20px rgba(242,201,76,.28); }
-    #search-results-dropdown { border-radius: var(--mz-r-ctl); background: #12141A; border-color: #26262B; box-shadow: 0 16px 40px rgba(0,0,0,.55); max-height: 62vh; }
+    body:has(#player-search-input:focus) #mz-tabbar { display: none; }
+    #search-results-dropdown { overflow-y: auto; border-radius: var(--mz-r-ctl); background: #12141A; border-color: #26262B; box-shadow: 0 16px 40px rgba(0,0,0,.55); max-height: 62vh; }
     .mzsh-t { padding: 10px 14px 4px; font-size: 9.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #6F6F78; }
     .mzsh-r { display: flex; align-items: center; gap: 11px; width: 100%; padding: 8px 14px; border: 0; background: none; text-align: left; cursor: pointer; color: #fff; }
     .mzsh-r:hover, .mzsh-r:active { background: rgba(255,255,255,.05); }
@@ -2178,7 +2180,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v116</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v118</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -5800,6 +5802,7 @@
         mzSearchHome();
         return;
       }
+      mzSearchMode = 'results';
 
       dropdown.classList.remove('hidden');
       dropdown.innerHTML = `
@@ -5883,6 +5886,15 @@
     window.addEventListener('resize', () => { clearTimeout(window.__mzFitT); window.__mzFitT = setTimeout(mzFitNames, 200); });
 
     // Buscador vacío: en vez de no mostrar nada, ofrece Recientes y Populares (un toque abre la tarjeta)
+    let mzSearchMode = '';
+    function mzSearchClose() { dropdown.classList.add('hidden'); mzSearchMode = ''; }
+    // Ajusta el alto del panel al espacio visible (teclado abierto) para que nada quede tapado
+    function mzSearchFit() {
+      if (dropdown.classList.contains('hidden')) return;
+      const vv = window.visualViewport, bottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
+      const r = dropdown.getBoundingClientRect();
+      dropdown.style.maxHeight = Math.max(150, Math.min(bottom - r.top - 10, window.innerHeight * 0.62)) + 'px';
+    }
     function mzSearchHome() {
       const rec = (typeof recentPlayersHistory !== 'undefined' ? recentPlayersHistory : []).slice(0, 4);
       const pop = [];
@@ -5890,15 +5902,15 @@
         const m = /pickWelcomePlayer\('(\d+)','([^']+)'\)/.exec(b.getAttribute('onclick') || ''), im = b.querySelector('img');
         if (m && !pop.some((x) => x.id === m[1])) pop.push({ id: m[1], n: m[2], tm: b.dataset.tm || '', src: im ? im.getAttribute('src') : '' });
       });
-      if (!rec.length && !pop.length) { dropdown.classList.add('hidden'); return; }
+      if (!rec.length && !pop.length) { mzSearchClose(); return; }
       const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
       const row = (src, n, sub, act) => `<button type="button" class="mzsh-r" data-act="${act}"><img src="${esc(src || '')}" alt="" onerror="this.style.visibility='hidden'"><span><b>${esc(n)}</b><small>${esc(sub)}</small></span></button>`;
       let h = '';
       if (rec.length) h += `<div class="mzsh-t">Recientes</div>` + rec.map((p, i) => row(p.headshot, `${p.firstName} ${p.lastName}`.replace(/\b(\w)(\w*)/g, (m, a, b) => a.toUpperCase() + b.toLowerCase()), p.teamName || p.team || 'Visto hace poco', 'r' + i)).join('');
       if (pop.length) h += `<div class="mzsh-t">Populares</div>` + pop.slice(0, 6).map((p, i) => row(p.src, p.n, p.tm, 'p' + i)).join('');
-      dropdown.innerHTML = h; dropdown.classList.remove('hidden');
+      dropdown.innerHTML = h; dropdown.classList.remove('hidden'); mzSearchMode = 'home'; mzSearchFit();
       dropdown.querySelectorAll('.mzsh-r').forEach((b) => b.addEventListener('click', () => {
-        const a = b.dataset.act; dropdown.classList.add('hidden'); searchInput.value = '';
+        const a = b.dataset.act; mzSearchClose(); searchInput.blur(); searchInput.value = '';
         if (a[0] === 'r') {
           const player = rec[+a.slice(1)]; if (!player) return;
           currentCardData = JSON.parse(JSON.stringify(player)); addPlayerToRecentHistory(currentCardData); renderCard();
@@ -5907,6 +5919,14 @@
       }));
     }
     searchInput.addEventListener('focus', () => { if (searchInput.value.trim().length < 2) mzSearchHome(); });
+    // El panel de Recientes/Populares no se queda pegado: se cierra al soltar el buscador (cerrar teclado), al deslizar la página o con Esc
+    searchInput.addEventListener('blur', () => setTimeout(() => { if (mzSearchMode === 'home' && document.activeElement !== searchInput && !dropdown.contains(document.activeElement)) mzSearchClose(); }, 250));
+    window.addEventListener('scroll', () => { if (mzSearchMode === 'home' && !dropdown.classList.contains('hidden')) { mzSearchClose(); searchInput.blur(); } }, { passive: true });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !dropdown.classList.contains('hidden')) { mzSearchClose(); searchInput.blur(); } });
+    // Resultados al escribir: mismo ajuste al espacio visible
+    new MutationObserver(() => { if (dropdown.classList.contains('hidden')) { dropdown.style.maxHeight = ''; if (mzSearchMode === 'home') mzSearchMode = ''; } else { if (mzSearchMode !== 'home' && searchInput.value.trim().length >= 2) mzSearchMode = 'results'; mzSearchFit(); } }).observe(dropdown, { attributes: true, attributeFilter: ['class'], childList: true });
+    if (window.visualViewport) { window.visualViewport.addEventListener('resize', mzSearchFit); window.visualViewport.addEventListener('scroll', mzSearchFit); }
+    window.addEventListener('resize', mzSearchFit);
 
     searchInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
@@ -7511,6 +7531,8 @@
       mzStandCache = out; mzStandAt = Date.now();
       return out;
     }
+    // Victorias proyectadas a 82 juegos si el equipo mantiene su porcentaje actual (no es un pronóstico)
+    function mzProj(r) { const w = +r.s.wins, l = +r.s.losses; return w + l > 0 ? Math.round((w / (w + l)) * 82) : '–'; }
     const mzPosRach = (v) => String(v || '-').replace('W', 'G').replace('L', 'P');
     function mzSetPosConf(c) { mzPosConf = c; mzRenderLead(); }
     function mzRenderPos(box) {
@@ -7519,14 +7541,14 @@
         if (mzTab !== 'lead' || mzLeadView !== 'pos') return;
         const rows = st[mzPosConf];
         let h = `<div class="mz-seg mzp-seg"><button type="button" class="${mzPosConf === 'E' ? 'on' : ''}" onclick="mzSetPosConf('E')">Este</button><button type="button" class="${mzPosConf === 'W' ? 'on' : ''}" onclick="mzSetPosConf('W')">Oeste</button></div>`;
-        h += '<div class="mzp-t"><div class="mzp-h"><span>#</span><span class="l">Equipo</span><span>G</span><span>P</span><span>DIF</span><span>Rach.</span><span>U10</span></div>';
+        h += '<div class="mzp-t"><div class="mzp-h"><span>#</span><span class="l">Equipo</span><span>G</span><span>P</span><span title="Victorias proyectadas a 82 juegos al ritmo actual">Proy.</span><span>DIF</span><span>Rach.</span><span>U10</span></div>';
         rows.forEach((r, i) => {
           if (i === 6) h += '<div class="mzp-sep">Play-In</div>';
           if (i === 10) h += '<div class="mzp-sep">Fuera de zona</div>';
           const sk = mzPosRach(r.s.streak);
-          h += `<div class="mzp-r${i < 6 ? ' po' : i < 10 ? ' pi' : ''}" onclick="mzToggleCal('${r.id}',this)"><span class="rk">${bxEsc(r.s.playoffSeed)}</span><span class="l">${mlLogo(r.ab, 22)}<b>${bxEsc(r.ab)}</b></span><span>${bxEsc(r.s.wins)}</span><span>${bxEsc(r.s.losses)}</span><span>${bxEsc(r.s.differential)}</span><span class="${sk[0] === 'G' ? 'w' : 'lo'}">${bxEsc(sk)}</span><span>${bxEsc(r.s['Last Ten Games'] || '-')}</span></div><div class="mzp-cal" hidden></div>`;
+          h += `<div class="mzp-r${i < 6 ? ' po' : i < 10 ? ' pi' : ''}" onclick="mzToggleCal('${r.id}',this)"><span class="rk">${bxEsc(r.s.playoffSeed)}</span><span class="l">${mlLogo(r.ab, 22)}<b>${bxEsc(r.ab)}</b></span><span>${bxEsc(r.s.wins)}</span><span>${bxEsc(r.s.losses)}</span><span class="pj">${mzProj(r)}</span><span>${bxEsc(r.s.differential)}</span><span class="${sk[0] === 'G' ? 'w' : 'lo'}">${bxEsc(sk)}</span><span>${bxEsc(r.s['Last Ten Games'] || '-')}</span></div><div class="mzp-cal" hidden></div>`;
         });
-        h += '</div><div class="mzp-leg"><span><i style="background:#34C77B"></i>Clasificados (1–6)</span><span><i style="background:#F2C94C"></i>Play-In (7–10)</span></div><p class="mz-hint">Toca un equipo para ver sus últimos 5 resultados y sus próximos 5 partidos. Fuente: ESPN.</p>';
+        h += '</div><div class="mzp-leg"><span><i style="background:#34C77B"></i>Clasificados (1–6)</span><span><i style="background:#F2C94C"></i>Play-In (7–10)</span></div><p class="mz-hint">Proy. = victorias proyectadas a 82 juegos al ritmo actual (no es un pronóstico). Toca un equipo para ver sus últimos 5 resultados y sus próximos 5 partidos. Fuente: ESPN.</p>';
         box.innerHTML = h;
       }).catch(() => { box.innerHTML = '<div class="mz-empty">No pudimos cargar las posiciones ahora. Intenta de nuevo en un momento.</div>'; });
     }
@@ -8095,17 +8117,17 @@
       box.innerHTML = '<div class="mz-empty">Cargando posiciones…</div>';
       mzGetStand().then((st) => {
         if (mzTab !== 'fav' || mzFavView !== 'pos' || !document.getElementById('mzf-view')) return;
-        let h = '<div class="mzp-t"><div class="mzp-h"><span>#</span><span class="l">Equipo</span><span>G</span><span>P</span><span>DIF</span><span>Rach.</span><span>U10</span></div>';
+        let h = '<div class="mzp-t"><div class="mzp-h"><span>#</span><span class="l">Equipo</span><span>G</span><span>P</span><span title="Victorias proyectadas a 82 juegos al ritmo actual">Proy.</span><span>DIF</span><span>Rach.</span><span>U10</span></div>';
         [['E', 'Este'], ['W', 'Oeste']].forEach(([c, nm]) => {
           const rows = st[c].filter((r) => { const t = mzTeam(r.ab); return t && keys.has(t[0]); });
           if (!rows.length) return;
           h += `<div class="mzp-sep">${nm}</div>`;
           rows.forEach((r) => {
             const i = (+r.s.playoffSeed) - 1, sk = mzPosRach(r.s.streak);
-            h += `<div class="mzp-r${i < 6 ? ' po' : i < 10 ? ' pi' : ''}" onclick="mzToggleCal('${r.id}',this)"><span class="rk">${bxEsc(r.s.playoffSeed)}</span><span class="l">${mlLogo(r.ab, 22)}<b>${bxEsc(r.ab)}</b></span><span>${bxEsc(r.s.wins)}</span><span>${bxEsc(r.s.losses)}</span><span>${bxEsc(r.s.differential)}</span><span class="${sk[0] === 'G' ? 'w' : 'lo'}">${bxEsc(sk)}</span><span>${bxEsc(r.s['Last Ten Games'] || '-')}</span></div><div class="mzp-cal" hidden></div>`;
+            h += `<div class="mzp-r${i < 6 ? ' po' : i < 10 ? ' pi' : ''}" onclick="mzToggleCal('${r.id}',this)"><span class="rk">${bxEsc(r.s.playoffSeed)}</span><span class="l">${mlLogo(r.ab, 22)}<b>${bxEsc(r.ab)}</b></span><span>${bxEsc(r.s.wins)}</span><span>${bxEsc(r.s.losses)}</span><span class="pj">${mzProj(r)}</span><span>${bxEsc(r.s.differential)}</span><span class="${sk[0] === 'G' ? 'w' : 'lo'}">${bxEsc(sk)}</span><span>${bxEsc(r.s['Last Ten Games'] || '-')}</span></div><div class="mzp-cal" hidden></div>`;
           });
         });
-        h += '</div><div class="mzp-leg"><span><i style="background:#34C77B"></i>Clasificados (1–6)</span><span><i style="background:#F2C94C"></i>Play-In (7–10)</span></div><p class="mz-hint">Toca un equipo para ver sus últimos 5 resultados y sus próximos 5 partidos. Fuente: ESPN.</p>';
+        h += '</div><div class="mzp-leg"><span><i style="background:#34C77B"></i>Clasificados (1–6)</span><span><i style="background:#F2C94C"></i>Play-In (7–10)</span></div><p class="mz-hint">Proy. = victorias proyectadas a 82 juegos al ritmo actual (no es un pronóstico). Toca un equipo para ver sus últimos 5 resultados y sus próximos 5 partidos. Fuente: ESPN.</p>';
         box.innerHTML = h;
       }).catch(() => { box.innerHTML = '<div class="mz-empty">No pudimos cargar las posiciones ahora. Intenta de nuevo en un momento.</div>'; });
     }
@@ -8161,12 +8183,12 @@
           const favs = new Set(mzFavGet().map((t) => t.k));
           if (!mzlConf) mzlConf = (st.W.some((r) => { const t = mzTeam(r.ab); return t && favs.has(t[0]); }) && !st.E.some((r) => { const t = mzTeam(r.ab); return t && favs.has(t[0]); })) ? 'W' : 'E';
           let h = `<div class="mz-seg mzp-seg mzl-cf"><button type="button" class="${mzlConf === 'E' ? 'on' : ''}" onclick="mzLigaConf('E')">Este</button><button type="button" class="${mzlConf === 'W' ? 'on' : ''}" onclick="mzLigaConf('W')">Oeste</button></div>`;
-          h += '<div class="mzp-t"><div class="mzp-h"><span>#</span><span class="l">Equipo</span><span>G</span><span>P</span><span>DIF</span><span>Rach.</span><span>U10</span></div>';
+          h += '<div class="mzp-t"><div class="mzp-h"><span>#</span><span class="l">Equipo</span><span>G</span><span>P</span><span title="Victorias proyectadas a 82 juegos al ritmo actual">Proy.</span><span>DIF</span><span>Rach.</span><span>U10</span></div>';
           st[mzlConf].slice(0, 6).forEach((r) => {
             const sk = mzPosRach(r.s.streak), t = mzTeam(r.ab);
-            h += `<div class="mzp-r po${t && favs.has(t[0]) ? ' fv' : ''}"><span class="rk">${bxEsc(r.s.playoffSeed)}</span><span class="l">${mlLogo(r.ab, 22)}<b>${bxEsc(r.ab)}</b></span><span>${bxEsc(r.s.wins)}</span><span>${bxEsc(r.s.losses)}</span><span>${bxEsc(r.s.differential)}</span><span class="${sk[0] === 'G' ? 'w' : 'lo'}">${bxEsc(sk)}</span><span>${bxEsc(r.s['Last Ten Games'] || '-')}</span></div>`;
+            h += `<div class="mzp-r po${t && favs.has(t[0]) ? ' fv' : ''}"><span class="rk">${bxEsc(r.s.playoffSeed)}</span><span class="l">${mlLogo(r.ab, 22)}<b>${bxEsc(r.ab)}</b></span><span>${bxEsc(r.s.wins)}</span><span>${bxEsc(r.s.losses)}</span><span class="pj">${mzProj(r)}</span><span>${bxEsc(r.s.differential)}</span><span class="${sk[0] === 'G' ? 'w' : 'lo'}">${bxEsc(sk)}</span><span>${bxEsc(r.s['Last Ten Games'] || '-')}</span></div>`;
           });
-          box.innerHTML = h + '</div><p class="mz-hint" style="margin:8px 0 0">Los 6 primeros de cada conferencia. Tus equipos van marcados con ★. Fuente: ESPN.</p>';
+          box.innerHTML = h + '</div><p class="mz-hint" style="margin:8px 0 0">Los 6 primeros de cada conferencia. Proy. = victorias proyectadas a 82 juegos al ritmo actual. Tus equipos van marcados con ★. Fuente: ESPN.</p>';
         } else {
           await nbaDataReady; if (tok !== mzlTok) return;
           const rows = mzHotRows().sort((a, b) => b.d - a.d);
