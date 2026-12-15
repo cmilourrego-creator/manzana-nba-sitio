@@ -2180,7 +2180,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v118</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v119</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -5925,8 +5925,17 @@
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !dropdown.classList.contains('hidden')) { mzSearchClose(); searchInput.blur(); } });
     // Resultados al escribir: mismo ajuste al espacio visible
     new MutationObserver(() => { if (dropdown.classList.contains('hidden')) { dropdown.style.maxHeight = ''; if (mzSearchMode === 'home') mzSearchMode = ''; } else { if (mzSearchMode !== 'home' && searchInput.value.trim().length >= 2) mzSearchMode = 'results'; mzSearchFit(); } }).observe(dropdown, { attributes: true, attributeFilter: ['class'], childList: true });
-    if (window.visualViewport) { window.visualViewport.addEventListener('resize', mzSearchFit); window.visualViewport.addEventListener('scroll', mzSearchFit); }
-    window.addEventListener('resize', mzSearchFit);
+    // En Android, cerrar el teclado con «atrás» NO suelta el buscador (no hay blur): se detecta por el cambio de alto de la pantalla
+    let mzVvMax = window.innerHeight, mzKbOpen = false;
+    function mzKbWatch() {
+      const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      mzVvMax = Math.max(mzVvMax, h);
+      const open = h < mzVvMax * 0.82;
+      if (mzKbOpen && !open) { if (document.activeElement === searchInput) searchInput.blur(); if (mzSearchMode === 'home') mzSearchClose(); }
+      mzKbOpen = open; mzSearchFit();
+    }
+    if (window.visualViewport) { window.visualViewport.addEventListener('resize', mzKbWatch); window.visualViewport.addEventListener('scroll', mzSearchFit); }
+    window.addEventListener('resize', mzKbWatch);
 
     searchInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
