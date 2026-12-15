@@ -72,6 +72,8 @@
 
   <style>
     :root {
+      /* Sistema de diseño de Inicio: radios, alturas y espacio */
+      --mz-r-ctl: 14px; --mz-r-in: 10px; --mz-r-card: 18px; --mz-h-main: 52px; --mz-h-sub: 44px; --mz-gap: 10px;
       --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       --font-display: 'Archivo Black', 'Inter', sans-serif;
     }
@@ -274,12 +276,12 @@
       body:not(.welcome) #hl-open-btn, body:not(.welcome) #download-png-btn { order: 1; flex: 1 1 calc(50% - 4px) !important; font-size: 14px !important; gap: 7px !important; }
       body:not(.welcome) #toggle-label-btn, body:not(.welcome) #util-btns label[for="custom-logo-upload"], body:not(.welcome) #open-editor-btn { order: 2; flex: 1 1 0 !important; width: auto !important; gap: 7px !important; font-size: 13px !important; font-weight: 800 !important; color: #E2E8F0 !important; background: #141419 !important; border-color: #2A2A32 !important; }
       body:not(.welcome) .ub-l { display: inline; }
-      #x-btn#x-btn, #telegram-btn#telegram-btn { flex: 1 1 0 !important; width: auto !important; min-width: 0 !important; height: 48px !important; border-radius: 14px !important; font-size: 13.5px !important; font-weight: 800 !important; gap: 8px !important; padding: 0 8px !important; }
+      #x-btn#x-btn, #telegram-btn#telegram-btn { box-sizing: border-box !important; flex: 0 0 calc(50% - 5px) !important; max-width: calc(50% - 5px) !important; width: auto !important; min-width: 0 !important; height: var(--mz-h-sub) !important; border-radius: var(--mz-r-ctl) !important; font-size: 13.5px !important; font-weight: 800 !important; gap: 8px !important; padding: 0 8px !important; }
       #x-btn { border-color: #3A3A42 !important; }
       #x-btn svg { width: 16px; height: 16px; }
       #x-btn .x-lbl { display: inline; }
       #telegram-btn { box-shadow: 0 4px 14px rgba(34,158,217,.28); }
-      #player-search-input { height: 52px; padding-left: 44px; font-size: 15px; border-radius: 14px; border-color: rgba(52,211,153,.6); background: #0E1714; box-shadow: 0 0 0 3px rgba(52,211,153,.12), 0 6px 18px rgba(0,0,0,.35); }
+      #player-search-input { height: 52px; padding-left: 44px; font-size: 15px; border-radius: var(--mz-r-ctl); border-color: rgba(52,211,153,.6); background: #0E1714; box-shadow: 0 0 0 3px rgba(52,211,153,.12), 0 6px 18px rgba(0,0,0,.35); }
       #search-wrap .ph-magnifying-glass { left: 15px; font-size: 19px; color: #34D399; }
       #search-btn { right: 7px; height: 38px; padding: 0 16px; font-size: 14px; border-radius: 10px; }
     }
@@ -650,19 +652,19 @@
     .pv-rs i.a { background: #2B2410; color: #F2C94C; border: 1px solid #6B5A1F; }
     .sb-btns { display: flex; gap: 8px; flex: none; }
     .sb-fav { background: rgba(242,201,76,.12); border-color: rgba(242,201,76,.4); color: #F2C94C; font-size: 17px; line-height: 1; }
-    .mzfav { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; min-height: 52px; }
+    .mzfav { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; min-height: var(--mz-h-main); }
     .mzfav[hidden] { display: none; }
-    .mzfav-c { flex: 1 0 118px; display: flex; align-items: center; gap: 9px; min-height: 52px; padding: 6px 10px; border-radius: 12px; background: #0E0E11; border: 1px solid #26262B; text-align: left; color: #fff; cursor: pointer; }
-    .mzfav-add { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 6px 12px; border-radius: 12px; background: linear-gradient(135deg, #F7D56A, #E3A90B); border: 1px solid #FDE68A; color: #1A1400; text-align: left; cursor: pointer; box-shadow: 0 4px 14px -6px rgba(242,201,76,.7); }
+    .mzfav-c { flex: 1 0 118px; display: flex; align-items: center; gap: 9px; min-height: var(--mz-h-main); padding: 6px 10px; border-radius: var(--mz-r-ctl); background: #0E0E11; border: 1px solid #26262B; text-align: left; color: #fff; cursor: pointer; }
+    .mzfav-add { display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--mz-h-main); padding: 6px 12px; border-radius: var(--mz-r-ctl); background: linear-gradient(135deg, #F7D56A, #E3A90B); border: 1px solid #FDE68A; color: #1A1400; text-align: left; cursor: pointer; box-shadow: 0 4px 14px -6px rgba(242,201,76,.7); }
     .mzfav-add[hidden] { display: none; }
     .mzfav-add .st { flex: none; font-size: 22px; color: #1A1400; line-height: 1; }
     .mzfav-add .tx { flex: 1; min-width: 0; line-height: 1.15; } .mzfav-add .tx b { display: block; font-size: 14px; font-weight: 800; color: #1A1400; } .mzfav-add .tx small { display: block; font-size: 11px; font-weight: 600; color: #4A3A00; }
-    .mzfav-add .go { flex: none; padding: 5px 9px; border-radius: 9px; background: #1A1400; color: #F2C94C; font-size: 12px; font-weight: 800; }
-    .mzfav-h { position: sticky; left: 0; z-index: 2; flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; min-height: 52px; padding: 4px 11px; border-radius: 12px; background: linear-gradient(135deg, #F7D56A, #E3A90B); border: 1px solid #FDE68A; color: #1A1400; cursor: pointer; box-shadow: 8px 0 8px -2px #000; }
+    .mzfav-add .go { flex: none; padding: 5px 9px; border-radius: var(--mz-r-in); background: #1A1400; color: #F2C94C; font-size: 12px; font-weight: 800; }
+    .mzfav-h { position: sticky; left: 0; z-index: 2; flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; min-height: var(--mz-h-main); padding: 4px 11px; border-radius: var(--mz-r-ctl); background: linear-gradient(135deg, #F7D56A, #E3A90B); border: 1px solid #FDE68A; color: #1A1400; cursor: pointer; box-shadow: 8px 0 8px -2px #000; }
     .mzfav-h .t1 { font-size: 14px; font-weight: 800; line-height: 1; color: #1A1400; } .mzfav-h .t1 em { font-style: normal; font-size: 11px; color: #4A3A00; margin-left: 5px; font-weight: 800; }
     .mzfav-h .t2 { font-size: 10.5px; font-weight: 800; color: #1A1400; line-height: 1.1; white-space: nowrap; }
     .mzfav.more { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent); }
-    .mzfav-e { flex: 0 0 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; border-radius: 12px; background: #0E0E11; border: 1px dashed #3A3A42; color: #F2C94C; cursor: pointer; }
+    .mzfav-e { flex: 0 0 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: var(--mz-h-main); border-radius: 12px; background: #0E0E11; border: 1px dashed #3A3A42; color: #F2C94C; cursor: pointer; }
     .mzfav-e span { font-size: 16px; line-height: 1; } .mzfav-e small { font-size: 10px; font-weight: 700; color: #A3A3AC; }
     .mzfav-c img { flex: none; object-fit: contain; }
     .mzfav-c span { min-width: 0; line-height: 1.1; }
@@ -670,6 +672,12 @@
     .mzfav-c small { display: block; font-size: 10px; font-weight: 700; color: #8E8E96; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 130px; }
     .mzfav-c.live { border-color: rgba(244,63,94,.6); } .mzfav-c.live small { color: #F43F5E; }
     .mzfav-c.w small { color: #34D399; } .mzfav-c.l small { color: #F43F5E; }
+    .sbc-sk { height: 159px; border-radius: var(--mz-r-card); border: 1px solid #1F1F24; background: linear-gradient(90deg, #121216 0%, #1A1A20 50%, #121216 100%) 0 0 / 200% 100%; animation: sbSk 1.4s ease-in-out infinite; display: grid; grid-template-columns: 74px 1fr 74px; align-items: center; padding: 12px 14px; }
+    .sbc-sk i { display: block; height: 54px; border-radius: 27px; background: rgba(255,255,255,.05); } .sbc-sk i:nth-child(2) { height: 30px; border-radius: 8px; margin: 0 18px; } .sbc-sk i:nth-child(1), .sbc-sk i:nth-child(3) { width: 54px; margin: 0 auto; }
+    @keyframes sbSk { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+    @media (prefers-reduced-motion: reduce) { .sbc-sk { animation: none; } }
+    .sbc.fv:not(.live):not(.star) { border-color: rgba(242,201,76,.5); }
+    .sbc-t.fvt b::after { content: ' ★'; color: #F2C94C; font-size: 11px; }
     .sbc.flash { animation: mzflash 1.4s ease-out; }
     @keyframes mzflash { 0%, 40% { box-shadow: 0 0 0 3px #F2C94C; } 100% { box-shadow: 0 0 0 0 rgba(242,201,76,0); } }
     .mzfp { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.72); }
@@ -686,7 +694,7 @@
     .mzfp-t.on { border-color: #34D399; background: #0F2B1F; }
     .mzfp-t.on::after { content: '★'; position: absolute; top: 4px; right: 7px; font-size: 12px; color: #F2C94C; }
     .sb-ref { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 10px; background: rgba(16,185,129,.12); border: 1px solid rgba(52,211,153,.4); color: #6EE7B7; font-size: 15px; }
-    .sb-seg { display: flex; gap: 3px; background: #121216; border: 1px solid #26262B; border-radius: 13px; padding: 3px; margin: 10px 0 4px; }
+    .sb-seg { display: flex; gap: 3px; background: #121216; border: 1px solid #26262B; border-radius: var(--mz-r-ctl); padding: 3px; margin: 10px 0 4px; }
     .sb-seg button, .sb-cal { flex: 1; height: 36px; border-radius: 10px; font-size: 13px; font-weight: 800; color: #94A3B8; display: flex; align-items: center; justify-content: center; gap: 5px; transition: background .15s, color .15s; }
     .sb-seg button.on, .sb-cal.on { background: linear-gradient(135deg, #34C77B, #1F9D6B); color: #04210f; box-shadow: 0 4px 14px rgba(47,184,107,.3); }
     .sb-cal { flex: 0 0 52px; position: relative; font-size: 17px; cursor: pointer; }
@@ -695,7 +703,7 @@
     @media (min-width: 640px) { .sb-list { grid-template-columns: 1fr 1fr; } }
     /* Solo PC: tarjetas de ancho cómodo y centradas (con 2 partidos ya no queda un hueco a la derecha). Celular y app (<1024px) no cambian. */
     @media (min-width: 1024px) { .sb-list { grid-template-columns: repeat(auto-fit, minmax(300px, 370px)); justify-content: center; } }
-    .sbc { display: block; width: 100%; text-align: left; border-radius: 18px; padding: 12px 14px 10px; background: linear-gradient(180deg, #16161B, #0E0E12); border: 1px solid #26262B; box-shadow: inset 0 1px 0 rgba(255,255,255,.04), 0 8px 20px rgba(0,0,0,.3); transition: border-color .15s, transform .12s; }
+    .sbc { display: block; width: 100%; text-align: left; border-radius: var(--mz-r-card); padding: 12px 14px 10px; background: linear-gradient(180deg, #16161B, #0E0E12); border: 1px solid #26262B; box-shadow: inset 0 1px 0 rgba(255,255,255,.04), 0 8px 20px rgba(0,0,0,.3); transition: border-color .15s, transform .12s; }
     .sbc:hover { border-color: rgba(52,211,153,.5); }
     .sbc:active { transform: scale(.985); }
     .sbc.live { border-color: rgba(244,63,94,.55); }
@@ -781,7 +789,7 @@
     .mzf-ver { margin: 0; font-size: 10.5px; color: #475569; font-weight: 600; }
 
     /* Botón Descargar app + hoja de instrucciones */
-    #app-dl-btn { order: 0; margin-left: auto; display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 15px; border: 0; border-radius: 99px; background: linear-gradient(135deg, #34C77B, #1F9D6B); color: #04210f; font-size: 13px; font-weight: 900; line-height: 1; cursor: pointer; box-shadow: 0 4px 14px rgba(47,184,107,.35); white-space: nowrap; }
+    #app-dl-btn { order: 0; margin-left: auto; display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 15px; border: 0; border-radius: var(--mz-r-ctl); background: linear-gradient(135deg, #34C77B, #1F9D6B); color: #04210f; font-size: 13px; font-weight: 900; line-height: 1; cursor: pointer; box-shadow: 0 4px 14px rgba(47,184,107,.35); white-space: nowrap; }
     #app-dl-btn[hidden] { display: none; }
     #app-dl-btn:active { transform: scale(.96); }
     @media (max-width: 639px) {
@@ -915,9 +923,9 @@
     .mz-rum-h small { color: #9AA6BC; font-weight: 600; }
     .mz-rum p { margin: 6px 0 0; font-size: 13.5px; line-height: 1.4; color: #E5E7EB; }
     .mz-rum em { display: block; margin-top: 6px; font-size: 11.5px; color: #FBBF24; font-style: normal; }
-    #mz-alerta { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 6px 12px; border-radius: 12px; background: linear-gradient(135deg, #F43F5E, #BE123C); border: 1px solid #FB7185; color: #fff; font-size: 14px; font-weight: 800; text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; box-shadow: 0 4px 14px -6px rgba(244,63,94,.7); }
+    #mz-alerta { display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--mz-h-main); padding: 6px 12px; border-radius: var(--mz-r-ctl); background: linear-gradient(135deg, #F43F5E, #BE123C); border: 1px solid #FB7185; color: #fff; font-size: 14px; font-weight: 800; text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; box-shadow: 0 4px 14px -6px rgba(244,63,94,.7); }
     #mz-alerta[hidden] { display: none; }
-    #mz-alerta > span:first-child { font-size: 22px; line-height: 1; flex: none; } #mz-alerta b { color: #fff; } #mz-alerta small { margin-left: auto; flex: none; padding: 5px 9px; border-radius: 9px; background: #fff; color: #BE123C; font-size: 12px; font-weight: 800; }
+    #mz-alerta > span:first-child { font-size: 22px; line-height: 1; flex: none; } #mz-alerta b { color: #fff; } #mz-alerta small { margin-left: auto; flex: none; padding: 5px 9px; border-radius: var(--mz-r-in); background: #fff; color: #BE123C; font-size: 12px; font-weight: 800; }
     .mz-dot { position: absolute; top: -5px; right: -7px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #E5484D; color: #fff; font: 800 10.5px/14px system-ui, sans-serif; text-align: center; border: 2px solid #000; box-sizing: border-box; pointer-events: none; }
     .mzb-chip, #mz-tabbar .tbc { position: relative; }
     .mzb-chip { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.3); }
@@ -974,8 +982,8 @@
     .mz-actions { display: flex; gap: 8px; margin-top: 11px; }
     .mz-actions button { flex: 1; padding: 9px 10px; border-radius: 10px; border: 1px solid #26262B; background: #151518; color: #e2e8f0; font-weight: 800; font-size: 12px; cursor: pointer; }
     .mz-actions button.g { background: linear-gradient(135deg, #34C77B, #1F9D6B); border: 0; color: #04210f; }
-    .mz-seg { display: flex; gap: 4px; padding: 4px; background: #0E0E11; border: 1px solid #1F1F24; border-radius: 12px; }
-    .mz-seg button { flex: 1; padding: 8px 0; border-radius: 9px; border: 0; background: none; color: #93A1BC; font-weight: 800; font-size: 12px; cursor: pointer; }
+    .mz-seg { display: flex; gap: 4px; padding: 4px; background: #0E0E11; border: 1px solid #1F1F24; border-radius: var(--mz-r-ctl); }
+    .mz-seg button { flex: 1; padding: 8px 0; border-radius: var(--mz-r-in); border: 0; background: none; color: #93A1BC; font-weight: 800; font-size: 12px; cursor: pointer; }
     .mz-seg button.on { background: #1F1F24; color: #fff; }
     .mz-th { display: flex; align-items: center; gap: 9px; padding-bottom: 8px; margin-bottom: 4px; border-bottom: 1px solid #1F1F24; }
     .mz-th img { width: 24px; height: 24px; object-fit: contain; }
@@ -1200,11 +1208,12 @@
     .mzf-empty h3 { font-size: 20px; font-weight: 900; color: #fff; margin: 0 0 8px; }
     .mzf-empty p { font-size: 13px; line-height: 1.55; color: #94a3b8; margin: 0 auto 20px; max-width: 320px; }
     .mzf-cta { border: 0; cursor: pointer; padding: 14px 26px; border-radius: 14px; font-weight: 900; font-size: 15px; color: #2a1a00; background: linear-gradient(135deg, #F7D774, #D9961A); box-shadow: 0 8px 20px rgba(242,201,76,.28); }
-    .mzl { margin-top: 6px; padding-top: 12px; border-top: 1px solid #151518; }
-    .mzl-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-    .mzl-h b { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 900; letter-spacing: .14em; color: #fff; }
-    .mzl-h b i { width: 7px; height: 7px; border-radius: 50%; background: #34C77B; }
-    .mzl-more { border: 0; background: none; color: #34D399; font-weight: 800; font-size: 12px; cursor: pointer; padding: 6px 0 6px 10px; }
+    .mzl[hidden] { display: none; }
+    .mzl { margin-top: 6px; padding-top: var(--mz-gap); border-top: 1px solid #151518; }
+    .mzl-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px; }
+    .mzl-h b { display: flex; align-items: center; gap: 8px; font: 400 14px 'Archivo Black', sans-serif; letter-spacing: .02em; text-transform: uppercase; color: #fff; }
+    .mzl-h b i { width: 8px; height: 8px; border-radius: 50%; background: #34C77B; flex: none; }
+    .mzl-more { border: 0; background: none; color: #34D399; font-weight: 800; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; padding: 6px 0 6px 10px; }
     .mzl .mzp-seg3 { margin-bottom: 10px; }
     .mzl-body { min-height: 390px; }
     .mzl-cf { margin-bottom: 8px; }
@@ -1694,7 +1703,7 @@
   <!-- LIVE NBA SCOREBOARD & POST-GAMEDAY TICKER (CONNECTED TO ESPN API)     -->
   <!-- ===================================================================== -->
   <section class="bg-slate-950/90 border-b border-slate-800/90 px-3 sm:px-5 py-2.5">
-    <div class="max-w-6xl mx-auto flex flex-col gap-2">
+    <div class="max-w-6xl mx-auto flex flex-col" style="gap:var(--mz-gap)">
       <!-- Alerta: última baja de una figura (solo aparece si hay una reciente) -->
       <button type="button" id="mz-alerta" hidden onclick="openManzanaHub('inj')"></button>
       <!-- Jornada: título, pestañas Anoche / Hoy / Mañana / calendario -->
@@ -1725,9 +1734,9 @@
 
       <!-- Partidos de la jornada -->
       <div id="scoreboard-games-strip" class="sb-list">
-        <div class="text-xs text-slate-400 flex items-start gap-2 py-2">
-          <i class="ph ph-spinner animate-spin text-emerald-400"></i> Cargando partidos de la jornada desde ESPN...
-        </div>
+        <div class="sbc-sk" role="status" aria-label="Cargando partidos de la jornada"><i></i><i></i><i></i></div>
+        <div class="sbc-sk" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="sbc-sk" aria-hidden="true"><i></i><i></i><i></i></div>
       </div>
 
       <!-- Atajos: Centro Manzana -->
@@ -1738,7 +1747,7 @@
         <button type="button" class="fav" onclick="openManzanaHub('fav')"><span class="mzb-chip"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></span><span>Mis equipos</span></button>
       </div>
       <!-- La liga hoy: posiciones, calientes y fríos a la vista en Inicio -->
-      <div id="mz-liga" class="mzl">
+      <div id="mz-liga" class="mzl" hidden>
         <div class="mzl-h"><b><i></i>LA LIGA HOY</b><button type="button" class="mzl-more" onclick="mzLigaOpen()">Ver completa ›</button></div>
         <div class="mz-seg mzp-seg mzp-seg3" id="mzl-seg"><button type="button" class="on" onclick="mzLigaSet('pos')">Posiciones</button><button type="button" onclick="mzLigaSet('hot')">Calientes</button><button type="button" onclick="mzLigaSet('cold')">Fríos</button></div>
         <div id="mzl-body" class="mzl-body"><div class="mz-empty">Cargando…</div></div>
@@ -2162,7 +2171,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v114</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v115</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -6935,7 +6944,21 @@
       el.classList.toggle('more', el.scrollWidth - el.clientWidth - el.scrollLeft > 4);
     }
     // Texto de cada equipo favorito según los partidos que se muestran en la jornada
+    // Marca en la jornada los partidos de tus equipos (borde dorado y ★ junto al equipo)
+    function mzFavMark() {
+      const keys = new Set(mzFavGet().map((t) => t.k));
+      document.querySelectorAll('#scoreboard-games-strip .sbc').forEach((c) => {
+        const ks = (c.dataset.tm || '').split(' ');
+        c.classList.toggle('fv', ks.some((k) => keys.has(k)));
+        c.querySelectorAll('.sbc-t').forEach((t) => { const b = t.querySelector('b'), tm = b && mzTeam(b.textContent); t.classList.toggle('fvt', !!(tm && keys.has(tm[0]))); });
+      });
+    }
+    (function () {
+      const go = () => { const st = document.getElementById('scoreboard-games-strip'); if (!st) return; const lg = document.getElementById('mz-liga'), show = () => { if (lg) lg.hidden = false; }; setTimeout(show, 6000); new MutationObserver(() => { if (!st.querySelector('.sbc-sk')) show(); try { mzFavMark(); } catch (e) { /* no afecta a la jornada */ } }).observe(st, { childList: true }); };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+    })();
     function mzFavPaint(events) {
+      try { mzFavMark(); } catch (e) { /* nada */ }
       const el = document.getElementById('mzfav-strip'); if (!el || el.hidden) return;
       mzFavMore(el);
       el.querySelectorAll('.mzfav-c').forEach((b) => {
