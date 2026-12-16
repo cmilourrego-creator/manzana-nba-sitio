@@ -685,6 +685,23 @@
     .bxsk .l:nth-child(n+4) { opacity: .7; } .bxsk .l:nth-child(n+6) { opacity: .45; }
     .bxerr { padding: 28px 16px; text-align: center; color: #94a3b8; font-size: 14px; } .bxerr button { margin-top: 12px; min-height: 44px; padding: 0 22px; border-radius: var(--mz-r-ctl); background: #1F9D6B; color: #fff; font-weight: 800; border: 0; }
     @media (prefers-reduced-motion: reduce) { .bxsk .r span, .bxsk .l { animation: none; } }
+    /* ===== RESUMEN DEL PARTIDO (grafico, frase, mejor jugador, mapa de tiros) ===== */
+    .rs { padding: 12px 12px 22px; display: grid; gap: 12px; }
+    .rs-card { background: #0E0E11; border: 1px solid #1F1F24; border-radius: var(--mz-r-card); padding: 14px; }
+    .rs-h { font-size: 11px; font-weight: 800; letter-spacing: .08em; color: #94a3b8; text-transform: uppercase; margin-bottom: 10px; display: flex; justify-content: space-between; gap: 8px; }
+    .rs-h em { font-style: normal; color: #64748b; font-weight: 700; letter-spacing: .02em; text-transform: none; }
+    .rs-hl { font-size: 17px; line-height: 1.3; font-weight: 800; color: #f1f5f9; } .rs-hl b { color: #34C77B; }
+    .rs-sub { margin-top: 6px; font-size: 13px; color: #94a3b8; }
+    .rs svg { display: block; width: 100%; height: auto; }
+    .rs-lg { display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px; font-weight: 800; }
+    .rs-wp { display: flex; height: 26px; border-radius: 9px; overflow: hidden; font-size: 12px; font-weight: 900; color: #fff; } .rs-wp span { display: flex; align-items: center; padding: 0 9px; min-width: 34px; } .rs-wp span:last-child { justify-content: flex-end; }
+    .rs-mvp { display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: center; }
+    .rs-mvp .av { width: 52px; height: 52px; border-radius: 50%; background: #1A1A20; overflow: hidden; display: grid; place-items: center; font-weight: 900; color: #cbd5e1; border: 2px solid #F2C94C; } .rs-mvp img { width: 100%; height: 100%; object-fit: cover; }
+    .rs-mvp b { display: block; font-size: 16px; color: #fff; } .rs-mvp span { font-size: 13px; color: #cbd5e1; }
+    .rs-mvp .g { margin-top: 12px; grid-column: 1 / -1; min-height: 44px; border-radius: var(--mz-r-ctl); background: #1F9D6B; color: #fff; font-weight: 800; border: 0; font-size: 14px; }
+    .rs-seg { display: flex; gap: 4px; padding: 3px; background: #151a23; border-radius: 12px; margin-bottom: 10px; } .rs-seg button { flex: 1; min-height: 40px; border: 0; background: none; color: #93A1BC; font-weight: 800; font-size: 13px; border-radius: 9px; } .rs-seg button.on { background: rgba(52,199,123,.18); color: #34C77B; box-shadow: inset 0 0 0 1px rgba(52,199,123,.5); }
+    .rs-sh { display: flex; gap: 14px; margin-top: 8px; font-size: 12px; color: #cbd5e1; flex-wrap: wrap; } .rs-sh i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+    .bx-tabs button.rsm.on { background: rgba(52,199,123,.2); box-shadow: inset 0 0 0 1px rgba(52,199,123,.55); color: #4ade80; }
     @keyframes sbSk { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
     @media (prefers-reduced-motion: reduce) { .sbc-sk { animation: none; } }
     .sbc.fv:not(.live):not(.star) { border-color: rgba(242,201,76,.5); }
@@ -2191,7 +2208,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v120</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v121</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -4736,12 +4753,121 @@
         return `<div class="pb" style="--pc:${ti.col || '#334155'};--pc2:${mlMix(ti.bg || '#334155', 80, '#10141b')}"><div class="pb-av"><span>${bxEsc(bxInitials(nm.full || ''))}</span>${ph ? `<img src="${bxEsc(ph)}" alt="" loading="lazy" onload="if(this.previousElementSibling)this.previousElementSibling.style.opacity=0" onerror="this.remove()">` : ''}</div><div><div class="pb-mt">${awLogo ? `<img src="${bxEsc(awLogo)}" alt="">` : ''}<b class="${ld === 'a' ? 'ld' : ''}">${x.aS}</b>-<b class="${ld === 'h' ? 'ld' : ''}">${x.hS}</b>${hmLogo ? `<img src="${bxEsc(hmLogo)}" alt="">` : ''}<i>·</i>${bxPer(x.per)} ${bxEsc(x.clock)}</div><div class="pb-t">${x.title}</div><div class="pb-s">${x.sub}</div>${x.tags.length ? `<div class="pb-tags">${x.tags.map((g) => `<span class="${g[0]}">${bxEsc(g[1])}</span>`).join('')}</div>` : ''}</div></div>`;
       }).join('');
     }
+    /*************************************************************************
+     * RESUMEN DEL PARTIDO: todo sale de la jugada por jugada de ESPN, sin cuotas ni apuestas.
+     *************************************************************************/
+    let bxShotTeam = 0, bxShotKind = 'all'; const bxOpened = new Set();
+    function bxSetShot(team, kind) { if (team != null) bxShotTeam = team; if (kind) bxShotKind = kind; renderBoxscoreView(); }
+    function bxClockSecs(v) { const t = String(v || '0:00'); if (t.includes(':')) { const [m, sc] = t.split(':'); return Number(m) * 60 + Number(sc); } return parseFloat(t) || 0; }
+    function bxElapsed(pl) {
+      const n = Number(pl.period?.number) || 1, len = n <= 4 ? 720 : 300;
+      return (n <= 4 ? (n - 1) * 720 : 2880 + (n - 5) * 300) + (len - Math.min(len, bxClockSecs(pl.clock?.displayValue)));
+    }
+    // d = puntos del visitante menos los del local, en cada jugada con marcador
+    function bxAnalyze(plays) {
+      const pts = [{ t: 0, d: 0 }]; let la = 0, lh = 0, sgn = 0, changes = 0, maxA = 0, maxH = 0, runT = null, runP = 0, runPer = 1, best = { t: null, p: 0, per: 1 }, tied = 0;
+      let minDiffWhileWin = 0;
+      (plays || []).forEach((pl) => {
+        const a = Number(pl.awayScore), h = Number(pl.homeScore);
+        if (!Number.isFinite(a) || !Number.isFinite(h)) return;
+        const da = a - la, dh = h - lh; la = a; lh = h;
+        const d = a - h;
+        pts.push({ t: bxElapsed(pl), d, per: Number(pl.period?.number) || 1 });
+        maxA = Math.max(maxA, d); maxH = Math.max(maxH, -d);
+        const sg = d > 0 ? 1 : d < 0 ? -1 : 0;
+        if (sg !== 0) { if (sgn !== 0 && sg !== sgn) changes++; sgn = sg; } else if (da || dh) tied++;
+        if (da > 0 && dh === 0) { if (runT === 'a') runP += da; else { runT = 'a'; runP = da; } }
+        else if (dh > 0 && da === 0) { if (runT === 'h') runP += dh; else { runT = 'h'; runP = dh; } }
+        else if (da > 0 && dh > 0) { runT = null; runP = 0; }
+        if (runT && runP > best.p) best = { t: runT, p: runP, per: Number(pl.period?.number) || 1 };
+      });
+      return { pts, maxA, maxH, changes, tied, best, last: pts[pts.length - 1], la, lh };
+    }
+    function bxOrd(n) { return n <= 4 ? `${n}.º cuarto` : (n === 5 ? 'la prórroga' : `la prórroga ${n - 4}`); }
+    function bxHeadline(c, an, final, nmA, nmH) {
+      const aw = an.la, hm = an.lh, diff = Math.abs(aw - hm);
+      if (!(aw || hm)) return null;
+      const leader = aw > hm ? 'a' : hm > aw ? 'h' : null, nm = (k) => (k === 'a' ? nmA : nmH);
+      const maxOf = (k) => (k === 'a' ? an.maxA : an.maxH);
+      let main, sub = '';
+      if (!leader) main = `Empate ${aw}-${hm}.`;
+      else {
+        const w = leader, l = w === 'a' ? 'h' : 'a', deficit = maxOf(l);
+        const verbo = final ? { win: 'ganó', rem: 'remontó', dom: 'dominó de principio a fin' } : { win: 'va ganando', rem: 'ya remontó', dom: 'domina desde el inicio' };
+        if (deficit >= 10) main = final ? `${nm(w)} remontó ${deficit} puntos de desventaja y ganó ${Math.max(aw, hm)}-${Math.min(aw, hm)}.` : `${nm(w)} ya remontó ${deficit} puntos y gana ${Math.max(aw, hm)}-${Math.min(aw, hm)}.`;
+        else if (maxOf(w) >= 15 && deficit === 0 && diff >= 10) main = `${nm(w)} ${verbo.dom}: nunca perdió la ventaja (${Math.max(aw, hm)}-${Math.min(aw, hm)}).`;
+        else if (diff <= 5) main = final ? `Final cerrado: ${nm(w)} ganó por ${diff} (${Math.max(aw, hm)}-${Math.min(aw, hm)}).` : `Partido cerrado: ${nm(w)} gana por ${diff}.`;
+        else main = `${nm(w)} ${final ? 'ganó' : 'va ganando'} por ${diff} (${Math.max(aw, hm)}-${Math.min(aw, hm)}).`;
+      }
+      const bits = [];
+      if (an.changes >= 3) bits.push(`${an.changes} cambios de ventaja`);
+      if (an.best.p >= 10) bits.push(`mejor racha: ${nm(an.best.t)} ${an.best.p}-0 en ${bxOrd(an.best.per)}`);
+      sub = bits.join(' · ');
+      return { main, sub };
+    }
+    function bxChart(an, colA, colH, abA, abH) {
+      const W = 340, Ht = 175, padT = 12, padB = 20, T = Math.max(2880, an.last.t), M = Math.max(10, Math.ceil(Math.max(an.maxA, an.maxH) / 5) * 5);
+      const x = (t) => (t / T) * W, y = (d) => padT + (Ht - padT - padB) * (0.5 - d / (2 * M));
+      const z = y(0);
+      let line = `M${x(0).toFixed(1)} ${z.toFixed(1)}`;
+      an.pts.forEach((q, i) => { if (i) line += ` L${x(q.t).toFixed(1)} ${y(q.d).toFixed(1)}`; });
+      const area = `${line} L${x(an.last.t).toFixed(1)} ${z.toFixed(1)} Z`;
+      let g = '';
+      for (let t = 720; t <= T; t += (t < 2880 ? 720 : 300)) g += `<line x1="${x(t).toFixed(1)}" y1="${padT}" x2="${x(t).toFixed(1)}" y2="${Ht - padB}" stroke="#1F1F24" stroke-width="1"/>`;
+      const labs = []; for (let i = 0, t = 0; t < T; i++) { const len = i < 4 ? 720 : 300; labs.push(`<text x="${x(t + len / 2).toFixed(1)}" y="${Ht - 5}" text-anchor="middle" fill="#64748b" font-size="10" font-weight="700">${i < 4 ? 'C' + (i + 1) : (i === 4 ? 'TE' : 'TE' + (i - 3))}</text>`); t += len; }
+      const peak = (k) => { let bi = -1, bv = 0; an.pts.forEach((q, i) => { const v = k === 'a' ? q.d : -q.d; if (v > bv) { bv = v; bi = i; } }); return bi < 0 ? '' : `<text x="${Math.min(W - 18, Math.max(18, x(an.pts[bi].t))).toFixed(1)}" y="${(k === 'a' ? y(an.pts[bi].d) - 4 : y(an.pts[bi].d) + 12).toFixed(1)}" text-anchor="middle" fill="${k === 'a' ? colA : colH}" font-size="11" font-weight="900">+${bv}</text>`; };
+      return `<svg viewBox="0 0 ${W} ${Ht}" role="img" aria-label="Diferencia de puntos durante el partido"><defs><clipPath id="rsU"><rect x="0" y="0" width="${W}" height="${z.toFixed(1)}"/></clipPath><clipPath id="rsD"><rect x="0" y="${z.toFixed(1)}" width="${W}" height="${Ht}"/></clipPath></defs>${g}<path d="${area}" fill="${colA}" fill-opacity=".55" clip-path="url(#rsU)"/><path d="${area}" fill="${colH}" fill-opacity=".55" clip-path="url(#rsD)"/><line x1="0" y1="${z.toFixed(1)}" x2="${W}" y2="${z.toFixed(1)}" stroke="#475569" stroke-width="1"/><path d="${line}" fill="none" stroke="#e2e8f0" stroke-width="1.4" stroke-linejoin="round"/>${peak('a')}${peak('h')}${labs.join('')}</svg><div class="rs-lg"><span style="color:${colA}">▲ ${bxEsc(abA)} arriba</span><span style="color:${colH}">▼ ${bxEsc(abH)} arriba</span></div>`;
+    }
+    function bxCourt(shots, colMade) {
+      const C = '#334155', r = (v) => v.toFixed(2);
+      const k = 23.75, cy = Math.sqrt(k * k - 22 * 22);
+      let dots = '';
+      shots.forEach((sh) => { const X = sh.coordinate.x, Y = sh.coordinate.y; dots += sh.scoringPlay ? `<circle cx="${X}" cy="${Y}" r=".95" fill="${colMade}" stroke="#0b0b0e" stroke-width=".25"/>` : `<g stroke="#F43F5E" stroke-width=".35" opacity=".8"><line x1="${X - .6}" y1="${Y - .6}" x2="${X + .6}" y2="${Y + .6}"/><line x1="${X - .6}" y1="${Y + .6}" x2="${X + .6}" y2="${Y - .6}"/></g>`; });
+      return `<svg viewBox="-1 -6.5 52 50" role="img" aria-label="Mapa de tiros"><g fill="none" stroke="${C}" stroke-width=".35"><rect x="0" y="-5.25" width="50" height="47"/><rect x="17" y="-5.25" width="16" height="19"/><circle cx="25" cy="13.75" r="6"/><path d="M3 -5.25 V${r(cy)} A${k} ${k} 0 0 0 47 ${r(cy)} V-5.25"/><path d="M21 -1.25 A4 4 0 0 0 29 -1.25" transform="translate(0 1.25)"/><line x1="22" y1="-1.25" x2="28" y2="-1.25"/><circle cx="25" cy="0" r=".75"/></g>${dots}</svg>`;
+    }
+    function bxRenderResumen(c) {
+      const aw = c.away, hm = c.home;
+      const tById = (comp, i) => c.teams.find((t) => t.id && t.id === String(comp.team?.id || '')) || c.teams[i] || c.teams[0];
+      const tA = tById(aw, 0), tH = tById(hm, 1);
+      const nmA = bxShort(aw.team?.shortDisplayName || aw.team?.name || tA.name), nmH = bxShort(hm.team?.shortDisplayName || hm.team?.name || tH.name);
+      const abA = aw.team?.abbreviation || tA.abbr, abH = hm.team?.abbreviation || tH.abbr;
+      const lt = (col) => bxMix(col, '#ffffff', 0.18);
+      const colA = lt(tA.color), colH = lt(tH.color === tA.color ? '#60A5FA' : tH.color);
+      const final = /final|fin/i.test(String(c.statusDetail || ''));
+      const an = bxAnalyze(c.plays);
+      const hl = bxHeadline(c, an, final, nmA, nmH);
+      let html = '';
+      if (hl) html += `<div class="rs-card"><div class="rs-h"><span>${final ? 'Resumen del partido' : 'Así va el partido'}</span></div><div class="rs-hl">${bxEsc(hl.main)}</div>${hl.sub ? `<div class="rs-sub">${bxEsc(hl.sub)}</div>` : ''}</div>`;
+      if (boxscoreIsLive && c.wp && c.wp.length) {
+        const pH = Math.round((c.wp[c.wp.length - 1].homeWinPercentage || 0) * 100), pA = 100 - pH;
+        html += `<div class="rs-card"><div class="rs-h"><span>Probabilidad de ganar</span><em>modelo de ESPN</em></div><div class="rs-wp"><span style="width:${pA}%;background:${colA};color:${bxTextOn(colA)}">${bxEsc(abA)} ${pA}%</span><span style="width:${pH}%;background:${colH};color:${bxTextOn(colH)}">${pH}% ${bxEsc(abH)}</span></div></div>`;
+      }
+      if (an.pts.length > 3) html += `<div class="rs-card"><div class="rs-h"><span>Ventaja en el marcador</span><em>diferencia de puntos</em></div>${bxChart(an, colA, colH, abA, abH)}</div>`;
+      // mejor jugador (PTS+REB+AST)
+      let best = null; c.teams.forEach((t) => t.players.forEach((q) => { const v = q.pts + q.reb + q.ast; if (!best || v > best.v) best = { v, q, t }; }));
+      if (best && best.v > 0) {
+        const q = best.q, extra = [q.stl ? `${q.stl} ROB` : '', q.blk ? `${q.blk} TAP` : ''].filter(Boolean).join(' · ');
+        html += `<div class="rs-card"><div class="rs-h"><span>${final ? 'Mejor del partido' : 'Mejor hasta ahora'}</span><em>PTS + REB + AST</em></div><div class="rs-mvp"><div class="av">${q.photo ? `<img src="${bxEsc(q.photo)}" alt="" onerror="this.remove()">` : bxEsc(bxInitials(q.fullName))}</div><div><b>${bxEsc(q.fullName)}</b><span>${q.pts} PTS · ${q.reb} REB · ${q.ast} AST${extra ? ' · ' + extra : ''}</span><br><span style="color:#94a3b8">${bxEsc(best.t.name)}</span></div><button type="button" class="g" onclick="selectPlayerFromBoxscore('${bxEsc(q.id)}','${bxEsc(q.fullName).replace(/&#39;/g, '')}')">Crear tarjeta de ${bxEsc(q.name)} →</button></div></div>`;
+      }
+      // mapa de tiros
+      const tid = String((bxShotTeam ? hm : aw).team?.id || (bxShotTeam ? tH.id : tA.id));
+      let shots = (c.plays || []).filter((pl) => pl.shootingPlay && Number(pl.pointsAttempted) >= 2 && pl.coordinate && pl.coordinate.x >= 0 && pl.coordinate.y > -10 && pl.coordinate.y < 45 && String(pl.team?.id || '') === tid);
+      if (shots.length) {
+        const made = shots.filter((x) => x.scoringPlay), t3 = shots.filter((x) => Number(x.pointsAttempted) === 3), t3m = t3.filter((x) => x.scoringPlay);
+        const shown = bxShotKind === 'made' ? made : bxShotKind === 'miss' ? shots.filter((x) => !x.scoringPlay) : shots;
+        const col = bxShotTeam ? colH : colA;
+        html += `<div class="rs-card"><div class="rs-h"><span>Mapa de tiros</span><em>sin libres</em></div><div class="rs-seg">${[[0, abA], [1, abH]].map(([i, n]) => `<button type="button" class="${bxShotTeam === i ? 'on' : ''}" onclick="bxSetShot(${i})">${bxEsc(n)}</button>`).join('')}</div><div class="rs-seg">${[['all', 'Todos'], ['made', 'Anotados'], ['miss', 'Fallados']].map(([k, n]) => `<button type="button" class="${bxShotKind === k ? 'on' : ''}" onclick="bxSetShot(null,'${k}')">${n}</button>`).join('')}</div>${bxCourt(shown, '#34C77B')}<div class="rs-sh"><span><i style="background:#34C77B"></i>Anotado</span><span><b style="color:#F43F5E">✕</b> Fallado</span><span>Campo: <b>${made.length}/${shots.length}</b> (${Math.round(made.length / shots.length * 100)}%)</span>${t3.length ? `<span>Triples: <b>${t3m.length}/${t3.length}</b></span>` : ''}</div></div>`;
+      }
+      if (!html) html = '<div class="py-6 text-center text-slate-400">El resumen aparece cuando empieza el partido.</div>';
+      return `<div class="rs">${html}</div>`;
+    }
+
     function renderBoxscoreView() {
       const body = document.getElementById('boxscore-modal-body');
       const c = boxscoreCache;
       if (!body || !c || !c.teams.length) return;
       const team = c.teams[boxscoreTeamIdx] || c.teams[0];
-      if (boxscoreTeamIdx === 2 && !(c.plays || []).length) boxscoreTeamIdx = 0;
+      if ((boxscoreTeamIdx === 2 || boxscoreTeamIdx === 3) && !(c.plays || []).length) boxscoreTeamIdx = 0;
       const aw = c.away, hm = c.home;
       const tById = (comp, i) => c.teams.find((t) => t.id && t.id === String(comp.team?.id || '')) || c.teams[i] || c.teams[0];
       const tAw = tById(aw, 0), tHm = tById(hm, 1);
@@ -4765,10 +4891,11 @@
       const scoreHtml = `<div class="bx-sb1" style="${sbStyle}">${side(aw, tAw, tie || lead(awS, hmS), false)}<div class="bx-sm"><b>${bxEsc(st2[0])}</b><span>${bxEsc(st2[1]) || '&nbsp;'}</span></div>${side(hm, tHm, tie || lead(hmS, awS), true)}</div>`;
 
       const tabs = c.teams.map((t, i) => {
-        const on = i === boxscoreTeamIdx;
+        const on = i === boxscoreTeamIdx && boxscoreTeamIdx < 2;
         const st = on ? ` style="background:${bxRgba(t.color, 0.36)};box-shadow:inset 0 0 0 1px ${bxRgba(t.color, 0.6)};color:${bxMix(t.color, '#ffffff', 0.82)}"` : '';
         return `<button type="button" class="${on ? 'on' : ''}"${st} onclick="setBoxscoreTeam(${i})">${bxEsc(String(t.team?.shortDisplayName || t.team?.name || t.abbr || t.name).toUpperCase())}</button>`;
       }).join('') + ((c.plays || []).length ? `<button type="button" class="pl${boxscoreTeamIdx === 2 ? ' on' : ''}" onclick="setBoxscoreTeam(2)">JUGADAS</button>` : '');
+      const tabsAll = ((c.plays || []).length ? `<button type="button" class="rsm${boxscoreTeamIdx === 3 ? ' on' : ''}" onclick="setBoxscoreTeam(3)">RESUMEN</button>` : '') + tabs;
 
       let rows = '';
       const court = c.court && c.court.on;
@@ -4810,13 +4937,18 @@
       const prev = body.scrollTop;
       const view = `<div class="bx-vs"><button type="button" class="${boxscoreTable ? '' : 'on'}" onclick="setBoxscoreTable(false)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/></svg>Tarjetas</button><button type="button" class="${boxscoreTable ? 'on' : ''}" onclick="setBoxscoreTable(true)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h18M3 12h18M3 17h18"/></svg>Tabla</button></div>`;
       const tcx = tcOf(team.abbr, team.color);
-      if (boxscoreTeamIdx === 2) {
-        const pf = `<div class="pb-f"><button type="button" class="${bxPlayFilter === 'dest' ? 'on' : ''}" onclick="setBxPlayFilter('dest')">Destacadas</button><button type="button" class="${bxPlayFilter === 'todas' ? 'on' : ''}" onclick="setBxPlayFilter('todas')">Todas</button></div>`;
-        body.innerHTML = `<div class="bx" style="--tcx:#121620;--tcx2:#121620"><div class="bx-head">${scoreHtml}<div class="bx-ctl"><div class="bx-tabs">${tabs}</div></div>${pf}</div><div class="pb-list">${bxPlaysHtml(c)}</div></div>`;
+      if (boxscoreTeamIdx === 3) {
+        body.innerHTML = `<div class="bx" style="--tcx:#121620;--tcx2:#121620"><div class="bx-head">${scoreHtml}<div class="bx-ctl"><div class="bx-tabs">${tabsAll}</div></div></div>${bxRenderResumen(c)}</div>`;
         body.scrollTop = prev;
         return;
       }
-      body.innerHTML = `<div class="bx" style="--tcx:${mlMix(tcx, 92, '#121620')};--tcx2:${mlMix(tcx, 45, '#121620')};--tlogo:${lgOf(team.abbr)};--tc:${team.color};--tc2:${bxMix(team.color, '#000000', 0.45)};--tca:${bxRgba(team.color, 0.2)};--tcb:${bxRgba(team.color, 0.09)}"><div class="bx-head">${scoreHtml}<div class="bx-ctl"><div class="bx-tabs">${tabs}</div>${view}</div></div>${recentHtml}${boxscoreTable ? bxTable(plist, court) : `<div class="bx-list">${rows}</div>`}${bxTotalsCard(team)}${bxDnpHtml(team)}${legend}</div>`;
+      if (boxscoreTeamIdx === 2) {
+        const pf = `<div class="pb-f"><button type="button" class="${bxPlayFilter === 'dest' ? 'on' : ''}" onclick="setBxPlayFilter('dest')">Destacadas</button><button type="button" class="${bxPlayFilter === 'todas' ? 'on' : ''}" onclick="setBxPlayFilter('todas')">Todas</button></div>`;
+        body.innerHTML = `<div class="bx" style="--tcx:#121620;--tcx2:#121620"><div class="bx-head">${scoreHtml}<div class="bx-ctl"><div class="bx-tabs">${tabsAll}</div></div>${pf}</div><div class="pb-list">${bxPlaysHtml(c)}</div></div>`;
+        body.scrollTop = prev;
+        return;
+      }
+      body.innerHTML = `<div class="bx" style="--tcx:${mlMix(tcx, 92, '#121620')};--tcx2:${mlMix(tcx, 45, '#121620')};--tlogo:${lgOf(team.abbr)};--tc:${team.color};--tc2:${bxMix(team.color, '#000000', 0.45)};--tca:${bxRgba(team.color, 0.2)};--tcb:${bxRgba(team.color, 0.09)}"><div class="bx-head">${scoreHtml}<div class="bx-ctl"><div class="bx-tabs">${tabsAll}</div>${view}</div></div>${recentHtml}${boxscoreTable ? bxTable(plist, court) : `<div class="bx-list">${rows}</div>`}${bxTotalsCard(team)}${bxDnpHtml(team)}${legend}</div>`;
       body.scrollTop = prev;
     }
 
@@ -5022,7 +5154,7 @@
 
       modal.classList.remove('hidden');
       if (!silent) {
-        boxscoreTeamIdx = 0;
+        boxscoreTeamIdx = 0; bxOpened.delete(eventId); bxShotTeam = 0; bxShotKind = 'all';
         boxscoreOpenAthlete = null;
         title.innerHTML = '<span class="bx-pill">Abriendo partido…</span>';
         body.innerHTML = bxSkeleton(hint && hint[0], hint && hint[1]);
@@ -5059,7 +5191,9 @@
         }
 
         const bxTeams = buildBoxscoreTeams(boxPlayers);
-        boxscoreCache = { away, home, statusDetail, period: Number(headerComp.status?.period) || 0, teams: bxTeams, court: boxscoreIsLive ? bxComputeCourt(bxTeams, data.plays) : null, plays: data.plays || [] };
+        boxscoreCache = { away, home, statusDetail, period: Number(headerComp.status?.period) || 0, teams: bxTeams, court: boxscoreIsLive ? bxComputeCourt(bxTeams, data.plays) : null, plays: data.plays || [], wp: data.winprobability || [] };
+        if (!silent && !bxOpened.has(eventId) && (data.plays || []).length) boxscoreTeamIdx = 3;
+        bxOpened.add(eventId);
         renderBoxscoreView();
       } catch (e) {
         console.warn('Boxscore modal error:', e);
