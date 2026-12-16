@@ -702,6 +702,24 @@
     .rs-seg { display: flex; gap: 4px; padding: 3px; background: #151a23; border-radius: 12px; margin-bottom: 10px; } .rs-seg button { flex: 1; min-height: 40px; border: 0; background: none; color: #93A1BC; font-weight: 800; font-size: 13px; border-radius: 9px; } .rs-seg button.on { background: rgba(52,199,123,.18); color: #34C77B; box-shadow: inset 0 0 0 1px rgba(52,199,123,.5); }
     .rs-sh { display: flex; gap: 14px; margin-top: 8px; font-size: 12px; color: #cbd5e1; flex-wrap: wrap; } .rs-sh i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
     .bx-tabs button.rsm.on { background: rgba(52,199,123,.2); box-shadow: inset 0 0 0 1px rgba(52,199,123,.55); color: #4ade80; }
+    /* ===== tira de dias, canal, destacado en vivo, top de la jornada ===== */
+    .sb-seg { align-items: stretch; }
+    .sb-days { display: flex; gap: 3px; flex: 1; min-width: 0; }
+    .sb-seg .sb-d { flex: 1; min-width: 0; height: 46px; flex-direction: column; gap: 1px; font-size: 15px; line-height: 1; }
+    .sb-d small { font-size: 9.5px; font-weight: 800; letter-spacing: .06em; opacity: .8; }
+    .sb-seg .sb-d.on small { opacity: 1; }
+    .sb-d.hoy:not(.on) small { color: #34D399; opacity: 1; }
+    .sb-seg .sb-cal { height: 46px; }
+    .sbc-tv { font-style: normal; opacity: .85; }
+    .mz-lt { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin: 8px 0 2px; padding: 0 12px; border-radius: var(--mz-r-ctl); background: #12161c; border: 1px solid rgba(244,63,94,.4); color: #e2e8f0; font-size: 13px; text-align: left; cursor: pointer; }
+    .mz-lt[hidden] { display: none; }
+    .mz-lt b { color: #fff; font-weight: 800; } .mz-lt em { font-style: normal; color: #F2C94C; font-weight: 800; } .mz-lt .dot { width: 8px; height: 8px; border-radius: 50%; background: #F43F5E; flex: none; animation: bxpulse2 1.6s infinite ease-in-out; }
+    .mz-lt span.t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mz-lt i { font-style: normal; color: #94a3b8; }
+    .mzt-r { display: grid; grid-template-columns: 22px 40px 1fr auto; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid #16161B; cursor: pointer; min-height: 56px; }
+    .mzt-r:last-child { border-bottom: 0; } .mzt-r .rk { font: 400 15px 'Archivo Black', sans-serif; color: #F2C94C; text-align: center; }
+    .mzt-r .av { width: 40px; height: 40px; border-radius: 50%; background: #1A1A20; overflow: hidden; display: grid; place-items: center; font-weight: 900; font-size: 12px; color: #cbd5e1; } .mzt-r .av img { width: 100%; height: 100%; object-fit: cover; }
+    .mzt-r .n { min-width: 0; } .mzt-r .n b { display: block; font-size: 14px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mzt-r .n small { font-size: 11.5px; color: #94a3b8; }
+    .mzt-r .v { font-size: 12.5px; font-weight: 800; color: #34D399; font-variant-numeric: tabular-nums; text-align: right; line-height: 1.25; } .mzt-r .v small { display: block; color: #cbd5e1; font-weight: 700; }
     @keyframes sbSk { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
     @media (prefers-reduced-motion: reduce) { .sbc-sk { animation: none; } }
     .sbc.fv:not(.live):not(.star) { border-color: rgba(242,201,76,.5); }
@@ -1763,13 +1781,12 @@
         <div class="sb-btns"><button id="refresh-scoreboard-btn" type="button" onclick="fetchNBAScoreboard()" class="sb-ref" title="Actualizar" aria-label="Actualizar"><i id="scoreboard-spin-icon" class="ph-bold ph-arrows-clockwise"></i></button></div>
       </div>
       <div id="sb-seg" class="sb-seg">
-        <button type="button" data-d="-1" onclick="sbGo(-1)">Anoche</button>
-        <button type="button" data-d="0" onclick="sbGo(0)">Hoy</button>
-        <button type="button" data-d="1" onclick="sbGo(1)">Mañana</button>
+        <div id="sb-days" class="sb-days"></div>
         <label class="sb-cal" title="Elegir fecha"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><input id="scoreboard-date-picker" type="date" aria-label="Elegir fecha"></label>
       </div>
 
       <!-- Partidos de la jornada -->
+      <button type="button" id="mz-livetop" class="mz-lt" hidden></button>
       <div id="scoreboard-games-strip" class="sb-list">
         <div class="sbc-sk" role="status" aria-label="Cargando partidos de la jornada"><i></i><i></i><i></i></div>
         <div class="sbc-sk" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -1786,7 +1803,7 @@
       <!-- La liga hoy: posiciones, calientes y fríos a la vista en Inicio -->
       <div id="mz-liga" class="mzl" hidden>
         <div class="mzl-h"><b><i></i>LA LIGA HOY</b><button type="button" class="mzl-more" onclick="mzLigaOpen()">Ver completa ›</button></div>
-        <div class="mz-seg mzp-seg mzp-seg3" id="mzl-seg"><button type="button" class="on" onclick="mzLigaSet('pos')">Posiciones</button><button type="button" onclick="mzLigaSet('hot')">Calientes</button><button type="button" onclick="mzLigaSet('cold')">Fríos</button></div>
+        <div class="mz-seg mzp-seg mzp-seg4" id="mzl-seg"><button type="button" class="on" onclick="mzLigaSet('pos')">Posiciones</button><button type="button" onclick="mzLigaSet('top')">Top noche</button><button type="button" onclick="mzLigaSet('hot')">Calientes</button><button type="button" onclick="mzLigaSet('cold')">Fríos</button></div>
         <div id="mzl-body" class="mzl-body"><div class="mz-empty">Cargando…</div></div>
       </div>
     </div>
@@ -2208,7 +2225,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v121</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v122</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -4036,11 +4053,26 @@
       if (picker) picker.value = formatInputDate(t);
       fetchNBAScoreboard(ymd);
     }
+    // Tira de 7 dias (3 antes y 3 despues de hoy): lun/14 ... se reconstruye si cambia el dia
+    let sbDaysKey = '';
+    function sbBuildDays() {
+      const box = document.getElementById('sb-days'); if (!box) return;
+      const hoy = new Date(), key = formatYYYYMMDD(hoy);
+      if (key === sbDaysKey && box.children.length) return;
+      sbDaysKey = key;
+      const dn = ['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB'];
+      box.innerHTML = [-3, -2, -1, 0, 1, 2, 3].map((d) => {
+        const t = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + d);
+        return `<button type="button" class="sb-d${d === 0 ? ' hoy' : ''}" data-d="${d}" onclick="sbGo(${d})" aria-label="${d === 0 ? 'Hoy' : d === -1 ? 'Anoche' : d === 1 ? 'Mañana' : dn[t.getDay()]} ${t.getDate()}"><small>${d === 0 ? 'HOY' : dn[t.getDay()]}</small>${t.getDate()}</button>`;
+      }).join('');
+    }
+    try { sbBuildDays(); } catch (e) { /* se arma en sbMarkTab */ }
     function sbMarkTab() {
+      sbBuildDays();
       const dia = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
       const diff = Math.round((dia(currentScoreboardDate) - dia(new Date())) / 86400000);
       let hit = false;
-      document.querySelectorAll('#sb-seg button').forEach((b) => { const on = Number(b.dataset.d) === diff; b.classList.toggle('on', on); hit = hit || on; });
+      document.querySelectorAll('#sb-seg .sb-d').forEach((b) => { const on = Number(b.dataset.d) === diff; b.classList.toggle('on', on); hit = hit || on; });
       document.querySelector('#sb-seg .sb-cal')?.classList.toggle('on', !hit);
     }
     // Al abrir: «Hoy», salvo que anoche siga un partido en vivo o que hoy no haya partidos
@@ -4216,9 +4248,11 @@
           const center = hasScore
             ? `<div class="sbc-s"><span class="${homeWon ? 'lo' : ''}">${bxEsc(awayScore)}</span><i>-</i><span class="${awayWon ? 'lo' : ''}">${bxEsc(homeScore)}</span></div>`
             : `<div class="sbc-h">${bxEsc(preParts[preParts.length - 1])}</div>`;
-          const badge = isInProgress ? `<em class="sbc-st in">EN VIVO · ${bxEsc(statusShort)}</em>`
+          const sbTv = (isCompleted ? '' : ((ev.competitions?.[0]?.broadcasts || []).find((b) => b.market === 'national')?.names?.[0] || ''));
+          const tvTxt = sbTv ? ` · <span class="sbc-tv">${bxEsc(sbTv)}</span>` : '';
+          const badge = isInProgress ? `<em class="sbc-st in">EN VIVO · ${bxEsc(statusShort)}${tvTxt}</em>`
             : isCompleted ? '<em class="sbc-st">FINAL</em>'
-            : `<em class="sbc-st pre">${bxEsc(preParts.length > 1 ? preParts[0].toUpperCase() : 'PROGRAMADO')}</em>`;
+            : `<em class="sbc-st pre">${bxEsc(preParts.length > 1 ? preParts[0].toUpperCase() : 'PROGRAMADO')}${tvTxt}</em>`;
           const sbL = sbBest || ((isCompleted || isInProgress) ? topLeader : null);
           const sbVal = (v) => (/^\d+$/.test(String(v)) ? `${v} PTS` : String(v || ''));
           const foot = sbL?.athlete?.shortName
@@ -4228,6 +4262,7 @@
             <div class="sbc-m">${sbTeam(away, homeWon, 'VIS')}<div class="sbc-c">${center}${badge}</div>${sbTeam(home, awayWon, 'LOC')}</div>
             <div class="sbc-f"><span>${foot}</span><b>${hasScore ? 'Boxscore' : 'Cara a cara'} ›</b></div>`;
 
+          card.dataset.ev = ev.id; card.dataset.live = isInProgress ? '1' : '';
           card.addEventListener('pointerdown', () => bxPrefetch(ev.id), { passive: true });
           card.addEventListener('click', () => openGameBoxscoreModal(ev.id, false, [away.team?.abbreviation, home.team?.abbreviation]));
           card._mz = { done: isCompleted, a: Number(awayScore), h: Number(homeScore), det: String(statusType.shortDetail || statusType.detail || ''),
@@ -7180,7 +7215,7 @@
       });
     }
     (function () {
-      const go = () => { const st = document.getElementById('scoreboard-games-strip'); if (!st) return; const lg = document.getElementById('mz-liga'), show = () => { if (lg) lg.hidden = false; }; setTimeout(show, 6000); new MutationObserver(() => { if (!st.querySelector('.sbc-sk')) show(); try { mzFavMark(); } catch (e) { /* no afecta a la jornada */ } }).observe(st, { childList: true }); };
+      const go = () => { const st = document.getElementById('scoreboard-games-strip'); if (!st) return; const lg = document.getElementById('mz-liga'), show = () => { if (lg) lg.hidden = false; }; setTimeout(show, 6000); new MutationObserver(() => { if (!st.querySelector('.sbc-sk')) show(); try { mzFavMark(); } catch (e) { /* no afecta a la jornada */ } try { mzLiveTop(); } catch (e) { /* idem */ } try { if (mzlView === 'top') mzLigaDraw(); } catch (e) { /* idem */ } }).observe(st, { childList: true }); };
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
     })();
     function mzFavPaint(events) {
@@ -8327,18 +8362,56 @@
       });
     }
 
+    // Destacado en vivo: el mejor anotador de los partidos que se estan jugando (dato del marcador, sin llamadas extra)
+    function mzLiveTop() {
+      const bt = document.getElementById('mz-livetop'), st = document.getElementById('scoreboard-games-strip'); if (!bt || !st) return;
+      let best = null;
+      st.querySelectorAll('.sbc[data-live="1"]').forEach((c) => { const m = c._mz; if (m && m.who && m.pts >= 20 && (!best || m.pts > best.m.pts)) best = { c, m }; });
+      if (!best) { bt.hidden = true; return; }
+      const ab = [...best.c.querySelectorAll('.sbc-t b')].map((b) => b.textContent).join(' - ');
+      bt.innerHTML = `<span class="dot"></span><span class="t"><b>${bxEsc(best.m.who)}</b> <em>${best.m.pts} PTS</em> <i>· ${bxEsc(ab)}</i></span><i>EN VIVO ›</i>`;
+      bt.onclick = () => openGameBoxscoreModal(best.c.dataset.ev, false, [...best.c.querySelectorAll('.sbc-t b')].map((b) => b.textContent));
+      bt.hidden = false;
+    }
+
+    // Top de la jornada: mejores jugadores del dia por PTS + REB + AST (boxscores de los partidos ya jugados o en curso)
+    const mzTopCache = {};
+    async function mzTopNight() {
+      const cards = [...document.querySelectorAll('#scoreboard-games-strip .sbc[data-ev]')].filter((c) => c._mz && (c._mz.done || c.dataset.live));
+      const out = [];
+      await Promise.all(cards.map(async (c) => {
+        const id = c.dataset.ev, hit = mzTopCache[id];
+        let pl;
+        if (hit && (c._mz.done ? hit.done : Date.now() - hit.t < 45000)) pl = hit.pl;
+        else {
+          const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=${id}`); if (!r.ok) return;
+          const d = await r.json(); pl = [];
+          buildBoxscoreTeams(d.boxscore?.players || []).forEach((t) => t.players.forEach((q) => pl.push({ id: q.id, n: q.fullName, ab: t.abbr, ph: q.photo, pts: q.pts, reb: q.reb, ast: q.ast, stl: q.stl, blk: q.blk })));
+          mzTopCache[id] = { t: Date.now(), done: !!c._mz.done, pl };
+        }
+        pl.forEach((q) => out.push(q));
+      }));
+      const seen = new Set();
+      return { list: out.map((q) => ({ ...q, v: q.pts + q.reb + q.ast })).sort((a, b) => b.v - a.v).filter((q) => { if (!q.id || seen.has(q.id)) return false; seen.add(q.id); return true; }).slice(0, 10), games: cards.length };
+    }
+    function mzTopHtml(res) {
+      if (!res.games) return '<div class="mz-empty">Todavía no hay partidos jugados en esta jornada.</div>';
+      const rows = res.list.map((q, i) => `<div class="mzt-r" onclick="loadLivePlayerFromESPN('${bxEsc(q.id)}',{displayName:'${bxEsc(q.n).replace(/&#39;/g, '')}'})"><span class="rk">${i + 1}</span><span class="av">${q.ph ? `<img src="${bxEsc(q.ph)}" alt="" loading="lazy" onerror="this.remove()">` : ''}${bxEsc(bxInitials(q.n))}</span><div class="n"><b>${bxEsc(q.n)}</b><small>${bxEsc(q.ab)}${q.stl ? ' · ' + q.stl + ' ROB' : ''}${q.blk ? ' · ' + q.blk + ' TAP' : ''}</small></div><div class="v">${q.pts} PTS<small>${q.reb} REB · ${q.ast} AST</small></div></div>`).join('');
+      return `<div class="mz-card mzp-box" style="padding:0">${rows}</div><p class="mz-hint" style="margin:8px 0 0">Ordenados por PTS + REB + AST de los partidos de la jornada que se muestra arriba. Fuente: ESPN.</p>`;
+    }
+
     /* ---------------- LA LIGA HOY (Inicio) ---------------- */
     let mzlView = 'pos', mzlConf = null, mzlTok = 0;
     function mzLigaSet(v) { mzlView = v; mzLigaDraw(); }
     function mzLigaConf(c) { mzlConf = c; mzLigaDraw(); }
     function mzLigaOpen() {
-      if (mzlView === 'pos') { mzLeadView = 'pos'; mzPosConf = mzlConf || 'E'; } else mzLeadView = 'hot';
+      if (mzlView === 'pos') { mzLeadView = 'pos'; mzPosConf = mzlConf || 'E'; } else if (mzlView !== 'top') mzLeadView = 'hot';
       openManzanaHub('lead');
     }
     async function mzLigaDraw() {
       const box = document.getElementById('mzl-body'); if (!box) return;
       const tok = ++mzlTok;
-      document.querySelectorAll('#mzl-seg button').forEach((b, i) => b.classList.toggle('on', ['pos', 'hot', 'cold'][i] === mzlView));
+      document.querySelectorAll('#mzl-seg button').forEach((b, i) => b.classList.toggle('on', ['pos', 'top', 'hot', 'cold'][i] === mzlView));
       const fail = () => { if (tok === mzlTok) box.innerHTML = '<div class="mz-empty">No pudimos cargar esto ahora. <button type="button" class="mzl-more" onclick="mzLigaDraw()">Reintentar</button></div>'; };
       try {
         if (mzlView === 'pos') {
@@ -8352,6 +8425,10 @@
             h += `<div class="mzp-r po${t && favs.has(t[0]) ? ' fv' : ''}"><span class="rk">${bxEsc(r.s.playoffSeed)}</span><span class="l">${mlLogo(r.ab, 22)}<b>${bxEsc(r.ab)}</b></span><span>${bxEsc(r.s.wins)}</span><span>${bxEsc(r.s.losses)}</span><span class="pj">${mzProj(r)}</span><span>${bxEsc(r.s.differential)}</span><span class="${sk[0] === 'G' ? 'w' : 'lo'}">${bxEsc(sk)}</span><span>${bxEsc(r.s['Last Ten Games'] || '-')}</span></div>`;
           });
           box.innerHTML = h + '</div><p class="mz-hint" style="margin:8px 0 0">Los 6 primeros de cada conferencia. Proy. = victorias proyectadas a 82 juegos al ritmo actual. Tus equipos van marcados con ★. Fuente: ESPN.</p>';
+        } else if (mzlView === 'top') {
+          box.innerHTML = '<div class="bxsk" style="padding:4px 0"><div class="l"></div><div class="l"></div><div class="l"></div><div class="l"></div><div class="l"></div><div class="l"></div></div>';
+          const res = await mzTopNight(); if (tok !== mzlTok) return;
+          box.innerHTML = mzTopHtml(res);
         } else {
           await nbaDataReady; if (tok !== mzlTok) return;
           const rows = mzHotRows().sort((a, b) => b.d - a.d);
