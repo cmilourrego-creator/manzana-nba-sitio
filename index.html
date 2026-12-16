@@ -52,6 +52,8 @@
   </script>
   <!-- Librerías de exportar PNG: se cargan solo cuando hacen falta (no frenan la apertura de la página) -->
   <script>
+    // Escudo reducido por ESPN (combiner): pide el tamaño que se muestra y no el original de 500 px
+    window.mzLgUrl = function (code, w) { return 'https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/' + code + '.png&w=' + w + '&h=' + w; };
     window.mzLibsPNG = (function () {
       var p = null;
       function cargar(src) {
@@ -727,6 +729,17 @@
     .bx-vsrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0 8px; }
     .bx-vsrow > span { font-size: 12px; font-weight: 700; color: #94a3b8; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .bx-vsrow .bx-vs { height: 40px; } .bx-vsrow .bx-vs button { min-width: 44px; padding: 0 12px; font-size: 12px; }
+    /* Lesiones: filtros más fáciles de tocar y resumen de una línea */
+    #mz-inj .mz-chips { -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
+    #mz-inj .mz-chips button { min-height: 38px; padding: 0 14px; font-size: 12.5px; }
+    .mz-info { margin: 2px 0 12px; border: 1px solid #1F1F24; border-radius: var(--mz-r-in); background: #0E0E11; }
+    .mz-info summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 0 12px; font-size: 12.5px; color: #cbd5e1; cursor: pointer; }
+    .mz-info summary::-webkit-details-marker { display: none; }
+    .mz-info summary b { color: #fff; } .mz-info summary i { font-style: normal; flex: none; color: #34D399; font-weight: 800; font-size: 12px; }
+    .mz-info[open] summary i { color: #94a3b8; }
+    .mz-info .mz-hint { margin: 0 12px 10px !important; }
+    .pv-rem { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin: 10px 0 2px; border-radius: var(--mz-r-ctl); border: 1px solid rgba(96,165,250,.45); background: rgba(96,165,250,.12); color: #BFDBFE; font-weight: 800; font-size: 14px; cursor: pointer; }
+    .pv-rem i { font-style: normal; font-weight: 600; font-size: 11.5px; color: #93C5FD; opacity: .85; }
     @keyframes sbSk { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
     @media (prefers-reduced-motion: reduce) { .sbc-sk { animation: none; } }
     .sbc.fv:not(.live):not(.star) { border-color: rgba(242,201,76,.5); }
@@ -1911,7 +1924,7 @@
             var tm = b.getAttribute('data-tm');
             var c = ttColor(tm);
             b.setAttribute('style', '--tcx:' + mlMix(c, 92, '#121620') + ';--tcx2:' + mlMix(c, 45, '#121620'));
-            b.insertAdjacentHTML('afterbegin', ttWm(tm, 'wlp-wm'));
+            b.insertAdjacentHTML('afterbegin', mzWmSm(tm, 'wlp-wm', 160));
             var n = b.querySelector('.wlp-n b'), L = n ? n.textContent.length : 0;
             if (n && L > 12) { n.style.fontSize = '12px'; n.style.whiteSpace = 'normal'; n.style.lineHeight = '1.1'; } else if (n && L > 9) n.style.fontSize = '13.5px';
           });
@@ -2232,7 +2245,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v123</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v124</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3331,7 +3344,7 @@
         const parts = p.nombre.split(' '), c = ttColor(p.equipo);
         const last = parts.slice(1).join(' ') || p.nombre;
         const fs = last.length > 12 ? 'font-size:12px;white-space:normal;line-height:1.1' : last.length > 9 ? 'font-size:13.5px' : '';
-        return `<button type="button" class="wlp" data-tm="${bxEsc(p.equipo)}" style="--tcx:${mlMix(c, 92, '#121620')};--tcx2:${mlMix(c, 45, '#121620')}" onclick="pickWelcomePlayer('${ids[i]}','${bxEsc(p.nombre).replace(/'/g, '&#39;')}')">${ttWm(p.equipo, 'wlp-wm')}<span class="wlp-rk">${i + 1}</span><img class="wlp-ph" src="https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${ids[i]}.png&w=110&h=80" alt="" loading="lazy" onerror="this.onerror=null;this.src='https://a.espncdn.com/i/headshots/nba/players/full/${ids[i]}.png'"><span class="wlp-n"><small>${bxEsc(parts[0])}</small><b style="${fs}">${bxEsc(last)}</b><em title="Puntos / rebotes / asistencias por partido"><i>${f1(p, 'PTS')}</i> / ${f1(p, 'REB')} / ${f1(p, 'AST')}</em></span></button>`;
+        return `<button type="button" class="wlp" data-tm="${bxEsc(p.equipo)}" style="--tcx:${mlMix(c, 92, '#121620')};--tcx2:${mlMix(c, 45, '#121620')}" onclick="pickWelcomePlayer('${ids[i]}','${bxEsc(p.nombre).replace(/'/g, '&#39;')}')">${mzWmSm(p.equipo, 'wlp-wm', 160)}<span class="wlp-rk">${i + 1}</span><img class="wlp-ph" src="https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${ids[i]}.png&w=110&h=80" alt="" loading="lazy" onerror="this.onerror=null;this.src='https://a.espncdn.com/i/headshots/nba/players/full/${ids[i]}.png'"><span class="wlp-n"><small>${bxEsc(parts[0])}</small><b style="${fs}">${bxEsc(last)}</b><em title="Puntos / rebotes / asistencias por partido"><i>${f1(p, 'PTS')}</i> / ${f1(p, 'REB')} / ${f1(p, 'AST')}</em></span></button>`;
       }).join('');
       document.getElementById('welcome-panel')?.classList.add('mvp');
     }
@@ -4117,6 +4130,14 @@
     }
 
     /* ---------- PARTIDO DE LA NOCHE: el más interesante de una jornada ya terminada ---------- */
+    // Marcas de agua de las tarjetas: se piden al acercarse a la pantalla (ahorra decenas de imágenes al abrir)
+    let mzWmIO = null;
+    function mzWmSet(c) { if (c._wm) { c.style.setProperty('--awl', c._wm[0]); c.style.setProperty('--hml', c._wm[1]); c._wm = null; } }
+    function mzWmWatch(card) {
+      if (!('IntersectionObserver' in window)) { mzWmSet(card); return; }
+      if (!mzWmIO) mzWmIO = new IntersectionObserver((en) => en.forEach((e) => { if (e.isIntersecting) { mzWmSet(e.target); mzWmIO.unobserve(e.target); } }), { rootMargin: '300px 0px' });
+      mzWmIO.observe(card);
+    }
     function mzStarGame(strip) {
       const cards = [...strip.querySelectorAll('.sbc')];
       if (cards.length < 2 || !cards.every((c) => c._mz && c._mz.done)) return;   // solo con la jornada completa
@@ -4229,6 +4250,7 @@
             leaderText = `${topLeader.athlete.shortName}: ${topLeader.displayValue}`;
           }
 
+          const sbFirst = strip.querySelectorAll('.sbc:not(.sbc-sk)').length < 4;
           const card = document.createElement('button');
           card.type = 'button';
           card.className = 'sbc tc' + (isInProgress ? ' live' : '');
@@ -4239,7 +4261,8 @@
             const c = String(t.team?.color || '').replace('#', ''); return /^[0-9a-f]{6}$/i.test(c) ? '#' + c : '#1F2937'; };
           const cA = sbCol(away), cH = sbCol(home);
           const sbLg = (t) => { const tm = mzTeam(t.team?.abbreviation || ''); return tm ? `url(https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/${tm[3]}.png&w=200&h=200)` : 'none'; };   // marca de agua tenue de 120 px: se pide reducida
-          card.style.cssText = `--awc:${cA};--awc2:${mlMix(cA, 45, '#10141b')};--hmc:${cH};--hmc2:${mlMix(cH, 45, '#10141b')};--awl:${sbLg(away)};--hml:${sbLg(home)}`;
+          card.style.cssText = `--awc:${cA};--awc2:${mlMix(cA, 45, '#10141b')};--hmc:${cH};--hmc2:${mlMix(cH, 45, '#10141b')}`;
+          card._wm = [sbLg(away), sbLg(home)]; mzWmWatch(card);
           // Máximo anotador: ESPN lo entrega por equipo (competitors[].leaders)
           let sbBest = null;
           if (isCompleted || isInProgress) [away, home].forEach((c) => (c.leaders || []).filter((l) => l.name === 'points').forEach((l) => {
@@ -4247,9 +4270,9 @@
           card.title = 'Ver las estadísticas completas de este partido';
           const sbLogo = (t) => t.team?.logo || 'https://a.espncdn.com/i/teamlogos/nba/500/nba.png';
           // Escudo chico (54 px): se pide ya reducido a ESPN en vez del original de 500 px; si falla, se usa el original
-          const sbLogoSm = (t) => { const m = /\/teamlogos\/nba\/500\/([a-z0-9]+)\.png/i.exec(sbLogo(t)); return m ? `https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/${m[1]}.png&w=120&h=120` : sbLogo(t); };
+          const sbLogoSm = (t) => { const m = /\/teamlogos\/nba\/500\/(?:scoreboard\/)?([a-z0-9]+)\.png/i.exec(sbLogo(t)); return m ? `https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/${m[1]}.png&w=120&h=120` : sbLogo(t); };
           const sbRec = (t) => (t.records || []).find((r) => r.type === 'total')?.summary || t.records?.[0]?.summary || '';
-          const sbTeam = (t, lost, def) => `<div class="sbc-t${lost ? ' lo' : ''}"><img src="${bxEsc(sbLogoSm(t))}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${bxEsc(sbLogo(t))}'"><b>${bxEsc(t.team?.abbreviation || def)}</b>${sbRec(t) ? `<small>${bxEsc(sbRec(t))}</small>` : ''}</div>`;
+          const sbTeam = (t, lost, def) => `<div class="sbc-t${lost ? ' lo' : ''}"><img src="${bxEsc(sbLogoSm(t))}" alt=""${sbFirst ? ' fetchpriority="high"' : ' loading="lazy"'} onerror="this.onerror=null;this.src='${bxEsc(sbLogo(t))}'"><b>${bxEsc(t.team?.abbreviation || def)}</b>${sbRec(t) ? `<small>${bxEsc(sbRec(t))}</small>` : ''}</div>`;
           const hasScore = isCompleted || isInProgress;
           const preParts = String(statusShort).split(' · ');
           const center = hasScore
@@ -4609,6 +4632,9 @@
       if (m) return [`FIN ${m[1]}C`, `Q${m[1]} · 0:00`];
       if (/half/i.test(t)) return ['DESCANSO', 'Q2 · 0:00'];
       if (/final/i.test(t)) return [/ot/i.test(t) ? 'FINAL/TE' : 'FINAL', ''];
+      // Partido por jugar («Hoy · 21:00», «Sáb 19 dic · 01:00»): la hora arriba y el día abajo, sin cortar
+      m = t.match(/^(.+) · (\d{1,2}:\d{2})$/);
+      if (m) return [m[2], m[1].toUpperCase()];
       return [t.toUpperCase().slice(0, 14), ''];
     }
     function bxTotalsCard(team) {
@@ -4998,6 +5024,24 @@
     /*************************************************************************
      * PREVIA DEL PARTIDO: cara a cara (solo estadísticas, sin líneas de apuesta)
      *************************************************************************/
+    // Recordatorio sin servidor: en iPhone se descarga un .ics con alarma 20 min antes; en Android y PC se abre Google Calendar
+    const mzRemData = {};
+    function mzRemind(id) {
+      const g = mzRemData[id]; if (!g || !g.d) return;
+      const t0 = new Date(g.d), t1 = new Date(t0.getTime() + 150 * 60000);
+      const f = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+      const title = `🏀 ${g.a} @ ${g.h}`, info = 'Sigue el partido en vivo, el boxscore y el mapa de tiros en https://manzanabasket.com';
+      const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (ios) {
+        const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Manzana NBA//ES', 'BEGIN:VEVENT', `UID:nba-${id}@manzanabasket.com`, `DTSTAMP:${f(new Date())}`, `DTSTART:${f(t0)}`, `DTEND:${f(t1)}`,
+          `SUMMARY:${title}`, `DESCRIPTION:${info}`, 'URL:https://manzanabasket.com/', 'BEGIN:VALARM', 'TRIGGER:-PT20M', 'ACTION:DISPLAY', 'DESCRIPTION:Empieza en 20 minutos', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = `partido-${id}.ics`;
+        document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      } else {
+        const u = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${f(t0)}/${f(t1)}&details=${encodeURIComponent(info + '\n\nConsejo: deja el aviso 20 minutos antes.')}`;
+        window.open(u, '_blank', 'noopener');
+      }
+    }
     async function bxRenderPreview(data, away, home, statusDetail, eventId) {
       const body = document.getElementById('boxscore-modal-body');
       if (!body) return;
@@ -5020,7 +5064,7 @@
       // Cabecera con colores de cada equipo
       const sideH = (c, tm, col, isHome) => `<div class="pv-sd${isHome ? ' home' : ''}"><img src="${bxEsc(logoOf(tm) || bxLogoUrl(c.team))}" alt="" onerror="this.style.visibility='hidden'"><b>${bxEsc(bxShort(c.team?.shortDisplayName || c.team?.name || ''))}</b><span>${bxEsc(bxRec(c))}</span></div>`;
       const st2 = bxStatus2(statusDetail);
-      const head = `<div class="pv-hd" style="--awc:${cA};--awc2:${mlMix(cA, 45, '#10141b')};--hmc:${cH};--hmc2:${mlMix(cH, 45, '#10141b')};--awl:url(${logoOf(tmA)});--hml:url(${logoOf(tmH)})">${sideH(away, tmA, cA, false)}<div class="pv-mid"><small>PREVIA</small><b>${bxEsc(st2[0])}</b><span>${bxEsc(st2[1] || '')}</span></div>${sideH(home, tmH, cH, true)}</div>`;
+      const head = `<div class="pv-hd" style="--awc:${cA};--awc2:${mlMix(cA, 45, '#10141b')};--hmc:${cH};--hmc2:${mlMix(cH, 45, '#10141b')};--awl:url(${logoOf(tmA)});--hml:url(${logoOf(tmH)})">${sideH(away, tmA, cA, false)}<div class="pv-mid"><small>PREVIA</small>${(() => { const k = String(st2[0] || '').split(' · '); return k.length === 2 && !st2[1] ? `<b>${bxEsc(k[1])}</b><span>${bxEsc(k[0])}</span>` : `<b>${bxEsc(st2[0])}</b><span>${bxEsc(st2[1] || '')}</span>`; })()}</div>${sideH(home, tmH, cH, true)}</div>`;
 
       // Últimos 5 partidos
       const l5 = (ab) => ((data.lastFiveGames || []).find((t) => t.team?.abbreviation === ab)?.events || []).slice().sort((x, y) => String(y.gameDate || '').localeCompare(String(x.gameDate || '')));
@@ -5172,7 +5216,10 @@
       else if (ra2 && rh2) restNote = '<p class="pv-nt">Ambos llegan con el mismo descanso.</p>';
       const restHtml = (ra2 || rh2) ? `<div class="pv-card"><div class="pv-ct"><h3>Descanso</h3><span>desde su último partido</span></div><div class="pv-two">${restCol(A)}${restCol(H)}</div>${restNote}</div>` : '';
 
-      body.innerHTML = `<div class="bx pv">${head}${ssHtml}${restHtml}${tblHtml}${l5Html}${duel}${injHtml}<p class="pv-nt c">Solo estadísticas · sin cuotas ni líneas de apuesta</p></div>`;
+      const gDate = data.header?.competitions?.[0]?.date;
+      const remHtml = gDate && new Date(gDate).getTime() > Date.now() ? `<button type="button" class="pv-rem" onclick="mzRemind('${bxEsc(String(eventId))}')">🔔 Recordarme 20 min antes <i>se agrega a tu calendario</i></button>` : '';
+      mzRemData[String(eventId)] = { d: gDate, a: away.team?.shortDisplayName || away.team?.abbreviation || '', h: home.team?.shortDisplayName || home.team?.abbreviation || '' };
+      body.innerHTML = `<div class="bx pv">${head}${remHtml}${ssHtml}${restHtml}${tblHtml}${l5Html}${duel}${injHtml}<p class="pv-nt c">Solo estadísticas · sin cuotas ni líneas de apuesta</p></div>`;
     }
 
     // Precarga: al tocar la tarjeta se pide el partido antes de que termine el toque (ahorra 100-300 ms)
@@ -6928,7 +6975,7 @@
       const [fn, ln] = mlSplit(p.fullName), tm = mzTeam(t.abbr || '');
       return `
         <div class="mz-card mzd${mzdExtra(p) ? ' x4' : ''}" style="${ttBg(t.abbr)}">
-          ${tm ? `<img class="mzd-wm" src="https://a.espncdn.com/i/teamlogos/nba/500/${bxEsc(tm[3])}.png" alt="" onerror="this.remove()">` : ''}
+          ${tm ? `<img class="mzd-wm" src="${mzLgUrl(bxEsc(tm[3]), 300)}" loading="lazy" alt="" onerror="this.remove()">` : ''}
           <div class="mzd-top">
             <div class="mzd-ph"><span>${bxEsc(bxInitials(p.fullName))}</span>${p.photo ? `<img src="${bxEsc(p.photo)}" alt="" loading="lazy" onload="if(this.previousElementSibling)this.previousElementSibling.remove()" onerror="this.remove()">` : ''}</div>
             <div class="mzd-nm"><small>${bxEsc(fn)}</small><b style="font-size:${(ln || fn).length > 12 ? 20 : (ln || fn).length > 9 ? 23 : 28}px">${bxEsc(ln || fn)}</b><em>${tm ? mzTeamLogo(tm, '') : ''}${bxEsc(t.abbr)} · ${bxEsc(res)}</em></div>
@@ -7096,7 +7143,7 @@
         }).join('');
         const title = t.tm ? t.tm[1] : t.name;
         const hc = t.tm ? ` mzx-tc" style="${ttBg(t.tm[2].split(' ')[0])}` : '';
-        return `<div class="mz-card"><div class="mz-th${hc}">${t.tm ? `<img class="mzx-wm" src="https://a.espncdn.com/i/teamlogos/nba/500/${bxEsc(t.tm[3])}.png" alt="" onerror="this.remove()">` : ''}${mzTeamLogo(t.tm, '')}<b>${bxEsc(title)}</b><span class="mz-qt">${list.length}</span><button type="button" class="mz-mini" onclick="mzCopyInj(${idx},this)" aria-label="Copiar lesionados de ${bxEsc(title)}">Copiar</button></div>${rows}</div>`;
+        return `<div class="mz-card"><div class="mz-th${hc}">${t.tm ? `<img class="mzx-wm" src="${mzLgUrl(bxEsc(t.tm[3]), 200)}" loading="lazy" alt="" onerror="this.remove()">` : ''}${mzTeamLogo(t.tm, '')}<b>${bxEsc(title)}</b><span class="mz-qt">${list.length}</span><button type="button" class="mz-mini" onclick="mzCopyInj(${idx},this)" aria-label="Copiar lesionados de ${bxEsc(title)}">Copiar</button></div>${rows}</div>`;
       }).join('');
     }
     // Copia el parte de un equipo en español, listo para pegar en X o Telegram
@@ -7305,6 +7352,10 @@
     const MZ_CH_ST = {
       baja: ['Baja', 'r', 0], dudoso: ['Dudoso', 'o', 1], gtd: ['Último momento', 'o', 2], cuestionable: ['En duda', 'y', 3],
       vestuario: ['Al vestuario', 'o', 4], seguimiento: ['Seguimiento', 'y', 5], aviso: ['Aviso', 'y', 6], probable: ['Probable', 'g', 7], disponible: ['Disponible', 'g', 7], regreso: ['Regresó', 'g', 8] };
+    // Resumen de una línea; la explicación de los estados y el detalle quedan plegados
+    function mzInjInfo(n, gen, more) {
+      return `<details class="mz-info"><summary><span><b>${n}</b> ${n === 1 ? 'jugador vigente' : 'jugadores vigentes'}${gen ? ' · último reporte ' + bxEsc(gen) : ''}</span><i>¿Qué significa?</i></summary>${more}</details>`;
+    }
     const MZ_ST_LEG = '<p class="mz-hint" style="margin-top:-4px">Dudoso: ~25 % de jugar · En duda: ~50 % · Probable: ~75 %</p>';
     const MZ_CH_FILTERS = [['all', 'Todos'], ['baja', 'Bajas'], ['dudoso', 'Dudosos'], ['cuest', 'En duda'], ['aviso', 'Avisos'], ['quin', 'Quintetos']];
     let mzCh = null; // { t, data }
@@ -7500,7 +7551,7 @@
       return true;
     }
     function mzTeamLogo(tm, cls) {
-      return tm ? `<img class="${cls || 'mz-lg'}" src="https://a.espncdn.com/i/teamlogos/nba/500/${bxEsc(tm[3])}.png" alt="" onerror="this.remove()">` : '';
+      return tm ? `<img class="${cls || 'mz-lg'}" src="${mzLgUrl(bxEsc(tm[3]), 64)}" alt="" loading="lazy" onerror="if(this.dataset.f)this.remove();else{this.dataset.f=1;this.src='https://a.espncdn.com/i/teamlogos/nba/500/${bxEsc(tm[3])}.png'}">` : '';
     }
     function mzChCard(it) {
       const st = MZ_CH_ST[it.estado] || MZ_CH_ST.aviso;
@@ -7535,7 +7586,7 @@
       const col = ((l.tm && CX_COL[l.tm[0]]) || ['#1F2937'])[0];
       const hdr = `background:linear-gradient(90deg,${col} 0%,${mlMix(col, 40, '#0E0E11')} 100%)`;
       return `<a class="mz-card mz-qn" href="${MZ_CH_LINK}/${bxEsc(l.id)}" target="_blank" rel="noopener">
-        <div class="mz-th mzx-tc" style="${hdr}"><img class="mzx-wm" src="https://a.espncdn.com/i/teamlogos/nba/500/${bxEsc(l.tm[3])}.png" alt="" onerror="this.remove()">${mzTeamLogo(l.tm, '')}<b>${bxEsc(l.tm[1])}</b><span class="mz-qt">${tag}${l.dia ? ' · ' + bxEsc(mzDia(l.dia)) : ''} · ${bxEsc(mzAgo(l.t))}</span></div>
+        <div class="mz-th mzx-tc" style="${hdr}"><img class="mzx-wm" src="${mzLgUrl(bxEsc(l.tm[3]), 200)}" loading="lazy" alt="" onerror="this.remove()">${mzTeamLogo(l.tm, '')}<b>${bxEsc(l.tm[1])}</b><span class="mz-qt">${tag}${l.dia ? ' · ' + bxEsc(mzDia(l.dia)) : ''} · ${bxEsc(mzAgo(l.t))}</span></div>
         <div class="mz-q5v" data-tm="${bxEsc(l.tm[2].split(' ')[0])}">${names.map((n) => `<div class="mz-qr" data-n="${bxEsc(n)}"><span class="mz-qph">${bxEsc(n.slice(0, 2).toUpperCase())}</span><em class="mz-qpos">–</em><b>${bxEsc(n)}</b></div>`).join('')}</div>
         ${via ? '<div class="mz-qvia">Vía @manzanaNBA</div>' : ''}</a>`;
     }
@@ -7653,7 +7704,7 @@
         const list = players.filter((p) => mzChFilterOk(p, mzChFilter)).sort(sortIt);
         const col = (t) => ((t && CX_COL[t[0]]) || ['#1F2937'])[0];
         const tcBg = (ta, tb) => (ta ? `background:linear-gradient(90deg,${col(ta)} 0%,${mlMix(col(ta), 55, '#0E0E11')} 50%,${tb ? col(tb) : mlMix(col(ta), 30, '#0E0E11')} 100%)` : '');
-        const wm = (t) => (t ? `<img class="mzx-wm" src="https://a.espncdn.com/i/teamlogos/nba/500/${bxEsc(t[3])}.png" alt="" onerror="this.remove()">` : '');
+        const wm = (t) => (t ? `<img class="mzx-wm" src="${mzLgUrl(bxEsc(t[3]), 200)}" loading="lazy" alt="" onerror="this.remove()">` : '');
         const group = (title, logos, arr, ta, tb) => (arr.length ? `<div class="mz-card"><div class="mz-th${ta ? ' mzx-tc' : ''}" style="${tcBg(ta, tb)}">${ta && !tb ? wm(ta) : ''}${logos}<b>${bxEsc(title)}</b><span class="mz-qt">${arr.length}</span></div>${arr.map(mzChCard).join('')}</div>` : '');
         const used = new Set();
         if (byGames) {
@@ -7676,7 +7727,7 @@
         const oldList = oldPlayers.filter((p) => mzChFilterOk(p, mzChFilter)).sort((x, y) => (x.t < y.t ? 1 : -1));
         if (oldList.length) body += `<details class="mz-old"><summary>Reportes anteriores (${oldList.length}) · ya pasó el día</summary>${oldList.map(mzChCard).join('')}</details>`;
       }
-      box.innerHTML = mzInjToggle() + banner + `<div class="mz-chips">${chips}</div>` + (mzChFilter === 'rum' ? '' : MZ_ST_LEG + seg + fresh) + body +
+      box.innerHTML = mzInjToggle() + banner + `<div class="mz-chips">${chips}</div>` + (mzChFilter === 'rum' ? '' : seg + mzInjInfo(players.length, gen, MZ_ST_LEG + fresh)) + body +
         `<a class="mz-btn" href="${MZ_CH_LINK}" target="_blank" rel="noopener">Seguir los reportes en Telegram →</a>`;
       mlFillPhotos(box);
       mzQnFill(box);
@@ -8267,6 +8318,11 @@
       return ((t && CX_COL[t[0]]) || ['#1F2937'])[0];
     }
     const ttBg = (abbr) => { const c = ttColor(abbr); return `background:linear-gradient(90deg,${c} 0%,${mlMix(c, 62, '#05070C')} 100%)`; };
+    // Marca de agua decorativa en tamaño reducido (no sirve para capturas: no pide CORS)
+    function mzWmSm(abbr, cls, w) {
+      const tm = mzTeam(abbr || '');
+      return tm ? `<img class="${cls}" src="${mzLgUrl(tm[3], w)}" alt="" loading="lazy" onerror="this.remove()">` : '';
+    }
     function ttWm(abbr, cls) {
       const tm = mzTeam(abbr || '');
       return tm ? `<img class="${cls}" src="https://a.espncdn.com/i/teamlogos/nba/500/${bxEsc(tm[3])}.png" crossorigin="anonymous" alt="" onerror="this.remove()">` : '';
@@ -8513,7 +8569,7 @@
     function mzxHead(p, side) {
       const t = mzTeam(p.equipo || ''), c = ((t && CX_COL[t[0]]) || ['#1F2937'])[0], [f, l] = mzSplitName(p.nombre);
       const bg = side === 'a' ? `linear-gradient(90deg,${c},${mlMix(c, 45, '#0E0E11')})` : `linear-gradient(270deg,${c},${mlMix(c, 45, '#0E0E11')})`;
-      return `<div class="mzx-p ${side}" style="background:${bg}">${t ? `<img class="mzx-wm2" src="https://a.espncdn.com/i/teamlogos/nba/500/${bxEsc(t[3])}.png" alt="" onerror="this.remove()">` : ''}
+      return `<div class="mzx-p ${side}" style="background:${bg}">${t ? `<img class="mzx-wm2" src="${mzLgUrl(bxEsc(t[3]), 200)}" loading="lazy" alt="" onerror="this.remove()">` : ''}
           <div class="mzx-ph" data-hs="${bxEsc(p.nombre)}" data-tm="${bxEsc(p.equipo)}">${mlLogo(p.equipo, 40)}</div>
           <div class="mzx-n"><small>${bxEsc(f)}</small><b>${bxEsc(l || f)}</b><em>${bxEsc(p.equipo || '')} · ${p.pj} PJ · ${p.min} min</em></div></div>`;
     }
