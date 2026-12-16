@@ -720,6 +720,13 @@
     .mzt-r .av { width: 40px; height: 40px; border-radius: 50%; background: #1A1A20; overflow: hidden; display: grid; place-items: center; font-weight: 900; font-size: 12px; color: #cbd5e1; } .mzt-r .av img { width: 100%; height: 100%; object-fit: cover; }
     .mzt-r .n { min-width: 0; } .mzt-r .n b { display: block; font-size: 14px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mzt-r .n small { font-size: 11.5px; color: #94a3b8; }
     .mzt-r .v { font-size: 12.5px; font-weight: 800; color: #34D399; font-variant-numeric: tabular-nums; text-align: right; line-height: 1.25; } .mzt-r .v small { display: block; color: #cbd5e1; font-weight: 700; }
+    /* pestanas del boxscore: ocupan todo el ancho, texto completo y 44 px de alto */
+    .bx-tabs.t4 { width: 100%; flex: none; gap: 3px; }
+    .bx-tabs.t4 button { height: var(--mz-h-sub); padding: 0 2px; font-size: 13px; font-weight: 800; letter-spacing: 0; text-transform: none; display: flex; align-items: center; justify-content: center; }
+    .bx-tabs.t4 button:not(.on) { color: #A6B2C7; }
+    .bx-vsrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0 8px; }
+    .bx-vsrow > span { font-size: 12px; font-weight: 700; color: #94a3b8; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bx-vsrow .bx-vs { height: 40px; } .bx-vsrow .bx-vs button { min-width: 44px; padding: 0 12px; font-size: 12px; }
     @keyframes sbSk { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
     @media (prefers-reduced-motion: reduce) { .sbc-sk { animation: none; } }
     .sbc.fv:not(.live):not(.star) { border-color: rgba(242,201,76,.5); }
@@ -2225,7 +2232,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v122</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v123</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -4897,6 +4904,7 @@
       return `<div class="rs">${html}</div>`;
     }
 
+    function bxTabName(t) { const n = String(t.team?.shortDisplayName || t.team?.name || t.abbr || t.name || ''); return n.length > 9 ? (t.abbr || n.slice(0, 9)) : n; }
     function renderBoxscoreView() {
       const body = document.getElementById('boxscore-modal-body');
       const c = boxscoreCache;
@@ -4928,9 +4936,9 @@
       const tabs = c.teams.map((t, i) => {
         const on = i === boxscoreTeamIdx && boxscoreTeamIdx < 2;
         const st = on ? ` style="background:${bxRgba(t.color, 0.36)};box-shadow:inset 0 0 0 1px ${bxRgba(t.color, 0.6)};color:${bxMix(t.color, '#ffffff', 0.82)}"` : '';
-        return `<button type="button" class="${on ? 'on' : ''}"${st} onclick="setBoxscoreTeam(${i})">${bxEsc(String(t.team?.shortDisplayName || t.team?.name || t.abbr || t.name).toUpperCase())}</button>`;
-      }).join('') + ((c.plays || []).length ? `<button type="button" class="pl${boxscoreTeamIdx === 2 ? ' on' : ''}" onclick="setBoxscoreTeam(2)">JUGADAS</button>` : '');
-      const tabsAll = ((c.plays || []).length ? `<button type="button" class="rsm${boxscoreTeamIdx === 3 ? ' on' : ''}" onclick="setBoxscoreTeam(3)">RESUMEN</button>` : '') + tabs;
+        return `<button type="button" class="${on ? 'on' : ''}"${st} onclick="setBoxscoreTeam(${i})">${bxEsc(bxTabName(t))}</button>`;
+      }).join('') + ((c.plays || []).length ? `<button type="button" class="pl${boxscoreTeamIdx === 2 ? ' on' : ''}" onclick="setBoxscoreTeam(2)">Jugadas</button>` : '');
+      const tabsAll = ((c.plays || []).length ? `<button type="button" class="rsm${boxscoreTeamIdx === 3 ? ' on' : ''}" onclick="setBoxscoreTeam(3)">Resumen</button>` : '') + tabs;
 
       let rows = '';
       const court = c.court && c.court.on;
@@ -4973,17 +4981,17 @@
       const view = `<div class="bx-vs"><button type="button" class="${boxscoreTable ? '' : 'on'}" onclick="setBoxscoreTable(false)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/></svg>Tarjetas</button><button type="button" class="${boxscoreTable ? 'on' : ''}" onclick="setBoxscoreTable(true)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h18M3 12h18M3 17h18"/></svg>Tabla</button></div>`;
       const tcx = tcOf(team.abbr, team.color);
       if (boxscoreTeamIdx === 3) {
-        body.innerHTML = `<div class="bx" style="--tcx:#121620;--tcx2:#121620"><div class="bx-head">${scoreHtml}<div class="bx-ctl"><div class="bx-tabs">${tabsAll}</div></div></div>${bxRenderResumen(c)}</div>`;
+        body.innerHTML = `<div class="bx" style="--tcx:#121620;--tcx2:#121620"><div class="bx-head">${scoreHtml}<div class="bx-ctl"><div class="bx-tabs t4">${tabsAll}</div></div></div>${bxRenderResumen(c)}</div>`;
         body.scrollTop = prev;
         return;
       }
       if (boxscoreTeamIdx === 2) {
         const pf = `<div class="pb-f"><button type="button" class="${bxPlayFilter === 'dest' ? 'on' : ''}" onclick="setBxPlayFilter('dest')">Destacadas</button><button type="button" class="${bxPlayFilter === 'todas' ? 'on' : ''}" onclick="setBxPlayFilter('todas')">Todas</button></div>`;
-        body.innerHTML = `<div class="bx" style="--tcx:#121620;--tcx2:#121620"><div class="bx-head">${scoreHtml}<div class="bx-ctl"><div class="bx-tabs">${tabsAll}</div></div>${pf}</div><div class="pb-list">${bxPlaysHtml(c)}</div></div>`;
+        body.innerHTML = `<div class="bx" style="--tcx:#121620;--tcx2:#121620"><div class="bx-head">${scoreHtml}<div class="bx-ctl"><div class="bx-tabs t4">${tabsAll}</div></div>${pf}</div><div class="pb-list">${bxPlaysHtml(c)}</div></div>`;
         body.scrollTop = prev;
         return;
       }
-      body.innerHTML = `<div class="bx" style="--tcx:${mlMix(tcx, 92, '#121620')};--tcx2:${mlMix(tcx, 45, '#121620')};--tlogo:${lgOf(team.abbr)};--tc:${team.color};--tc2:${bxMix(team.color, '#000000', 0.45)};--tca:${bxRgba(team.color, 0.2)};--tcb:${bxRgba(team.color, 0.09)}"><div class="bx-head">${scoreHtml}<div class="bx-ctl"><div class="bx-tabs">${tabsAll}</div>${view}</div></div>${recentHtml}${boxscoreTable ? bxTable(plist, court) : `<div class="bx-list">${rows}</div>`}${bxTotalsCard(team)}${bxDnpHtml(team)}${legend}</div>`;
+      body.innerHTML = `<div class="bx" style="--tcx:${mlMix(tcx, 92, '#121620')};--tcx2:${mlMix(tcx, 45, '#121620')};--tlogo:${lgOf(team.abbr)};--tc:${team.color};--tc2:${bxMix(team.color, '#000000', 0.45)};--tca:${bxRgba(team.color, 0.2)};--tcb:${bxRgba(team.color, 0.09)}"><div class="bx-head">${scoreHtml}<div class="bx-ctl"><div class="bx-tabs t4">${tabsAll}</div></div></div><div class="bx-vsrow"><span>${plist.length} jugadores</span>${view}</div>${recentHtml}${boxscoreTable ? bxTable(plist, court) : `<div class="bx-list">${rows}</div>`}${bxTotalsCard(team)}${bxDnpHtml(team)}${legend}</div>`;
       body.scrollTop = prev;
     }
 
