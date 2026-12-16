@@ -28,7 +28,7 @@ const PARTE = {
   'lower leg': 'pierna', chest: 'pecho', ribs: 'costillas', thumb: 'pulgar', heel: 'talón', 'not injury related': 'no lesión',
 };
 // Correcciones de traducciones automáticas del canal (calf → «ternero», etc.)
-const ARREGLO = { ternero: 'pantorrilla', 'lesión en el isquiotibial': 'isquiotibial', isquiotibiales: 'isquiotibial', 'lesión en la rodilla': 'rodilla', 'lesión en el tobillo': 'tobillo' };
+const ARREGLO = { ternero: 'pantorrilla', 'lesión en el isquiotibial': 'isquiotibial', isquiotibiales: 'isquiotibial', 'lesión en la rodilla': 'rodilla', 'lesión en el tobillo': 'tobillo', 'de vuelta': 'espalda' };
 const parteES = (t) => { if (!t) return ''; const x = String(t).toLowerCase().trim(); const y = PARTE[x] || x; return ARREGLO[y] || y; };
 const ESTADO_ESPN = (s) => {
   const x = String(s || '').toLowerCase();
@@ -56,6 +56,10 @@ function reporteLesiones(ps, les, espn, temporada) {
   const ubicar = (nombre, abrTxt) => {
     const k = c.norm(nombre);
     if (canon[k] && (!abrTxt || canon[k].abr === abrTxt)) return canon[k];
+    // Mismo nombre escrito con o sin puntos/espacios (PJ Washington / P.J. Washington)
+    const ks = k.replace(/[^a-z0-9]/g, '');
+    const igual = Object.values(canon).filter((x) => c.norm(x.nombre).replace(/[^a-z0-9]/g, '') === ks && (!abrTxt || x.abr === abrTxt));
+    if (igual.length === 1) return igual[0];
     const ap = k.split(' ').slice(1).join(' ') || k;
     // Por apellido solo si el nombre es compatible (misma inicial y mismas 3 primeras letras: Benedict ≈ Bennedict),
     // para no confundir a Jamal Murray con Dejounte Murray
