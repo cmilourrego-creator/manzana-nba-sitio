@@ -32,7 +32,7 @@ concurrency:
 jobs:
   tweet:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 80   # el chequeo puede esperar hasta 50 min el final del último partido
     env:
       TYPEFULLY_API_KEY: ${{ secrets.TYPEFULLY_API_KEY }}
       TYPEFULLY_SOCIAL_SET: ${{ vars.TYPEFULLY_SOCIAL_SET || '376799' }}

@@ -24,6 +24,18 @@ function lider(comp, cat) {
   return a ? { nombre: a.athlete?.displayName || '', corto: a.athlete?.shortName || a.athlete?.displayName || '', valor: Number(a.value ?? parseFloat(a.displayValue)) || 0 } : null;
 }
 
+// Espera dentro del chequeo: si lo que falta ya va en el 3.er cuarto o después, se revisa ESPN cada
+// ESPERA_PASO_S segundos (120) hasta ESPERA_MIN minutos (50) y se publica apenas termina el último partido
+const ESPERA_MIN = Math.max(0, Number(process.env.ESPERA_MIN ?? 50));
+const ESPERA_PASO_S = Math.max(5, Number(process.env.ESPERA_PASO_S ?? 120));
+function casiTermina(sb) {
+  const faltan = (sb.events || []).map((ev) => ev.competitions?.[0]?.status || {}).filter((s) => {
+    const t = s.type || {};
+    return !(t.completed || t.state === 'post' || /POSTPONED|CANCELED|SUSPENDED/.test(t.name || ''));
+  });
+  return faltan.length > 0 && faltan.every((s) => s.type?.state === 'in' && Number(s.period) >= 3);
+}
+
 // ¿Terminó la jornada? (todos los partidos finalizados, suspendidos o aplazados)
 function jornadaTerminada(sb) {
   const evs = sb.events || [];
@@ -481,7 +493,17 @@ async function main() {
   const fecha = process.env.FECHA || new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(Date.now() - 10 * 3600e3));
   const titulo = `Resultados NBA ${fecha}`;
   console.log(`Jornada: ${fecha} · modo: ${c.SOLO_IMAGEN ? 'solo imagen' : c.MODO} · destacados: ${DEST}${c.FORZAR ? ' · manual' : ''}`);
-  const sb = await c.scoreboard(fecha);
+  let sb = await c.scoreboard(fecha);
+  // Chequeo: si el último partido está por terminar, se espera aquí en vez de dejarlo para la próxima revisión (1 h)
+  if (c.CHEQUEAR && !c.FORZAR && ESPERA_MIN > 0 && casiTermina(sb)) {
+    const hasta = Date.now() + ESPERA_MIN * 60e3;
+    while (casiTermina(sb) && Date.now() < hasta) {
+      const { total, terminados } = jornadaTerminada(sb);
+      console.log(`Esperando el final del último partido (${terminados}/${total} terminados)…`);
+      await new Promise((r) => setTimeout(r, ESPERA_PASO_S * 1000));
+      sb = await c.scoreboard(fecha).catch(() => sb);
+    }
+  }
   const ps = partidos(sb);
   if (!ps.length) { console.log('No hubo partidos terminados esa jornada: no se publica nada.'); return c.marcar(false); }
   if (!c.FORZAR && !c.SOLO_IMAGEN) {
