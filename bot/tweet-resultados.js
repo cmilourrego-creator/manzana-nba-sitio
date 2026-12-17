@@ -137,7 +137,8 @@ function tarjetaResultados(ps, fecha, pagina, paginas, estrella) {
   const h = Math.min(tope, Math.floor((fondo - top - 10 * (n - 1)) / Math.max(n, 1)));
   const hf = h >= 190 ? Math.round(h * 0.56) : h;        // alto de la franja del marcador
   const hb = Math.min(hf, 124);                          // tamaño base de logos y cifras
-  const sufijo = paginas > 1 ? ` ${pagina}/${paginas}` : '';
+  const sufijo = paginas > 1 && !compacto ? ` ${pagina}/${paginas}` : '';
+  const pag = paginas > 1 && compacto ? ` · ${pagina}/${paginas}` : '';
   const titulo = compacto
     ? `<div class="big one"><span>Resultados</span><span class="l2">NBA${sufijo}</span></div>`
     : `<div class="big"><span>Resultados</span><span class="l2">NBA${sufijo}</span></div>`;
@@ -156,7 +157,7 @@ function tarjetaResultados(ps, fecha, pagina, paginas, estrella) {
   .slash i:nth-child(3){background:var(--yellow)}.slash i:nth-child(4){background:var(--green)}
   .tag{position:absolute;left:290px;top:62px;font-weight:700;font-size:30px;letter-spacing:6px;color:var(--yellow);text-transform:uppercase}
   .date{position:absolute;right:80px;top:62px;font-weight:600;font-size:30px;letter-spacing:3px;color:var(--muted);text-transform:uppercase;text-align:right}
-  .big{position:absolute;left:70px;top:${compacto ? 130 : 150}px;font-weight:900;font-style:italic;line-height:.84;letter-spacing:-2px;font-size:${compacto ? 150 : 190}px;text-transform:uppercase}
+  .big{position:absolute;left:70px;top:${compacto ? 130 : 150}px;font-weight:900;font-style:italic;line-height:.84;letter-spacing:-2px;font-size:${compacto ? 132 : 190}px;text-transform:uppercase;white-space:nowrap}
   .big span{display:block}
   .big .l2{color:transparent;-webkit-text-stroke:4px var(--text)}
   .big.one span{display:inline-block;margin-right:28px}
@@ -203,7 +204,7 @@ function tarjetaResultados(ps, fecha, pagina, paginas, estrella) {
   </svg>
   <div class="slash"><i></i><i></i><i></i><i></i></div>
   <div class="tag">La jornada</div>
-  <div class="date">${esc(c.fechaLarga(fecha))} · ${n} partido${n === 1 ? '' : 's'}</div>
+  <div class="date">${esc(c.fechaLarga(fecha))} · ${n} partido${n === 1 ? '' : 's'}${pag}</div>
   ${titulo}
   <div class="list">${ps.map((p) => filaHTML(p, h, estrella, hb)).join('')}</div>
   <div class="ft"><div class="lg2">${c.logoMarca(64, 'mkbF')}</div><div><b>Manzana NBA</b><span>@manzanaNBA · ESPN</span></div><div class="url">manzanabasket.com</div></div>
@@ -347,20 +348,25 @@ function textoDestacados(ds, parte, partes) {
 }
 
 // ---------------- Telegram ----------------
-// Mismas tarjetas que en X + encuesta «MVP de la noche» para que el canal participe
-function textoTelegram(ps, fecha, top) {
-  const lineas = ps.map((p) => {
-    const eq = (t) => (t.gana ? `<b>${tg.escH(t.abr)} ${t.pts}</b>` : `${tg.escH(t.abr)} ${t.pts}`);
-    return `${p.visita.gana ? '✅' : '▫️'} ${eq(p.visita)} - ${eq(p.local)} ${p.local.gana ? '✅' : '▫️'}${p.ot ? ` (${tg.escH(p.ot)})` : ''}`;
-  });
-  const mvp = top ? `\n\n🔥 Máximo anotador: <b>${tg.escH(top.nombre)}</b> (${top.pts} PTS)` : '';
-  return `🏀 <b>Resultados NBA · ${c.fechaCorta(fecha)}</b>\n\n${lineas.join('\n')}${mvp}\n\n🗳️ Vota abajo el MVP de la noche 👇\n📊 manzanabasket.com`;
+// Canal: como máximo 2 mensajes por jornada, sea de 2 o de 13 partidos (antes eran 3 y crecían con cada partido).
+//   1) Imagen(es) de resultados con un texto corto (los marcadores ya están en la imagen). Es el único que suena.
+//   2) Las 3 mejores actuaciones de la noche (álbum de 3 tarjetas), en silencio.
+// La encuesta «MVP de la noche» queda apagada (casi nadie votaba); TG_ENCUESTA=1 la vuelve a activar.
+const TG_TOP = 3;
+const TG_ENCUESTA = process.env.TG_ENCUESTA === '1';
+function textoTelegram(ps, fecha, top, estrella, mejor) {
+  const n = ps.length;
+  const cab = `🏀 <b>Resultados NBA · ${c.fechaCorta(fecha)}</b> · ${n} partido${n === 1 ? '' : 's'}`;
+  const fig = mejor ? `\n\n🔥 Figura: <b>${tg.escH(mejor.nombre)}</b> (${tg.escH(mejor.equipo)}) · ${tg.escH(lineaJugador(mejor).replace(/^.*?\):\s*/, ''))}`
+    : top ? `\n\n🔥 Máximo anotador: <b>${tg.escH(top.nombre)}</b> (${top.pts} PTS)` : '';
+  const pe = estrella && ps.find((p) => p.id === estrella.id);
+  const pdn = pe ? `\n⭐ Partido de la noche: ${tg.escH(pe.visita.abr)} ${pe.visita.pts}-${pe.local.pts} ${tg.escH(pe.local.abr)}${pe.ot ? ' (' + tg.escH(pe.ot) + ')' : ''} · ${tg.escH(estrella.motivo)}` : '';
+  return `${cab}${fig}${pdn}\n\n📊 Boxscores y mapas de tiros en manzanabasket.com`;
 }
 function textoDestacadosTelegram(ds) {
-  const ico = (j) => (dobles(j) >= 3 || j.pts >= 40 ? '🔥' : '⭐');
-  const vs = (j) => (POR_JUEGO ? ` ${j.local ? 'vs' : '@'} ${j.rival}` : '');
-  return `⭐ <b>${POR_JUEGO ? 'Destacado de cada partido' : 'Destacados de la noche'}</b>\n\n`
-    + ds.map((j) => `${ico(j)} ${tg.escH(lineaJugador(j).replace(`(${j.equipo})`, `(${j.equipo}${vs(j)})`))}`).join('\n');
+  const med = ['🥇', '🥈', '🥉'];
+  return `⭐ <b>Top ${ds.length} de la noche</b>\n\n`
+    + ds.map((j, i) => `${med[i] || '⭐'} ${tg.escH(lineaJugador(j, true).replace(`(${j.equipo})`, `(${j.equipo} ${j.local ? 'vs' : '@'} ${j.rival})`))}`).join('\n');
 }
 // Candidatos al MVP: los destacados y, si son pocos, los siguientes mejores de la noche (de 4 a 10)
 function candidatosMVP(ds, jugadores) {
@@ -382,14 +388,19 @@ function textoGrupoResultados(ps, fecha) {
 }
 
 async function publicarTelegram({ ps, fecha, maxPts, ds, jugadores, imgRes, imgDest }) {
+  // Las 3 mejores actuaciones (una por partido, ya ordenadas por nota) y sus tarjetas
+  const top = ds.slice(0, TG_TOP), imgTop = imgDest.slice(0, TG_TOP);
+  const estrella = partidoDeLaNoche(ps);
   // Se deja en el registro todo lo que irá a Telegram, para poder revisarlo en un ensayo (modo borrador)
-  console.log(`\n--- Telegram (resultados)\n${textoTelegram(ps, fecha, maxPts)}\n\n${textoDestacadosTelegram(ds)}\n\nEncuesta MVP:\n${candidatosMVP(ds, jugadores).map((j) => '  · ' + lineaJugador(j, true)).join('\n')}\n`);
+  console.log(`\n--- Telegram (resultados) · ${imgRes.length} imagen(es)\n${textoTelegram(ps, fecha, maxPts, estrella, top[0])}\n\n--- Telegram (destacados, en silencio) · ${imgTop.length} tarjeta(s)\n${textoDestacadosTelegram(top)}\n${TG_ENCUESTA ? `\nEncuesta MVP:\n${candidatosMVP(ds, jugadores).map((j) => '  · ' + lineaJugador(j, true)).join('\n')}\n` : '\n(sin encuesta MVP)\n'}`);
   console.log('Partidos: ' + ps.map((p) => `${p.visita.abr} ${p.visita.pts}-${p.local.pts} ${p.local.abr}${p.ot ? ' ' + p.ot : ''} (gana ${(p.visita.gana ? p.visita : p.local).abr})`).join(' | '));
   await tg.seguro('resultados', async () => {
-    await tg.fotos(imgRes, textoTelegram(ps, fecha, maxPts) + await tg.invitacionBot());
-    if (imgDest.length) await tg.fotos(imgDest, textoDestacadosTelegram(ds), { silencio: true });
-    const cand = candidatosMVP(ds, jugadores);
-    await tg.encuesta(`🏆 ¿Quién fue el MVP de la noche? (${c.fechaCorta(fecha)})`, cand.map((j) => lineaJugador(j, true)));
+    await tg.fotos(imgRes, textoTelegram(ps, fecha, maxPts, estrella, top[0]));
+    if (imgTop.length) await tg.fotos(imgTop, textoDestacadosTelegram(top), { silencio: true });
+    if (TG_ENCUESTA) {
+      const cand = candidatosMVP(ds, jugadores);
+      await tg.encuesta(`🏆 ¿Quién fue el MVP de la noche? (${c.fechaCorta(fecha)})`, cand.map((j) => lineaJugador(j, true)), { silencio: true });
+    }
   }, `resultados-${fecha}`);
   console.log(`\n--- Grupo (resultados)\n${textoGrupoResultados(ps, fecha)}\n`);
   await tg.enGrupo('conversación de resultados', (chat) => tg.mensaje(textoGrupoResultados(ps, fecha), { chat }), `resultados-${fecha}`);
