@@ -153,12 +153,13 @@ const lumHex = (h) => { const [r, g, b] = rgbHex(h).map((v) => { v /= 255; retur
 // Color de equipo que se vea sobre fondo oscuro: si el principal es muy oscuro, el alternativo; si ambos, gris claro
 const colorVivo = (t) => [t.color, t.color2].find((x) => x && lumHex(x) > 0.045) || '#9CA3AF';
 const tinta = (h) => (lumHex(h) > 0.42 ? '#0B0B0F' : '#FFFFFF');
+const FIGURA_PTS = 18;
 function tarjetaLesionesColor(ps, porEquipo, fecha, info, estilo) {
   const n = ps.length;
   const filas = (t) => (porEquipo[t.abr] || []).length + (info.completo && (info.completo[t.abr] || []).length > (porEquipo[t.abr] || []).length ? 1 : 0);
   const total = ps.map((p) => Math.max(1, filas(p.visita), filas(p.local))).reduce((a, b) => a + b, 0);
   const sep = estilo === 'B' ? 16 : 14;
-  const fijo = estilo === 'B' ? 96 : 92;
+  const fijo = estilo === 'B' ? 78 : 92;
   const disp = 1060 - sep * (n - 1);
   const porLinea = Math.max(24, Math.min(62, Math.floor((disp - n * fijo) / total)));
   const fs = Math.min(25, Math.round(porLinea * 0.58));
@@ -169,8 +170,10 @@ function tarjetaLesionesColor(ps, porEquipo, fecha, info, estilo) {
     const ls = porEquipo[t.abr] || [];
     const mas = info.completo ? ((info.completo[t.abr] || []).length - ls.length) : 0;
     const etq = (r) => (estilo === 'C' ? `<u class="${r.estado}">${r.estado === 'baja' ? 'FUERA' : 'DUDA'}</u>` : `<i class="${r.estado}"></i>`);
+    // B: etiqueta DUDA dentro de la pastilla y estrella para figuras (≥ FIGURA_PTS por partido en la temporada)
+    const pre = (r) => (estilo === 'B' ? `${r.pts >= FIGURA_PTS ? '<s>★</s>' : ''}${r.estado === 'dudoso' ? '<u>DUDA</u>' : ''}` : '');
     const items = ls.length
-      ? ls.map((r) => `<li class="${r.estado}">${etq(r)}<span>${esc(corto(r.nombre))}${r.parte ? ` <em>· ${esc(r.parte)}</em>` : ''}</span></li>`).join('')
+      ? ls.map((r) => `<li class="${r.estado}">${etq(r)}<span>${pre(r)}${esc(corto(r.nombre))}${r.parte ? ` <em>· ${esc(r.parte)}</em>` : ''}</span></li>`).join('')
         + (mas > 0 ? `<li class="mas"><span>+${mas} más</span></li>` : '')
       : '<li class="ok"><span>Sin bajas importantes</span></li>';
     const col = colorVivo(t);
@@ -189,24 +192,34 @@ function tarjetaLesionesColor(ps, porEquipo, fecha, info, estilo) {
   li i.baja{background:#FF4D57;box-shadow:0 0 10px #FF4D57}li i.dudoso{background:#FFB020;box-shadow:0 0 10px #FFB020}
   .mid b{color:#FFD23F}`,
     B: `body{background:#0A0F1F}
-  .bar{height:16px}
-  .hd{background:linear-gradient(90deg,#E5484D,#FF7A1A);margin:16px 0 0;height:168px;padding:30px 46px}
+  .bar{height:10px;z-index:1}
+  .hd{background:linear-gradient(90deg,#E5484D,#FF7A1A);height:180px;padding:40px 46px 30px}
   .hd h1,.hd h1 span{color:#fff}.hd svg{filter:drop-shadow(0 4px 10px rgba(0,0,0,.35))}
   .dt{background:rgba(0,0,0,.28);border-color:rgba(255,255,255,.25);color:#FFE3D3}
   .list{padding-top:20px}
-  .row{border-radius:22px;padding:0 0 12px;background:#121A30;border:1px solid #22305A;overflow:hidden;flex-wrap:wrap}
-  .eq{padding:0 18px}
+  .row{border-radius:22px;padding:0;background:#121A30;border:1px solid #22305A;overflow:hidden}
+  .eq{padding:0 18px 12px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 22%,#121A30),#121A30 75%)}
   .top{height:50px;margin:0 -18px 6px;padding:0 18px;background:linear-gradient(90deg,var(--c),color-mix(in srgb,var(--c) 40%,#121A30))}
   .eq.der .top{background:linear-gradient(270deg,var(--c),color-mix(in srgb,var(--c) 40%,#121A30))}
   .tag{color:var(--t);font-size:28px}
-  .mid{background:#0A0F1F;border-left:1px solid #22305A;border-right:1px solid #22305A;margin-bottom:-12px}
-  .mid b{color:#fff}.mid span{color:#F2C94C}
-  li{margin:4px 0}
-  li.baja span,li.dudoso span{padding:2px 14px;border-radius:999px;line-height:1.35}
-  li.baja span{background:rgba(229,72,77,.22);border:1.5px solid rgba(255,90,96,.75)}
-  li.dudoso span{background:rgba(245,158,27,.2);border:1.5px solid rgba(255,176,32,.8)}
+  .mid{background:#0A0F1F;border-left:1px solid #22305A;border-right:1px solid #22305A;width:146px}
+  .mid b{background:#F2C94C;color:#111;border-radius:999px;padding:8px 14px;font-size:25px;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+  .mid span{color:#F2C94C}
+  li span{display:flex;align-items:center;gap:8px;max-width:100%;height:calc(100% - 8px);padding:0 14px;border-radius:999px}
+  li span em{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  li.baja span{background:rgba(229,72,77,.24);border:1.5px solid rgba(255,90,96,.8)}
+  li.dudoso span{background:rgba(245,158,27,.38);border:1.5px solid #FFB020}
+  li.ok span,li.mas span{padding:0 4px}
   li i{display:none}
-  li em{color:#C7D2FE}`,
+  li em{color:#C7D2FE}
+  li u{text-decoration:none;font-size:.56em;font-weight:900;letter-spacing:.06em;padding:3px 7px;border-radius:6px;background:#FFB020;color:#111}
+  li s{text-decoration:none;color:#F2C94C;font-size:.95em}
+  .ley span{display:inline-flex;align-items:center;gap:8px}
+  .ley i{display:none}
+  .ley .p{display:inline-block;height:26px;line-height:23px;padding:0 12px;border-radius:999px;font-size:15px;color:#fff}
+  .ley .p.b{background:rgba(229,72,77,.24);border:1.5px solid rgba(255,90,96,.8)}
+  .ley .p.d{background:rgba(245,158,27,.38);border:1.5px solid #FFB020}
+  .ley s{text-decoration:none;color:#F2C94C}`,
     C: `body{background:linear-gradient(180deg,#0B0B10,#141018)}
   .hd h1 span{color:#F2C94C}
   .dt{border-color:#4A3D12;background:#17140A;color:#E8D28A}
@@ -257,7 +270,9 @@ function tarjetaLesionesColor(ps, porEquipo, fecha, info, estilo) {
   <div class="hd">${c.logoMarca(96)}<h1>Bajas clave<br><span>de hoy</span></h1>
     <div class="dt"><b>${esc(c.fechaLarga(fecha))}</b><br>${totPartidos} partido${totPartidos === 1 ? '' : 's'}${pag} · hora Chile${tot ? `<br>${tot}` : ''}</div></div>
   <div class="list">${ps.map(fila).join('')}</div>
-  <div class="ley"><span><i style="background:#E5484D"></i>Baja (fuera)</span><span><i style="background:#F59E1B"></i>Duda</span></div>
+  <div class="ley">${estilo === 'B'
+    ? `<span><b class="p b">Jugador</b>Fuera</span><span><b class="p d">DUDA</b>En duda</span><span><s>★</s>Figura (+${FIGURA_PTS} pts)</span>`
+    : '<span><i style="background:#E5484D"></i>Baja (fuera)</span><span><i style="background:#F59E1B"></i>Duda</span>'}</div>
   <div class="ft"><span><b>MANZANA NBA</b> · manzanabasket.com</span><span>Telegram Manzana · ESPN · @manzanaNBA</span></div>
 </div></body></html>`;
 }
