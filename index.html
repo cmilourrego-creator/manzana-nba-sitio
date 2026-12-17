@@ -753,6 +753,13 @@
     .ck-b { display: flex; gap: 3px; height: 6px; margin-top: 5px; } .ck-b i { border-radius: 99px; min-width: 3px; }
     .ck-ft { margin-top: 8px; padding-top: 10px; border-top: 1px solid #1F1F24; text-align: center; font-size: 12.5px; font-weight: 800; color: #cbd5e1; }
     .mzw { padding: 14px; }
+    .mzw-gs { display: flex; gap: 8px; padding: 10px 12px 2px; }
+    .mzw-gp { flex: 1; min-width: 0; display: grid; grid-template-columns: 20px auto 1fr; align-items: center; gap: 2px 5px; padding: 8px 9px; border-radius: 12px; background: #15151A; border: 1px solid #23232A; }
+    .mzw-gp small { font-size: 10.5px; opacity: .8; } .mzw-gp b { font-size: 12.5px; font-weight: 900; color: #e2e8f0; } .mzw-gp strong { justify-self: end; font-size: 14px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .mzw-gp em { grid-column: 1 / -1; font-style: normal; font-size: 11.5px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mzw-gp.f { border-color: rgba(244,63,94,.35); } .mzw-gp.f strong { color: #FDA4AF; } .mzw-gp.d { border-color: rgba(245,158,11,.35); } .mzw-gp.d strong { color: #FCD34D; } .mzw-gp.z strong { color: #6EE7B7; font-size: 12.5px; }
+    .mzw-pl { width: 20px; height: 20px; object-fit: contain; }
+    .mzw-hb { margin-left: auto; margin-right: 8px; padding: 3px 9px; border-radius: 99px; background: rgba(0,0,0,.45); color: #FDA4AF; font-size: 12.5px; font-weight: 900; white-space: nowrap; position: relative; z-index: 1; } .mzw-hb.d { color: #FCD34D; }
     .mzw-h { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; } .mzw-h b { font-size: 17px; font-weight: 900; color: #fff; } .mzw-h span { font-size: 12px; color: #94a3b8; font-weight: 700; }
     .mzw-lg2 { display: flex; gap: 14px; font-size: 11.5px; font-weight: 800; color: #cbd5e1; margin-bottom: 6px; } .mzw-lg2 i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
     .mzw-lg2 i.f, .mzw-b i.f { background: #F43F5E; } .mzw-lg2 i.d, .mzw-b i.d { background: #F59E0B; }
@@ -7295,7 +7302,9 @@
     async function mzLoadToday() {
       if (mzToday && Date.now() - mzToday.t < 300000) return mzToday.events;
       try {
-        const r = await fetch(`${MZ_API}/scoreboard?_cb=${Math.floor(Date.now() / 300000)}`);
+        // Jornada NBA = fecha de Nueva York 4 h atrás: de madrugada sigue la de anoche (partidos en curso) y en la mañana ya es la de hoy
+        const jor = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(Date.now() - 4 * 36e5)).replace(/-/g, '');
+        const r = await fetch(`${MZ_API}/scoreboard?dates=${jor}&_cb=${Math.floor(Date.now() / 300000)}`);
         const d = r.ok ? await r.json() : null;
         if (d && Array.isArray(d.events) && d.events.length) { mzToday = { t: Date.now(), events: d.events }; return d.events; }
       } catch (e) { /* sin red: se usa el marcador de la página */ }
@@ -7757,7 +7766,7 @@
     // Cruza los reportes vigentes del canal con los promedios de temporada; no cuenta a quien ya volvió a jugar después del reporte.
     let mzPesoAll = false;
     function mzPesoToggle() { mzPesoAll = !mzPesoAll; mzDrawCh(true); }
-    function mzBajasPesoHtml(players, playing) {
+    function mzPesoCalc(players, playing) {
       const ny = (t) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(t));
       const eq = {};
       players.forEach((it) => {
@@ -7774,8 +7783,24 @@
         e.min += sp.min || 0;
         e.js.push({ n: sp.nombre, pts, fuera, ab: sp.equipo });
       });
-      const arr = Object.values(eq).filter((e) => e.f + e.d >= 1).sort((a, b) => (b.f + b.d) - (a.f + a.d) || b.f - a.f);
-      if (!arr.length) return '';
+      return Object.values(eq).filter((e) => e.f + e.d >= 1).sort((a, b) => (b.f + b.d) - (a.f + a.d) || b.f - a.f);
+    }
+    // Modo de mostrar «Bajas que pesan»: 'partido' (en la cabecera de cada partido / equipo) o 'chip' (filtro propio). En prueba.
+    let mzPesoModo = (() => { try { return localStorage.getItem('mz_peso_modo') || 'partido'; } catch (e) { return 'partido'; } })();
+    const mzF1 = (v) => v.toFixed(1).replace('.', ',');
+    // Franja dentro de la cabecera de un partido o equipo: cuántos puntos por partido le faltan a cada uno
+    function mzPesoStrip(byTm, tms) {
+      const xs = tms.filter(Boolean).map((t) => ({ t, e: byTm[t[0]] }));
+      if (!xs.some((x) => x.e)) return '';
+      return `<div class="mzw-gs">${xs.map(({ t, e }) => {
+        const tot = e ? e.f + e.d : 0;
+        const cls = !e ? 'z' : e.f >= e.d ? 'f' : 'd';
+        const quien = e ? e.js.slice().sort((a, b) => b.pts - a.pts).slice(0, 2).map((j) => j.n.split(' ').slice(1).join(' ') || j.n).join(', ') : 'completo';
+        return `<span class="mzw-gp ${cls}">${mzTeamLogo(t, 'mzw-pl')}<b>${bxEsc(mzAb(t))}</b><strong>${e ? '−' + mzF1(tot) + '<small> pts</small>' : 'sin bajas'}</strong><em>${bxEsc(quien)}</em></span>`;
+      }).join('')}</div>`;
+    }
+    function mzBajasPesoHtml(arr, playing) {
+      if (!arr.length) return '<div class="mz-empty">Ningún equipo tiene bajas con puntos de temporada en este momento.</div>';
       const max = Math.max(...arr.map((e) => e.f + e.d));
       const f1 = (v) => v.toFixed(1).replace('.', ',');
       const LIM = 6, ver = mzPesoAll ? arr : arr.slice(0, LIM);
@@ -7923,8 +7948,11 @@
       const hasMine = mzFvpGet().length > 0 || mzFavGet().length > 0;
       if (mzChFilter === 'rum' && !nTras) mzChFilter = 'all';
       if (mzChFilter === 'mine' && !hasMine) mzChFilter = 'all';
-      const cnt = (f) => (f === 'quin' ? lineups.length : f === 'rum' ? nTras : players.filter((p) => mzChFilterOk(p, f)).length);
-      const chips = (hasMine ? [['mine', '★ Míos']] : []).concat(MZ_CH_FILTERS, nTras ? [['rum', 'Traspasos']] : []).map(([k, l]) => `<button type="button" class="${k === mzChFilter ? 'on' : ''}" onclick="mzSetChFilter('${k}')">${l} <i>${cnt(k)}</i></button>`).join('');
+      const pesoArr = mzPesoCalc(players, byGames ? playing : null);
+      const pesoBy = {}; pesoArr.forEach((e) => { pesoBy[e.tm[0]] = e; });
+      if (mzChFilter === 'peso' && mzPesoModo !== 'chip') mzChFilter = 'all';
+      const cnt = (f) => (f === 'quin' ? lineups.length : f === 'rum' ? nTras : f === 'peso' ? pesoArr.length : players.filter((p) => mzChFilterOk(p, f)).length);
+      const chips = (hasMine ? [['mine', '★ Míos']] : []).concat(MZ_CH_FILTERS.slice(0, 1), mzPesoModo === 'chip' && pesoArr.length ? [['peso', '📉 Pesan']] : [], MZ_CH_FILTERS.slice(1), nTras ? [['rum', 'Traspasos']] : []).map(([k, l]) => `<button type="button" class="${k === mzChFilter ? 'on' : ''}" onclick="mzSetChFilter('${k}')">${l} <i>${cnt(k)}</i></button>`).join('');
       const seg = hasGames ? `<div class="mz-seg"><button type="button" class="${byGames ? 'on' : ''}" onclick="mzSetChAll(false)">Partidos de hoy</button><button type="button" class="${!byGames ? 'on' : ''}" onclick="mzSetChAll(true)">Toda la liga</button></div>` : '';
       const gen = mzCh.data.generado ? mzAgo(mzCh.data.generado) : '';
       let dismissed = false; try { dismissed = localStorage.getItem('mz_ch_banner') === '1'; } catch (e) { /* ok */ }
@@ -7937,6 +7965,8 @@
       if (mzChFilter === 'rum') {
         const pendHtml = pend.length ? `<div class="mz-card"><div class="mz-th"><b>⏳ Traspaso pendiente</b><span class="mz-qt">${pend.length}</span></div>${pend.map(mzChCard).join('')}</div>` : '';
         body = pendHtml + rumores.map((r) => `<div class="mz-rum"><div class="mz-rum-h"><b>${r.tipo === 'traspaso' ? '✅ Traspaso' : '🔄 Rumor'}</b><small>${bxEsc(mzAgo(r.t))}</small></div><p>${bxEsc(r.detalle)}</p>${r.tipo === 'traspaso' ? '' : '<em>Aún no confirmado: se informa según fuentes.</em>'}</div>`).join('');
+      } else if (mzChFilter === 'peso') {
+        body = mzBajasPesoHtml(pesoArr, byGames ? playing : null);
       } else if (mzChFilter === 'quin') {
         let ls = lineups;
         if (byGames) { const inG = ls.filter((l) => playing.has(l.tm[0])); ls = inG.length ? inG : ls; }
@@ -7947,7 +7977,8 @@
         const col = (t) => ((t && CX_COL[t[0]]) || ['#1F2937'])[0];
         const tcBg = (ta, tb) => (ta ? `background:linear-gradient(90deg,${col(ta)} 0%,${mlMix(col(ta), 55, '#0E0E11')} 50%,${tb ? col(tb) : mlMix(col(ta), 30, '#0E0E11')} 100%)` : '');
         const wm = (t) => (t ? `<img class="mzx-wm" src="${mzLgUrl(bxEsc(t[3]), 200)}" loading="lazy" alt="" onerror="this.remove()">` : '');
-        const group = (title, logos, arr, ta, tb) => (arr.length ? `<div class="mz-card"><div class="mz-th${ta ? ' mzx-tc' : ''}" style="${tcBg(ta, tb)}">${ta && !tb ? wm(ta) : ''}${logos}<b>${bxEsc(title)}</b><span class="mz-qt">${arr.length}</span></div>${arr.map(mzChCard).join('')}</div>` : '');
+        const verPeso = mzPesoModo === 'partido' && ['all', 'baja', 'dudoso'].includes(mzChFilter);
+        const group = (title, logos, arr, ta, tb) => (arr.length ? `<div class="mz-card"><div class="mz-th${ta ? ' mzx-tc' : ''}" style="${tcBg(ta, tb)}">${ta && !tb ? wm(ta) : ''}${logos}<b>${bxEsc(title)}</b>${verPeso && ta && !tb && pesoBy[ta[0]] ? `<span class="mzw-hb${pesoBy[ta[0]].d > pesoBy[ta[0]].f ? ' d' : ''}">−${mzF1(pesoBy[ta[0]].f + pesoBy[ta[0]].d)} pts</span>` : ''}<span class="mz-qt">${arr.length}</span></div>${verPeso && ta && tb ? mzPesoStrip(pesoBy, [ta, tb]) : ''}${arr.map(mzChCard).join('')}</div>` : '');
         const used = new Set();
         if (byGames) {
           games.forEach((g) => {
@@ -7969,8 +8000,7 @@
         const oldList = oldPlayers.filter((p) => mzChFilterOk(p, mzChFilter)).sort((x, y) => (x.t < y.t ? 1 : -1));
         if (oldList.length) body += `<details class="mz-old"><summary>Reportes anteriores (${oldList.length}) · ya pasó el día</summary>${oldList.map(mzChCard).join('')}</details>`;
       }
-      const peso = ['all', 'baja', 'dudoso'].includes(mzChFilter) ? mzBajasPesoHtml(players, byGames ? playing : null) : '';
-      box.innerHTML = mzInjToggle() + banner + `<div class="mz-chips">${chips}</div>` + (mzChFilter === 'rum' ? '' : seg + mzInjInfo(players.length, gen, MZ_ST_LEG + fresh)) + peso + body +
+      box.innerHTML = mzInjToggle() + banner + `<div class="mz-chips">${chips}</div>` + (mzChFilter === 'rum' ? '' : seg + mzInjInfo(players.length, gen, MZ_ST_LEG + fresh)) + body +
         `<a class="mz-btn" href="${MZ_CH_LINK}" target="_blank" rel="noopener">Seguir los reportes en Telegram →</a>`;
       mlFillPhotos(box);
       mzQnFill(box);
