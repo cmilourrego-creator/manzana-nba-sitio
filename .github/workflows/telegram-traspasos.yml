@@ -1,0 +1,61 @@
+name: Aviso de traspasos en Telegram
+
+on:
+  schedule:
+    # Cada 30 min: revisa noticias de ESPN (traspaso acordado) y el registro oficial de la NBA (traspaso oficial).
+    # Cada traspaso se avisa una sola vez. Si no hay nada nuevo, termina en segundos sin instalar el navegador.
+    - cron: '11,41 * * * *'
+  workflow_dispatch:
+    inputs:
+      ensayo:
+        description: 'Ensayo: solo genera las imágenes (se descargan del run), no publica'
+        type: boolean
+        default: false
+
+concurrency:
+  group: telegram-traspasos
+  cancel-in-progress: false
+
+jobs:
+  traspasos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CANAL: ${{ vars.TELEGRAM_CANAL || '@manzana_nba_reportinjury' }}
+      TELEGRAM_PRUEBA: ${{ vars.TELEGRAM_PRUEBA }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Recuperar registro de Telegram
+        uses: actions/cache/restore@v4
+        with:
+          path: estado
+          key: telegram-traspasos-${{ github.run_id }}
+          restore-keys: telegram-traspasos-
+      - name: ¿Hay traspasos nuevos?
+        id: chk
+        run: node bot/telegram-traspasos.js --chequear
+      - name: Instalar Playwright
+        if: steps.chk.outputs.toca == 'si' || inputs.ensayo
+        run: |
+          npm install --no-save playwright@1
+          npx playwright install --with-deps chromium
+      - name: Generar imagen y avisar
+        if: steps.chk.outputs.toca == 'si' || inputs.ensayo
+        run: node bot/telegram-traspasos.js ${{ inputs.ensayo && '--solo-imagen' || '' }}
+      - name: Guardar registro de Telegram
+        if: always() && steps.chk.outputs.toca == 'si' && !inputs.ensayo
+        uses: actions/cache/save@v4
+        with:
+          path: estado
+          key: telegram-traspasos-${{ github.run_id }}
+      - name: Guardar imágenes
+        if: always() && (steps.chk.outputs.toca == 'si' || inputs.ensayo)
+        uses: actions/upload-artifact@v4
+        with:
+          name: traspasos-${{ github.run_id }}
+          path: salida/
+          if-no-files-found: ignore
