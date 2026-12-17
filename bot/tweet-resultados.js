@@ -11,7 +11,7 @@ const c = require('./comun');
 const tg = require('./telegram');
 const { esc } = c;
 
-const POR_IMAGEN = 10;
+const POR_IMAGEN = 7;
 // DESTACADOS: «por-juego» (por defecto: el mejor jugador de cada partido) · un número N (los N mejores de la noche) · 0 (ninguno)
 const DEST = String(process.env.DESTACADOS || 'por-juego').trim().toLowerCase();
 const POR_JUEGO = DEST === 'por-juego' || DEST === 'juego';
@@ -127,9 +127,79 @@ function filaHTML(p, alto, estrella, hb) {
   </div>`;
 }
 
+// ---- Estilo B: cabecera roja-naranja, mitades con el color de cada equipo, escudos y fotos de los líderes ----
+function filaResB(p, h, estrella) {
+  const star = estrella && estrella.id === p.id;
+  const alta = h >= 230;            // con pocos partidos se muestran los 3 líderes de cada equipo
+  const lider = (t, l, k) => {
+    const f = c.ESCUDOS ? c.fotoDe(t.abr, l.nombre) : '';
+    const nom = alta && l.corto.length > 11 ? l.corto.replace(/^\S+\s/, '') : l.corto;   // «V. Wembanyama» → «Wembanyama»
+    return `<div class="ld">${f ? `<img class="ph" src="${esc(f)}">` : ''}<div><u>${esc(nom)}</u><span><b>${l.valor}</b> ${k}</span></div></div>`;
+  };
+  const lado = (t, der) => {
+    const col = c.colorVivo(t), esc2 = c.ESCUDOS && t.logo;
+    const lds = alta ? [['PTS', t.pts_lider], ['REB', t.reb_lider], ['AST', t.ast_lider]].filter((x) => x[1]).map(([k, l]) => lider(t, l, k)).join('')
+      : t.pts_lider ? lider(t, t.pts_lider, 'PTS') : '';
+    return `<div class="eq ${t.gana ? 'w' : 'l'} ${der ? 'der' : ''}" style="--c:${col};--t:${c.tinta(col)}">${esc2 ? `<img class="wm" src="${esc(t.logo)}">` : ''}
+      <div class="top">${esc2 ? `<img class="lgo" src="${esc(t.logo)}">` : ''}<b>${esc(t.abr)}</b><i>${esc(t.record)}</i></div>
+      <div class="bd"><div class="lds">${lds}</div><div class="pt">${t.pts}</div></div></div>`;
+  };
+  const centro = `<b class="pill">${p.ot ? 'FINAL · ' + esc(p.ot) : 'FINAL'}</b>${star ? `<strong>PARTIDO DE<br>LA NOCHE</strong><em>${esc(estrella.motivo)}</em>` : ''}`;
+  return `<div class="row ${star ? 'star' : ''} ${alta ? 'alta' : ''}" style="height:${h}px">${lado(p.visita, false)}<div class="mid">${centro}</div>${lado(p.local, true)}</div>`;
+}
+function tarjetaResultadosB(ps, fecha, pagina, paginas, estrella) {
+  const n = ps.length, h = Math.min(n <= 2 ? 470 : 330, Math.floor((1040 - 14 * (n - 1)) / Math.max(n, 1)));
+  const cuerpo = h - 50, alta = h >= 230;
+  const ph = alta ? (h >= 400 ? 92 : 64) : Math.min(64, cuerpo - 18);
+  const pt = Math.min(alta ? (h >= 400 ? 130 : 104) : 96, Math.round(cuerpo * (alta ? 0.4 : 0.78)));
+  return `<!DOCTYPE html><html><head><meta charset="utf-8">${c.FUENTES}
+<style>${c.CSS_B}
+  .list{display:flex;flex-direction:column;justify-content:${n <= 3 ? 'center' : 'flex-start'};gap:14px;padding:20px 46px 0;height:1100px}
+  .row{flex:none;display:flex;border-radius:22px;background:#121A30;border:1px solid #22305A;overflow:hidden}
+  .row.star{border:3px solid #F2C94C;box-shadow:0 0 24px rgba(242,201,76,.35)}
+  .eq{position:relative;flex:1;min-width:0;overflow:hidden;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 22%,#121A30),#121A30 85%)}
+  .top,.bd{position:relative;z-index:1}
+  .top{display:flex;align-items:center;gap:12px;height:50px;padding:0 18px;background:linear-gradient(90deg,var(--c),color-mix(in srgb,var(--c) 40%,#121A30))}
+  .der .top{flex-direction:row-reverse;background:linear-gradient(270deg,var(--c),color-mix(in srgb,var(--c) 40%,#121A30))}
+  .top b{font-family:'Archivo Black',sans-serif;font-weight:400;font-size:28px;color:var(--t)}
+  .top i{font-style:normal;font-size:16px;font-weight:800;color:var(--t);opacity:.75}
+  .bd{display:flex;align-items:center;gap:12px;height:${cuerpo}px;padding:0 18px}
+  .der .bd{flex-direction:row-reverse;text-align:right}
+  .lds{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+  .der .lds{align-items:flex-end}
+  .ld{display:flex;align-items:center;gap:10px;min-width:0;max-width:100%}
+  .der .ld{flex-direction:row-reverse}
+  .ld div{min-width:0}
+  .ph{flex:none;width:${ph}px;height:${ph}px;border-radius:50%;object-fit:cover;object-position:50% 12%;background:#1E2945;border:2px solid var(--c)}
+  .ld u{display:block;text-decoration:none;font-size:${alta ? 19 : 17}px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ld span{display:block;font-size:15px;font-weight:800;color:#C7D2FE;white-space:nowrap}
+  .ld span b{font-family:'Archivo Black',sans-serif;font-weight:400;font-size:${alta ? 22 : 20}px;color:#F2C94C}
+  .pt{flex:none;font-family:'Archivo Black',sans-serif;font-size:${pt}px;line-height:1;font-variant-numeric:tabular-nums}
+  .eq.l .pt{color:#5B6B90}
+  .eq.w .pt{color:#fff;text-shadow:0 4px 18px rgba(0,0,0,.4)}
+  .row.star .eq.w .pt{color:#F2C94C}
+  .alta .bd,.alta .der .bd{flex-direction:column;justify-content:center;gap:14px}
+  .alta .bd{align-items:flex-end}.alta .der .bd{align-items:flex-start}
+  .alta .pt{order:-1}
+  .alta .lds,.alta .der .lds{flex:none;width:100%;flex-direction:row;gap:8px;align-items:flex-start}
+  .alta .ld,.alta .der .ld{flex:1;flex-direction:column;text-align:center;gap:4px}
+  .alta .ld div{width:100%}
+  .alta .ld u{font-size:17px;letter-spacing:-.01em}
+  .mid{flex:none;width:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#0A0F1F;border-left:1px solid #22305A;border-right:1px solid #22305A;text-align:center;padding:0 8px}
+  .mid .pill{font-size:${n >= 6 ? 20 : 23}px;white-space:nowrap}
+  .mid strong{font-size:13px;font-weight:900;letter-spacing:.08em;line-height:1.2;color:#F2C94C}
+  .mid em{font-style:normal;font-size:12px;font-weight:700;color:#C4C9D4;line-height:1.2}
+</style></head><body><div class="cap">
+  ${c.cabeceraB('Resultados', `NBA${paginas > 1 ? ` ${pagina}/${paginas}` : ''}`, `<b>${esc(c.fechaLarga(fecha))}</b><br>${n} partido${n === 1 ? '' : 's'} · final`)}
+  <div class="list">${ps.map((p) => filaResB(p, h, estrella)).join('')}</div>
+  <div class="ft"><span><b>MANZANA NBA</b> · manzanabasket.com</span><span>ESPN · @manzanaNBA</span></div>
+</div></body></html>`;
+}
+
 // Estilo de los posts de Instagram de Manzana NBA: fondo azul noche, Barlow Condensed en cursiva,
 // franja de 4 colores, líneas de cancha, pie con degradado de marca.
 function tarjetaResultados(ps, fecha, pagina, paginas, estrella) {
+  if (c.ESTILO_B) return tarjetaResultadosB(ps, fecha, pagina, paginas, estrella);
   const n = ps.length;
   const compacto = n >= 6;                       // con muchos partidos el título va en una sola línea
   const top = compacto ? 330 : 440, fondo = 1180;
@@ -444,6 +514,7 @@ async function main() {
 
   const nimg = Math.min(4, Math.ceil(ps.length / POR_IMAGEN)), tam = Math.ceil(ps.length / nimg);
   const estrella = partidoDeLaNoche(ps);
+  if (c.ESTILO_B && c.ESCUDOS) await c.fotosPlanteles(ps.flatMap((p) => [p.visita.abr, p.local.abr]));
   const grupos = [];
   for (let i = 0; i < ps.length; i += tam) grupos.push(ps.slice(i, i + tam));
   const paginas = [

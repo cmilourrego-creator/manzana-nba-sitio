@@ -64,6 +64,51 @@ const logoMarca = (px, id) => LOGO.replace(/width="100" height="100"/, `width="$
 const FUENTES = `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">`;
 
+// ---------------- Estilo B (cabecera roja-naranja, colores de equipo, escudos y fotos) ----------------
+// ESTILO_IMG=clasico vuelve a los diseños anteriores; FOTOS_LES=0 quita escudos y fotos
+const ESTILO_B = process.env.ESTILO_IMG !== 'clasico';
+const ESCUDOS = process.env.FOTOS_LES !== '0';
+const rgbHex = (h) => { const m = /^#?([0-9a-f]{6})$/i.exec(String(h || '')); const n = m ? parseInt(m[1], 16) : 0x333333; return [n >> 16, (n >> 8) & 255, n & 255]; };
+const lumHex = (h) => { const [r, g, b] = rgbHex(h).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+// Color de equipo visible sobre fondo oscuro: si el principal es muy oscuro, el alternativo; si ambos, gris claro
+const colorVivo = (t) => [t.color, t.color2].find((x) => x && lumHex(x) > 0.045) || '#9CA3AF';
+const tinta = (h) => (lumHex(h) > 0.42 ? '#0B0B0F' : '#FFFFFF');
+// Fotos de jugadores desde los planteles de ESPN (una consulta por equipo y ejecución)
+const _planteles = {};
+const claveNombre = (n) => norm(n).replace(/[^a-z0-9]/g, '');
+async function fotosPlanteles(abrs) {
+  await Promise.all([...new Set(abrs)].filter((a) => a && !_planteles[a]).map(async (a) => {
+    const d = await getJSON(`${ESPN}/teams/${a.toLowerCase()}/roster`).catch(() => null);
+    const m = {};
+    for (const x of (d && d.athletes) || []) {
+      const f = (x.headshot && x.headshot.href) || (x.id ? `https://a.espncdn.com/i/headshots/nba/players/full/${x.id}.png` : '');
+      if (f) m[claveNombre(x.displayName || '')] = f;
+    }
+    _planteles[a] = m;
+  }));
+}
+function fotoDe(abr, nombre) {
+  const m = _planteles[abr] || {}, k = claveNombre(nombre || '');
+  return m[k] || (k.length > 6 && (Object.entries(m).find(([x]) => x.endsWith(k.slice(-8))) || [])[1]) || '';
+}
+const CSS_B = `
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{width:1080px;height:1350px;background:#0A0F1F;color:#fff;font-family:'Inter',sans-serif;overflow:hidden}
+  .cap{position:relative;width:1080px;height:1350px}
+  .bar{position:absolute;left:0;right:0;top:0;height:10px;z-index:1;background:linear-gradient(90deg,#E5484D 0 25%,#F59E1B 25% 50%,#F2C94C 50% 75%,#2FB86B 75%)}
+  .hd{display:flex;align-items:center;gap:22px;height:180px;padding:40px 46px 30px;background:linear-gradient(90deg,#E5484D,#FF7A1A)}
+  .hd svg{flex:none;width:96px;height:96px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.35))}
+  .hd h1{flex:1;font-family:'Archivo Black','Inter',sans-serif;font-size:62px;line-height:.92;letter-spacing:-.02em;text-transform:uppercase;white-space:nowrap;color:#fff}
+  .dt{flex:none;padding:12px 20px;border:1px solid rgba(255,255,255,.25);border-radius:16px;background:rgba(0,0,0,.28);text-align:right;font-size:16px;font-weight:800;letter-spacing:.08em;line-height:1.5;text-transform:uppercase;color:#FFE3D3}
+  .dt b{color:#fff}
+  .ft{position:absolute;left:46px;right:46px;bottom:28px;display:flex;justify-content:space-between;font-size:16px;font-weight:800;letter-spacing:.06em;color:#8B93A1;white-space:nowrap}
+  .ft b{color:#fff}
+  .lgo{flex:none;width:40px;height:40px;object-fit:contain;filter:drop-shadow(0 0 2px rgba(255,255,255,.55)) drop-shadow(0 2px 4px rgba(0,0,0,.4))}
+  .wm{position:absolute;width:240px;height:240px;object-fit:contain;opacity:.09;right:-50px;bottom:-70px;z-index:0}
+  .der .wm{right:auto;left:-50px}
+  .pill{display:inline-block;background:#F2C94C;color:#111;border-radius:999px;padding:8px 14px;font-family:'Archivo Black',sans-serif;font-weight:400;box-shadow:0 6px 18px rgba(0,0,0,.45)}`;
+const cabeceraB = (l1, l2, dt) => `<div class="bar"></div><div class="hd">${logoMarca(96)}<h1>${l1}<br>${l2}</h1><div class="dt">${dt}</div></div>`;
+
 // Renderiza páginas HTML de 1080x1350 a PNG
 async function renderizar(paginas) {
   const { chromium } = require('playwright');
@@ -205,5 +250,6 @@ function estadosLesion(les) {
 
 module.exports = {
   SOLO_IMAGEN, CHEQUEAR, FORZAR, MODO, X_ACTIVO, lesionesESPN, buscarBorrador, reprogramar, marcar, horaChile, SALIDA, esc, norm, hoyNY, fechaLarga, fechaCorta, horaCL, scoreboard, resumen, datosNBA, lesiones, posiciones,
+  ESTILO_B, ESCUDOS, colorVivo, tinta, fotosPlanteles, fotoDe, CSS_B, cabeceraB,
   aEspn, logoEquipo, logoMarca, FUENTES, getJSON, renderizar, largoX, primeroQueQuepa, publicar, estadosLesion, opt,
 };

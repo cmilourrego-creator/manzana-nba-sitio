@@ -155,20 +155,9 @@ const colorVivo = (t) => [t.color, t.color2].find((x) => x && lumHex(x) > 0.045)
 const tinta = (h) => (lumHex(h) > 0.42 ? '#0B0B0F' : '#FFFFFF');
 // Escudos y fotos de jugadores (planteles de ESPN) en la imagen de bajas
 const FOTOS_LES = process.env.FOTOS_LES !== '0'; // FOTOS_LES=0 las apaga
-const sinSig = (n) => c.norm(n).replace(/[^a-z0-9]/g, '');
 async function ponerFotos(ps, completo) {
-  const fotos = {};
-  await Promise.all(ps.flatMap((p) => [p.visita, p.local]).map(async (t) => {
-    const d = await c.getJSON(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/${t.abr.toLowerCase()}/roster`).catch(() => null);
-    for (const a of (d && d.athletes) || []) {
-      const f = (a.headshot && a.headshot.href) || (a.id ? `https://a.espncdn.com/i/headshots/nba/players/full/${a.id}.png` : '');
-      if (f) fotos[`${t.abr}|${sinSig(a.displayName || '')}`] = f;
-    }
-  }));
-  for (const [abr, rs] of Object.entries(completo)) for (const r of rs) {
-    const k = sinSig(r.nombre);
-    r.foto = fotos[`${abr}|${k}`] || Object.entries(fotos).find(([x]) => x.startsWith(abr + '|') && (x.endsWith(k.slice(-8)) && k.length > 6))?.[1] || '';
-  }
+  await c.fotosPlanteles(ps.flatMap((p) => [p.visita.abr, p.local.abr]));
+  for (const [abr, rs] of Object.entries(completo)) for (const r of rs) r.foto = c.fotoDe(abr, r.nombre);
 }
 function tarjetaLesionesColor(ps, porEquipo, fecha, info, estilo) {
   const n = ps.length;
@@ -506,6 +495,7 @@ async function main() {
   const rep = reporteLesiones(ps, les, espn, temporada);
   if (FOTOS_LES) await ponerFotos(ps, rep.completo);
   pr.claves(ps, temporada, rep.estado, pr.factoresDefensa(st));
+  if (c.ESTILO_B && c.ESCUDOS) await c.fotosPlanteles(ps.flatMap((p) => [p.visita.abr, p.local.abr]));
 
   const tam = Math.ceil(ps.length / Math.min(4, Math.ceil(ps.length / pr.POR_IMAGEN)));
   const gProy = [];

@@ -11,7 +11,7 @@
 
 const c = require('./comun');
 const { esc } = c;
-const POR_IMAGEN = 8;
+const POR_IMAGEN = 6;
 
 function partidosHoy(sb) {
   return (sb.events || []).map((ev) => {
@@ -83,7 +83,59 @@ function fila(p) {
   return `<div class="row">${lado(p.visita, false)}<div class="mid"><b>${esc(p.hora)}</b><span>${esc(p.tv || 'HORA CHILE')}</span></div>${lado(p.local, true)}</div>`;
 }
 
+// ---- Estilo B: cabecera roja-naranja, mitades con el color de cada equipo, escudo y foto del jugador clave ----
+function filaB(p, h) {
+  const lado = (t, der) => {
+    const k = t.clave, col = c.colorVivo(t);
+    const flecha = k ? (k.factor >= 1.02 ? '<s class="up">▲</s>' : k.factor <= 0.98 ? '<s class="dn">▼</s>' : '') : '';
+    const foto = c.ESCUDOS && k ? c.fotoDe(t.abr, k.nombre) : '';
+    const esc2 = c.ESCUDOS && t.logo;
+    return `<div class="eq ${der ? 'der' : ''}" style="--c:${col};--t:${c.tinta(col)}">${esc2 ? `<img class="wm" src="${esc(t.logo)}">` : ''}
+      <div class="top">${esc2 ? `<img class="lgo" src="${esc(t.logo)}">` : ''}<b>${esc(t.abr)}</b><i>${esc(t.record)}</i></div>
+      <div class="bd">${foto ? `<img class="ph" src="${esc(foto)}">` : ''}<div class="tx">${k
+        ? `<u>${k.duda ? '<em>DUDA</em>' : ''}${esc(corto(k.nombre))}</u><span><strong>${k.pts.toFixed(1)}</strong> PTS ${flecha}</span><small>${k.reb.toFixed(1)} REB · ${k.ast.toFixed(1)} AST</small>`
+        : '<u>—</u>'}</div></div></div>`;
+  };
+  return `<div class="row" style="height:${h}px">${lado(p.visita, false)}<div class="mid"><b class="pill">${esc(p.hora)}</b><span>${esc(p.tv || 'HORA CHILE')}</span></div>${lado(p.local, true)}</div>`;
+}
+function tarjetaB(ps, fecha, pag, pags) {
+  const n = ps.length, h = Math.min(220, Math.floor((1000 - 14 * (n - 1)) / Math.max(n, 1)));
+  const cuerpo = h - 52, ph = Math.min(120, cuerpo - 14);
+  return `<!DOCTYPE html><html><head><meta charset="utf-8">${c.FUENTES}
+<style>${c.CSS_B}
+  .list{display:flex;flex-direction:column;gap:14px;padding:20px 46px 0}
+  .row{display:flex;border-radius:22px;background:#121A30;border:1px solid #22305A;overflow:hidden}
+  .eq{position:relative;flex:1;min-width:0;overflow:hidden;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 22%,#121A30),#121A30 80%)}
+  .top,.bd{position:relative;z-index:1}
+  .top{display:flex;align-items:center;gap:12px;height:50px;padding:0 18px;background:linear-gradient(90deg,var(--c),color-mix(in srgb,var(--c) 40%,#121A30))}
+  .der .top{flex-direction:row-reverse;background:linear-gradient(270deg,var(--c),color-mix(in srgb,var(--c) 40%,#121A30))}
+  .top b{font-family:'Archivo Black',sans-serif;font-weight:400;font-size:28px;color:var(--t)}
+  .top i{font-style:normal;font-size:16px;font-weight:800;color:var(--t);opacity:.75}
+  .bd{display:flex;align-items:center;gap:14px;height:${cuerpo}px;padding:0 18px}
+  .der .bd{flex-direction:row-reverse;text-align:right}
+  .ph{flex:none;width:${ph}px;height:${ph}px;border-radius:50%;object-fit:cover;object-position:50% 12%;background:#1E2945;border:3px solid var(--c)}
+  .tx{min-width:0}
+  .tx u{display:block;text-decoration:none;font-size:${Math.min(24, Math.round(cuerpo * 0.2))}px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tx u em{font-style:normal;font-size:.6em;font-weight:900;letter-spacing:.06em;padding:3px 7px;border-radius:6px;background:#FFB020;color:#111;margin-right:8px;vertical-align:middle}
+  .tx span{display:block;font-size:16px;font-weight:800;color:#C7D2FE;white-space:nowrap}
+  .tx strong{font-family:'Archivo Black',sans-serif;font-weight:400;font-size:${Math.min(40, Math.round(cuerpo * 0.3))}px;color:#F2C94C}
+  .tx small{display:block;font-size:15px;font-weight:700;color:#9CA3AF;white-space:nowrap}
+  .tx s{text-decoration:none;font-size:14px}.tx s.up{color:#2FB86B}.tx s.dn{color:#FF5A60}
+  .mid{flex:none;width:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#0A0F1F;border-left:1px solid #22305A;border-right:1px solid #22305A}
+  .mid .pill{font-size:25px}
+  .mid span{font-size:12px;font-weight:900;letter-spacing:.1em;color:#F2C94C;text-transform:uppercase;text-align:center;padding:0 6px}
+  .nota{position:absolute;left:46px;right:46px;bottom:66px;font-size:16px;font-weight:600;color:#8B93A1;line-height:1.4}
+  .nota b{color:#C4C9D4}
+</style></head><body><div class="cap">
+  ${c.cabeceraB('Proyecciones', `de hoy${pags > 1 ? ` ${pag}/${pags}` : ''}`, `<b>${esc(c.fechaLarga(fecha))}</b><br>${n} partido${n === 1 ? '' : 's'} · hora Chile`)}
+  <div class="list">${ps.map((p) => filaB(p, h)).join('')}</div>
+  <div class="nota"><b>Proyección de puntos:</b> promedio de temporada ajustado por la defensa del rival (<span style="color:#2FB86B">▲</span> rival permisivo · <span style="color:#FF5A60">▼</span> rival fuerte). Sin jugadores de baja.</div>
+  <div class="ft"><span><b>MANZANA NBA</b> · manzanabasket.com</span><span>NBA.com · ESPN · @manzanaNBA</span></div>
+</div></body></html>`;
+}
+
 function tarjeta(ps, fecha, pag, pags) {
+  if (c.ESTILO_B) return tarjetaB(ps, fecha, pag, pags);
   const n = ps.length, h = Math.min(185, Math.floor((1040 - 12 * (n - 1)) / Math.max(n, 1)));
   return `<!DOCTYPE html><html><head><meta charset="utf-8">${c.FUENTES}
 <style>
@@ -149,6 +201,7 @@ async function main() {
   const [datos, les, st] = await Promise.all([c.datosNBA(), c.lesiones(), c.posiciones()]);
   if (!datos || !datos.jugadores) throw new Error('No pude leer datos_nba.json');
   claves(ps, datos.jugadores, c.estadosLesion(les), factoresDefensa(st));
+  if (c.ESTILO_B && c.ESCUDOS) await c.fotosPlanteles(ps.flatMap((p) => [p.visita.abr, p.local.abr]));
 
   const nimg = Math.min(4, Math.ceil(ps.length / POR_IMAGEN)), tam = Math.ceil(ps.length / nimg);
   const grupos = [];
