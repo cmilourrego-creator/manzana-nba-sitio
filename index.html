@@ -613,45 +613,8 @@
     @keyframes pbNow { 50% { opacity: .55; } }
     @media (prefers-reduced-motion: reduce) { .pb.nuevo, .pb-mt .now { animation: none; } }
     .pb-hd, .pb-tl { display: none; }
-    /* ---- A · Feed: filas limpias sobre negro, escudo sobre la foto ---- */
-    .est-a { gap: 0; margin-top: 2px; }
-    .est-a .pb { background: none; border: 0; border-bottom: 1px solid rgba(255,255,255,.07); border-radius: 0; min-height: 0; padding: 15px 4px 15px 6px; grid-template-columns: 60px 1fr; filter: none; }
-    .est-a .pb::before { display: none; }
-    .est-a .pb-avw, .est-a .pb-av { width: 52px; height: 52px; }
-    .est-a .pb-av { box-shadow: none; background: #1a1f29; }
-    .est-a .pb-tl { display: block; position: absolute; left: -7px; bottom: -5px; z-index: 3; width: 24px; height: 24px; object-fit: contain; filter: drop-shadow(0 1px 2px rgba(0,0,0,.9)); }
-    .est-a .pb-mt { font-size: 12px; }
-    .est-a .pb-t { font-size: 18.5px; letter-spacing: -.01em; }
-    .est-a .pb.mal .pb-t { color: #AEB8C8; }
-    .est-a .pb-s { color: #E2E8F0; font-size: 13.5px; }
-    .est-a .pb.to { background: none; border-style: solid; }
-    .est-a .pb.to .pb-av { width: 44px; height: 44px; }
-    .est-a .pb-q { padding: 14px 0 6px; border-bottom: 1px solid rgba(255,255,255,.07); color: #F7D774; }
-    .est-a .pb.nuevo { animation: pbIn .55s ease-out, pbFlash 2.4s ease-out; }
-    @keyframes pbFlash { 0%, 30% { background: rgba(242,201,76,.12); } 100% { background: transparent; } }
-    /* ---- B · Línea de tiempo: hora y marcador a la izquierda, foto sobre la línea, jugada a la derecha ---- */
-    .est-b { position: relative; gap: 4px; }
-    .est-b::before { content: ''; position: absolute; left: 83px; top: 6px; bottom: 6px; width: 2px; margin-left: -1px; background: linear-gradient(#3A4356, #1a1f29); }
-    .est-b .pb { grid-template-columns: 58px 50px 1fr; gap: 0 10px; align-items: center; min-height: 0; padding: 6px 0; background: none; border: 0; border-radius: 0; filter: none; }
-    .est-b .pb::before { display: none; }
-    .est-b .pb-hd { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; background: none; }
-    .est-b .pb-hd img, .est-b .pb-hd b, .est-b .pb-hd .wpi { display: none; }
-    .est-b .pb-hd .ck { font-weight: 900; font-size: 13px; color: #fff; white-space: nowrap; }
-    .est-b .pb-hd .sc { font-weight: 800; font-size: 11.5px; color: #8A94A8; }
-    .est-b .pb-avw, .est-b .pb-av, .est-b .pb.to .pb-av { width: 48px; height: 48px; justify-self: center; }
-    .est-b .pb-av { box-shadow: 0 0 0 3px var(--pc), 0 0 0 6px #0b0e14; }
-    .est-b .pb > div:last-child { padding: 10px 12px; border-radius: 14px; background: linear-gradient(100deg, var(--pc2, #141922), #10141b 85%); border: 1px solid rgba(255,255,255,.07); }
-    .est-b .pb.mal > div:last-child { background: #12161f; }
-    .est-b .pb-mt { font-size: 0; min-height: 0; }
-    .est-b .pb-mt > :not(.wpi) { display: none; }
-    .est-b .pb-mt { gap: 0; }
-    .est-b .pb-mt .wpi { font-size: 11px; margin: 0 0 4px; }
-    .est-b .pb-mt:not(:has(.wpi)) { display: none; }
-    .est-b .pb-t { font-size: 16px; margin-top: 0; }
-    .est-b .pb-s { font-size: 12.5px; }
-    .est-b .pb.to > div:last-child { border-style: dashed; }
-    .est-b .pb-q { align-self: flex-start; margin-left: 52px; position: relative; z-index: 1; background: #0b0e14; padding: 6px 12px; border: 1px solid #2A3242; border-radius: 99px; color: #F7D774; }
-    /* ---- C · Franja de color (como las imágenes del bot) ---- */
+    /* ---- Jugadas: franja de color del equipo (como las imágenes del bot) ---- */
+    .pb-t .pb-d { font-weight: 700; font-size: 13px; color: #8A94A8; white-space: nowrap; }
     .est-c { gap: 10px; }
     .est-c .pb { grid-template-columns: 54px 1fr; gap: 10px 12px; padding: 0 12px 12px; min-height: 0; background: #121A30; border: 1px solid #22305A; border-radius: 18px; overflow: hidden; filter: none; }
     .est-c .pb::before { display: none; }
@@ -4761,21 +4724,29 @@
     function bxPerLong(n) { return n <= 4 ? `${BX_ORD[n]} cuarto` : (n === 5 ? 'tiempo extra' : `${n - 4}º tiempo extra`); }
     function bxShotEs(type, text, val) {
       // Se lee solo la descripción de la jugada (sin el nombre del jugador: «Tipton», «Hooker»... no deben activar palabras clave)
+      // Términos de transmisión latinoamericana: clavada, bombita, bandeja, tiro en suspensión, paso atrás
       const t = `${type} ${String(text).replace(/^.*?\b(makes|misses)\b/i, '')}`.toLowerCase();
       const ft = (text.match(/(\d+)-foot/) || [])[1];
       const m = ft ? `${(Number(ft) * 0.3048).toFixed(1).replace('.', ',')} m` : '';
-      const dist = m ? ` de ${m}` : '';
-      const bank = /bank/.test(t) ? ' con tablero' : '';
-      const mod = (/step ?back/.test(t) ? ' en step-back' : /fade ?away/.test(t) ? ' en fadeaway' : /pull ?up/.test(t) ? ' tras bote' : /turnaround/.test(t) ? ' en giro' : /running/.test(t) ? ' en carrera' : '') + bank;
-      if (val === 3) return /heave/.test(t) ? '<span class="x3">Triple</span> desde media cancha' : `<span class="x3">Triple</span>${mod}${dist}`;
-      if (/alley ?oop/.test(t)) return /dunk/.test(t) ? 'Alley-oop con mate' : 'Alley-oop';
-      if (/dunk/.test(t)) return /putback|\btip\b/.test(t) ? 'Mate de palmeo' : /reverse/.test(t) ? 'Mate reverso' : 'Mate';
-      if (/putback|\btip\b/.test(t)) return 'Palmeo';
-      if (/hook/.test(t)) return `Gancho${/turnaround/.test(t) ? ' en giro' : ''}${bank}${dist}`;
-      if (/layup|finger roll/.test(t)) return /reverse/.test(t) ? 'Bandeja reversa' : 'Bandeja';
-      if (/float/.test(t)) return `Floater${bank}${dist}`;
+      const dist = m ? ` <span class="pb-d">· ${m}</span>` : '';
+      const bank = /bank/.test(t) ? ' a tablero' : '';
+      const pen = /driving/.test(t), corte = /cutting/.test(t), carr = /running/.test(t), reb = /putback/.test(t);
+      const como = pen ? ' en penetración' : corte ? ' tras corte' : carr ? ' en carrera' : '';
+      if (val === 3) {
+        if (/heave/.test(t)) return '<span class="x3">Triple</span> desde media cancha';
+        const mod = /step ?back/.test(t) ? ' con paso atrás' : /fade ?away/.test(t) ? ' en fadeaway' : /turnaround/.test(t) ? ' con giro' : carr ? ' en carrera' : '';
+        return `<span class="x3">Triple</span>${mod}${bank}${dist}`;
+      }
+      if (/alley ?oop/.test(t)) return /dunk/.test(t) ? 'Alley-oop y clavada' : 'Alley-oop';
+      if (/dunk/.test(t)) return reb || /\btip\b/.test(t) ? 'Clavada tras rebote' : /reverse/.test(t) ? 'Clavada de reversa' : `Clavada${como}`;
+      if (/\btip\b/.test(t)) return 'Palmeo';
+      if (/hook/.test(t)) return `Gancho${/turnaround/.test(t) ? ' con giro' : pen ? ' en penetración' : ''}${bank}${dist}`;
+      if (/layup|finger roll/.test(t)) return reb ? 'Bandeja tras rebote' : /reverse/.test(t) ? 'Bandeja de reversa' : `Bandeja${como}`;
+      if (/float/.test(t)) return `Bombita${pen ? ' en penetración' : ''}${bank}${dist}`;
       if (/heave/.test(t)) return 'Tiro desde media cancha';
-      return `Tiro${mod}${dist}`;
+      if (reb) return 'Doble tras rebote';
+      const mod = /step ?back/.test(t) ? ' con paso atrás' : /fade ?away/.test(t) ? ' en fadeaway' : /turnaround/.test(t) ? ' con giro' : como;
+      return `${mod ? 'Tiro' : 'Tiro en suspensión'}${mod}${bank}${dist}`;
     }
     function bxPlaysHtml(c) {
       const plays = c.plays || [];
@@ -4862,7 +4833,7 @@
         const ast = (txt.match(/\(([^()]+?) assists\)/i) || [])[1];
         let who = pid, sec = '', team = tid, title = '', sub = '';
         const tags = [];
-        const linea = (id) => { const s0 = st[id] || { pts: 0, fgm: 0, fga: 0 }; return `${s0.pts} pts${s0.fga ? ` · ${s0.fgm}/${s0.fga} en tiros` : ''}`; };
+        const linea = (id) => { const s0 = st[id] || { pts: 0, fgm: 0, fga: 0 }; return `${s0.pts}&nbsp;pts${s0.fga ? ` · ${s0.fgm}/${s0.fga}&nbsp;en&nbsp;tiros` : ''}`; };
         const nom = (id, alt) => bxEsc(shortN(names[id]?.full || alt || ''));
         // Hito: cruza 30, 40, 50 o 60 puntos con esta jugada
         const ptsNow = st[pid]?.pts || 0, before = ptsNow - val;
@@ -4880,7 +4851,7 @@
         } else if (kind === 'fg') {
           title = bxShotEs(typ, txt, val);
           const s0 = st[pid] || { t3: 0 };
-          sub = `${nom(pid, txt.split(' makes')[0])} · <em>${linea(pid)}${s0.t3 ? ` · ${s0.t3} triple${s0.t3 > 1 ? 's' : ''}` : ''}</em>`;
+          sub = `${nom(pid, txt.split(' makes')[0])} · <em>${linea(pid)}${s0.t3 ? ` · ${s0.t3}&nbsp;triple${s0.t3 > 1 ? 's' : ''}` : ''}</em>`;
           if (ast) { sub += `<br><em>Asistencia de ${bxEsc(shortN(ast))}</em>`; sec = pid2 || idDe(ast); }
           if (hito) tags.push(['cl', `🏆 Llega a ${hito} pts`]);
           if ((streak[pid] || 0) >= 4) tags.push(['hot', `🔥 ${streak[pid]} canastas seguidas`]);
@@ -4969,7 +4940,7 @@
       }).join('');
     }
     const bxSeen = { ev: null, ids: new Set() };
-    let bxPbEst = (() => { try { return localStorage.getItem('mzPbEst') || ''; } catch (e) { return ''; } })();
+    const bxPbEst = 'c';   // diseño elegido: franja de color del equipo
     /*************************************************************************
      * RESUMEN DEL PARTIDO: todo sale de la jugada por jugada de ESPN, sin cuotas ni apuestas.
      *************************************************************************/
