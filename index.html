@@ -612,6 +612,66 @@
     @keyframes pbGlow { 0%, 30% { box-shadow: 0 0 0 2px rgba(242,201,76,.75); } 100% { box-shadow: 0 0 0 0 rgba(242,201,76,0); } }
     @keyframes pbNow { 50% { opacity: .55; } }
     @media (prefers-reduced-motion: reduce) { .pb.nuevo, .pb-mt .now { animation: none; } }
+    .pb-hd, .pb-tl { display: none; }
+    /* ---- A · Feed: filas limpias sobre negro, escudo sobre la foto ---- */
+    .est-a { gap: 0; margin-top: 2px; }
+    .est-a .pb { background: none; border: 0; border-bottom: 1px solid rgba(255,255,255,.07); border-radius: 0; min-height: 0; padding: 15px 4px 15px 6px; grid-template-columns: 60px 1fr; filter: none; }
+    .est-a .pb::before { display: none; }
+    .est-a .pb-avw, .est-a .pb-av { width: 52px; height: 52px; }
+    .est-a .pb-av { box-shadow: none; background: #1a1f29; }
+    .est-a .pb-tl { display: block; position: absolute; left: -7px; bottom: -5px; z-index: 3; width: 24px; height: 24px; object-fit: contain; filter: drop-shadow(0 1px 2px rgba(0,0,0,.9)); }
+    .est-a .pb-mt { font-size: 12px; }
+    .est-a .pb-t { font-size: 18.5px; letter-spacing: -.01em; }
+    .est-a .pb.mal .pb-t { color: #AEB8C8; }
+    .est-a .pb-s { color: #E2E8F0; font-size: 13.5px; }
+    .est-a .pb.to { background: none; border-style: solid; }
+    .est-a .pb.to .pb-av { width: 44px; height: 44px; }
+    .est-a .pb-q { padding: 14px 0 6px; border-bottom: 1px solid rgba(255,255,255,.07); color: #F7D774; }
+    .est-a .pb.nuevo { animation: pbIn .55s ease-out, pbFlash 2.4s ease-out; }
+    @keyframes pbFlash { 0%, 30% { background: rgba(242,201,76,.12); } 100% { background: transparent; } }
+    /* ---- B · Línea de tiempo: hora y marcador a la izquierda, foto sobre la línea, jugada a la derecha ---- */
+    .est-b { position: relative; gap: 4px; }
+    .est-b::before { content: ''; position: absolute; left: 83px; top: 6px; bottom: 6px; width: 2px; margin-left: -1px; background: linear-gradient(#3A4356, #1a1f29); }
+    .est-b .pb { grid-template-columns: 58px 50px 1fr; gap: 0 10px; align-items: center; min-height: 0; padding: 6px 0; background: none; border: 0; border-radius: 0; filter: none; }
+    .est-b .pb::before { display: none; }
+    .est-b .pb-hd { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; background: none; }
+    .est-b .pb-hd img, .est-b .pb-hd b, .est-b .pb-hd .wpi { display: none; }
+    .est-b .pb-hd .ck { font-weight: 900; font-size: 13px; color: #fff; white-space: nowrap; }
+    .est-b .pb-hd .sc { font-weight: 800; font-size: 11.5px; color: #8A94A8; }
+    .est-b .pb-avw, .est-b .pb-av, .est-b .pb.to .pb-av { width: 48px; height: 48px; justify-self: center; }
+    .est-b .pb-av { box-shadow: 0 0 0 3px var(--pc), 0 0 0 6px #0b0e14; }
+    .est-b .pb > div:last-child { padding: 10px 12px; border-radius: 14px; background: linear-gradient(100deg, var(--pc2, #141922), #10141b 85%); border: 1px solid rgba(255,255,255,.07); }
+    .est-b .pb.mal > div:last-child { background: #12161f; }
+    .est-b .pb-mt { font-size: 0; min-height: 0; }
+    .est-b .pb-mt > :not(.wpi) { display: none; }
+    .est-b .pb-mt { gap: 0; }
+    .est-b .pb-mt .wpi { font-size: 11px; margin: 0 0 4px; }
+    .est-b .pb-mt:not(:has(.wpi)) { display: none; }
+    .est-b .pb-t { font-size: 16px; margin-top: 0; }
+    .est-b .pb-s { font-size: 12.5px; }
+    .est-b .pb.to > div:last-child { border-style: dashed; }
+    .est-b .pb-q { align-self: flex-start; margin-left: 52px; position: relative; z-index: 1; background: #0b0e14; padding: 6px 12px; border: 1px solid #2A3242; border-radius: 99px; color: #F7D774; }
+    /* ---- C · Franja de color (como las imágenes del bot) ---- */
+    .est-c { gap: 10px; }
+    .est-c .pb { grid-template-columns: 54px 1fr; gap: 10px 12px; padding: 0 12px 12px; min-height: 0; background: #121A30; border: 1px solid #22305A; border-radius: 18px; overflow: hidden; filter: none; }
+    .est-c .pb::before { display: none; }
+    .est-c .pb-hd { display: flex; grid-column: 1 / -1; align-items: center; gap: 8px; height: 38px; margin: 0 -12px; padding: 0 12px; background: linear-gradient(90deg, var(--pc), color-mix(in srgb, var(--pc) 30%, #121A30)); }
+    .est-c .pb-hd img { width: 22px; height: 22px; object-fit: contain; filter: drop-shadow(0 0 2px rgba(255,255,255,.6)); }
+    .est-c .pb-hd b { font: 900 15px Inter, sans-serif; letter-spacing: .02em; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+    .est-c .pb-hd .sc { font-weight: 900; font-size: 13px; color: rgba(255,255,255,.85); }
+    .est-c .pb-hd .ck { margin-left: auto; background: #F2C94C; color: #111; font-weight: 900; font-size: 11.5px; padding: 3px 9px; border-radius: 99px; }
+    .est-c .pb-hd .wpi { font-weight: 900; font-size: 11.5px; padding: 3px 8px; border-radius: 99px; }
+    .est-c .pb-hd .wpi.up { color: #04140d; background: #6EE7B7; } .est-c .pb-hd .wpi.dn { color: #2a0710; background: #FDA4AF; }
+    .est-c .pb-mt { display: none; }
+    .est-c .pb-avw, .est-c .pb-av { width: 54px; height: 54px; }
+    .est-c .pb-av { box-shadow: 0 0 0 3px var(--pc); }
+    .est-c .pb-t { margin-top: 0; }
+    .est-c .pb.mal .pb-hd { background: linear-gradient(90deg, color-mix(in srgb, var(--pc) 55%, #3a4150), #1a2034); }
+    .est-c .pb.mal .pb-t { color: #CBD5E1; }
+    .est-c .pb.to { border-style: dashed; background: #10162a; }
+    .est-c .pb.to .pb-hd { background: linear-gradient(90deg, color-mix(in srgb, var(--pc) 45%, #2a3140), #141a2c); }
+    .est-c .pb-q { color: #F7D774; }
+
     .pb-f button { padding-left: 6px; padding-right: 6px; }
     .pb-tags span.hot { background: rgba(251,113,133,.14); color: #FDA4AF; }
     .pb-tags span.run { background: rgba(52,211,153,.13); color: #6EE7B7; }
@@ -4892,7 +4952,9 @@
         if (x.to) {
           const ti = tInfo[x.tid] || {}, hayEq = !!ti.ab;
           const pausa = idx === 0 && boxscoreIsLive;   // la última jugada es un tiempo muerto y el partido sigue: el juego está parado ahora mismo
-          return `<div class="pb to${cls}" style="--pc:${ti.col || '#64748B'};--pc2:${mlMix(ti.bg || '#334155', 80, '#10141b')}"><div class="pb-av to-av">${ti.logo ? `<img src="${bxEsc(ti.logo)}" alt="" loading="lazy" onerror="this.remove()">` : '<span>⏸</span>'}</div><div><div class="pb-mt">${awLogo ? `<img src="${bxEsc(awLogo)}" alt="">` : ''}<b>${x.aS}</b>-<b>${x.hS}</b>${hmLogo ? `<img src="${bxEsc(hmLogo)}" alt="">` : ''}<i>·</i>${bxPer(x.per)} ${bxEsc(x.clock)}</div><div class="pb-t">${x.corto ? 'Tiempo muerto corto' : 'Tiempo muerto'}</div><div class="pb-s">${hayEq ? `Lo pide ${bxEsc(ti.name || ti.ab)}` : 'Pausa oficial'}</div>${pausa ? '<div class="pb-tags"><span class="pz">⏸ Juego en pausa</span></div>' : ''}</div></div>`;
+          const sideT = x.tid === awId ? ' aw' : x.tid === hmId ? ' hm' : ' cen';
+          const hdT = `<div class="pb-hd">${ti.logo ? `<img src="${bxEsc(ti.logo)}" alt="">` : ''}<b>${bxEsc(ti.ab || 'NBA')}</b><span class="sc">${x.aS}-${x.hS}</span><span class="ck">${bxPer(x.per)} ${bxEsc(x.clock)}</span></div>`;
+          return `<div class="pb to${sideT}${cls}" style="--pc:${ti.col || '#64748B'};--pc2:${mlMix(ti.bg || '#334155', 80, '#10141b')}">${hdT}<div class="pb-av to-av">${ti.logo ? `<img src="${bxEsc(ti.logo)}" alt="" loading="lazy" onerror="this.remove()">` : '<span>⏸</span>'}</div><div><div class="pb-mt">${awLogo ? `<img src="${bxEsc(awLogo)}" alt="">` : ''}<b>${x.aS}</b>-<b>${x.hS}</b>${hmLogo ? `<img src="${bxEsc(hmLogo)}" alt="">` : ''}<i>·</i>${bxPer(x.per)} ${bxEsc(x.clock)}</div><div class="pb-t">${x.corto ? 'Tiempo muerto corto' : 'Tiempo muerto'}</div><div class="pb-s">${hayEq ? `Lo pide ${bxEsc(ti.name || ti.ab)}` : 'Pausa oficial'}</div>${pausa ? '<div class="pb-tags"><span class="pz">⏸ Juego en pausa</span></div>' : ''}</div></div>`;
         }
         if (x.q) return `<div class="pb-q">${x.fin ? 'Final' : `Fin del ${bxPerLong(x.per)}`} <span>· ${x.aS}-${x.hS}</span></div>`;
         const ti = tInfo[x.tid] || {}, nm = names[x.who] || {};
@@ -4901,10 +4963,13 @@
         const ahora = boxscoreIsLive && x === primero ? '<span class="now">AHORA</span>' : '';
         const wpi = Math.abs(x.imp || 0) >= 0.5 ? `<span class="wpi ${x.imp > 0 ? 'up' : 'dn'}" title="Cambio en la probabilidad de ganar de ${bxEsc(ti.ab || '')}">${x.imp > 0 ? '▲' : '▼'} ${Math.abs(x.imp).toFixed(1).replace('.', ',')}%</span>` : '';
         const mal = x.kind === 'miss' || x.kind === 'tov' ? ' mal' : '';
-        return `<div class="pb${mal}${cls}" style="--pc:${ti.col || '#334155'};--pc2:${mlMix(ti.bg || '#334155', 80, '#10141b')}"><div class="pb-avw"><div class="pb-av"><span>${bxEsc(bxInitials(nm.full || ''))}</span>${ph ? `<img src="${bxEsc(ph)}" alt="" loading="lazy" onload="if(this.previousElementSibling)this.previousElementSibling.style.opacity=0" onerror="this.remove()">` : ''}</div>${ph2 ? `<img class="pb-av2" src="${bxEsc(ph2)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</div><div><div class="pb-mt">${awLogo ? `<img src="${bxEsc(awLogo)}" alt="">` : ''}<b class="${ld === 'a' ? 'ld' : ''}">${x.aS}</b>-<b class="${ld === 'h' ? 'ld' : ''}">${x.hS}</b>${hmLogo ? `<img src="${bxEsc(hmLogo)}" alt="">` : ''}<i>·</i>${bxPer(x.per)} ${bxEsc(x.clock)}${wpi}</div><div class="pb-t">${x.title}</div><div class="pb-s">${x.sub}</div>${x.tags.length || ahora ? `<div class="pb-tags">${ahora}${x.tags.map((g) => `<span class="${g[0]}">${bxEsc(g[1])}</span>`).join('')}</div>` : ''}</div></div>`;
+        const side = x.tid === awId ? ' aw' : ' hm';
+        const hd = `<div class="pb-hd">${ti.logo ? `<img src="${bxEsc(ti.logo)}" alt="">` : ''}<b>${bxEsc(ti.ab || '')}</b><span class="sc">${x.aS}-${x.hS}</span><span class="ck">${bxPer(x.per)} ${bxEsc(x.clock)}</span>${wpi}</div>`;
+        return `<div class="pb${mal}${side}${cls}" style="--pc:${ti.col || '#334155'};--pc2:${mlMix(ti.bg || '#334155', 80, '#10141b')}">${hd}<div class="pb-avw">${ti.logo ? `<img class="pb-tl" src="${bxEsc(ti.logo)}" alt="">` : ''}<div class="pb-av"><span>${bxEsc(bxInitials(nm.full || ''))}</span>${ph ? `<img src="${bxEsc(ph)}" alt="" loading="lazy" onload="if(this.previousElementSibling)this.previousElementSibling.style.opacity=0" onerror="this.remove()">` : ''}</div>${ph2 ? `<img class="pb-av2" src="${bxEsc(ph2)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</div><div><div class="pb-mt">${awLogo ? `<img src="${bxEsc(awLogo)}" alt="">` : ''}<b class="${ld === 'a' ? 'ld' : ''}">${x.aS}</b>-<b class="${ld === 'h' ? 'ld' : ''}">${x.hS}</b>${hmLogo ? `<img src="${bxEsc(hmLogo)}" alt="">` : ''}<i>·</i>${bxPer(x.per)} ${bxEsc(x.clock)}${wpi}</div><div class="pb-t">${x.title}</div><div class="pb-s">${x.sub}</div>${x.tags.length || ahora ? `<div class="pb-tags">${ahora}${x.tags.map((g) => `<span class="${g[0]}">${bxEsc(g[1])}</span>`).join('')}</div>` : ''}</div></div>`;
       }).join('');
     }
     const bxSeen = { ev: null, ids: new Set() };
+    let bxPbEst = (() => { try { return localStorage.getItem('mzPbEst') || ''; } catch (e) { return ''; } })();
     /*************************************************************************
      * RESUMEN DEL PARTIDO: todo sale de la jugada por jugada de ESPN, sin cuotas ni apuestas.
      *************************************************************************/
@@ -5098,7 +5163,7 @@
       if (boxscoreTeamIdx === 2) {
         const fb = (v, t) => `<button type="button" class="${bxPlayFilter === v ? 'on' : ''}" onclick="setBxPlayFilter('${v}')">${t}</button>`;
         const pf = `<div class="pb-f">${fb('dest', 'Destacadas')}${(c.wp || []).length ? fb('clave', '⚡ Clave') : ''}${fb('todas', 'Todas')}${fb('a', bxEsc(c.away?.team?.abbreviation || 'Visita'))}${fb('h', bxEsc(c.home?.team?.abbreviation || 'Local'))}</div>`;
-        body.innerHTML = `<div class="bx" style="--tcx:#121620;--tcx2:#121620"><div class="bx-head">${scoreHtml}<div class="bx-ctl"><div class="bx-tabs t4">${tabsAll}</div></div>${pf}</div><div class="pb-list">${bxPlaysHtml(c)}</div></div>`;
+        body.innerHTML = `<div class="bx" style="--tcx:#121620;--tcx2:#121620"><div class="bx-head">${scoreHtml}<div class="bx-ctl"><div class="bx-tabs t4">${tabsAll}</div></div>${pf}</div><div class="pb-list${bxPbEst ? ' est-' + bxPbEst : ''}">${bxPlaysHtml(c)}</div></div>`;
         body.scrollTop = prev;
         return;
       }
