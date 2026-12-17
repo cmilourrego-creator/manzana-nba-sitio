@@ -21,7 +21,7 @@ function partidosHoy(sb) {
       const t = comp.competitors.find((x) => x.homeAway === lado);
       return {
         abr: t.team.abbreviation, nombre: t.team.shortDisplayName || t.team.abbreviation, completo: t.team.displayName || '',
-        logo: t.team.logo || c.logoEquipo(t.team.abbreviation), color: '#' + (t.team.color || '333333'),
+        logo: t.team.logo || c.logoEquipo(t.team.abbreviation), color: '#' + (t.team.color || '333333'), color2: '#' + (t.team.alternateColor || 'cccccc'),
         record: t.records?.find((r) => r.type === 'total' || r.name === 'overall')?.summary || '',
       };
     };

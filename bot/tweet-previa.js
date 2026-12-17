@@ -147,8 +147,125 @@ function filaLes(p, porEquipo, completo) {
   return `<div class="row">${lado(p.visita, false)}<div class="mid"><b>${esc(p.hora)}</b><span>@</span></div>${lado(p.local, true)}</div>`;
 }
 
+// ---- Estilos de color (ESTILO_LES=A|B|C): colores de cada equipo, sin escudos ----
+const rgbHex = (h) => { const m = /^#?([0-9a-f]{6})$/i.exec(String(h || '')); const n = m ? parseInt(m[1], 16) : 0x333333; return [n >> 16, (n >> 8) & 255, n & 255]; };
+const lumHex = (h) => { const [r, g, b] = rgbHex(h).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+// Color de equipo que se vea sobre fondo oscuro: si el principal es muy oscuro, el alternativo; si ambos, gris claro
+const colorVivo = (t) => [t.color, t.color2].find((x) => x && lumHex(x) > 0.045) || '#9CA3AF';
+const tinta = (h) => (lumHex(h) > 0.42 ? '#0B0B0F' : '#FFFFFF');
+function tarjetaLesionesColor(ps, porEquipo, fecha, info, estilo) {
+  const n = ps.length;
+  const filas = (t) => (porEquipo[t.abr] || []).length + (info.completo && (info.completo[t.abr] || []).length > (porEquipo[t.abr] || []).length ? 1 : 0);
+  const total = ps.map((p) => Math.max(1, filas(p.visita), filas(p.local))).reduce((a, b) => a + b, 0);
+  const sep = estilo === 'B' ? 16 : 14;
+  const fijo = estilo === 'B' ? 96 : 92;
+  const disp = 1060 - sep * (n - 1);
+  const porLinea = Math.max(24, Math.min(62, Math.floor((disp - n * fijo) / total)));
+  const fs = Math.min(25, Math.round(porLinea * 0.58));
+  const totPartidos = info.partidos || n;
+  const pag = info.paginas > 1 ? ` · ${info.pag}/${info.paginas}` : '';
+  const tot = info.bajas != null ? `${info.bajas} baja${info.bajas === 1 ? '' : 's'}${info.dudas ? ` · ${info.dudas} duda${info.dudas === 1 ? '' : 's'}` : ''}` : '';
+  const lado = (t, der) => {
+    const ls = porEquipo[t.abr] || [];
+    const mas = info.completo ? ((info.completo[t.abr] || []).length - ls.length) : 0;
+    const etq = (r) => (estilo === 'C' ? `<u class="${r.estado}">${r.estado === 'baja' ? 'FUERA' : 'DUDA'}</u>` : `<i class="${r.estado}"></i>`);
+    const items = ls.length
+      ? ls.map((r) => `<li class="${r.estado}">${etq(r)}<span>${esc(corto(r.nombre))}${r.parte ? ` <em>· ${esc(r.parte)}</em>` : ''}</span></li>`).join('')
+        + (mas > 0 ? `<li class="mas"><span>+${mas} más</span></li>` : '')
+      : '<li class="ok"><span>Sin bajas importantes</span></li>';
+    const col = colorVivo(t);
+    return `<div class="eq ${der ? 'der' : ''}" style="--c:${col};--t:${tinta(col)}"><div class="top"><b class="tag">${esc(t.abr)}</b></div><ul>${items}</ul></div>`;
+  };
+  const fila = (p) => `<div class="row" style="--a:${colorVivo(p.visita)};--b:${colorVivo(p.local)}">${lado(p.visita, false)}<div class="mid"><b>${esc(p.hora)}</b><span>VS</span></div>${lado(p.local, true)}</div>`;
+  const css = {
+    A: `body{background:radial-gradient(120% 60% at 50% -10%,#3A0D12 0,#07070A 55%)}
+  .hd h1{background:linear-gradient(90deg,#FFFFFF,#FFD7D9);-webkit-background-clip:text;color:transparent}
+  .hd h1 span{background:linear-gradient(90deg,#FF4D57,#FF9F1C 60%,#FFD23F);-webkit-background-clip:text;color:transparent}
+  .dt{border-color:#5A1A20;background:#1A0A0D}
+  .row{border-radius:22px;padding:14px 22px;border:1px solid #26262E;border-left:10px solid var(--a);border-right:10px solid var(--b);
+    background:linear-gradient(90deg,color-mix(in srgb,var(--a) 34%,#0A0A0E) 0%,#111117 42%,#111117 58%,color-mix(in srgb,var(--b) 34%,#0A0A0E) 100%)}
+  .tag{display:inline-block;padding:4px 14px;border-radius:10px;background:var(--c);color:var(--t);font-size:26px}
+  li i{width:13px;height:13px;border-radius:50%}
+  li i.baja{background:#FF4D57;box-shadow:0 0 10px #FF4D57}li i.dudoso{background:#FFB020;box-shadow:0 0 10px #FFB020}
+  .mid b{color:#FFD23F}`,
+    B: `body{background:#0A0F1F}
+  .bar{height:16px}
+  .hd{background:linear-gradient(90deg,#E5484D,#FF7A1A);margin:16px 0 0;height:168px;padding:30px 46px}
+  .hd h1,.hd h1 span{color:#fff}.hd svg{filter:drop-shadow(0 4px 10px rgba(0,0,0,.35))}
+  .dt{background:rgba(0,0,0,.28);border-color:rgba(255,255,255,.25);color:#FFE3D3}
+  .list{padding-top:20px}
+  .row{border-radius:22px;padding:0 0 12px;background:#121A30;border:1px solid #22305A;overflow:hidden;flex-wrap:wrap}
+  .eq{padding:0 18px}
+  .top{height:50px;margin:0 -18px 6px;padding:0 18px;background:linear-gradient(90deg,var(--c),color-mix(in srgb,var(--c) 40%,#121A30))}
+  .eq.der .top{background:linear-gradient(270deg,var(--c),color-mix(in srgb,var(--c) 40%,#121A30))}
+  .tag{color:var(--t);font-size:28px}
+  .mid{background:#0A0F1F;border-left:1px solid #22305A;border-right:1px solid #22305A;margin-bottom:-12px}
+  .mid b{color:#fff}.mid span{color:#F2C94C}
+  li{margin:4px 0}
+  li.baja span,li.dudoso span{padding:2px 14px;border-radius:999px;line-height:1.35}
+  li.baja span{background:rgba(229,72,77,.22);border:1.5px solid rgba(255,90,96,.75)}
+  li.dudoso span{background:rgba(245,158,27,.2);border:1.5px solid rgba(255,176,32,.8)}
+  li i{display:none}
+  li em{color:#C7D2FE}`,
+    C: `body{background:linear-gradient(180deg,#0B0B10,#141018)}
+  .hd h1 span{color:#F2C94C}
+  .dt{border-color:#4A3D12;background:#17140A;color:#E8D28A}
+  .row{border-radius:22px;padding:14px 22px;border:1px solid rgba(255,255,255,.08);
+    background:linear-gradient(90deg,color-mix(in srgb,var(--a) 55%,#08080B) 0%,color-mix(in srgb,var(--a) 30%,#08080B) 49.8%,color-mix(in srgb,var(--b) 30%,#08080B) 50.2%,color-mix(in srgb,var(--b) 55%,#08080B) 100%)}
+  .tag{font-size:32px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+  .mid{width:132px}
+  .mid b{background:#F2C94C;color:#111;border-radius:999px;padding:10px 16px;font-size:26px;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+  .mid span{color:rgba(255,255,255,.7)}
+  u{flex:none;text-decoration:none;font-size:13px;font-weight:900;letter-spacing:.06em;padding:3px 8px;border-radius:7px}
+  u.baja{background:#E5484D;color:#fff}u.dudoso{background:#F59E1B;color:#111}
+  li em{color:rgba(255,255,255,.72)}
+  li.ok,li.mas{color:rgba(255,255,255,.6)}`,
+  }[estilo];
+  return `<!DOCTYPE html><html><head><meta charset="utf-8">${c.FUENTES}
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{width:1080px;height:1350px;color:#fff;font-family:'Inter',sans-serif;overflow:hidden}
+  .cap{position:relative;width:1080px;height:1350px}
+  .bar{position:absolute;left:0;right:0;top:0;height:12px;background:linear-gradient(90deg,#E5484D 0 25%,#F59E1B 25% 50%,#F2C94C 50% 75%,#2FB86B 75%)}
+  .hd{display:flex;align-items:center;gap:22px;height:176px;padding:44px 46px 22px}
+  .hd svg{flex:none;width:96px;height:96px}
+  .hd h1{flex:1;font-family:'Archivo Black','Inter',sans-serif;font-size:62px;line-height:.92;letter-spacing:-.02em;text-transform:uppercase;white-space:nowrap}
+  .dt{flex:none;padding:12px 20px;border:1px solid #1F1F24;border-radius:16px;text-align:right;font-size:16px;font-weight:800;letter-spacing:.08em;line-height:1.5;text-transform:uppercase;color:#9CA3AF}
+  .dt b{color:#fff}
+  .list{display:flex;flex-direction:column;gap:${sep}px;padding:4px 46px 0}
+  .row{display:flex;align-items:stretch}
+  .eq{flex:1;min-width:0}.eq.der{text-align:right}
+  .top{display:flex;align-items:center;height:46px}.eq.der .top{justify-content:flex-end}
+  .tag{font-family:'Archivo Black',sans-serif;font-weight:400;font-size:30px}
+  ul{list-style:none;margin-top:6px}
+  li{display:flex;align-items:center;gap:10px;height:${porLinea}px;font-size:${fs}px;font-weight:700;white-space:nowrap}
+  .eq.der li{flex-direction:row-reverse}
+  li span{overflow:hidden;text-overflow:ellipsis}
+  li em{font-style:normal;font-weight:600;color:#9CA3AF}
+  li i{flex:none;width:12px;height:12px;border-radius:50%}
+  li i.baja{background:#E5484D}li i.dudoso{background:#F59E1B}
+  li.ok{color:#8B93A1;font-weight:600}li.mas{color:#8B93A1}
+  .mid{flex:none;width:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+  .mid b{font-family:'Archivo Black',sans-serif;font-weight:400;font-size:30px}
+  .mid span{font-size:14px;font-weight:900;color:#6B7280;letter-spacing:.1em}
+  .ley{position:absolute;left:46px;bottom:66px;display:flex;gap:26px;font-size:17px;font-weight:700;color:#C4C9D4}
+  .ley i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:middle}
+  .ft{position:absolute;left:46px;right:46px;bottom:28px;display:flex;justify-content:space-between;font-size:16px;font-weight:800;letter-spacing:.06em;color:#8B93A1;white-space:nowrap}
+  .ft b{color:#fff}
+  ${css}
+</style></head><body><div class="cap"><div class="bar"></div>
+  <div class="hd">${c.logoMarca(96)}<h1>Bajas clave<br><span>de hoy</span></h1>
+    <div class="dt"><b>${esc(c.fechaLarga(fecha))}</b><br>${totPartidos} partido${totPartidos === 1 ? '' : 's'}${pag} · hora Chile${tot ? `<br>${tot}` : ''}</div></div>
+  <div class="list">${ps.map(fila).join('')}</div>
+  <div class="ley"><span><i style="background:#E5484D"></i>Baja (fuera)</span><span><i style="background:#F59E1B"></i>Duda</span></div>
+  <div class="ft"><span><b>MANZANA NBA</b> · manzanabasket.com</span><span>Telegram Manzana · ESPN · @manzanaNBA</span></div>
+</div></body></html>`;
+}
+
 // info: { completo, pag, paginas, partidos, bajas, dudas } (opcional) → «+N más», «1/3» y totales del día
 function tarjetaLesiones(ps, porEquipo, fecha, info = {}) {
+  const estilo = process.env.ESTILO_LES;
+  if (['A', 'B', 'C'].includes(estilo)) return tarjetaLesionesColor(ps, porEquipo, fecha, info, estilo);
   const n = ps.length;
   const filas = (t) => (porEquipo[t.abr] || []).length + (info.completo && (info.completo[t.abr] || []).length > (porEquipo[t.abr] || []).length ? 1 : 0);
   const lineas = ps.map((p) => Math.max(1, filas(p.visita), filas(p.local)));
