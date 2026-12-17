@@ -743,6 +743,15 @@
     .rs-mvp .g { margin-top: 12px; grid-column: 1 / -1; min-height: 44px; border-radius: var(--mz-r-ctl); background: #1F9D6B; color: #fff; font-weight: 800; border: 0; font-size: 14px; }
     .rs-seg { display: flex; gap: 4px; padding: 3px; background: #151a23; border-radius: 12px; margin-bottom: 10px; } .rs-seg button { flex: 1; min-height: 40px; border: 0; background: none; color: #93A1BC; font-weight: 800; font-size: 13px; border-radius: 9px; } .rs-seg button.on { background: rgba(52,199,123,.18); color: #34C77B; box-shadow: inset 0 0 0 1px rgba(52,199,123,.5); }
     .rs-sh { display: flex; gap: 14px; margin-top: 8px; font-size: 12px; color: #cbd5e1; flex-wrap: wrap; } .rs-sh i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+    .ck-k { margin: -2px 0 12px; padding: 10px 12px; border-radius: 12px; background: rgba(242,201,76,.08); border: 1px solid rgba(242,201,76,.28); font-size: 14px; line-height: 1.35; font-weight: 700; color: #f1f5f9; }
+    .ck-k span { display: block; font-size: 10.5px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: #F2C94C; margin-bottom: 3px; }
+    .ck-hd { display: flex; justify-content: space-between; font-size: 12px; font-weight: 900; letter-spacing: .04em; margin-bottom: 4px; }
+    .ck-r { padding: 7px 0; }
+    .ck-v { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .ck-v span { flex: 1; text-align: center; font-size: 12.5px; font-weight: 700; color: #94a3b8; }
+    .ck-v b { min-width: 38px; font-size: 16px; font-weight: 900; color: #CBD5E1; font-variant-numeric: tabular-nums; } .ck-v b:last-child { text-align: right; }
+    .ck-b { display: flex; gap: 3px; height: 6px; margin-top: 5px; } .ck-b i { border-radius: 99px; min-width: 3px; }
+    .ck-ft { margin-top: 8px; padding-top: 10px; border-top: 1px solid #1F1F24; text-align: center; font-size: 12.5px; font-weight: 800; color: #cbd5e1; }
     .bx-tabs button.rsm.on { background: rgba(52,199,123,.2); box-shadow: inset 0 0 0 1px rgba(52,199,123,.55); color: #4ade80; }
     /* ===== tira de dias, canal, destacado en vivo, top de la jornada ===== */
     .sb-seg { align-items: stretch; }
@@ -2285,7 +2294,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v125</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v126</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -5013,6 +5022,62 @@
       shots.forEach((sh) => { const X = sh.coordinate.x, Y = sh.coordinate.y; dots += sh.scoringPlay ? `<circle cx="${X}" cy="${Y}" r=".95" fill="${colMade}" stroke="#0b0b0e" stroke-width=".25"/>` : `<g stroke="#F43F5E" stroke-width=".35" opacity=".8"><line x1="${X - .6}" y1="${Y - .6}" x2="${X + .6}" y2="${Y + .6}"/><line x1="${X - .6}" y1="${Y + .6}" x2="${X + .6}" y2="${Y - .6}"/></g>`; });
       return `<svg viewBox="-1 -6.5 52 50" role="img" aria-label="Mapa de tiros"><g fill="none" stroke="${C}" stroke-width=".35"><rect x="0" y="-5.25" width="50" height="47"/><rect x="17" y="-5.25" width="16" height="19"/><circle cx="25" cy="13.75" r="6"/><path d="M3 -5.25 V${r(cy)} A${k} ${k} 0 0 0 47 ${r(cy)} V-5.25"/><path d="M21 -1.25 A4 4 0 0 0 29 -1.25" transform="translate(0 1.25)"/><line x1="22" y1="-1.25" x2="28" y2="-1.25"/><circle cx="25" cy="0" r=".75"/></g>${dots}</svg>`;
     }
+    // Estadísticas de equipo del resumen de ESPN, por id de equipo (displayValue)
+    function bxTeamStats(data) {
+      const o = {};
+      (data?.boxscore?.teams || []).forEach((t) => { const m = {}; (t.statistics || []).forEach((x) => { m[x.name] = x.displayValue; }); if (t.team?.id) o[String(t.team.id)] = m; });
+      return o;
+    }
+    // CLAVES DEL PARTIDO: barras enfrentadas con los números de equipo que ESPN trae y la página no mostraba
+    function bxClavesHtml(c, abA, abH, nmA, nmH, colA, colH, final) {
+      const A = (c.ts || {})[String(c.away.team?.id || '')], H = (c.ts || {})[String(c.home.team?.id || '')];
+      if (!A || !H || A.pointsInPaint == null) return '';
+      const n = (v) => { const x = parseFloat(String(v ?? '').split('-')[0]); return Number.isFinite(x) ? x : null; };
+      // OJO: en ESPN «turnoverPoints» son los puntos que el equipo CONCEDE tras sus pérdidas (comprobado con la jugada a jugada),
+      // así que los puntos que un equipo saca de las pérdidas del rival están en la fila del rival.
+      const filas = [
+        ['Puntos en la pintura', n(A.pointsInPaint), n(H.pointsInPaint), 1],
+        ['Puntos tras pérdidas del rival', n(H.turnoverPoints), n(A.turnoverPoints), 1],
+        ['Contraataque', n(A.fastBreakPoints), n(H.fastBreakPoints), 1],
+        ['Triples anotados', n(A['threePointFieldGoalsMade-threePointFieldGoalsAttempted']), n(H['threePointFieldGoalsMade-threePointFieldGoalsAttempted']), 1],
+        ['Rebotes ofensivos', n(A.offensiveRebounds), n(H.offensiveRebounds), 1],
+        ['Asistencias', n(A.assists), n(H.assists), 1],
+        ['Pérdidas', n(A.totalTurnovers ?? A.turnovers), n(H.totalTurnovers ?? H.turnovers), -1],
+        ['Mayor ventaja', n(A.largestLead), n(H.largestLead), 1],
+        ['Tiempo al frente', n(A.leadPercentage), n(H.leadPercentage), 1, '%'],
+      ].filter((f) => f[1] != null && f[2] != null && f[1] + f[2] > 0);
+      if (filas.length < 3) return '';
+      // Si los dos colores se parecen (Warriors y Pacers, por ejemplo), el local pasa a un tono claro para distinguirlos
+      const rgb = (h) => { const x = parseInt(String(h || '').replace('#', '').slice(0, 6), 16); return [x >> 16, (x >> 8) & 255, x & 255]; };
+      const [r1, g1, b1] = rgb(colA), [r2, g2, b2] = rgb(colH);
+      if (Math.hypot(r1 - r2, g1 - g2, b1 - b2) < 90) colH = Math.hypot(r1 - 226, g1 - 232, b1 - 240) < 90 ? '#60A5FA' : '#E2E8F0';
+      const bar = ([lab, a, h, dir, suf = '']) => {
+        const tot = a + h, pa = Math.round((a / tot) * 100);
+        const mejA = dir > 0 ? a > h : a < h, mejH = dir > 0 ? h > a : h < a;
+        return `<div class="ck-r"><div class="ck-v"><b class="${mejA ? 'on' : ''}" style="${mejA ? `color:${colA}` : ''}">${a}${suf}</b><span>${lab}</span><b class="${mejH ? 'on' : ''}" style="${mejH ? `color:${colH}` : ''}">${h}${suf}</b></div><div class="ck-b"><i style="flex:${Math.max(pa, 2)};background:${mejA ? colA : '#3A4150'}"></i><i style="flex:${Math.max(100 - pa, 2)};background:${mejH ? colH : '#3A4150'}"></i></div></div>`;
+      };
+      // La clave: la mayor diferencia a favor del que gana (o va ganando) en pintura, pérdidas, contraataque o triples
+      const sA = Number(c.away.score) || 0, sH = Number(c.home.score) || 0;
+      let clave = '';
+      if (sA !== sH) {
+        // Ciudad del equipo para que la frase suene natural («Charlotte metió…»); los de Los Ángeles se distinguen como «LA Lakers» / «LA Clippers»
+        const ciudad = (cp, nm) => { const l = String(cp.team?.location || ''); return !l ? nm : /^los angeles|^la$/i.test(l) ? `LA ${cp.team?.name || nm}` : l; };
+        const gA = sA > sH, gan = ciudad(gA ? c.away : c.home, gA ? nmA : nmH), riv = ciudad(gA ? c.home : c.away, gA ? nmH : nmA);
+        const cand = filas.slice(0, 4).map((f) => ({ f, d: gA ? f[1] - f[2] : f[2] - f[1] })).filter((x) => x.d >= 6).sort((x, y) => y.d - x.d)[0];
+        if (cand) {
+          const [lab, a, h] = cand.f, mio = gA ? a : h, suyo = gA ? h : a;
+          const frase = {
+            'Puntos en la pintura': `${gan} dominó la pintura: ${mio} puntos contra ${suyo} de ${riv}.`,
+            'Puntos tras pérdidas del rival': `${gan} castigó las pérdidas de ${riv}: les sacó ${mio} puntos (${riv}, solo ${suyo}).`,
+            'Contraataque': `${gan} corrió más: ${mio} puntos de contraataque contra ${suyo} de ${riv}.`,
+            'Triples anotados': `${gan} metió ${mio} triples contra ${suyo} de ${riv}.`,
+          }[lab];
+          clave = `<div class="ck-k"><span>${final ? 'La clave' : 'La clave hasta ahora'}</span>${bxEsc(frase)}</div>`;
+        }
+      }
+      const cl = n(A.leadChanges) ?? n(H.leadChanges);
+      return `<div class="rs-card"><div class="rs-h"><span>Claves del partido</span><em>${final ? 'final' : 'en vivo'}</em></div>${clave}<div class="ck-hd"><b style="color:${colA}">${bxEsc(abA)}</b><b style="color:${colH}">${bxEsc(abH)}</b></div>${filas.map(bar).join('')}${cl != null ? `<div class="ck-ft">${cl === 0 ? 'Nunca cambió el líder' : `${cl} ${cl === 1 ? 'cambio' : 'cambios'} de líder`}</div>` : ''}</div>`;
+    }
     function bxRenderResumen(c) {
       const aw = c.away, hm = c.home;
       const tById = (comp, i) => c.teams.find((t) => t.id && t.id === String(comp.team?.id || '')) || c.teams[i] || c.teams[0];
@@ -5031,6 +5096,7 @@
         html += `<div class="rs-card"><div class="rs-h"><span>Probabilidad de ganar</span><em>modelo de ESPN</em></div><div class="rs-wp"><span style="width:${pA}%;background:${colA};color:${bxTextOn(colA)}">${bxEsc(abA)} ${pA}%</span><span style="width:${pH}%;background:${colH};color:${bxTextOn(colH)}">${pH}% ${bxEsc(abH)}</span></div></div>`;
       }
       if (an.pts.length > 3) html += `<div class="rs-card"><div class="rs-h"><span>Ventaja en el marcador</span><em>diferencia de puntos</em></div>${bxChart(an, colA, colH, abA, abH)}</div>`;
+      html += bxClavesHtml(c, abA, abH, nmA, nmH, colA, colH, final);
       // mejor jugador (PTS+REB+AST)
       let best = null; c.teams.forEach((t) => t.players.forEach((q) => { const v = q.pts + q.reb + q.ast; if (!best || v > best.v) best = { v, q, t }; }));
       if (best && best.v > 0) {
@@ -5402,7 +5468,7 @@
         }
 
         const bxTeams = buildBoxscoreTeams(boxPlayers);
-        boxscoreCache = { away, home, statusDetail, period: Number(headerComp.status?.period) || 0, teams: bxTeams, court: boxscoreIsLive ? bxComputeCourt(bxTeams, data.plays) : null, plays: data.plays || [], wp: data.winprobability || [] };
+        boxscoreCache = { away, home, statusDetail, period: Number(headerComp.status?.period) || 0, teams: bxTeams, ts: bxTeamStats(data), court: boxscoreIsLive ? bxComputeCourt(bxTeams, data.plays) : null, plays: data.plays || [], wp: data.winprobability || [] };
         if (!silent && !bxOpened.has(eventId) && (data.plays || []).length) boxscoreTeamIdx = 3;
         bxOpened.add(eventId);
         renderBoxscoreView();
