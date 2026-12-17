@@ -153,8 +153,8 @@ const lumHex = (h) => { const [r, g, b] = rgbHex(h).map((v) => { v /= 255; retur
 // Color de equipo que se vea sobre fondo oscuro: si el principal es muy oscuro, el alternativo; si ambos, gris claro
 const colorVivo = (t) => [t.color, t.color2].find((x) => x && lumHex(x) > 0.045) || '#9CA3AF';
 const tinta = (h) => (lumHex(h) > 0.42 ? '#0B0B0F' : '#FFFFFF');
-// FOTOS_LES=1: escudos y fotos de jugadores (planteles de ESPN) en la imagen de bajas
-const FOTOS_LES = process.env.FOTOS_LES === '1';
+// Escudos y fotos de jugadores (planteles de ESPN) en la imagen de bajas
+const FOTOS_LES = process.env.FOTOS_LES !== '0'; // FOTOS_LES=0 las apaga
 const sinSig = (n) => c.norm(n).replace(/[^a-z0-9]/g, '');
 async function ponerFotos(ps, completo) {
   const fotos = {};
@@ -304,7 +304,8 @@ function tarjetaLesionesColor(ps, porEquipo, fecha, info, estilo) {
 
 // info: { completo, pag, paginas, partidos, bajas, dudas } (opcional) → «+N más», «1/3» y totales del día
 function tarjetaLesiones(ps, porEquipo, fecha, info = {}) {
-  const estilo = process.env.ESTILO_LES;
+  // Estilo por defecto: B (cabecera roja, colores de equipo); ESTILO_LES=clasico vuelve al anterior
+  const estilo = process.env.ESTILO_LES || 'B';
   if (['A', 'B', 'C'].includes(estilo)) return tarjetaLesionesColor(ps, porEquipo, fecha, info, estilo);
   const n = ps.length;
   const filas = (t) => (porEquipo[t.abr] || []).length + (info.completo && (info.completo[t.abr] || []).length > (porEquipo[t.abr] || []).length ? 1 : 0);
