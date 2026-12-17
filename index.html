@@ -2331,7 +2331,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v130</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v131</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -7605,12 +7605,15 @@
       // Posts propios del canal (bienvenida, invitación al grupo, avisos del bot): no son reportes de lesión
       const MZ_PROPIO = /manzana|bienvenid|comunidad|t\.me\/|@manzanastats|manzanabasket|encuesta|suscript|resumen de lesiones/i;
       const mzPropio = (it) => !!it && it.tipo !== 'quinteto' && (MZ_PROPIO.test(it.jugador || '') || (it.tipo === 'aviso' && MZ_PROPIO.test(it.detalle || '')));
+      // Resultados que publica nuestro propio bot en el canal («Cooper Flagg (DAL) · 35 PTS · 7 REB · 13 AST»): son números de un partido, no un parte de lesión
+      const MZ_STATS = /\b\d+\s*PTS\b/i;
+      const mzEsStats = (it) => !!it && it.tipo !== 'quinteto' && MZ_STATS.test(it.detalle || '') && !/lesi|baja|duda|vestuario|regres/i.test(it.detalle || '');
       // Un aviso que en realidad dice que está fuera ("estará de baja al menos 6 semanas") se muestra como Baja, no como Aviso
       const MZ_OUT = /\bde baja\b|estar[aá] fuera|\bfuera (?:para|por|al menos|el resto|toda|indefinid)|se perder[aá]|descartad|no jugar[aá]|\bout for\b|cirug|operaci[oó]n|resto de la temporada|al menos \d+ (?:semanas?|meses?)/i;
       const mzReclas = (it) => (it && it.tipo === 'aviso' && it.estado === 'aviso' && MZ_OUT.test(it.detalle || '') ? Object.assign({}, it, { estado: 'baja' }) : it);
       // Rumores y traspasos (los guarda el bot con su propio tipo): van aparte, solo para el chip «Rumores»
       const mzRum = d.items.filter((it) => it && (it.tipo === 'rumor' || it.tipo === 'traspaso') && it.detalle);
-      d = Object.assign({}, d, { items: d.items.filter((it) => !mzNoJug(it) && !mzPropio(it)).map(mzReclas), rumores: mzRum });
+      d = Object.assign({}, d, { items: d.items.filter((it) => !mzNoJug(it) && !mzPropio(it) && !mzEsStats(it)).map(mzReclas), rumores: mzRum });
       if (!d.items.length && !mzRum.length) throw new Error('sin reportes del canal');
       mzCh = { t: Date.now(), data: d };
       return d;
