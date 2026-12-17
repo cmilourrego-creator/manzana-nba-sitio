@@ -153,7 +153,6 @@ const lumHex = (h) => { const [r, g, b] = rgbHex(h).map((v) => { v /= 255; retur
 // Color de equipo que se vea sobre fondo oscuro: si el principal es muy oscuro, el alternativo; si ambos, gris claro
 const colorVivo = (t) => [t.color, t.color2].find((x) => x && lumHex(x) > 0.045) || '#9CA3AF';
 const tinta = (h) => (lumHex(h) > 0.42 ? '#0B0B0F' : '#FFFFFF');
-const FIGURA_PTS = 18;
 function tarjetaLesionesColor(ps, porEquipo, fecha, info, estilo) {
   const n = ps.length;
   const filas = (t) => (porEquipo[t.abr] || []).length + (info.completo && (info.completo[t.abr] || []).length > (porEquipo[t.abr] || []).length ? 1 : 0);
@@ -170,8 +169,8 @@ function tarjetaLesionesColor(ps, porEquipo, fecha, info, estilo) {
     const ls = porEquipo[t.abr] || [];
     const mas = info.completo ? ((info.completo[t.abr] || []).length - ls.length) : 0;
     const etq = (r) => (estilo === 'C' ? `<u class="${r.estado}">${r.estado === 'baja' ? 'FUERA' : 'DUDA'}</u>` : `<i class="${r.estado}"></i>`);
-    // B: etiqueta DUDA dentro de la pastilla y estrella para figuras (≥ FIGURA_PTS por partido en la temporada)
-    const pre = (r) => (estilo === 'B' ? `${r.pts >= FIGURA_PTS ? '<s>★</s>' : ''}${r.estado === 'dudoso' ? '<u>DUDA</u>' : ''}` : '');
+    // B: etiqueta DUDA dentro de la pastilla
+    const pre = (r) => (estilo === 'B' && r.estado === 'dudoso' ? '<u>DUDA</u>' : '');
     const items = ls.length
       ? ls.map((r) => `<li class="${r.estado}">${etq(r)}<span>${pre(r)}${esc(corto(r.nombre))}${r.parte ? ` <em>· ${esc(r.parte)}</em>` : ''}</span></li>`).join('')
         + (mas > 0 ? `<li class="mas"><span>+${mas} más</span></li>` : '')
@@ -213,13 +212,12 @@ function tarjetaLesionesColor(ps, porEquipo, fecha, info, estilo) {
   li i{display:none}
   li em{color:#C7D2FE}
   li u{text-decoration:none;font-size:.56em;font-weight:900;letter-spacing:.06em;padding:3px 7px;border-radius:6px;background:#FFB020;color:#111}
-  li s{text-decoration:none;color:#F2C94C;font-size:.95em}
   .ley span{display:inline-flex;align-items:center;gap:8px}
   .ley i{display:none}
   .ley .p{display:inline-block;height:26px;line-height:23px;padding:0 12px;border-radius:999px;font-size:15px;color:#fff}
   .ley .p.b{background:rgba(229,72,77,.24);border:1.5px solid rgba(255,90,96,.8)}
   .ley .p.d{background:rgba(245,158,27,.38);border:1.5px solid #FFB020}
-  .ley s{text-decoration:none;color:#F2C94C}`,
+`,
     C: `body{background:linear-gradient(180deg,#0B0B10,#141018)}
   .hd h1 span{color:#F2C94C}
   .dt{border-color:#4A3D12;background:#17140A;color:#E8D28A}
@@ -271,7 +269,7 @@ function tarjetaLesionesColor(ps, porEquipo, fecha, info, estilo) {
     <div class="dt"><b>${esc(c.fechaLarga(fecha))}</b><br>${totPartidos} partido${totPartidos === 1 ? '' : 's'}${pag} · hora Chile${tot ? `<br>${tot}` : ''}</div></div>
   <div class="list">${ps.map(fila).join('')}</div>
   <div class="ley">${estilo === 'B'
-    ? `<span><b class="p b">Jugador</b>Fuera</span><span><b class="p d">DUDA</b>En duda</span><span><s>★</s>Figura (+${FIGURA_PTS} pts)</span>`
+    ? `<span><b class="p b">Jugador</b>Fuera</span><span><b class="p d">DUDA</b>En duda</span>`
     : '<span><i style="background:#E5484D"></i>Baja (fuera)</span><span><i style="background:#F59E1B"></i>Duda</span>'}</div>
   <div class="ft"><span><b>MANZANA NBA</b> · manzanabasket.com</span><span>Telegram Manzana · ESPN · @manzanaNBA</span></div>
 </div></body></html>`;
