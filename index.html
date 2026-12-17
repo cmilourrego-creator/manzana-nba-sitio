@@ -752,6 +752,18 @@
     .ck-v b { min-width: 38px; font-size: 16px; font-weight: 900; color: #CBD5E1; font-variant-numeric: tabular-nums; } .ck-v b:last-child { text-align: right; }
     .ck-b { display: flex; gap: 3px; height: 6px; margin-top: 5px; } .ck-b i { border-radius: 99px; min-width: 3px; }
     .ck-ft { margin-top: 8px; padding-top: 10px; border-top: 1px solid #1F1F24; text-align: center; font-size: 12.5px; font-weight: 800; color: #cbd5e1; }
+    .mzw { padding: 14px; }
+    .mzw-h { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; } .mzw-h b { font-size: 17px; font-weight: 900; color: #fff; } .mzw-h span { font-size: 12px; color: #94a3b8; font-weight: 700; }
+    .mzw-lg2 { display: flex; gap: 14px; font-size: 11.5px; font-weight: 800; color: #cbd5e1; margin-bottom: 6px; } .mzw-lg2 i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+    .mzw-lg2 i.f, .mzw-b i.f { background: #F43F5E; } .mzw-lg2 i.d, .mzw-b i.d { background: #F59E0B; }
+    .mzw-r { padding: 10px 0 10px 10px; border-top: 1px solid #1F1F24; border-left: 3px solid var(--tc); margin-left: -2px; }
+    .mzw-t { display: flex; align-items: center; gap: 8px; } .mzw-lg { width: 26px; height: 26px; object-fit: contain; } .mzw-t b { font-size: 15px; font-weight: 900; color: #fff; }
+    .mzw-t strong { margin-left: auto; font-size: 20px; font-weight: 900; color: #fff; font-variant-numeric: tabular-nums; } .mzw-t strong small { font-size: 12px; color: #94a3b8; }
+    .mzw-fc { display: flex; margin-left: 4px; } .mzw-ph { width: 28px; height: 28px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-size: 10px; font-weight: 900; color: #cbd5e1; background: #1A1A20; box-shadow: 0 0 0 2px #F43F5E; margin-left: -6px; }
+    .mzw-ph:first-child { margin-left: 0; } .mzw-ph.du { box-shadow: 0 0 0 2px #F59E0B; } .mzw-ph img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+    .mzw-b { display: flex; gap: 2px; height: 7px; margin: 8px 0 6px; border-radius: 99px; overflow: hidden; background: #16161B; } .mzw-b i { display: block; height: 100%; }
+    .mzw-n { font-size: 12.5px; color: #94a3b8; line-height: 1.4; } .mzw-n .f { color: #FDA4AF; font-weight: 700; } .mzw-n .d { color: #FCD34D; font-weight: 700; }
+    .mzw-more { width: 100%; min-height: 42px; margin-top: 8px; border-radius: var(--mz-r-ctl); background: #151a23; color: #e2e8f0; font-weight: 800; font-size: 13px; }
     .bx-tabs button.rsm.on { background: rgba(52,199,123,.2); box-shadow: inset 0 0 0 1px rgba(52,199,123,.55); color: #4ade80; }
     /* ===== tira de dias, canal, destacado en vivo, top de la jornada ===== */
     .sb-seg { align-items: stretch; }
@@ -2294,7 +2306,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v126</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v127</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -7640,7 +7652,7 @@
       return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
     }
     // Equipo de un jugador: datos NBA.com por nombre; si no, apellido unico; si no, lo que diga el reporte
-    function mzPlayerTeam(it) {
+    function mzSeasonPlayer(it) {
       let p = getNbaPlayer(it.jugador);
       if (!p) {
         // Respaldo por apellido: solo si coincide también la inicial del nombre (evita asignar "Jordan Miller" al "Brandon Miller" de otro equipo)
@@ -7653,6 +7665,10 @@
         if (hits.length > 1) hits = hits.filter((x) => NBA_POOL_LIST.includes(x));
         if (hits.length === 1) p = hits[0];
       }
+      return p || null;
+    }
+    function mzPlayerTeam(it) {
+      const p = mzSeasonPlayer(it);
       // 1) Equipo que trae el reporte (lo más actual). 2) Traspasos conocidos. 3) "de los X" en el detalle.
       // 4) Equipo actual según ESPN (si el reporte no lo trae). 5) Equipo de la base de temporada (puede estar desactualizado si hubo traspaso).
       const official = nbaNorm(p ? p.nombre : (NBA_NICK[nbaNorm(it.jugador)] || it.jugador));
@@ -7691,7 +7707,7 @@
     }
     // Reporte vencido: el dia al que apunta ya pasó (el dia cambia a las 06:00 hora local, porque los partidos terminan de madrugada en Chile)
     const MZ_WD = { domingo: 0, lunes: 1, martes: 2, miercoles: 3, jueves: 4, viernes: 5, sabado: 6 };
-    const MZ_LONG = /semanas?\b|\bmes(es)?\b|temporada|indefinid|cirug|operaci|al menos|resto de/i;
+    const MZ_LONG = /semanas?\b|\bmes(es)?\b|temporada|indefinid|cirug|operaci|al menos|resto de(?!l (partido|juego|encuentro))/i;   // «resto del partido» (salió en el juego) no es baja larga
     function mzDayKey(d) {
       const x = new Date(d.getTime() - 6 * 36e5);
       return Date.UTC(x.getFullYear(), x.getMonth(), x.getDate());
@@ -7736,6 +7752,45 @@
       if (f === 'aviso') return !['baja', 'dudoso', 'cuestionable', 'gtd'].includes(it.estado);
       if (f === 'mine') return mzMine(it);
       return true;
+    }
+    // BAJAS QUE PESAN: por equipo, cuántos puntos por partido quedan fuera (baja) o en duda (dudoso / en duda / último momento).
+    // Cruza los reportes vigentes del canal con los promedios de temporada; no cuenta a quien ya volvió a jugar después del reporte.
+    let mzPesoAll = false;
+    function mzPesoToggle() { mzPesoAll = !mzPesoAll; mzDrawCh(true); }
+    function mzBajasPesoHtml(players, playing) {
+      const ny = (t) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(t));
+      const eq = {};
+      players.forEach((it) => {
+        const fuera = it.estado === 'baja', duda = ['dudoso', 'cuestionable', 'gtd'].includes(it.estado);
+        if ((!fuera && !duda) || !it.tm || /traspas/i.test(it.parte || '')) return;
+        if (playing && !playing.has(it.tm[0])) return;
+        const sp = mzSeasonPlayer(it);
+        const pts = sp && sp.stats && sp.stats.PTS && sp.stats.PTS.valor;
+        if (typeof pts !== 'number' || !(sp.pj > 0)) return;
+        const dRep = ny(it.t);
+        if ((sp.juegos || []).some((g) => g.f > dRep)) return;   // jugó después del reporte: ya volvió
+        const e = eq[it.tm[0]] || (eq[it.tm[0]] = { tm: it.tm, f: 0, d: 0, min: 0, js: [] });
+        if (fuera) e.f += pts; else e.d += pts;
+        e.min += sp.min || 0;
+        e.js.push({ n: sp.nombre, pts, fuera, ab: sp.equipo });
+      });
+      const arr = Object.values(eq).filter((e) => e.f + e.d >= 1).sort((a, b) => (b.f + b.d) - (a.f + a.d) || b.f - a.f);
+      if (!arr.length) return '';
+      const max = Math.max(...arr.map((e) => e.f + e.d));
+      const f1 = (v) => v.toFixed(1).replace('.', ',');
+      const LIM = 6, ver = mzPesoAll ? arr : arr.slice(0, LIM);
+      const fila = (e) => {
+        const col = ((CX_COL[e.tm[0]] || ['#64748B'])[0]);
+        const js = e.js.sort((a, b) => b.pts - a.pts);
+        const caras = js.slice(0, 3).map((j) => `<span class="mzw-ph${j.fuera ? '' : ' du'}" data-hs="${bxEsc(j.n)}" data-tm="${bxEsc(j.ab || '')}">${bxEsc(bxInitials(j.n))}</span>`).join('');
+        const nombres = js.slice(0, 3).map((j) => `<span class="${j.fuera ? 'f' : 'd'}">${bxEsc(j.n.split(' ').slice(1).join(' ') || j.n)} ${f1(j.pts)}</span>`).join(' · ') + (js.length > 3 ? ` · +${js.length - 3}` : '');
+        return `<div class="mzw-r" style="--tc:${col}"><div class="mzw-t">${mzTeamLogo(e.tm, 'mzw-lg')}<b>${bxEsc(mzAb(e.tm))}</b><div class="mzw-fc">${caras}</div><strong>−${f1(e.f + e.d)}<small> pts</small></strong></div>`
+          + `<div class="mzw-b"><i class="f" style="width:${(e.f / max) * 100}%"></i><i class="d" style="width:${(e.d / max) * 100}%"></i></div>`
+          + `<div class="mzw-n">${nombres}</div></div>`;
+      };
+      return `<div class="mz-card mzw"><div class="mzw-h"><b>Bajas que pesan</b><span>${playing ? 'equipos que juegan' : 'toda la liga'} · pts por partido que faltan</span></div>`
+        + `<div class="mzw-lg2"><span><i class="f"></i>Fuera</span><span><i class="d"></i>En duda</span></div>${ver.map(fila).join('')}`
+        + (arr.length > LIM ? `<button type="button" class="mzw-more" onclick="mzPesoToggle()">${mzPesoAll ? 'Ver menos' : `Ver los ${arr.length} equipos`}</button>` : '') + '</div>';
     }
     function mzTeamLogo(tm, cls) {
       return tm ? `<img class="${cls || 'mz-lg'}" src="${mzLgUrl(bxEsc(tm[3]), 64)}" alt="" loading="lazy" onerror="if(this.dataset.f)this.remove();else{this.dataset.f=1;this.src='https://a.espncdn.com/i/teamlogos/nba/500/${bxEsc(tm[3])}.png'}">` : '';
@@ -7914,7 +7969,8 @@
         const oldList = oldPlayers.filter((p) => mzChFilterOk(p, mzChFilter)).sort((x, y) => (x.t < y.t ? 1 : -1));
         if (oldList.length) body += `<details class="mz-old"><summary>Reportes anteriores (${oldList.length}) · ya pasó el día</summary>${oldList.map(mzChCard).join('')}</details>`;
       }
-      box.innerHTML = mzInjToggle() + banner + `<div class="mz-chips">${chips}</div>` + (mzChFilter === 'rum' ? '' : seg + mzInjInfo(players.length, gen, MZ_ST_LEG + fresh)) + body +
+      const peso = ['all', 'baja', 'dudoso'].includes(mzChFilter) ? mzBajasPesoHtml(players, byGames ? playing : null) : '';
+      box.innerHTML = mzInjToggle() + banner + `<div class="mz-chips">${chips}</div>` + (mzChFilter === 'rum' ? '' : seg + mzInjInfo(players.length, gen, MZ_ST_LEG + fresh)) + peso + body +
         `<a class="mz-btn" href="${MZ_CH_LINK}" target="_blank" rel="noopener">Seguir los reportes en Telegram →</a>`;
       mlFillPhotos(box);
       mzQnFill(box);
