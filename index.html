@@ -596,6 +596,23 @@
     .pb-av.to-av { background: #fff; }
     .pb-av.to-av img { object-fit: contain; padding: 5px; object-position: center; }
     .pb-tags span.pz { background: rgba(242,201,76,.16); color: #F7D774; }
+    .pb-tags span.key { background: rgba(96,165,250,.16); color: #93C5FD; }
+    .pb-avw { position: relative; width: 46px; height: 46px; align-self: center; }
+    .pb-avw .pb-av { align-self: auto; }
+    .pb-av2 { position: absolute; right: -7px; bottom: -7px; z-index: 2; width: 24px; height: 24px; border-radius: 50%; object-fit: cover; object-position: top center; background: #1e2430; border: 2px solid #10141b; }
+    .pb-mt .wpi { margin-left: auto; font-weight: 900; font-size: 11.5px; padding: 2px 7px; border-radius: 99px; white-space: nowrap; }
+    .pb-mt .wpi.up { color: #6EE7B7; background: rgba(52,211,153,.12); }
+    .pb-mt .wpi.dn { color: #FDA4AF; background: rgba(251,113,133,.12); }
+    .pb-mt { white-space: nowrap; }
+    .pb-tags .now { font-size: 10px; font-weight: 900; letter-spacing: .06em; color: #fff; background: #F43F5E; padding: 2px 6px; border-radius: 6px; animation: pbNow 1.4s ease-in-out infinite; }
+    .pb.mal .pb-t { color: #CBD5E1; }
+    .pb.mal { filter: saturate(.75); }
+    .pb.nuevo { animation: pbIn .55s ease-out, pbGlow 2.4s ease-out; }
+    @keyframes pbIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+    @keyframes pbGlow { 0%, 30% { box-shadow: 0 0 0 2px rgba(242,201,76,.75); } 100% { box-shadow: 0 0 0 0 rgba(242,201,76,0); } }
+    @keyframes pbNow { 50% { opacity: .55; } }
+    @media (prefers-reduced-motion: reduce) { .pb.nuevo, .pb-mt .now { animation: none; } }
+    .pb-f button { padding-left: 6px; padding-right: 6px; }
     .pb-tags span.hot { background: rgba(251,113,133,.14); color: #FDA4AF; }
     .pb-tags span.run { background: rgba(52,211,153,.13); color: #6EE7B7; }
     .pb-tags span.ld { background: rgba(96,165,250,.14); color: #93C5FD; }
@@ -2245,7 +2262,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v124</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v125</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -4684,7 +4701,7 @@
     function bxPerLong(n) { return n <= 4 ? `${BX_ORD[n]} cuarto` : (n === 5 ? 'tiempo extra' : `${n - 4}º tiempo extra`); }
     function bxShotEs(type, text, val) {
       // Se lee solo la descripción de la jugada (sin el nombre del jugador: «Tipton», «Hooker»... no deben activar palabras clave)
-      const t = `${type} ${String(text).replace(/^.*?\bmakes\b/i, '')}`.toLowerCase();
+      const t = `${type} ${String(text).replace(/^.*?\b(makes|misses)\b/i, '')}`.toLowerCase();
       const ft = (text.match(/(\d+)-foot/) || [])[1];
       const m = ft ? `${(Number(ft) * 0.3048).toFixed(1).replace('.', ',')} m` : '';
       const dist = m ? ` de ${m}` : '';
@@ -4720,15 +4737,28 @@
       (c.teams || []).forEach((t) => (t.players || []).forEach((p) => { names[p.id] = { n: p.name, full: p.fullName, photo: p.photo }; }));
       const shortN = (full) => { const w = String(full || '').split(' '); return w.length > 1 ? `${w[0][0]}. ${w.slice(1).join(' ')}` : full; };
       const awId = String(aw.team?.id || ''), hmId = String(hm.team?.id || '');
+      // Probabilidad de ganar de ESPN después de cada jugada: impacto de la jugada para el equipo que la hace
+      const wpH = {};
+      (c.wp || []).forEach((w) => { if (w && w.playId != null && Number.isFinite(Number(w.homeWinPercentage))) wpH[String(w.playId)] = Number(w.homeWinPercentage); });
+      const hayWp = Object.keys(wpH).length > 0;
+      let prevH = null;
+      const idDe = (nm) => Object.keys(names).find((i) => nbaNorm(names[i].full) === nbaNorm(nm)) || '';
+      const teamDe = (id) => { const t = (c.teams || []).find((x) => (x.players || []).some((q) => String(q.id) === String(id))); return t ? String(t.id) : ''; };
+      const lc = (h) => String(h).replace(/^(<span class="x3">)?(\S)/, (m, a, b) => (a || '') + b.toLowerCase());
+      const TOV = [[/shot clock/i, 'Violación de 24 segundos'], [/3.second/i, 'Violación de 3 segundos'], [/offensive foul/i, 'Falta en ataque'], [/travel/i, 'Pasos'],
+        [/step/i, 'Pisa fuera de la cancha'], [/bad pass/i, 'Pase perdido'], [/lost ball/i, 'Balón perdido'], [/double dribble|discontinue/i, 'Doble bote'], [/palming/i, 'Acompañamiento'], [/kicked/i, 'Patada al balón']];
       const st = {}, streak = {}, qPts = {};
       let run = { t: null, a: 0 }, lastLead = 0;
       const out = [];
       plays.forEach((p) => {
+        const wh = wpH[String(p.id)];
+        let dH = 0;
+        if (Number.isFinite(wh)) { if (prevH != null) dH = wh - prevH; prevH = wh; }
         const per = p.period?.number || 0;
         let clock = p.clock?.displayValue || '';
         if (clock && !clock.includes(':')) clock = `0:${String(Math.floor(Number(clock) || 0)).padStart(2, '0')}`;
         const txt = String(p.text || ''), typ = String(p.type?.text || '');
-        const tid = String(p.team?.id || ''), pid = String(p.participants?.[0]?.athlete?.id || '');
+        const tid = String(p.team?.id || ''), pid = String(p.participants?.[0]?.athlete?.id || ''), pid2 = String(p.participants?.[1]?.athlete?.id || '');
         const aS = Number(p.awayScore) || 0, hS = Number(p.homeScore) || 0;
         if (/^end (period|game)/i.test(typ) || /^end of/i.test(txt)) {
           out.push({ q: true, per, aS, hS, fin: /game/i.test(typ + txt) || (per >= 4 && aS !== hS && /end of (the )?(4th|game|overtime)/i.test(txt)) });
@@ -4736,91 +4766,145 @@
         }
         // Tiempo muerto: el juego está en pausa. Se muestra con el escudo del equipo que lo pide (o «pausa oficial» si no lo pide nadie)
         if (/timeout/i.test(typ) || /\btime-?out\b/i.test(txt)) {
-          out.push({ to: true, per, clock, aS, hS, tid, corto: /short|20.?s/i.test(typ + txt), dest: true });
+          out.push({ to: true, id: String(p.id || ''), per, clock, aS, hS, tid, corto: /short|20.?s/i.test(typ + txt), dest: true });
           return;
         }
-        if (pid && !st[pid]) st[pid] = { pts: 0, t3: 0, reb: 0, blk: 0, stl: 0 };
+        if (pid && !st[pid]) st[pid] = { pts: 0, t3: 0, fgm: 0, fga: 0, tov: 0 };
         const k = `${pid}|${per}`;
+        const isFT = /free throw/i.test(typ);
         if (p.scoringPlay) {
           const v = Number(p.scoreValue) || 0;
           if (pid) { st[pid].pts += v; if (v === 3) st[pid].t3++; qPts[k] = (qPts[k] || 0) + v; }
           if (run.t === tid) run.a += v; else run = { t: tid, a: v };
         }
-        const made = p.scoringPlay && p.shootingPlay && !/free throw/i.test(typ);
-        if (p.shootingPlay && !/free throw/i.test(typ) && pid) streak[pid] = made ? (streak[pid] || 0) + 1 : 0;
+        if (p.shootingPlay && !isFT && pid) { st[pid].fga++; if (p.scoringPlay) st[pid].fgm++; }
+        const made = p.scoringPlay && p.shootingPlay && !isFT;
+        if (p.shootingPlay && !isFT && pid) streak[pid] = made ? (streak[pid] || 0) + 1 : 0;
         const lead = Math.sign(aS - hS);
         let leadTag = '';
         if (p.scoringPlay && lead !== lastLead) leadTag = lead === 0 ? 'Empata' : 'Pasa al frente';
         if (p.scoringPlay) lastLead = lead;
         const stl = txt.match(/\(([^()]+?) steals\)/i), blk = txt.match(/^(.+?) blocks /i);
-        const ftMade = p.scoringPlay && /free throw/i.test(typ);
+        const ftMade = p.scoringPlay && isFT;
+        const miss = p.shootingPlay && !p.scoringPlay && !blk;
+        const tov = !stl && /turnover|traveling/i.test(`${typ} ${txt}`);
         let kind = '';
         if (made) kind = 'fg';
         else if (ftMade) kind = 'ft';
         else if (stl) kind = 'stl';
         else if (blk) kind = 'blk';
+        else if (miss && pid) kind = 'miss';
+        else if (tov && pid) kind = 'tov';
         else return;
         const val = Number(p.scoreValue) || 0;
         const clutch = per >= 4 && /^([01]):|^\d+\.\d/.test(clock) && Math.abs(aS - hS) <= 6;
         const dunk = /dunk|alley/i.test(typ + txt);
         const ast = (txt.match(/\(([^()]+?) assists\)/i) || [])[1];
-        let who = pid, title = '', sub = '';
+        let who = pid, sec = '', team = tid, title = '', sub = '';
         const tags = [];
+        const linea = (id) => { const s0 = st[id] || { pts: 0, fgm: 0, fga: 0 }; return `${s0.pts} pts${s0.fga ? ` · ${s0.fgm}/${s0.fga} en tiros` : ''}`; };
+        const nom = (id, alt) => bxEsc(shortN(names[id]?.full || alt || ''));
         // Hito: cruza 30, 40, 50 o 60 puntos con esta jugada
         const ptsNow = st[pid]?.pts || 0, before = ptsNow - val;
         const hito = [60, 50, 40, 30].find((h) => before < h && ptsNow >= h);
+        let dest = false;
         if (kind === 'ft') {
           if (!clutch && !hito) return;
           const fx = (typ.match(/(\d+) of (\d+)/) || []);
           title = `Tiro libre${fx[1] ? ` ${fx[1]} de ${fx[2]}` : ''}`;
-          sub = `${bxEsc(shortN(names[pid]?.full || txt.split(' makes')[0]))} · <em>${ptsNow} pts</em>`;
+          sub = `${nom(pid, txt.split(' makes')[0])} · <em>${ptsNow} pts</em>`;
           if (hito) tags.push(['cl', `🏆 Llega a ${hito} pts`]);
           if (leadTag) tags.push(['ld', leadTag]);
           if (clutch) tags.push(['cl', 'Momento decisivo']);
+          dest = true;
         } else if (kind === 'fg') {
           title = bxShotEs(typ, txt, val);
-          const s0 = st[pid] || { pts: 0, t3: 0 };
-          sub = `${bxEsc(shortN(names[pid]?.full || txt.split(' makes')[0]))} · <em>${s0.pts} pts${s0.t3 ? `, ${s0.t3} triple${s0.t3 > 1 ? 's' : ''}` : ''}</em>`;
-          if (ast) sub += `<br><em>Asistencia de ${bxEsc(shortN(ast))}</em>`;
+          const s0 = st[pid] || { t3: 0 };
+          sub = `${nom(pid, txt.split(' makes')[0])} · <em>${linea(pid)}${s0.t3 ? ` · ${s0.t3} triple${s0.t3 > 1 ? 's' : ''}` : ''}</em>`;
+          if (ast) { sub += `<br><em>Asistencia de ${bxEsc(shortN(ast))}</em>`; sec = pid2 || idDe(ast); }
           if (hito) tags.push(['cl', `🏆 Llega a ${hito} pts`]);
           if ((streak[pid] || 0) >= 4) tags.push(['hot', `🔥 ${streak[pid]} canastas seguidas`]);
           if ((qPts[k] || 0) >= 12) tags.push(['hot', `${qPts[k]} pts en el cuarto`]);
           if (run.a >= 8 && run.t === tid) tags.push(['run', `Parcial ${run.a}-0 ${tInfo[tid]?.ab || ''}`]);
           if (leadTag) tags.push(['ld', leadTag]);
           if (clutch) tags.push(['cl', 'Momento decisivo']);
+          dest = val === 3 || dunk || !!leadTag || clutch || !!hito || tags.some((x) => x[0] === 'hot' || x[0] === 'run');
         } else if (kind === 'stl') {
-          const nm = stl[1];
-          const id2 = Object.keys(names).find((i) => nbaNorm(names[i].full) === nbaNorm(nm));
-          who = id2 || '';
+          who = pid2 || idDe(stl[1]); sec = pid;
+          team = teamDe(who) || (tid === awId ? hmId : awId);
           title = 'Robo';
-          sub = `${bxEsc(shortN(nm))}`;
-          const tm2 = (c.teams || []).find((t) => (t.players || []).some((q) => q.id === id2));
-          if (tm2) p = Object.assign({}, p, { team: { id: tm2.id } });
-        } else {
+          sub = `${nom(who, stl[1])} · <em>le roba a ${nom(pid, txt.split(' ')[0])}</em>`;
+          dest = clutch || !!hito;
+        } else if (kind === 'blk') {
+          who = pid2 || idDe(blk[1]); sec = pid;
+          team = teamDe(who) || (tid === awId ? hmId : awId);
           title = 'Tapón';
-          sub = `${bxEsc(shortN(blk[1]))}`;
+          sub = `${nom(who, blk[1])} · <em>a ${nom(pid, '')}</em>`;
+          if (clutch) tags.push(['cl', 'Momento decisivo']);
+          dest = clutch;
+        } else if (kind === 'miss') {
+          // Tiro fallado: solo importa en el cierre o si era para empatar o pasar al frente
+          const v = isFT ? 1 : /three point/i.test(txt) ? 3 : 2;
+          const dT = tid === awId ? aS - hS : hS - aS;
+          const para = dT < 0 && dT + v >= 0 ? (dT + v === 0 ? 'Era para empatar' : 'Era para pasar al frente') : '';
+          if (isFT) {
+            if (!clutch) return;
+            const fx = (typ.match(/(\d+) of (\d+)/) || []);
+            title = `Falla tiro libre${fx[1] ? ` ${fx[1]} de ${fx[2]}` : ''}`;
+          } else title = `Falla ${lc(bxShotEs(typ, txt, v).replace(/<span class="x3">(.*?)<\/span>/, '$1'))}`;
+          sub = `${nom(pid, txt.split(' misses')[0])} · <em>${linea(pid)}</em>`;
+          if (para) tags.push(['ld', para]);
+          if (clutch) tags.push(['cl', 'Momento decisivo']);
+          dest = clutch && !!para;
+        } else {
+          st[pid].tov++;
+          title = (TOV.find(([re]) => re.test(typ + ' ' + txt)) || [0, 'Pérdida de balón'])[1];
+          sub = `${nom(pid, '')} · <em>${st[pid].tov} pérdida${st[pid].tov > 1 ? 's' : ''} en el partido</em>`;
+          if (clutch) tags.push(['cl', 'Momento decisivo']);
+          dest = clutch;
         }
-        const dest = kind === 'fg' ? (val === 3 || dunk || !!leadTag || clutch || !!hito || tags.some((x) => x[0] === 'hot' || x[0] === 'run')) : (clutch || !!hito);
-        out.push({ per, clock, aS, hS, tid: String(p.team?.id || tid), who, title, sub, tags, dest, kind, val });
+        // Impacto: cuántos puntos de probabilidad de ganar sumó (o restó) la jugada al equipo que la hizo
+        const imp = Number.isFinite(wh) ? (team === hmId ? dH : -dH) * 100 : 0;
+        if (Math.abs(imp) >= 10) { tags.unshift(['key', '⚡ Jugada clave']); dest = true; }
+        out.push({ id: String(p.id || ''), per, clock, aS, hS, tid: team, who, sec, title, sub, tags, dest, kind, val, imp });
       });
-      const filt = out.filter((x) => x.q || bxPlayFilter === 'todas' || x.dest);
+      let filt;
+      if (bxPlayFilter === 'clave') {
+        const top = new Set(out.filter((x) => !x.q && !x.to && Math.abs(x.imp || 0) >= 0.5).sort((a, b) => Math.abs(b.imp) - Math.abs(a.imp)).slice(0, 10));
+        filt = out.filter((x) => x.q || top.has(x));
+      } else if (bxPlayFilter === 'a' || bxPlayFilter === 'h') {
+        const t = bxPlayFilter === 'a' ? awId : hmId;
+        filt = out.filter((x) => x.q || x.tid === t);
+      } else filt = out.filter((x) => x.q || bxPlayFilter === 'todas' || x.dest);
       // Separadores de cuarto: sin repetir el final (fin del 4to + fin del partido) ni dejar uno al final de la lista
       const items = filt.reverse().filter((x, i, a) => !x.q || (i < a.length - 1 && !(a[i - 1]?.q && a[i - 1].aS === x.aS && a[i - 1].hS === x.hS)));
-      if (!items.some((x) => !x.q && !x.to)) return '<div class="pb-emp">Todavía no hay jugadas destacadas.</div>';
+      if (!items.some((x) => !x.q && !x.to)) return `<div class="pb-emp">${bxPlayFilter === 'clave' && !hayWp ? 'ESPN todavía no tiene la probabilidad de ganar de este partido.' : 'Todavía no hay jugadas destacadas.'}</div>`;
+      // En vivo: las jugadas que llegan con la actualización entran con animación
+      const evKey = `${awId}-${hmId}`;
+      if (bxSeen.ev !== evKey) { bxSeen.ev = evKey; bxSeen.ids = new Set(out.map((x) => x.id)); }
+      const nuevos = boxscoreIsLive ? new Set(out.filter((x) => x.id && !bxSeen.ids.has(x.id)).map((x) => x.id)) : new Set();
+      out.forEach((x) => x.id && bxSeen.ids.add(x.id));
+      const primero = items.find((x) => !x.q);
       const awLogo = tInfo[awId]?.logo, hmLogo = tInfo[hmId]?.logo;
+      const foto = (id) => names[id]?.photo || (id ? `https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${id}.png&w=96&h=70` : '');
       return items.map((x, idx) => {
+        const cls = nuevos.has(x.id) ? ' nuevo' : '';
         if (x.to) {
           const ti = tInfo[x.tid] || {}, hayEq = !!ti.ab;
           const pausa = idx === 0 && boxscoreIsLive;   // la última jugada es un tiempo muerto y el partido sigue: el juego está parado ahora mismo
-          return `<div class="pb to" style="--pc:${ti.col || '#64748B'};--pc2:${mlMix(ti.bg || '#334155', 80, '#10141b')}"><div class="pb-av to-av">${ti.logo ? `<img src="${bxEsc(ti.logo)}" alt="" loading="lazy" onerror="this.remove()">` : '<span>⏸</span>'}</div><div><div class="pb-mt">${awLogo ? `<img src="${bxEsc(awLogo)}" alt="">` : ''}<b>${x.aS}</b>-<b>${x.hS}</b>${hmLogo ? `<img src="${bxEsc(hmLogo)}" alt="">` : ''}<i>·</i>${bxPer(x.per)} ${bxEsc(x.clock)}</div><div class="pb-t">${x.corto ? 'Tiempo muerto corto' : 'Tiempo muerto'}</div><div class="pb-s">${hayEq ? `Lo pide ${bxEsc(ti.name || ti.ab)}` : 'Pausa oficial'}</div>${pausa ? '<div class="pb-tags"><span class="pz">⏸ Juego en pausa</span></div>' : ''}</div></div>`;
+          return `<div class="pb to${cls}" style="--pc:${ti.col || '#64748B'};--pc2:${mlMix(ti.bg || '#334155', 80, '#10141b')}"><div class="pb-av to-av">${ti.logo ? `<img src="${bxEsc(ti.logo)}" alt="" loading="lazy" onerror="this.remove()">` : '<span>⏸</span>'}</div><div><div class="pb-mt">${awLogo ? `<img src="${bxEsc(awLogo)}" alt="">` : ''}<b>${x.aS}</b>-<b>${x.hS}</b>${hmLogo ? `<img src="${bxEsc(hmLogo)}" alt="">` : ''}<i>·</i>${bxPer(x.per)} ${bxEsc(x.clock)}</div><div class="pb-t">${x.corto ? 'Tiempo muerto corto' : 'Tiempo muerto'}</div><div class="pb-s">${hayEq ? `Lo pide ${bxEsc(ti.name || ti.ab)}` : 'Pausa oficial'}</div>${pausa ? '<div class="pb-tags"><span class="pz">⏸ Juego en pausa</span></div>' : ''}</div></div>`;
         }
         if (x.q) return `<div class="pb-q">${x.fin ? 'Final' : `Fin del ${bxPerLong(x.per)}`} <span>· ${x.aS}-${x.hS}</span></div>`;
         const ti = tInfo[x.tid] || {}, nm = names[x.who] || {};
         const ld = x.aS === x.hS ? '' : (x.aS > x.hS ? 'a' : 'h');
-        const ph = nm.photo || (x.who ? `https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${x.who}.png&w=96&h=70` : '');
-        return `<div class="pb" style="--pc:${ti.col || '#334155'};--pc2:${mlMix(ti.bg || '#334155', 80, '#10141b')}"><div class="pb-av"><span>${bxEsc(bxInitials(nm.full || ''))}</span>${ph ? `<img src="${bxEsc(ph)}" alt="" loading="lazy" onload="if(this.previousElementSibling)this.previousElementSibling.style.opacity=0" onerror="this.remove()">` : ''}</div><div><div class="pb-mt">${awLogo ? `<img src="${bxEsc(awLogo)}" alt="">` : ''}<b class="${ld === 'a' ? 'ld' : ''}">${x.aS}</b>-<b class="${ld === 'h' ? 'ld' : ''}">${x.hS}</b>${hmLogo ? `<img src="${bxEsc(hmLogo)}" alt="">` : ''}<i>·</i>${bxPer(x.per)} ${bxEsc(x.clock)}</div><div class="pb-t">${x.title}</div><div class="pb-s">${x.sub}</div>${x.tags.length ? `<div class="pb-tags">${x.tags.map((g) => `<span class="${g[0]}">${bxEsc(g[1])}</span>`).join('')}</div>` : ''}</div></div>`;
+        const ph = foto(x.who), ph2 = x.sec ? foto(x.sec) : '';
+        const ahora = boxscoreIsLive && x === primero ? '<span class="now">AHORA</span>' : '';
+        const wpi = Math.abs(x.imp || 0) >= 0.5 ? `<span class="wpi ${x.imp > 0 ? 'up' : 'dn'}" title="Cambio en la probabilidad de ganar de ${bxEsc(ti.ab || '')}">${x.imp > 0 ? '▲' : '▼'} ${Math.abs(x.imp).toFixed(1).replace('.', ',')}%</span>` : '';
+        const mal = x.kind === 'miss' || x.kind === 'tov' ? ' mal' : '';
+        return `<div class="pb${mal}${cls}" style="--pc:${ti.col || '#334155'};--pc2:${mlMix(ti.bg || '#334155', 80, '#10141b')}"><div class="pb-avw"><div class="pb-av"><span>${bxEsc(bxInitials(nm.full || ''))}</span>${ph ? `<img src="${bxEsc(ph)}" alt="" loading="lazy" onload="if(this.previousElementSibling)this.previousElementSibling.style.opacity=0" onerror="this.remove()">` : ''}</div>${ph2 ? `<img class="pb-av2" src="${bxEsc(ph2)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</div><div><div class="pb-mt">${awLogo ? `<img src="${bxEsc(awLogo)}" alt="">` : ''}<b class="${ld === 'a' ? 'ld' : ''}">${x.aS}</b>-<b class="${ld === 'h' ? 'ld' : ''}">${x.hS}</b>${hmLogo ? `<img src="${bxEsc(hmLogo)}" alt="">` : ''}<i>·</i>${bxPer(x.per)} ${bxEsc(x.clock)}${wpi}</div><div class="pb-t">${x.title}</div><div class="pb-s">${x.sub}</div>${x.tags.length || ahora ? `<div class="pb-tags">${ahora}${x.tags.map((g) => `<span class="${g[0]}">${bxEsc(g[1])}</span>`).join('')}</div>` : ''}</div></div>`;
       }).join('');
     }
+    const bxSeen = { ev: null, ids: new Set() };
     /*************************************************************************
      * RESUMEN DEL PARTIDO: todo sale de la jugada por jugada de ESPN, sin cuotas ni apuestas.
      *************************************************************************/
@@ -5012,7 +5096,8 @@
         return;
       }
       if (boxscoreTeamIdx === 2) {
-        const pf = `<div class="pb-f"><button type="button" class="${bxPlayFilter === 'dest' ? 'on' : ''}" onclick="setBxPlayFilter('dest')">Destacadas</button><button type="button" class="${bxPlayFilter === 'todas' ? 'on' : ''}" onclick="setBxPlayFilter('todas')">Todas</button></div>`;
+        const fb = (v, t) => `<button type="button" class="${bxPlayFilter === v ? 'on' : ''}" onclick="setBxPlayFilter('${v}')">${t}</button>`;
+        const pf = `<div class="pb-f">${fb('dest', 'Destacadas')}${(c.wp || []).length ? fb('clave', '⚡ Clave') : ''}${fb('todas', 'Todas')}${fb('a', bxEsc(c.away?.team?.abbreviation || 'Visita'))}${fb('h', bxEsc(c.home?.team?.abbreviation || 'Local'))}</div>`;
         body.innerHTML = `<div class="bx" style="--tcx:#121620;--tcx2:#121620"><div class="bx-head">${scoreHtml}<div class="bx-ctl"><div class="bx-tabs t4">${tabsAll}</div></div>${pf}</div><div class="pb-list">${bxPlaysHtml(c)}</div></div>`;
         body.scrollTop = prev;
         return;
