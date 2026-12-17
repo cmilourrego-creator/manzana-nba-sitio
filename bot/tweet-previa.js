@@ -122,34 +122,43 @@ function reporteLesiones(ps, les, espn, temporada) {
   // completo: todos (para el texto de Telegram); porEquipo: los más importantes (para la imagen)
   const completo = {};
   for (const a of Object.keys(porEquipo)) {
-    porEquipo[a].sort((x, y) => (x.estado === y.estado ? 0 : x.estado === 'baja' ? -1 : 1) || y.pts - x.pts);
-    completo[a] = porEquipo[a];
-    porEquipo[a] = porEquipo[a].slice(0, MAX_POR_EQUIPO);
+    const orden = (x, y) => (x.estado === y.estado ? 0 : x.estado === 'baja' ? -1 : 1) || y.pts - x.pts;
+    completo[a] = porEquipo[a].sort(orden);
+    // En la imagen entran los más importantes (por puntos), sean baja o duda: una estrella en duda pesa más que un suplente fuera
+    porEquipo[a] = [...porEquipo[a]].sort((x, y) => y.pts - x.pts).slice(0, MAX_POR_EQUIPO).sort(orden);
   }
   return { porEquipo, completo, estado: (nombre) => (out[c.norm(nombre)] || {}).estado || null };
 }
 
 const corto = (n) => n.replace(/^(\S)\S*\s/, '$1. ');
 
-function filaLes(p, porEquipo) {
+function filaLes(p, porEquipo, completo) {
   const lado = (t, der) => {
     const ls = porEquipo[t.abr] || [];
+    const mas = completo ? ((completo[t.abr] || []).length - ls.length) : 0;
     const items = ls.length
       ? ls.map((r) => `<li><i class="${r.estado}"></i><span>${esc(corto(r.nombre))}${r.parte ? ` <em>· ${esc(r.parte)}</em>` : ''}</span></li>`).join('')
+        + (mas > 0 ? `<li class="mas"><span>+${mas} más</span></li>` : '')
       : '<li class="ok"><span>Sin bajas importantes</span></li>';
     return `<div class="eq ${der ? 'der' : ''}">
-      <div class="top"><div class="lg"><img src="${esc(t.logo)}"></div><b>${esc(t.abr)}</b></div>
+      <div class="top"><b>${esc(t.abr)}</b></div>
       <ul>${items}</ul></div>`;
   };
   return `<div class="row">${lado(p.visita, false)}<div class="mid"><b>${esc(p.hora)}</b><span>@</span></div>${lado(p.local, true)}</div>`;
 }
 
-function tarjetaLesiones(ps, porEquipo, fecha) {
+// info: { completo, pag, paginas, partidos, bajas, dudas } (opcional) → «+N más», «1/3» y totales del día
+function tarjetaLesiones(ps, porEquipo, fecha, info = {}) {
   const n = ps.length;
-  const lineas = ps.map((p) => Math.max(1, (porEquipo[p.visita.abr] || []).length, (porEquipo[p.local.abr] || []).length));
+  const filas = (t) => (porEquipo[t.abr] || []).length + (info.completo && (info.completo[t.abr] || []).length > (porEquipo[t.abr] || []).length ? 1 : 0);
+  const lineas = ps.map((p) => Math.max(1, filas(p.visita), filas(p.local)));
   const total = lineas.reduce((a, b) => a + b, 0);
-  const disp = 1030 - 12 * (n - 1);
-  const porLinea = Math.min(46, Math.floor((disp - n * 64) / total));
+  // Alto útil: desde la lista (y≈180) hasta sobre la leyenda (y≈1250); cada fila gasta ~80 px fijos (borde, relleno y nombre del equipo)
+  const disp = 1066 - 12 * (n - 1);
+  const porLinea = Math.max(22, Math.min(64, Math.floor((disp - n * 80) / total)));
+  const totPartidos = info.partidos || n;
+  const pag = info.paginas > 1 ? ` · ${info.pag}/${info.paginas}` : '';
+  const tot = info.bajas != null ? `<br>${info.bajas} baja${info.bajas === 1 ? '' : 's'}${info.dudas ? ` · ${info.dudas} duda${info.dudas === 1 ? '' : 's'}` : ''}` : '';
   return `<!DOCTYPE html><html><head><meta charset="utf-8">${c.FUENTES}
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
@@ -171,13 +180,14 @@ function tarjetaLesiones(ps, porEquipo, fecha) {
   .lg{width:44px;height:44px;display:flex;align-items:center;justify-content:center}.lg img{width:100%;height:100%;object-fit:contain}
   .top b{font-family:'Archivo Black',sans-serif;font-weight:400;font-size:30px}
   ul{list-style:none;margin-top:6px}
-  li{display:flex;align-items:center;gap:10px;height:${porLinea}px;font-size:${Math.min(22, Math.round(porLinea * 0.62))}px;font-weight:700;white-space:nowrap}
+  li{display:flex;align-items:center;gap:10px;height:${porLinea}px;font-size:${Math.min(26, Math.round(porLinea * 0.6))}px;font-weight:700;white-space:nowrap}
   .eq.der li{flex-direction:row-reverse}
   li span{overflow:hidden;text-overflow:ellipsis}
   li em{font-style:normal;font-weight:600;color:#9CA3AF}
   li i{flex:none;width:12px;height:12px;border-radius:50%}
   li i.baja{background:#E5484D}li i.dudoso{background:#F59E1B}
   li.ok{color:#6B7280;font-weight:600}
+  li.mas{color:#6B7280;font-weight:700}
   .mid{flex:none;width:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
   .mid b{font-family:'Archivo Black',sans-serif;font-weight:400;font-size:30px}
   .mid span{font-size:14px;font-weight:900;color:#4B5563}
@@ -187,8 +197,8 @@ function tarjetaLesiones(ps, porEquipo, fecha) {
   .ft b{color:#fff}
 </style></head><body><div class="cap"><div class="bar"></div>
   <div class="hd">${c.logoMarca(96)}<h1>Bajas clave<br><span>de hoy</span></h1>
-    <div class="dt"><b>${esc(c.fechaLarga(fecha))}</b><br>${n} partido${n === 1 ? '' : 's'} · hora Chile</div></div>
-  <div class="list">${ps.map((p) => filaLes(p, porEquipo)).join('')}</div>
+    <div class="dt"><b>${esc(c.fechaLarga(fecha))}</b><br>${totPartidos} partido${totPartidos === 1 ? '' : 's'}${pag} · hora Chile${tot}</div></div>
+  <div class="list">${ps.map((p) => filaLes(p, porEquipo, info.completo)).join('')}</div>
   <div class="ley"><span><i style="background:#E5484D"></i>Baja</span><span><i style="background:#F59E1B"></i>Dudoso</span></div>
   <div class="ft"><span><b>MANZANA NBA</b> · manzanabasket.com</span><span>Telegram Manzana · ESPN · @manzanaNBA</span></div>
 </div></body></html>`;
@@ -235,6 +245,27 @@ function textoLesionesTelegram(ps, porEquipo, fecha) {
   const { cab, bloques, pie } = partesLesionesTelegram(ps, porEquipo, fecha);
   return [cab, ...bloques, pie].join('\n\n');
 }
+// Totales del día (todos los partidos, lista completa)
+function conteoBajas(ps, completo) {
+  const rs = ps.flatMap((p) => [...(completo[p.visita.abr] || []), ...(completo[p.local.abr] || [])]);
+  return { partidos: ps.length, bajas: rs.filter((r) => r.estado === 'baja').length, dudas: rs.filter((r) => r.estado === 'dudoso').length };
+}
+// Parte del día: la imagen ya trae el detalle, así que el texto va corto (un solo pie de foto)
+function textoParteTelegram(ps, completo, fecha) {
+  const { partidos, bajas, dudas } = conteoBajas(ps, completo);
+  const rs = ps.flatMap((p) => [p.visita, p.local].flatMap((t) => (completo[t.abr] || []).map((r) => ({ ...r, abr: t.abr }))));
+  const nom = (r) => `${tg.escH(corto(r.nombre))} (${tg.escH(r.abr)})`;
+  const fig = rs.filter((r) => r.estado === 'baja' && r.pts > 0).sort((a, b) => b.pts - a.pts).slice(0, 5);
+  const dud = rs.filter((r) => r.estado === 'dudoso').sort((a, b) => b.pts - a.pts).slice(0, 6);
+  return [
+    `🚑 <b>Parte de bajas NBA · ${c.fechaCorta(fecha)}</b>`,
+    `${partidos} partido${partidos === 1 ? '' : 's'} · 🔴 ${bajas} baja${bajas === 1 ? '' : 's'}${dudas ? ` · 🟠 ${dudas} duda${dudas === 1 ? '' : 's'}` : ''} · hora Chile`,
+    fig.length ? `\n⭐ <b>Figuras fuera:</b> ${fig.map(nom).join(', ')}` : '',
+    dud.length ? `🟠 <b>En duda:</b> ${dud.map(nom).join(', ')}` : '',
+    '\n⚡ Cambios de última hora: alerta al instante en este canal',
+    '🔮 Abajo: proyecciones y encuestas 👇',
+  ].filter(Boolean).join('\n');
+}
 // Mensajes a enviar: [pie de foto, ...mensajes de detalle] (cada mensaje ≤ 3800 caracteres)
 function mensajesLesionesTelegram(ps, porEquipo, fecha) {
   const { cab, bloques, pie } = partesLesionesTelegram(ps, porEquipo, fecha);
@@ -263,7 +294,8 @@ const partidoDeLaNoche = (ps) => ps.filter((p) => p.estado === 'pre')
   .map(({ p }) => `${p.visita.abr} @ ${p.local.abr} (${p.hora})`);
 
 async function publicarTelegram(ps, porEquipo, fecha, imgLes, imgProy) {
-  const lesMsgs = mensajesLesionesTelegram(ps, porEquipo, fecha);
+  // TG_DETALLE=1 vuelve al detalle por partido en texto (varios mensajes)
+  const lesMsgs = process.env.TG_DETALLE === '1' ? mensajesLesionesTelegram(ps, porEquipo, fecha) : [textoParteTelegram(ps, porEquipo, fecha)];
   console.log(`\n--- Telegram (previa)\n${lesMsgs.join('\n\n[siguiente mensaje]\n')}\n`);
   console.log(`--- Grupo (previa)\n${textoGrupoPrevia(ps, fecha)}\nEncuesta pública: ${partidoDeLaNoche(ps).join(' | ')}\n`);
   await tg.seguro('previa', async () => {
@@ -319,12 +351,12 @@ async function main() {
   const tam = Math.ceil(ps.length / Math.min(4, Math.ceil(ps.length / pr.POR_IMAGEN)));
   const gProy = [];
   for (let i = 0; i < ps.length; i += tam) gProy.push(ps.slice(i, i + tam));
-  // Lesiones: hasta 7 partidos por imagen
-  const tamL = Math.ceil(ps.length / Math.min(4, Math.ceil(ps.length / 7)));
+  // Lesiones: hasta 5 partidos por imagen (más se ven apretados en el celular)
+  const tamL = Math.ceil(ps.length / Math.min(4, Math.ceil(ps.length / 5)));
   const gLes = [];
   for (let i = 0; i < ps.length; i += tamL) gLes.push(ps.slice(i, i + tamL));
   const imgs = await c.renderizar([
-    ...gLes.map((g, i) => ({ html: tarjetaLesiones(g, rep.porEquipo, fecha), nombre: `lesiones_${fecha}_${i + 1}.png` })),
+    ...gLes.map((g, i) => ({ html: tarjetaLesiones(g, rep.porEquipo, fecha, { completo: rep.completo, pag: i + 1, paginas: gLes.length, ...conteoBajas(ps, rep.completo) }), nombre: `lesiones_${fecha}_${i + 1}.png` })),
     ...gProy.map((g, i) => ({ html: pr.tarjeta(g, fecha, i + 1, gProy.length), nombre: `proyecciones_${fecha}_${i + 1}.png` })),
   ]);
   const posts = [
