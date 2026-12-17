@@ -1057,6 +1057,17 @@
     .mz-rum-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12.5px; color: #fff; }
     .mz-rum-h small { color: #9AA6BC; font-weight: 600; }
     .mz-rum p { margin: 6px 0 0; font-size: 13.5px; line-height: 1.4; color: #E5E7EB; }
+    .mz-nw { display: inline-block; margin-top: 3px; font-size: 10px; font-weight: 800; color: #7DD3FC; background: rgba(56,189,248,.1); border: 1px solid rgba(56,189,248,.35); border-radius: 99px; padding: 1px 8px; }
+    .mzx-tl { display: flex; align-items: center; gap: 10px; margin-top: 9px; font-size: 13px; line-height: 1.35; color: #E5E7EB; }
+    .mzx-tl + .mzx-tl { padding-top: 9px; border-top: 1px solid #23232A; }
+    .mzx-tl b { color: #fff; }
+    .mzx-tlg { width: 30px; height: 30px; object-fit: contain; flex: none; vertical-align: middle; }
+    .mzx-tr { display: flex; align-items: center; gap: 9px; padding: 8px 12px; border-top: 1px solid #1F1F24; font-size: 12.5px; line-height: 1.35; color: #D1D5DB; }
+    .mz-th + .mzx-tr { border-top: 0; }
+    .mzx-tr .mzx-tlg { width: 22px; height: 22px; }
+    .mzx-tr span { flex: 1; min-width: 0; }
+    .mzx-tr b { color: #fff; }
+    .mzx-tr small { color: #8B95A8; font-size: 11px; white-space: nowrap; }
     .mz-rum em { display: block; margin-top: 6px; font-size: 11.5px; color: #FBBF24; font-style: normal; }
     #mz-alerta { display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--mz-h-main); padding: 6px 12px; border-radius: var(--mz-r-ctl); background: linear-gradient(135deg, #F43F5E, #BE123C); border: 1px solid #FB7185; color: #fff; font-size: 14px; font-weight: 800; text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; box-shadow: 0 4px 14px -6px rgba(244,63,94,.7); }
     #mz-alerta[hidden] { display: none; }
@@ -2313,7 +2324,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v127</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v128</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -7676,15 +7687,123 @@
       }
       return p || null;
     }
+    /* ---------------- MERCADO: movimientos oficiales de la liga (ESPN), traducidos ---------------- */
+    // Ciudad -> equipo, para leer «from Brooklyn» / «to the Phoenix Suns» (Los Angeles solo si viene el nombre del equipo)
+    const MZ_CITY = { atlanta: 'hawks', boston: 'celtics', brooklyn: 'nets', charlotte: 'hornets', chicago: 'bulls', cleveland: 'cavaliers', dallas: 'mavericks',
+      denver: 'nuggets', detroit: 'pistons', 'golden state': 'warriors', houston: 'rockets', indiana: 'pacers', 'la clippers': 'clippers', memphis: 'grizzlies',
+      miami: 'heat', milwaukee: 'bucks', minnesota: 'timberwolves', 'new orleans': 'pelicans', 'new york': 'knicks', 'oklahoma city': 'thunder', orlando: 'magic',
+      philadelphia: '76ers', phoenix: 'suns', portland: 'blazers', sacramento: 'kings', 'san antonio': 'spurs', toronto: 'raptors', utah: 'jazz', washington: 'wizards' };
+    function mzTeamTx(s) {
+      const t = mzTeam(s); if (t) return t;
+      const k = nbaNorm(s);
+      return MZ_CITY[k] ? MZ_TEAM_BY[MZ_CITY[k]] : null;
+    }
+    // Lista en inglés -> español (posiciones fuera; elecciones de draft y dinero traducidos)
+    function mzTxLista(s) {
+      return String(s || '').replace(/\b(?:Gs|Fs|Cs)\.\s+/g, '').replace(/\b(?:guard|forward|center)\s+(?=[A-Z])/g, '')
+        .replace(/\b(?:PG|SG|SF|PF|G|F|C|Gs|Fs|Cs|G-F|F-G|F-C|C-F)\s+(?=[A-Z])/g, '')
+        .replace(/\ba (?:future )?second-round pick swap\b/gi, 'un intercambio de segundas rondas').replace(/\ba (?:future )?first-round pick swap\b/gi, 'un intercambio de primeras rondas')
+        .replace(/\bcash considerations\b/gi, 'dinero').replace(/\bdraft considerations?\b/gi, 'consideraciones de draft')
+        .replace(/\ba future first-round pick\b/gi, 'una primera ronda futura').replace(/\ba future second-round pick\b/gi, 'una segunda ronda futura')
+        .replace(/\b(a|two|three) (?:future )?second-round picks?\b/gi, (m, n) => (n.toLowerCase() === 'a' ? 'una segunda ronda' : `${n.toLowerCase() === 'two' ? 'dos' : 'tres'} segundas rondas`))
+        .replace(/\b(a|two|three) (?:future )?first-round picks?\b/gi, (m, n) => (n.toLowerCase() === 'a' ? 'una primera ronda' : `${n.toLowerCase() === 'two' ? 'dos' : 'tres'} primeras rondas`))
+        .replace(/\bthe rights to\b/gi, 'los derechos de').replace(/,? and /g, ' y ').replace(/\s+/g, ' ').trim();
+    }
+    // Nombres de jugadores dentro de una lista ya traducida (sin elecciones ni dinero)
+    const mzTxNombres = (s) => s.split(/, | y /).map((x) => x.trim()).filter((x) => x && !/ronda|dinero|draft|derechos/i.test(x));
+    // Un movimiento de ESPN en español. Frases de trámite (G League, opciones, garantías, conversiones) o desconocidas se omiten: nunca se muestra inglés
+    function mzTxEs(desc) {
+      const out = []; let tipo = '', tr = null;
+      for (const s0 of String(desc || '').split(/(?<=[a-z0-9)]\.)\s+(?=[A-Z])/)) {
+        const s = s0.replace(/\.$/, '').trim();
+        let m;
+        if ((m = s.match(/^Acquired (.+?) from (?:the )?(.+?)(?: (?:in exchange for|for) (.+))?$/i))) {
+          tr = { recibe: mzTxLista(m[1]), otro: m[2], da: m[3] ? mzTxLista(m[3]) : '' }; tipo = 'tr';
+          out.push(`Recibe a ${tr.recibe} desde ${m[2]}${tr.da ? ` a cambio de ${tr.da}` : ''}.`);
+        } else if ((m = s.match(/^Traded (.+?) to (?:the )?(.+?)(?: (?:in exchange for|for) (.+))?$/i))) {
+          tr = { da: mzTxLista(m[1]), otro: m[2], recibe: m[3] ? mzTxLista(m[3]) : '' }; tipo = 'tr';
+          out.push(`Envía a ${tr.da} a ${m[2]}${tr.recibe ? ` a cambio de ${tr.recibe}` : ''}.`);
+        } else if ((m = s.match(/^(Re-)?[Ss]igned (.+?)(?: to (?:a |an )?(.+))?$/))) {
+          const c = (m[3] || '').toLowerCase();
+          if (/extension/.test(c)) out.push(`Extiende el contrato de ${mzTxLista(m[2])}${/rookie/.test(c) ? ' (extensión de novato)' : ''}.`);
+          else {
+            const ct = /two-way/.test(c) ? 'contrato dual' : /10-day/.test(c) ? 'contrato de 10 días' : /rest-of-season|remainder of the season/.test(c) ? 'contrato hasta final de temporada' : /multi|year/.test(c) ? 'contrato de varios años' : '';
+            out.push(`${m[1] ? 'Renueva' : 'Firma'} a ${mzTxLista(m[2])}${ct ? ` (${ct})` : ''}.`);
+          }
+          tipo = tipo || 'fi';
+        } else if ((m = s.match(/^Waived (.+)$/i))) { out.push(`Corta a ${mzTxLista(m[1])}.`); tipo = tipo || 'co'; }
+        else if ((m = s.match(/^Claimed (.+?) off waivers(?: from (?:the )?(.+))?$/i))) { out.push(`Reclama a ${mzTxLista(m[1])}${m[2] ? `, cortado por ${m[2]}` : ' tras ser cortado'}.`); tipo = tipo || 'fi'; }
+        else if ((m = s.match(/^Fired head coach (.+)$/i))) { out.push(`Despide al entrenador ${m[1]}.`); tipo = tipo || 'en'; }
+        else if ((m = s.match(/^(?:Named|Hired) (.+?) (?:as )?(?:the )?(?:interim )?head coach$/i))) { out.push(`Nombra entrenador a ${m[1]}.`); tipo = tipo || 'en'; }
+      }
+      return out.length ? { tipo, txt: out.join(' '), tr } : null;
+    }
+    // Carga perezosa (al abrir Lesiones), se renueva cada 30 min. Si ESPN falla, la pestaña sigue con lo del canal.
+    let mzTx = null, mzTxP = null;
+    function mzTxLoad() {
+      if (mzTx && Date.now() - mzTx.t < 30 * 6e4) return Promise.resolve(mzTx);
+      if (mzTxP) return mzTxP;
+      mzTxP = fetch(`${MZ_API}/transactions?_cb=${Math.floor(Date.now() / 18e5)}`).then((r) => (r.ok ? r.json() : null)).then((d) => {
+        const lim = Date.now() - 30 * 864e5;
+        const list = [], vistos = new Set(), nuevo = {};
+        (d?.transactions || []).forEach((x) => {
+          const tm = mzTeam(x?.team?.abbreviation) || mzTeam(x?.team?.displayName);
+          const f = Date.parse(String(x?.date || '').slice(0, 10) + 'T12:00:00Z');   // ESPN da el día del movimiento; se toma al mediodía para no correrlo por zona horaria
+          if (!tm || !(f >= lim)) return;
+          const es = mzTxEs(x.description);
+          if (!es) return;
+          // ESPN repite a veces el mismo movimiento con días de diferencia: se muestra una vez
+          const k = tm[0] + '|' + x.description;
+          if (vistos.has(k)) return;
+          vistos.add(k);
+          const e = { f, tm, ...es };
+          if (es.tr) {
+            e.otro = mzTeamTx(es.tr.otro);
+            // Jugadores que llegan a un equipo nuevo (para el aviso «Nuevo en …» y para ubicar su equipo actual)
+            const llegan = (lista, dest) => { if (dest) mzTxNombres(lista).forEach((n) => { const kk = nbaNorm(n); if (!nuevo[kk] || nuevo[kk].f < f) nuevo[kk] = { tm: dest, f }; }); };
+            llegan(es.tr.recibe, tm); llegan(es.tr.da, e.otro);
+            // Un mismo traspaso aparece una vez por cada equipo: se junta en una sola tarjeta
+            const gemelo = e.otro && list.find((o) => o.tr && o.otro && o.tm[0] === e.otro[0] && o.otro[0] === tm[0] && Math.abs(o.f - f) < 3 * 864e5);
+            if (gemelo) return;
+          }
+          list.push(e);
+        });
+        list.sort((a, b) => b.f - a.f);
+        mzTx = { t: Date.now(), list, nuevo };
+        mzTxP = null;
+        if (document.getElementById('mz-inj')) mzDrawChSoon();
+        return mzTx;
+      }).catch(() => { mzTxP = null; return null; });
+      return mzTxP;
+    }
+    // Equipo nuevo de un jugador traspasado (últimos 30 días) o null
+    function mzTxNuevo(nombre) { const n = mzTx && mzTx.nuevo[nbaNorm(nombre)]; return n || null; }
+    function mzTxDia(f) {
+      const d = Math.floor((mzDayKey(new Date()) - mzDayKey(new Date(f))) / 864e5);
+      return d <= 0 ? 'hoy' : d === 1 ? 'ayer' : `hace ${d} días`;
+    }
+    function mzTxHtml() {
+      const l = (mzTx && mzTx.list) || [];
+      if (!l.length) return '';
+      const trs = l.filter((e) => e.tr), otros = l.filter((e) => !e.tr).slice(0, 15);
+      const lado = (tm, lista) => (lista ? `<div class="mzx-tl">${mzTeamLogo(tm, 'mzx-tlg')}<span><b>${bxEsc(tm ? tm[1] : '')}</b> recibe<br>${bxEsc(lista)}</span></div>` : '');
+      const trHtml = trs.map((e) => `<div class="mz-rum mzx-trd"><div class="mz-rum-h"><b>🔁 Traspaso oficial</b><small>${bxEsc(mzTxDia(e.f))}</small></div>`
+        + (e.otro ? lado(e.tm, e.tr.recibe) + lado(e.otro, e.tr.da) : `<p>${mzTeamLogo(e.tm, 'mzx-tlg')} ${bxEsc(e.txt)}</p>`) + '</div>').join('');
+      const ico = { fi: '✍️', co: '✂️', en: '📋' };
+      const otHtml = otros.length ? `<div class="mz-card"><div class="mz-th"><b>Fichajes y cortes</b><span class="mz-qt">últimos 30 días</span></div>`
+        + otros.map((e) => `<div class="mzx-tr">${mzTeamLogo(e.tm, 'mzx-tlg')}<span><b>${bxEsc(mzAb(e.tm))}</b> ${ico[e.tipo] || ''} ${bxEsc(e.txt)}</span><small>${bxEsc(mzTxDia(e.f))}</small></div>`).join('') + '</div>' : '';
+      return `<p class="mz-hint">Movimientos oficiales de la NBA de los últimos 30 días.</p>${trHtml}${otHtml}`;
+    }
     function mzPlayerTeam(it) {
       const p = mzSeasonPlayer(it);
-      // 1) Equipo que trae el reporte (lo más actual). 2) Traspasos conocidos. 3) "de los X" en el detalle.
-      // 4) Equipo actual según ESPN (si el reporte no lo trae). 5) Equipo de la base de temporada (puede estar desactualizado si hubo traspaso).
+      // 1) Traspaso oficial posterior al reporte. 2) Equipo que trae el reporte. 3) "de los X" en el detalle.
+      // 4) Equipo actual según ESPN (si el reporte no lo trae). 5) Arreglos a mano. 6) Equipo de la base de temporada (puede estar desactualizado si hubo traspaso).
       const official = nbaNorm(p ? p.nombre : (NBA_NICK[nbaNorm(it.jugador)] || it.jugador));
-      const tm = mzTeam(it.equipo) || (MZ_TEAM_FIX[official] && mzTeam(MZ_TEAM_FIX[official])) ||
-        mzTeam((String(it.detalle || '').match(/de los ([A-Za-z0-9]+)/) || [])[1]) || null;
+      const nv = mzTxNuevo(official) || mzTxNuevo(it.jugador);
+      if (nv && nv.f > Date.parse(it.t || 0) - 864e5) return nv.tm;
+      const tm = mzTeam(it.equipo) || mzTeam((String(it.detalle || '').match(/de los ([A-Za-z0-9]+)/) || [])[1]) || (nv && nv.tm) || null;
       if (tm) return tm;
-      return mzLookupTeam(p ? p.nombre : it.jugador) || (p && mzTeam(p.equipo)) || null;
+      return mzLookupTeam(p ? p.nombre : it.jugador) || (MZ_TEAM_FIX[official] && mzTeam(MZ_TEAM_FIX[official])) || (p && mzTeam(p.equipo)) || null;
     }
     // Traspasos recientes que la base de temporada aún no refleja (nombre oficial en minúsculas -> equipo). Se pueden agregar más líneas.
     const MZ_TEAM_FIX = { 'moritz wagner': 'Nets' };
@@ -7695,8 +7814,9 @@
       const key = nbaNorm(name);
       if (!key) return null;
       const hit = MZ_TEAM_CACHE[key];
-      if (hit) return mzTeam(hit.t) && hit.d > Date.now() - 7 * 864e5 ? mzTeam(hit.t) : null;
-      if (MZ_TEAM_PENDING[key]) return null;
+      // En época de traspasos el equipo se vuelve a consultar cada 24 h
+      if (hit && hit.d > Date.now() - 864e5) return mzTeam(hit.t);
+      if (MZ_TEAM_PENDING[key]) return hit ? mzTeam(hit.t) : null;
       MZ_TEAM_PENDING[key] = true;
       fetch(`https://site.web.api.espn.com/apis/common/v3/search?query=${encodeURIComponent(name)}&limit=5&type=player&sport=basketball&league=nba`)
         .then((r) => (r.ok ? r.json() : null))
@@ -7786,7 +7906,7 @@
       return Object.values(eq).filter((e) => e.f + e.d >= 1).sort((a, b) => (b.f + b.d) - (a.f + a.d) || b.f - a.f);
     }
     // Modo de mostrar «Bajas que pesan»: 'partido' (en la cabecera de cada partido / equipo) o 'chip' (filtro propio). En prueba.
-    let mzPesoModo = (() => { try { return localStorage.getItem('mz_peso_modo') || 'partido'; } catch (e) { return 'partido'; } })();
+    const mzPesoModo = 'partido';   // «Bajas que pesan» va dentro de cada partido (el ranking completo queda para un chip, hoy apagado)
     const mzF1 = (v) => v.toFixed(1).replace('.', ',');
     // Franja dentro de la cabecera de un partido o equipo: cuántos puntos por partido le faltan a cada uno
     function mzPesoStrip(byTm, tms) {
@@ -7825,9 +7945,11 @@
       const sub = [it.tm ? mzAb(it.tm) : '', it.parte ? mzCap(it.parte) : '', it.dia ? 'para ' + mzDia(it.dia).replace(/^el hoy$/,'hoy') : '', mzAgo(it.t)].filter(Boolean).join(' · ');
       const extra = it.detalle && (it.tipo === 'aviso' || (it.estado !== 'baja' && it.estado !== 'dudoso')) ? `<em>${bxEsc(mzCap(it.detalle))}</em>` : '';
       const antes = it.antes && MZ_CH_ST[it.antes] && it.estado === 'regreso' ? `<span class="mz-was">antes: ${bxEsc(MZ_CH_ST[it.antes][0])}</span>` : '';
+      const nv = it.tm && mzTxNuevo(it.jugador);
+      const nuevo = nv && nv.tm[0] === it.tm[0] ? `<span class="mz-nw">🔁 Nuevo en ${bxEsc(it.tm[1])} · llegó ${bxEsc(mzTxDia(nv.f))}</span>` : '';
       return `<a class="mz-ic" href="${MZ_CH_LINK}/${bxEsc(it.id)}" target="_blank" rel="noopener">
         <span class="mz-icw"><span class="mz-icph" data-hs="${bxEsc(it.jugador)}"${it.tm ? ` data-tm="${bxEsc(it.tm[2].split(' ')[0])}"` : ''}>${mzTeamLogo(it.tm)}</span>${it.tm ? mzTeamLogo(it.tm, 'mz-icb') : ''}</span>
-        <span class="mz-icm"><b>${mzFvpHas(it.jugador) ? '<span class="mz-fv">★</span>' : ''}${bxEsc(it.jugador)}</b><small>${bxEsc(sub)}</small>${extra}${antes}</span>
+        <span class="mz-icm"><b>${mzFvpHas(it.jugador) ? '<span class="mz-fv">★</span>' : ''}${bxEsc(it.jugador)}</b><small>${bxEsc(sub)}</small>${extra}${antes}${nuevo}</span>
         <span class="mz-st ${st[1]}">${bxEsc(st[0])}</span></a>`;
     }
     // Quintetos: lista vertical con foto, posición y nombre completo (plantilla de ESPN)
@@ -7904,7 +8026,8 @@
         try {
           const d = await mzFetchCh();
           await nbaDataReady;
-          await mzLoadToday();
+          // Mercado: se espera poco a ESPN; si tarda, la lista sale igual y se completa al llegar
+          await Promise.all([mzLoadToday(), Promise.race([mzTxLoad(), new Promise((r) => setTimeout(r, 1500))])]);
           if (mzTab !== 'inj' || !document.getElementById('mz-inj')) return;
           mzDrawCh();
         } catch (e) {
@@ -7944,7 +8067,8 @@
       const rumores = [...(mzCh.data.rumores || [])].sort((a, b) => (a.t < b.t ? 1 : -1));
       // Jugadores que el canal marca con «traspaso pendiente» (llegan como parte de lesiones): también van al chip Traspasos
       const pend = built.players.filter((p) => /traspas/i.test(p.parte || '')).sort((a, b) => (a.t < b.t ? 1 : -1));
-      const nTras = rumores.length + pend.length;
+      const txList = (mzTx && mzTx.list) || [];
+      const nTras = rumores.length + pend.length + txList.filter((e) => e.tr).length || txList.length;
       const hasMine = mzFvpGet().length > 0 || mzFavGet().length > 0;
       if (mzChFilter === 'rum' && !nTras) mzChFilter = 'all';
       if (mzChFilter === 'mine' && !hasMine) mzChFilter = 'all';
@@ -7964,7 +8088,8 @@
       let body = '';
       if (mzChFilter === 'rum') {
         const pendHtml = pend.length ? `<div class="mz-card"><div class="mz-th"><b>⏳ Traspaso pendiente</b><span class="mz-qt">${pend.length}</span></div>${pend.map(mzChCard).join('')}</div>` : '';
-        body = pendHtml + rumores.map((r) => `<div class="mz-rum"><div class="mz-rum-h"><b>${r.tipo === 'traspaso' ? '✅ Traspaso' : '🔄 Rumor'}</b><small>${bxEsc(mzAgo(r.t))}</small></div><p>${bxEsc(r.detalle)}</p>${r.tipo === 'traspaso' ? '' : '<em>Aún no confirmado: se informa según fuentes.</em>'}</div>`).join('');
+        body = pendHtml + (rumores.length ? '<p class="mz-hint">Del canal: rumores y traspasos al minuto.</p>' : '') + rumores.map((r) => `<div class="mz-rum"><div class="mz-rum-h"><b>${r.tipo === 'traspaso' ? '✅ Traspaso' : '🔄 Rumor'}</b><small>${bxEsc(mzAgo(r.t))}</small></div><p>${bxEsc(r.detalle)}</p>${r.tipo === 'traspaso' ? '' : '<em>Aún no confirmado: se informa según fuentes.</em>'}</div>`).join('') + mzTxHtml();
+        if (!body) body = '<div class="mz-empty">Sin movimientos por ahora.</div>';
       } else if (mzChFilter === 'peso') {
         body = mzBajasPesoHtml(pesoArr, byGames ? playing : null);
       } else if (mzChFilter === 'quin') {
