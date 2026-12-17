@@ -153,6 +153,23 @@ const lumHex = (h) => { const [r, g, b] = rgbHex(h).map((v) => { v /= 255; retur
 // Color de equipo que se vea sobre fondo oscuro: si el principal es muy oscuro, el alternativo; si ambos, gris claro
 const colorVivo = (t) => [t.color, t.color2].find((x) => x && lumHex(x) > 0.045) || '#9CA3AF';
 const tinta = (h) => (lumHex(h) > 0.42 ? '#0B0B0F' : '#FFFFFF');
+// FOTOS_LES=1: escudos y fotos de jugadores (planteles de ESPN) en la imagen de bajas
+const FOTOS_LES = process.env.FOTOS_LES === '1';
+const sinSig = (n) => c.norm(n).replace(/[^a-z0-9]/g, '');
+async function ponerFotos(ps, completo) {
+  const fotos = {};
+  await Promise.all(ps.flatMap((p) => [p.visita, p.local]).map(async (t) => {
+    const d = await c.getJSON(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/${t.abr.toLowerCase()}/roster`).catch(() => null);
+    for (const a of (d && d.athletes) || []) {
+      const f = (a.headshot && a.headshot.href) || (a.id ? `https://a.espncdn.com/i/headshots/nba/players/full/${a.id}.png` : '');
+      if (f) fotos[`${t.abr}|${sinSig(a.displayName || '')}`] = f;
+    }
+  }));
+  for (const [abr, rs] of Object.entries(completo)) for (const r of rs) {
+    const k = sinSig(r.nombre);
+    r.foto = fotos[`${abr}|${k}`] || Object.entries(fotos).find(([x]) => x.startsWith(abr + '|') && (x.endsWith(k.slice(-8)) && k.length > 6))?.[1] || '';
+  }
+}
 function tarjetaLesionesColor(ps, porEquipo, fecha, info, estilo) {
   const n = ps.length;
   const filas = (t) => (porEquipo[t.abr] || []).length + (info.completo && (info.completo[t.abr] || []).length > (porEquipo[t.abr] || []).length ? 1 : 0);
@@ -172,11 +189,13 @@ function tarjetaLesionesColor(ps, porEquipo, fecha, info, estilo) {
     // B: etiqueta DUDA dentro de la pastilla
     const pre = (r) => (estilo === 'B' && r.estado === 'dudoso' ? '<u>DUDA</u>' : '');
     const items = ls.length
-      ? ls.map((r) => `<li class="${r.estado}">${etq(r)}<span>${pre(r)}${esc(corto(r.nombre))}${r.parte ? ` <em>· ${esc(r.parte)}</em>` : ''}</span></li>`).join('')
+      ? ls.map((r) => `<li class="${r.estado}">${etq(r)}<span>${FOTOS_LES && r.foto ? `<img class="ph" src="${esc(r.foto)}">` : ''}${pre(r)}${esc(corto(r.nombre))}${r.parte ? ` <em>· ${esc(r.parte)}</em>` : ''}</span></li>`).join('')
         + (mas > 0 ? `<li class="mas"><span>+${mas} más</span></li>` : '')
       : '<li class="ok"><span>Sin bajas importantes</span></li>';
     const col = colorVivo(t);
-    return `<div class="eq ${der ? 'der' : ''}" style="--c:${col};--t:${tinta(col)}"><div class="top"><b class="tag">${esc(t.abr)}</b></div><ul>${items}</ul></div>`;
+    const lg = FOTOS_LES && t.logo ? `<img class="lgo" src="${esc(t.logo)}">` : '';
+    const wm = FOTOS_LES && t.logo ? `<img class="wm" src="${esc(t.logo)}">` : '';
+    return `<div class="eq ${der ? 'der' : ''}" style="--c:${col};--t:${tinta(col)}">${wm}<div class="top">${lg}<b class="tag">${esc(t.abr)}</b></div><ul>${items}</ul></div>`;
   };
   const fila = (p) => `<div class="row" style="--a:${colorVivo(p.visita)};--b:${colorVivo(p.local)}">${lado(p.visita, false)}<div class="mid"><b>${esc(p.hora)}</b><span>VS</span></div>${lado(p.local, true)}</div>`;
   const css = {
@@ -217,6 +236,14 @@ function tarjetaLesionesColor(ps, porEquipo, fecha, info, estilo) {
   .ley .p{display:inline-block;height:26px;line-height:23px;padding:0 12px;border-radius:999px;font-size:15px;color:#fff}
   .ley .p.b{background:rgba(229,72,77,.24);border:1.5px solid rgba(255,90,96,.8)}
   .ley .p.d{background:rgba(245,158,27,.38);border:1.5px solid #FFB020}
+  .eq{position:relative;overflow:hidden}
+  .eq .top,.eq ul{position:relative;z-index:1}
+  .top{gap:12px}
+  .lgo{width:40px;height:40px;object-fit:contain;filter:drop-shadow(0 0 2px rgba(255,255,255,.55)) drop-shadow(0 2px 4px rgba(0,0,0,.4))}
+  .wm{position:absolute;width:260px;height:260px;object-fit:contain;opacity:.09;right:-50px;bottom:-60px;z-index:0}
+  .eq.der .wm{right:auto;left:-50px}
+  li .ph{flex:none;height:calc(100% - 4px);aspect-ratio:1;border-radius:50%;object-fit:cover;object-position:50% 12%;background:#1E2945;margin-left:-12px;border:2px solid rgba(255,255,255,.25)}
+  .eq.der li .ph{order:9;margin-left:0;margin-right:-12px}
 `,
     C: `body{background:linear-gradient(180deg,#0B0B10,#141018)}
   .hd h1 span{color:#F2C94C}
@@ -476,6 +503,7 @@ async function main() {
   if (!espn) console.warn('No pude leer el reporte de lesiones de ESPN: se usa solo el canal de Telegram.');
   const temporada = (datos && datos.jugadores) || [];
   const rep = reporteLesiones(ps, les, espn, temporada);
+  if (FOTOS_LES) await ponerFotos(ps, rep.completo);
   pr.claves(ps, temporada, rep.estado, pr.factoresDefensa(st));
 
   const tam = Math.ceil(ps.length / Math.min(4, Math.ceil(ps.length / pr.POR_IMAGEN)));

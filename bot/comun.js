@@ -205,5 +205,5 @@ function estadosLesion(les) {
 
 module.exports = {
   SOLO_IMAGEN, CHEQUEAR, FORZAR, MODO, X_ACTIVO, lesionesESPN, buscarBorrador, reprogramar, marcar, horaChile, SALIDA, esc, norm, hoyNY, fechaLarga, fechaCorta, horaCL, scoreboard, resumen, datosNBA, lesiones, posiciones,
-  aEspn, logoEquipo, logoMarca, FUENTES, renderizar, largoX, primeroQueQuepa, publicar, estadosLesion, opt,
+  aEspn, logoEquipo, logoMarca, FUENTES, getJSON, renderizar, largoX, primeroQueQuepa, publicar, estadosLesion, opt,
 };
