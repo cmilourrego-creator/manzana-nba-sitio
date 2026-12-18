@@ -4996,7 +4996,7 @@
     function mzSbFold() {
       const st = document.getElementById('scoreboard-games-strip'), bt = document.getElementById('mz-sb-more'); if (!st || !bt) return;
       const cards = [...st.children].filter((c) => c.classList.contains('sbc') && !c.classList.contains('sbc-sk'));
-      const day = formatYYYYMMDD(currentScoreboardDate), open = mzSbOpenDay === day;
+      const day = formatYYYYMMDD(currentScoreboardDate); if (mzSbOpenDay && mzSbOpenDay !== day) mzSbOpenDay = ''; const open = mzSbOpenDay === day;
       const lim = window.matchMedia('(min-width: 640px)').matches ? 6 : 4;
       let hid = 0;
       cards.forEach((c, i) => { const h = !open && i >= lim && !c.classList.contains('live') && !c.classList.contains('fv'); c.classList.toggle('mzh', h); if (h) hid++; });
