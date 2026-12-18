@@ -1762,6 +1762,17 @@
   .mzb-line span { display: none; }
   /* Comparador: apellidos largos se achican en vez de cortarse */
   .mzx-n b.lg { font-size: 21px; white-space: normal; overflow-wrap: anywhere; line-height: .95; }
+
+  /* ===== Etapa 3: partido, líderes y lesiones ===== */
+  /* Partido: lo seleccionado va en naranja; el verde queda para tiros anotados y datos a favor */
+  .bx-tabs button.rsm.on { background: var(--mz-or-soft); box-shadow: inset 0 0 0 1px var(--mz-or-line); color: var(--mz-or); }
+  .rs-seg button.on { background: var(--mz-or-soft); box-shadow: inset 0 0 0 1px var(--mz-or-line); color: var(--mz-or); }
+  .rs-mvp .g { background: var(--mz-or); color: var(--mz-or-ink); }
+  /* Botón principal «Crear imagen» igual que los demás botones principales */
+  .ml-act .ml-b1 { background: var(--mz-or); color: var(--mz-or-ink); }
+  .ml-act .ml-b1:active { background: var(--mz-or-p); }
+  /* Lesiones: estado (Baja, Dudoso…) más legible */
+  .mz-st { font-size: 11px; letter-spacing: .03em; padding: 4px 10px; min-width: 78px; }
 </style>
   <!-- Estilos Tailwind compilados (antes se generaban en el navegador con cdn.tailwindcss.com). Regenerar si se agregan clases nuevas: ver README -->
   <link rel="stylesheet" href="tailwind.css?v=91" />
