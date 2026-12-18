@@ -1792,25 +1792,13 @@
   .mzf-ic { background: var(--mz-or-soft); color: var(--mz-or); border: 1px solid var(--mz-or-line); box-shadow: none; }
   .mzf-cta { background: var(--mz-or); color: var(--mz-or-ink); box-shadow: 0 8px 20px rgba(245,158,27,.22); }
 
-  /* ===== Etapa 5 (prueba): accesos rápidos y percentiles en círculo ===== */
+  /* ===== Etapa 5: accesos rápidos en Inicio ===== */
   #mz-quick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
   #mz-quick button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 11px 4px 10px; background: var(--mz-surf); border: 1px solid var(--mz-line); border-radius: 14px; color: var(--mz-tx); cursor: pointer; transition: border-color .15s, transform .1s; }
   #mz-quick button:active { transform: scale(.97); border-color: var(--mz-or-line); }
   #mz-quick svg { width: 22px; height: 22px; color: var(--mz-or); margin-bottom: 2px; }
   #mz-quick b { font-size: 12.5px; font-weight: 800; line-height: 1.1; }
   #mz-quick small { font-size: 10.5px; color: var(--mz-tx3); font-weight: 600; line-height: 1.1; text-align: center; }
-  #mz-rings { width: 100%; max-width: 560px; margin: 12px auto 0; background: var(--mz-surf); border: 1px solid var(--mz-line); border-radius: 18px; padding: 14px 14px 12px; }
-  #mz-rings .h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 12px; }
-  #mz-rings .h b { font-family: 'Archivo Black', 'Inter', sans-serif; font-weight: 400; font-size: 15px; letter-spacing: .01em; text-transform: uppercase; }
-  #mz-rings .h span { font-size: 11px; color: var(--mz-tx3); }
-  #mz-rings .g { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-  .mzr { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; }
-  .mzr .c { position: relative; width: 74px; height: 74px; }
-  .mzr svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-  .mzr .c em { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-family: 'Bebas Neue', 'Archivo Black', sans-serif; font-size: 30px; line-height: 1; color: var(--mz-tx); padding-top: 3px; }
-  .mzr b { margin-top: 6px; font-size: 12px; font-weight: 800; line-height: 1.15; }
-  .mzr small { font-size: 11px; color: var(--mz-tx2); font-weight: 600; }
-  #mz-rings .n { margin-top: 10px; font-size: 10.5px; color: var(--mz-tx3); text-align: center; }
 </style>
   <!-- Estilos Tailwind compilados (antes se generaban en el navegador con cdn.tailwindcss.com). Regenerar si se agregan clases nuevas: ver README -->
   <link rel="stylesheet" href="tailwind.css?v=91" />
@@ -2266,8 +2254,6 @@
 
           </div>
         </div>
-        <!-- Percentiles en círculo: los 4 mejores de su temporada (fuera de la tarjeta PNG) -->
-        <div id="mz-rings" hidden></div>
       </div>
 
       <!-- ================================================================= -->
