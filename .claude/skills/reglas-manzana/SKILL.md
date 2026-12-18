@@ -7,7 +7,7 @@ description: Reglas fijas del proyecto Manzana NBA (sitio manzanabasket.com, bot
 
 ## Cómo trabajar con el usuario
 - Trabaja solo desde el teléfono, horario de Chile (UTC-3). Responde en español, corto y claro.
-- Antes de publicar algo: simular/mostrar y pedir un **sí/no preciso**. Una captura o una respuesta ambigua NO es aprobación. Publicar en `main` solo con su sí explícito. Nunca force-push.
+- Antes de publicar algo: simular/mostrar y pedir un **sí/no preciso**. Una captura o una respuesta ambigua NO es aprobación. «Publica prueba» = rama `prueba` → Vercel (manzana-nba-sitio.vercel.app); «publica oficial» = `main` → manzanabasket.com, solo con su sí explícito. Nunca force-push.
 - Cada comando de SSH va en **su propio bloque de código**, uno por caja.
 - Cada instalador para la VM lleva un **nombre de archivo nuevo** (ver skill `instalador-vm`).
 - Al terminar una tarea, **anotarla/cerrarla en el panel**.
