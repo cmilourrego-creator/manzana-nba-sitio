@@ -43,7 +43,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v134">
+  <link rel="preload" as="script" href="app.js?v=v135">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -1657,6 +1657,69 @@
 #hl-capture .hl-ex span{display:block;font-size:21px;font-weight:700;letter-spacing:.14em;color:#93A1BC;margin-top:6px;line-height:1.2}
 #hl-capture .hl-url{position:absolute;left:60px;bottom:22px;font-size:24px;color:#93A1BC;font-weight:600}
 </style>
+<style id="mz-ds">
+/* ===== Manzana NBA · sistema de diseño, etapa 1 =====
+   Colores con función fija. El naranja es el único color de acción;
+   verde, amarillo y rojo quedan para estados (en vivo/bueno, duda, baja). */
+:root {
+  --mz-or: #F59E1B; --mz-or-h: #FFB547; --mz-or-p: #D9860A; --mz-or-ink: #1A1100;
+  --mz-or-soft: rgba(245,158,27,.14); --mz-or-line: rgba(245,158,27,.45);
+  --mz-ok: #2FB86B; --mz-warn: #F2C94C; --mz-bad: #E5484D; --mz-info: #5AA9FF;
+  --mz-surf: #111318; --mz-elev: #181B22; --mz-line: #262A33;
+  --mz-tx: #F3F5F9; --mz-tx2: #A7B0C0; --mz-tx3: #8A93A4;
+  --mz-tg: #2AABEE;
+}
+
+/* Acción principal: Instalar app y Buscar */
+#app-dl-btn { background: var(--mz-or) !important; color: var(--mz-or-ink) !important; box-shadow: 0 4px 14px rgba(245,158,27,.25) !important; }
+#app-dl-btn:hover { background: var(--mz-or-h) !important; }
+#search-btn { background: var(--mz-or) !important; color: var(--mz-or-ink) !important; }
+#search-btn:hover { background: var(--mz-or-h) !important; }
+#player-search-input:focus { border-color: var(--mz-or) !important; --tw-ring-color: rgba(245,158,27,.22) !important; box-shadow: 0 0 0 3px rgba(245,158,27,.22) !important; }
+
+/* Redes en la cabecera: mismo estilo, sin competir con la acción */
+#x-btn#x-btn, #telegram-btn#telegram-btn { background: var(--mz-surf) !important; border: 1px solid var(--mz-line) !important; box-shadow: none !important; color: var(--mz-tx) !important; }
+#telegram-btn svg { color: var(--mz-tg); }
+
+/* Equipos favoritos: tarjeta oscura con acento naranja */
+.mzfav-add { background: var(--mz-surf) !important; border: 1px solid var(--mz-or-line) !important; box-shadow: none !important; }
+.mzfav-add .st { color: var(--mz-or) !important; }
+.mzfav-add .tx b { color: var(--mz-tx) !important; }
+.mzfav-add .tx small { color: var(--mz-tx2) !important; font-size: 12px !important; }
+.mzfav-add .go { background: var(--mz-or) !important; color: var(--mz-or-ink) !important; }
+
+/* Selectores de día y pestañas: seleccionado en naranja */
+.sb-seg button.on, .sb-cal.on { background: var(--mz-or) !important; color: var(--mz-or-ink) !important; box-shadow: 0 4px 14px rgba(245,158,27,.25) !important; }
+.sb-d small { font-size: 11px; }
+.sb-d.hoy:not(.on) small { color: var(--mz-or); }
+.sb-date { color: var(--mz-or); font-size: 12px; }
+.sb-ref { background: var(--mz-or-soft); border-color: var(--mz-or-line); color: var(--mz-or); }
+.mzl-more { color: var(--mz-or); font-size: 12px; }
+.mzl-h b i { background: var(--mz-or); }
+
+/* Tarjetas de partido: textos chicos más legibles */
+.sbc-st { font-size: 11px; }
+.sbc-f { font-size: 12px; }
+.sbc-f b { color: var(--mz-or); }
+
+/* Centro Manzana (Destacados, Lesiones, Líderes): selección y enlaces en naranja */
+.mz-chips button.on { background: var(--mz-or) !important; color: var(--mz-or-ink) !important; border-color: var(--mz-or) !important; }
+#mz-inj .mz-src button.on { background: var(--mz-or); color: var(--mz-or-ink); }
+.mz-chb { background: var(--mz-surf); border-color: var(--mz-line); color: var(--mz-tx2); font-size: 12px; }
+.mz-link { color: var(--mz-or); }
+.mz-info summary i { color: var(--mz-or); }
+.mz-hint { font-size: 12px; }
+
+/* Barra inferior: un solo color de acento, etiquetas de 12 px */
+@media (max-width: 699px) {
+  #mz-tabbar button { font-size: 11px !important; font-weight: 700 !important; color: var(--mz-tx3) !important; }
+  #mz-tabbar button.on { color: var(--mz-tx) !important; }
+  #mz-tabbar .tbc, #mz-tabbar .star .tbc, #mz-tabbar .inj .tbc, #mz-tabbar .lead .tbc, #mz-tabbar .fav .tbc { color: var(--mz-tx2) !important; }
+  #mz-tabbar .home.on .tbc, #mz-tabbar .star.on .tbc, #mz-tabbar .inj.on .tbc, #mz-tabbar .lead.on .tbc, #mz-tabbar .fav.on .tbc { background: var(--mz-or) !important; color: var(--mz-or-ink) !important; box-shadow: 0 4px 12px rgba(245,158,27,.3) !important; }
+  #mz-tabbar .tb-data { font-size: 11px !important; color: var(--mz-tx3) !important; }
+  #mz-tabbar .tb-data b { color: var(--mz-tx2) !important; }
+}
+</style>
   <!-- Estilos Tailwind compilados (antes se generaban en el navegador con cdn.tailwindcss.com). Regenerar si se agregan clases nuevas: ver README -->
   <link rel="stylesheet" href="tailwind.css?v=91" />
 </head>
@@ -2339,7 +2402,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v134</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v135</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -2568,7 +2631,7 @@
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v134"></script>
+  <script src="app.js?v=v135"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
