@@ -5,11 +5,11 @@ description: Cómo cambiar y publicar el sitio manzanabasket.com (repo manzana-n
 
 # Publicar el sitio
 
-El sitio es un `index.html` grande (CSS y JS dentro) + `tailwind.css`, `sw.js`, `_headers`, `cf-build.sh`. Se publica solo en Cloudflare cuando se sube a `main`; la copia de Vercel (`manzana-nba-sitio.vercel.app`) se redespliega desde `main`. Desde el sandbox no se alcanza manzanabasket.com; probar en local o en la copia de Vercel.
+El sitio es `index.html` (HTML y CSS) + `app.js` (todo el código JavaScript) + `tailwind.css`, `sw.js`, `_headers`, `cf-build.sh`. Se publica solo en Cloudflare cuando se sube a `main`; la copia de Vercel (`manzana-nba-sitio.vercel.app`) se redespliega desde `main`. Desde el sandbox no se alcanza manzanabasket.com; probar en local o en la copia de Vercel.
 
 ## Pasos
 1. `git fetch origin main` y trabajar sobre `origin/main` (la `main` local suele estar vieja).
-2. Hacer el cambio. Si cambia lo que ve la gente, **subir la versión en dos sitios que deben coincidir**: `const VERSION = 'vNNN'` en `sw.js` (línea ~11) y la etiqueta `<span id="app-ver">vNNN</span>` en `index.html`.
+2. Hacer el cambio. Si cambia lo que ve la gente, **subir la versión en todos estos sitios, que deben coincidir**: `const VERSION = 'vNNN'` en `sw.js` (línea ~11), la etiqueta `<span id="app-ver">vNNN</span>` en `index.html` y las dos referencias `app.js?v=vNNN` en `index.html` (el `preload` del `<head>` y el `<script src>`). Comprobar: `grep -o 'v[0-9]\{3\}' sw.js index.html | sort | uniq -c`. Si se agrega un archivo nuevo al sitio, sumarlo también a `cf-build.sh`.
 3. Probar con Playwright (Chromium ya instalado): sin errores de consola, sin saltos de diseño (CLS), y en móvil. Servidor local: `python3 -m http.server` en la carpeta del sitio (si se cae, reiniciarlo con `nohup`).
 4. Mostrar al usuario lo que cambia (captura o descripción) y pedir un **sí/no preciso**.
 5. Solo con su sí: confirmar `git merge-base --is-ancestor origin/main HEAD` y `git push origin HEAD:main`. Nunca force-push.
