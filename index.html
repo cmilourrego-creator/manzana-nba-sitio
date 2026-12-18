@@ -1773,6 +1773,24 @@
   .ml-act .ml-b1:active { background: var(--mz-or-p); }
   /* Lesiones: estado (Baja, Dudoso…) más legible */
   .mz-st { font-size: 11px; letter-spacing: .03em; padding: 4px 10px; min-width: 78px; }
+
+  /* ===== Etapa 4: herramientas de la tarjeta, recientes y Mis equipos ===== */
+  /* Descargar = acción principal (naranja). Destacado = secundario, con estrella naranja */
+  #download-png-btn { background: var(--mz-or); color: var(--mz-or-ink); box-shadow: 0 4px 14px rgba(245,158,27,.22); }
+  #download-png-btn:hover { background: var(--mz-or-h); }
+  body:not(.welcome) #hl-open-btn { background: var(--mz-surf) !important; border: 1px solid var(--mz-line) !important; color: var(--mz-tx) !important; box-shadow: none; }
+  body:not(.welcome) #hl-open-btn .hl-star { color: var(--mz-or); }
+  body.welcome #hl-open-btn { background: var(--mz-or) !important; color: var(--mz-or-ink) !important; box-shadow: 0 4px 14px rgba(245,158,27,.22); }
+  /* Íconos de Percentil, Logo y Editar del mismo color */
+  #toggle-label-btn .mode-glyph, #util-btns label[for="custom-logo-upload"] i, #open-editor-btn i { color: var(--mz-or); }
+  /* Recientes: el jugador abierto y el botón de sincronizar en naranja */
+  #recent-label-badge i { color: var(--mz-or); }
+  #recent-players-container button.bg-emerald-500 { background: var(--mz-or-soft); color: var(--mz-tx); border-color: var(--mz-or-line); box-shadow: none; }
+  #sync-live-player-btn { background: var(--mz-surf); border-color: var(--mz-line); color: var(--mz-or); }
+  #toggle-card-gamelog-strip { accent-color: var(--mz-or); }
+  /* Mis equipos vacío: ícono y botón con los colores de la marca */
+  .mzf-ic { background: var(--mz-or-soft); color: var(--mz-or); border: 1px solid var(--mz-or-line); box-shadow: none; }
+  .mzf-cta { background: var(--mz-or); color: var(--mz-or-ink); box-shadow: 0 8px 20px rgba(245,158,27,.22); }
 </style>
   <!-- Estilos Tailwind compilados (antes se generaban en el navegador con cdn.tailwindcss.com). Regenerar si se agregan clases nuevas: ver README -->
   <link rel="stylesheet" href="tailwind.css?v=91" />
