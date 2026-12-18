@@ -1723,6 +1723,45 @@
   #mz-tabbar .tb-data { line-height: 14px; height: 14px; }
   :root { --tbh: calc(81px + env(safe-area-inset-bottom, 0px)); }
 }
+
+  /* ===== Etapa 2: tarjeta, percentiles, analizador y comparador ===== */
+  /* Vista del jugador: pestaña activa en naranja (el verde queda para «supera / élite») */
+  #tab-btn-both.bg-emerald-500, #tab-btn-card.bg-emerald-500, #tab-btn-gamelog.bg-emerald-500 { background: var(--mz-or); color: var(--mz-or-ink); }
+  /* Tarjeta: botones de arriba con el mismo estilo; seguir = naranja */
+  #card-cmp-btn, #card-follow-btn, #card-close-btn { background: rgba(17,19,24,.88); border: 1px solid var(--mz-line); color: var(--mz-tx); }
+  #card-follow-btn { color: var(--mz-or); }
+  #card-follow-btn.on { background: var(--mz-or); color: var(--mz-or-ink); border-color: var(--mz-or); }
+  #card-cmp-btn:active, #card-close-btn:active { background: var(--mz-elev); }
+  /* Percentiles: número grande en la etiqueta y las estadísticas élite (90+) resaltadas */
+  .mc-tile:hover { box-shadow: 0 0 0 2px var(--mz-or-line); }
+  .mc-tile.elite { border-color: rgba(47,184,107,.55); background: linear-gradient(180deg, rgba(47,184,107,.10), #0E0E11 60%); }
+  .mc-chip b { font-family: 'Archivo Black', 'Inter', sans-serif; font-weight: 400; font-size: 13px; margin-left: 2px; }
+  .mc-lab { font-size: 11px; }
+  /* Analizador: neutro + naranja; el verde y el rojo solo dicen si superó la marca */
+  #apply-pick-to-card-btn { background: var(--mz-or); color: var(--mz-or-ink); border-color: var(--mz-or); }
+  #apply-pick-to-card-btn:hover { background: var(--mz-or-h); }
+  #prop-line-input { color: var(--mz-tx); font-size: 15px; }
+  #prop-stat-select:focus, #prop-line-input:focus { border-color: var(--mz-or); }
+  #hitrate-l5-badge, #hitrate-l10-badge, #hitrate-l20-badge { font-size: 16px; font-weight: 900; white-space: nowrap; letter-spacing: -.01em; }
+  /* Promedios recientes: título en una línea y la nota debajo */
+  div:has(> #splits-sample-badge) { flex-direction: column; align-items: flex-start; gap: 3px; }
+  #hitrate-l5-badge.text-emerald-400, #hitrate-l10-badge.text-emerald-400, #hitrate-l20-badge.text-emerald-400 { color: var(--mz-ok); }
+  #hitrate-l5-badge.text-rose-400, #hitrate-l10-badge.text-rose-400, #hitrate-l20-badge.text-rose-400 { color: var(--mz-bad); }
+  #prop-bars-container.mzb { display: block; height: 176px; padding: 22px 10px 6px; }
+  .mzb-plot { position: relative; height: calc(100% - 18px); display: flex; align-items: flex-end; justify-content: space-around; gap: 6px; border-bottom: 1px solid var(--mz-line); }
+  .mzb-labs { display: flex; justify-content: space-around; gap: 6px; margin-top: 5px; }
+  .mzb-c, .mzb-labs span { flex: 1; max-width: 44px; min-width: 0; }
+  .mzb-c { height: 100%; display: flex; align-items: flex-end; position: relative; z-index: 2; }
+  .mzb-b { position: relative; width: 100%; border-radius: 6px 6px 0 0; background: #2A2E37; }
+  .mzb-c.si .mzb-b { background: var(--mz-ok); }
+  .mzb-c.no .mzb-b { background: rgba(229,72,77,.78); }
+  .mzb-b em { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 3px; font-style: normal; font-size: 11.5px; font-weight: 800; color: var(--mz-tx); white-space: nowrap; }
+  .mzb-c.na .mzb-b em { color: var(--mz-tx3); }
+  .mzb-labs span { text-align: center; font-size: 10px; font-weight: 700; color: var(--mz-tx2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mzb-line { position: absolute; left: -4px; right: -4px; height: 0; border-top: 2px dashed var(--mz-warn); z-index: 3; pointer-events: none; }
+  .mzb-line span { display: none; }
+  /* Comparador: apellidos largos se achican en vez de cortarse */
+  .mzx-n b.lg { font-size: 21px; white-space: normal; overflow-wrap: anywhere; line-height: .95; }
 </style>
   <!-- Estilos Tailwind compilados (antes se generaban en el navegador con cdn.tailwindcss.com). Regenerar si se agregan clases nuevas: ver README -->
   <link rel="stylesheet" href="tailwind.css?v=91" />
@@ -2182,7 +2221,7 @@
         <div class="bg-slate-900/95 border border-slate-800 rounded-2xl p-4 shadow-xl">
           <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
             <div class="flex items-center gap-2">
-              <div class="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+              <div class="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
                 <i class="ph-bold ph-trend-up text-lg"></i>
               </div>
               <div>
@@ -2290,7 +2329,7 @@
           <div class="flex items-center justify-between mb-3">
             <h3 class="text-xs font-black uppercase tracking-wider text-white flex items-center gap-1.5">
               <i class="ph-fill ph-lightning text-amber-400 text-sm"></i>
-              Comparativa de Promedios y Splits Recientes
+              Promedios: recientes, casa y visita
             </h3>
             <span id="splits-sample-badge" class="text-[11px] text-slate-400">Calculado sobre historial de juegos</span>
           </div>

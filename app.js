@@ -726,7 +726,7 @@
         const labelText = STAT_LABELS_ES[statItem.key] || String(dist.label).replace('\n', ' ');
         const displayValText = (hasValidData || fewShots) ? statItem.display : '—';
         const bannerText = hasValidData
-          ? (labelPrefixMode === 'Puesto' ? `Puesto ${pct}.°` : `Percentil ${pct}`)
+          ? (labelPrefixMode === 'Puesto' ? `Puesto <b>${pct}.°</b>` : `Percentil <b>${pct}</b>`)
           : (fewShots ? 'Pocos tiros' : 'Sin dato');
         const COLS = ['#E5484D', '#F59E1B', '#F2C94C', '#2FB86B'];
         let trackHtml = '';
@@ -736,7 +736,7 @@
         }
 
         const cardEl = document.createElement('div');
-        cardEl.className = 'mc-tile';
+        cardEl.className = 'mc-tile' + (hasValidData && labelPrefixMode !== 'Puesto' && pct >= 90 ? ' elite' : '');
         cardEl.title = hasValidData
           ? 'Clic para editar esta estadística'
           : 'Dato no reportado por ESPN · Haz clic para ingresarlo manualmente';
@@ -1120,6 +1120,7 @@
       const barsContainer = document.getElementById('prop-bars-container');
       if (barsContainer) {
         barsContainer.innerHTML = '';
+        barsContainer.classList.remove('mzb');
         if (!l10Games.length) {
           barsContainer.innerHTML = `<div class="text-xs text-slate-500 my-auto">No hay partidos registrados para este jugador. Pulsa "+ Agregar Partido".</div>`;
         } else {
@@ -1129,39 +1130,35 @@
           const maxVal = Math.max(lineVal * 1.35, ...chartGames.map((g) => getPropMetricValue(g, metricKey) ?? 0), minScale);
           const lineBottomPct = Math.min(90, Math.max(10, (lineVal / maxVal) * 100));
 
-          // Horizontal threshold dashed line
+          // Zona de barras propia: la línea de la marca cruza cada barra exactamente en su valor
+          barsContainer.classList.add('mzb');
+          const plot = document.createElement('div'); plot.className = 'mzb-plot';
+          const labels = document.createElement('div'); labels.className = 'mzb-labs';
           const thresholdLine = document.createElement('div');
-          thresholdLine.className = 'absolute left-2 right-2 border-t-2 border-dashed border-amber-400/80 z-10 pointer-events-none flex justify-end';
-          thresholdLine.style.bottom = `${lineBottomPct}%`;
-          thresholdLine.innerHTML = `<span class="bg-slate-950/90 text-amber-300 text-[9.5px] font-black px-1.5 py-0.2 rounded -mt-2.5 border border-amber-400/40">Marca ${lineVal}</span>`;
-          barsContainer.appendChild(thresholdLine);
-
+          thresholdLine.className = 'mzb-line';
+          thresholdLine.style.bottom = `${(lineVal / maxVal) * 100}%`;
+          thresholdLine.innerHTML = `<span>Marca ${lineVal}</span>`;
+          plot.appendChild(thresholdLine);
           chartGames.forEach((g) => {
             const val = getPropMetricValue(g, metricKey);
+            const opp = String(g.opp || '').replace(/^(vs|@)\s*/i, '');
+            const lab = document.createElement('span'); lab.textContent = opp; labels.appendChild(lab);
+            const col = document.createElement('div');
             if (val === null) {
-              const emptyCol = document.createElement('div');
-              emptyCol.className = 'flex-1 h-full flex flex-col items-center justify-end z-20 max-w-[44px]';
-              emptyCol.title = 'Sin dato de ESPN para este partido';
-              emptyCol.innerHTML = `
-                <span class="text-[10.5px] font-black text-slate-500 mb-0.5">—</span>
-                <div class="w-full rounded-t-md bg-slate-700/60" style="height: 12%;"></div>
-                <span class="text-[9px] font-bold text-slate-400 mt-1 truncate max-w-full">${String(g.opp || '').replace(/^(vs|@)\s*/i, '')}</span>
-              `;
-              barsContainer.appendChild(emptyCol);
+              col.className = 'mzb-c na';
+              col.title = 'Sin dato de ESPN para este partido';
+              col.innerHTML = `<div class="mzb-b" style="height:6%"><em>—</em></div>`;
+              plot.appendChild(col);
               return;
             }
             const isOver = propHit(val, lineVal);
-            const heightPct = Math.max(12, Math.min(96, (val / maxVal) * 100));
-
-            const col = document.createElement('div');
-            col.className = 'flex-1 h-full flex flex-col items-center justify-end z-20 max-w-[44px]';
-            col.innerHTML = `
-              <span class="text-[10.5px] font-black ${isOver ? 'text-emerald-300' : 'text-rose-300'} mb-0.5">${val}</span>
-              <div class="w-full rounded-t-md transition-all ${isOver ? 'bg-emerald-500 shadow-lg shadow-emerald-500/20' : 'bg-rose-500/85'}" style="height: ${heightPct}%;"></div>
-              <span class="text-[9px] font-bold text-slate-400 mt-1 truncate max-w-full">${String(g.opp || '').replace(/^(vs|@)\s*/i, '')}</span>
-            `;
-            barsContainer.appendChild(col);
+            const heightPct = Math.max(3, Math.min(100, (val / maxVal) * 100));
+            col.className = 'mzb-c ' + (isOver ? 'si' : 'no');
+            col.innerHTML = `<div class="mzb-b" style="height:${heightPct}%"><em>${val}</em></div>`;
+            plot.appendChild(col);
           });
+          barsContainer.appendChild(plot);
+          barsContainer.appendChild(labels);
         }
       }
 
@@ -6555,7 +6552,7 @@
       const bg = side === 'a' ? `linear-gradient(90deg,${c},${mlMix(c, 45, '#0E0E11')})` : `linear-gradient(270deg,${c},${mlMix(c, 45, '#0E0E11')})`;
       return `<div class="mzx-p ${side}" style="background:${bg}">${t ? `<img class="mzx-wm2" src="${mzLgUrl(bxEsc(t[3]), 200)}" loading="lazy" alt="" onerror="this.remove()">` : ''}
           <div class="mzx-ph" data-hs="${bxEsc(p.nombre)}" data-tm="${bxEsc(p.equipo)}">${mlLogo(p.equipo, 40)}</div>
-          <div class="mzx-n"><small>${bxEsc(f)}</small><b>${bxEsc(l || f)}</b><em>${bxEsc(p.equipo || '')} · ${p.pj} PJ · ${p.min} min</em></div></div>`;
+          <div class="mzx-n"><small>${bxEsc(f)}</small><b class="${String(l || f).length > 9 ? 'lg' : ''}">${bxEsc(l || f)}</b><em>${bxEsc(p.equipo || '')} · ${p.pj} PJ · ${p.min} min</em></div></div>`;
     }
     function mzDrawCmp() {
       const out = document.getElementById('mz-cmp-out');
