@@ -43,7 +43,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v141">
+  <link rel="preload" as="script" href="app.js?v=v142">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -1751,11 +1751,11 @@
   .mzb-plot { position: relative; height: calc(100% - 18px); display: flex; align-items: flex-end; justify-content: space-around; gap: 6px; border-bottom: 1px solid var(--mz-line); }
   .mzb-labs { display: flex; justify-content: space-around; gap: 6px; margin-top: 5px; }
   .mzb-c, .mzb-labs span { flex: 1; max-width: 44px; min-width: 0; }
-  .mzb-c { height: 100%; display: flex; align-items: flex-end; position: relative; z-index: 2; }
+  .mzb-c { height: 100%; display: flex; align-items: flex-end; position: relative; }
   .mzb-b { position: relative; width: 100%; border-radius: 6px 6px 0 0; background: #2A2E37; }
   .mzb-c.si .mzb-b { background: var(--mz-ok); }
   .mzb-c.no .mzb-b { background: rgba(229,72,77,.78); }
-  .mzb-b em { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 3px; font-style: normal; font-size: 11.5px; font-weight: 800; color: var(--mz-tx); white-space: nowrap; }
+  .mzb-b em { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 3px; z-index: 4; padding: 0 3px; border-radius: 4px; background: #0B0D11; line-height: 1.25; font-style: normal; font-size: 11.5px; font-weight: 800; color: var(--mz-tx); white-space: nowrap; }
   .mzb-c.na .mzb-b em { color: var(--mz-tx3); }
   .mzb-labs span { text-align: center; font-size: 10px; font-weight: 700; color: var(--mz-tx2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mzb-line { position: absolute; left: -4px; right: -4px; height: 0; border-top: 2px dashed var(--mz-warn); z-index: 3; pointer-events: none; }
@@ -2489,7 +2489,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v141</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v142</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -2718,7 +2718,7 @@
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v141"></script>
+  <script src="app.js?v=v142"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
