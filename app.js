@@ -1833,8 +1833,8 @@
             <div class="sbc-f"><span>${foot}</span><b>${hasScore ? 'Boxscore' : 'Cara a cara'} ›</b></div>`;
 
           card.dataset.ev = ev.id; card.dataset.live = isInProgress ? '1' : '';
-          card.addEventListener('pointerdown', () => bxPrefetch(ev.id), { passive: true });
-          card.addEventListener('click', () => openGameBoxscoreModal(ev.id, false, [away.team?.abbreviation, home.team?.abbreviation]));
+          card.addEventListener('pointerdown', () => bxPrefetch(ev.id, [away.team?.abbreviation, home.team?.abbreviation, ev.status?.type?.state]), { passive: true });
+          card.addEventListener('click', () => openGameBoxscoreModal(ev.id, false, [away.team?.abbreviation, home.team?.abbreviation, ev.status?.type?.state]));
           card._mz = { done: isCompleted, a: Number(awayScore), h: Number(homeScore), det: String(statusType.shortDetail || statusType.detail || ''),
                        pts: sbBest ? Number(sbBest.value) : 0, who: sbBest?.athlete?.shortName || '' };
           strip.appendChild(card);
@@ -2730,10 +2730,8 @@
       const cA = colOf(tmA, away), cH = colOf(tmH, home);
       // Promedios de la temporada que trae la previa de ESPN
       const bt = (ab) => { const o = {}; ((data.boxscore?.teams || []).find((t) => t.team?.abbreviation === ab)?.statistics || []).forEach((x) => { o[x.name] = x.displayValue; }); return o; };
-      const ext = (c) => fetch(`${MZ_API}/teams/${c.team?.id}/statistics`).then((r) => (r.ok ? r.json() : null)).then((d) => {
-        const o = {}; (d?.results?.stats?.categories || []).forEach((k) => (k.stats || []).forEach((x) => { o[x.name] = x.displayValue; })); return o;
-      }).catch(() => ({}));
-      const [xa, xh, ra, rh] = await Promise.all([ext(away), ext(home), tmA ? mzRoster(tmA) : [], tmH ? mzRoster(tmH) : [], Promise.resolve(nbaDataReady).catch(() => null)]);
+      const ext = (c, tm) => (tm ? bxTeamStats2(tm[3]) : c.team?.id ? bxTeamStats2(c.team.id) : Promise.resolve({}));
+      const [xa, xh, ra, rh] = await Promise.all([ext(away, tmA), ext(home, tmH), tmA ? mzRoster(tmA) : [], tmH ? mzRoster(tmH) : [], Promise.resolve(nbaDataReady).catch(() => null)]);
       if (currentBoxscoreEventId !== eventId) return;
       const sa = Object.assign({}, xa, bt(A)), sh = Object.assign({}, xh, bt(H));
       const num = (v) => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isNaN(n) ? null : n; };
@@ -2767,7 +2765,7 @@
           const sc = cs.map((c) => Number(c.score) || 0).sort((x, y) => y - x);
           return `<span>${bxEsc(win?.team?.abbreviation || '')} ganó ${sc.join('-')}</span>`;
         }).join('');
-        const txt = String(ss.summary || '').replace(/leads series/i, 'gana la serie').replace(/series tied/i, 'serie empatada').replace(/wins series/i, 'ganó la serie').replace(/won series/i, 'ganó la serie');
+        const txt = String(ss.summary || '').replace(/leads series/i, 'gana la serie').replace(/series tied/i, 'serie empatada').replace(/series starts (\d+)\/(\d+)/i, 'primer duelo el $2/$1').replace(/wins series/i, 'ganó la serie').replace(/won series/i, 'ganó la serie');
         ssHtml = `<div class="pv-ss"><b>Serie de la temporada</b><span>${bxEsc(txt || 'Aún no se enfrentan')}${ss.totalCompetitions ? ` · ${ss.totalCompetitions} partidos` : ''}</span>${res ? `<div class="pv-ssr">${res}</div>` : ''}</div>`;
       }
 
@@ -2813,8 +2811,7 @@
         const ev = l5(ab)[0];
         if (!ev?.id) return null;
         try {
-          const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=${ev.id}`);
-          const d = r.ok ? await r.json() : null;
+          const d = await bxFetchSummary(ev.id, false).catch(() => null);
           const box = (d?.boxscore?.players || []).find((p) => p.team?.abbreviation === ab);
           const ath = box?.statistics?.[0]?.athletes || [];
           const st = ath.filter((x) => x.starter && x.athlete?.displayName);
@@ -2838,8 +2835,9 @@
           return res.sort((x, y) => (ord[(x?.pos || 'F').charAt(0)] ?? 1) - (ord[(y?.pos || 'F').charAt(0)] ?? 1) || ((y?.p?.min || 0) - (x?.p?.min || 0)));
         } catch (e) { return null; }
       };
-      const [la, lh] = await Promise.all([lastStarters(A, ra), lastStarters(H, rh)]);
-      if (currentBoxscoreEventId !== eventId) return;
+      // El duelo por posición necesita el último partido de cada equipo: la previa se muestra antes
+      // y el duelo aparece en su lugar cuando llega.
+      const duelOf = (la, lh) => {
       const fromLast = !!(la && lh);
       const fa = fromLast ? la : five(ra, A), fh = fromLast ? lh : five(rh, H);
       const POSN = { G: 'BASE', F: 'ALERO', C: 'PÍVOT' };
@@ -2864,6 +2862,9 @@
         }).join('');
         duel = `<div class="pv-card"><div class="pv-ct"><h3>Duelo por posición</h3><span>quinteto probable</span></div>${duel}<p class="pv-nt">${fromLast ? 'Titulares del último partido de cada equipo; si alguno está de baja, entra el suplente de su posición con más minutos.' : 'Quinteto estimado con los jugadores de más minutos en cada posición, sin los lesionados que no juegan.'} Promedios de la temporada.</p></div>`;
       }
+      return duel;
+      };
+      const duelSk = `<div class="pv-card" id="pv-duel"><div class="pv-ct"><h3>Duelo por posición</h3><span>cargando quinteto…</span></div><div class="bxsk" style="padding:0"><div class="l"></div><div class="l"></div><div class="l"></div><div class="l"></div><div class="l"></div></div></div>`;
 
       // Bajas confirmadas y dudas
       const injCol = (ab) => {
@@ -2897,18 +2898,56 @@
       const gDate = data.header?.competitions?.[0]?.date;
       const remHtml = gDate && new Date(gDate).getTime() > Date.now() ? `<button type="button" class="pv-rem" onclick="mzRemind('${bxEsc(String(eventId))}')">🔔 Recordarme 20 min antes <i>se agrega a tu calendario</i></button>` : '';
       mzRemData[String(eventId)] = { d: gDate, a: away.team?.shortDisplayName || away.team?.abbreviation || '', h: home.team?.shortDisplayName || home.team?.abbreviation || '' };
-      body.innerHTML = `<div class="bx pv">${head}${remHtml}${ssHtml}${restHtml}${tblHtml}${l5Html}${duel}${injHtml}<p class="pv-nt c">Solo estadísticas · sin cuotas ni líneas de apuesta</p></div>`;
+      body.innerHTML = `<div class="bx pv">${head}${remHtml}${ssHtml}${restHtml}${tblHtml}${l5Html}${duelSk}${injHtml}<p class="pv-nt c">Solo estadísticas · sin cuotas ni líneas de apuesta</p></div>`;
+      let duel = '';
+      try { const [la, lh] = await Promise.all([lastStarters(A, ra), lastStarters(H, rh)]); duel = duelOf(la, lh); } catch (e) { duel = ''; }
+      if (currentBoxscoreEventId !== eventId) return;
+      const slot = body.querySelector('#pv-duel');
+      if (slot) slot.outerHTML = duel;
     }
 
     // Precarga: al tocar la tarjeta se pide el partido antes de que termine el toque (ahorra 100-300 ms)
+    // Memoria corta de partidos ya abiertos: uno terminado se reabre al instante (10 min); una previa, 1 min.
+    // En vivo y en las actualizaciones automáticas siempre se pide a ESPN.
     let bxPre = null;
-    function bxFetchSummary(eventId, fresh) {
-      if (!fresh && bxPre && bxPre.id === eventId && Date.now() - bxPre.t < 15000) { const p = bxPre.p; bxPre = null; return p; }
-      return fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=${eventId}&_cb=${Date.now()}`);
+    const bxMem = new Map();
+    function bxGetJson(url) {
+      return fetch(url).then((r) => { if (!r.ok) throw new Error('Summary error'); return r.json(); });
     }
-    function bxPrefetch(eventId) {
+    function bxRemember(eventId, p) {
+      p.then((d) => { const st = d?.header?.competitions?.[0]?.status?.type?.state; if (st === 'post' || st === 'pre') bxMem.set(String(eventId), { t: Date.now(), st, d }); }).catch(() => {});
+      return p;
+    }
+    function bxFetchSummary(eventId, fresh) {
+      if (!fresh) {
+        const m = bxMem.get(String(eventId));
+        if (m && Date.now() - m.t < (m.st === 'post' ? 600000 : 60000)) return Promise.resolve(m.d);
+        if (bxPre && bxPre.id === eventId && Date.now() - bxPre.t < 15000) { const p = bxPre.p; bxPre = null; return p; }
+      }
+      return bxRemember(eventId, bxGetJson(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=${eventId}&_cb=${Date.now()}`));
+    }
+    // Estadísticas de equipo de la previa: se piden una vez y se guardan 10 min
+    const bxTeamStMem = {};
+    function bxTeamStats2(key) {
+      const m = bxTeamStMem[key];
+      if (m && Date.now() - m.t < 600000) return m.p;
+      const p = fetch(`${MZ_API}/teams/${key}/statistics`).then((r) => (r.ok ? r.json() : null)).then((d) => {
+        const o = {}; (d?.results?.stats?.categories || []).forEach((k) => (k.stats || []).forEach((x) => { o[x.name] = x.displayValue; })); return o;
+      }).catch(() => { delete bxTeamStMem[key]; return {}; });
+      bxTeamStMem[key] = { t: Date.now(), p };
+      return p;
+    }
+    // Partido que aún no empieza: plantillas y estadísticas de ambos equipos se piden a la vez que el partido
+    function bxWarmPreview(hint) {
+      if (!hint || hint[2] !== 'pre') return;
+      [hint[0], hint[1]].forEach((ab) => { const tm = mzTeam(ab); if (tm) { mzRoster(tm); bxTeamStats2(tm[3]); } });
+    }
+    function bxPrefetch(eventId, hint) {
       if (bxPre && bxPre.id === eventId && Date.now() - bxPre.t < 15000) return;
-      const p = fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=${eventId}&_cb=${Date.now()}`); p.catch(() => {}); bxPre = { id: eventId, t: Date.now(), p };
+      const m = bxMem.get(String(eventId));
+      if (m && Date.now() - m.t < (m.st === 'post' ? 600000 : 60000)) return;
+      bxWarmPreview(hint);
+      const p = bxRemember(eventId, bxGetJson(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=${eventId}&_cb=${Date.now()}`)); p.catch(() => {}); bxPre = { id: eventId, t: Date.now(), p };
     }
     function bxSkeleton(abbA, abbH) {
       return `<div class="bxsk"><div class="r"><b>${bxEsc(abbA || '')}</b><span></span><b>${bxEsc(abbH || '')}</b></div><div class="l"></div><div class="l"></div><div class="l"></div><div class="l"></div><div class="l"></div><div class="l"></div></div>`;
@@ -2926,12 +2965,12 @@
         boxscoreOpenAthlete = null;
         title.innerHTML = '<span class="bx-pill">Abriendo partido…</span>';
         body.innerHTML = bxSkeleton(hint && hint[0], hint && hint[1]);
+        bxWarmPreview(hint);
       }
 
       try {
-        const res = await bxFetchSummary(eventId, silent);
-        if (!res.ok) throw new Error('Summary error');
-        const data = await res.json();
+        const data = await bxFetchSummary(eventId, silent);
+        if (currentBoxscoreEventId !== eventId) return;
 
         const headerComp = data.header?.competitions?.[0] || {};
         const comps = headerComp.competitors || [];
