@@ -4989,6 +4989,28 @@
     }
     // Texto de cada equipo favorito según los partidos que se muestran en la jornada
     // Marca en la jornada los partidos de tus equipos (borde dorado y ★ junto al equipo)
+    // Jornada compacta: muestra los primeros partidos (4 en celular, 6 en pantallas anchas) y siempre
+    // los que están en vivo y los de tus equipos; el resto se abre con «Ver los N partidos».
+    // Abierta sólo para el día que se abrió: al cambiar de día vuelve a la vista corta.
+    let mzSbOpenDay = '';
+    function mzSbFold() {
+      const st = document.getElementById('scoreboard-games-strip'), bt = document.getElementById('mz-sb-more'); if (!st || !bt) return;
+      const cards = [...st.children].filter((c) => c.classList.contains('sbc') && !c.classList.contains('sbc-sk'));
+      const day = formatYYYYMMDD(currentScoreboardDate), open = mzSbOpenDay === day;
+      const lim = window.matchMedia('(min-width: 640px)').matches ? 6 : 4;
+      let hid = 0;
+      cards.forEach((c, i) => { const h = !open && i >= lim && !c.classList.contains('live') && !c.classList.contains('fv'); c.classList.toggle('mzh', h); if (h) hid++; });
+      if (!open && !hid) { bt.hidden = true; return; }
+      bt.hidden = false;
+      bt.innerHTML = open ? 'Ver menos ‹' : `Ver los ${cards.length} partidos › <small>+${hid}</small>`;
+    }
+    function mzSbToggle() {
+      const day = formatYYYYMMDD(currentScoreboardDate), bt = document.getElementById('mz-sb-more');
+      const closing = mzSbOpenDay === day;
+      mzSbOpenDay = closing ? '' : day;
+      mzSbFold();
+      if (closing && bt && bt.getBoundingClientRect().top < 0) bt.scrollIntoView({ block: 'center' });
+    }
     function mzFavMark() {
       const keys = new Set(mzFavGet().map((t) => t.k));
       document.querySelectorAll('#scoreboard-games-strip .sbc').forEach((c) => {
@@ -4998,7 +5020,7 @@
       });
     }
     (function () {
-      const go = () => { const st = document.getElementById('scoreboard-games-strip'); if (!st) return; const lg = document.getElementById('mz-liga'), show = () => { if (lg) lg.hidden = false; }; setTimeout(show, 6000); new MutationObserver(() => { if (!st.querySelector('.sbc-sk')) show(); try { mzFavMark(); } catch (e) { /* no afecta a la jornada */ } try { mzLiveTop(); } catch (e) { /* idem */ } try { if (mzlView === 'top') mzLigaDraw(); } catch (e) { /* idem */ } }).observe(st, { childList: true }); };
+      const go = () => { const st = document.getElementById('scoreboard-games-strip'); if (!st) return; const lg = document.getElementById('mz-liga'), show = () => { if (lg) lg.hidden = false; }; setTimeout(show, 6000); new MutationObserver(() => { if (!st.querySelector('.sbc-sk')) show(); try { mzFavMark(); } catch (e) { /* no afecta a la jornada */ } try { mzSbFold(); } catch (e) { /* idem */ } try { mzLiveTop(); } catch (e) { /* idem */ } try { if (mzlView === 'top') mzLigaDraw(); } catch (e) { /* idem */ } }).observe(st, { childList: true }); };
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
     })();
     function mzFavPaint(events) {

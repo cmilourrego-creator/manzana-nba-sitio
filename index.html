@@ -839,6 +839,12 @@
     .sb-seg button.on, .sb-cal.on { background: linear-gradient(135deg, #34C77B, #1F9D6B); color: #04210f; box-shadow: 0 4px 14px rgba(47,184,107,.3); }
     .sb-cal { flex: 0 0 52px; position: relative; font-size: 17px; cursor: pointer; }
     .sb-cal input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+    /* Jornada compacta: primeros partidos + en vivo + tus equipos; el resto con «Ver los N» */
+    .sb-list > .sbc.mzh { display: none !important; }
+    .mz-sbm { display: flex; width: 100%; align-items: center; justify-content: center; gap: 6px; margin-top: 9px; height: 46px; border-radius: 14px; background: var(--mz-surf); border: 1px solid var(--mz-line); color: var(--mz-or); font-weight: 800; font-size: 14px; letter-spacing: .01em; }
+    .mz-sbm[hidden] { display: none; }
+    .mz-sbm small { color: var(--mz-tx3); font-weight: 700; font-size: 12px; }
+    .mz-sbm:active { background: var(--mz-elev); }
     .sb-list { display: grid; grid-template-columns: 1fr; gap: 9px; padding: 6px 0 2px; }
     @media (min-width: 640px) { .sb-list { grid-template-columns: 1fr 1fr; } }
     /* Solo PC: tarjetas de ancho cómodo y centradas (con 2 partidos ya no queda un hueco a la derecha). Celular y app (<1024px) no cambian. */
@@ -2056,6 +2062,7 @@
         <div class="sbc-sk" aria-hidden="true"><i></i><i></i><i></i></div>
         <div class="sbc-sk" aria-hidden="true"><i></i><i></i><i></i></div>
       </div>
+      <button type="button" id="mz-sb-more" class="mz-sbm" hidden onclick="mzSbToggle()"></button>
 
       <!-- Atajos: Centro Manzana -->
       <div id="mz-toolbar" class="mz-toolbar">
