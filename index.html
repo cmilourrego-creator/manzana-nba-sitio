@@ -54,6 +54,8 @@
   <script>
     // Escudo reducido por ESPN (combiner): pide el tamaño que se muestra y no el original de 500 px
     window.mzLgUrl = function (code, w) { return 'https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/' + code + '.png&w=' + w + '&h=' + w; };
+    // Cualquier URL de escudo de 500 px (las que trae la API de ESPN) pasa a su versión reducida
+    window.mzLgFix = function (u, w) { var m = /^https:\/\/a\.espncdn\.com\/i\/teamlogos\/nba\/500\/(?:scoreboard\/)?([a-z0-9]+)\.png$/i.exec(String(u || '')); return m ? window.mzLgUrl(m[1].toLowerCase(), w) : u; };
     window.mzLibsPNG = (function () {
       var p = null;
       function cargar(src) {
@@ -1369,7 +1371,9 @@
     .mzsh-r:hover, .mzsh-r:active { background: rgba(255,255,255,.05); }
     .mzsh-r img { flex: none; width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: #1C1F27; border: 1px solid #26262B; }
     .mzsh-r span { min-width: 0; } .mzsh-r b { display: block; font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mzsh-r small { display: block; font-size: 11px; font-weight: 700; color: #8E8E96; }
-    .mzl[hidden] { display: none; }
+    /* «La liga hoy» guarda su lugar mientras cargan los marcadores (invisible), así la página no salta al aparecer */
+    .mzl[hidden] { display: block; visibility: hidden; }
+    #mzl-body:has(> .mz-empty:only-child) { min-height: 390px; }
     .mzl { margin-top: 6px; padding-top: var(--mz-gap); border-top: 1px solid #151518; }
     .mzl-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px; }
     .mzl-h b { display: flex; align-items: center; gap: 8px; font: 400 14px 'Archivo Black', sans-serif; letter-spacing: .02em; text-transform: uppercase; color: #fff; }
@@ -2045,10 +2049,10 @@
               <div class="mc-head">
                 <div class="mc-ring">
                   <div id="card-avatar-bg" class="avatar-circle-inner" style="background-color: #fae1d3;">
-                    <img id="card-player-img" src="https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/4437244.png&w=350&h=254" alt="Player Headshot" crossorigin="anonymous" />
+                    <img loading="lazy" id="card-player-img" src="https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/4437244.png&w=350&h=254" alt="Player Headshot" crossorigin="anonymous" />
                   </div>
                   <div class="team-badge-overlay">
-                    <img id="card-team-logo" src="https://a.espncdn.com/i/teamlogos/nba/500/phx.png" alt="Team Logo" crossorigin="anonymous" />
+                    <img loading="lazy" id="card-team-logo" src="https://a.espncdn.com/i/teamlogos/nba/500/phx.png" alt="Team Logo" crossorigin="anonymous" />
                   </div>
                 </div>
                 <div class="mc-name">
@@ -2082,7 +2086,7 @@
               <div class="mc-foot">
                 <div id="card-pick-pill" class="mc-pick hidden" onclick="openEditorModal()" title="Haz clic para editar el dato destacado">
                   <span id="card-pill-brand" class="hidden">Manzana<br/>NBA</span>
-                  <div class="ball"><img id="kalshi-team-logo" src="https://a.espncdn.com/i/teamlogos/nba/500/phx.png" alt="Team" crossorigin="anonymous" /></div>
+                  <div class="ball"><img loading="lazy" id="kalshi-team-logo" src="https://a.espncdn.com/i/teamlogos/nba/500/phx.png" alt="Team" crossorigin="anonymous" /></div>
                   <div id="kalshi-playoff-text"><small>Dato Manzana NBA</small><strong></strong></div>
                 </div>
                 <div class="mc-brand" onclick="openEditorModal()" title="Logo Manzana NBA (clic para editar)">
@@ -2331,7 +2335,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v131</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v132</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3207,6 +3211,8 @@
       document.getElementById('card-avatar-bg').style.backgroundColor = currentCardData.avatarBg || '#fae1d3';
 
       const playerImg = document.getElementById('card-player-img');
+      // En la bienvenida la tarjeta está oculta: sus imágenes esperan (lazy). Con una tarjeta a la vista, se cargan al tiro (también para exportar)
+      if (!document.body.classList.contains('welcome')) ['card-player-img', 'card-team-logo', 'kalshi-team-logo'].forEach((id) => { const im = document.getElementById(id); if (im) im.loading = 'eager'; });
       playerImg.onerror = function () {
         this.onerror = null;
         this.src = `https://placehold.co/300x300/fae1d3/1e293b?text=${encodeURIComponent(currentCardData.firstName.charAt(0) + currentCardData.lastName.charAt(0))}`;
@@ -4185,6 +4191,19 @@
     async function sbSmartStart() {
       try {
         const hoy = formatYYYYMMDD(new Date());
+        const yd = new Date(); yd.setDate(yd.getDate() - 1); const ymdY = formatYYYYMMDD(yd);
+        // Visita repetida: muestra al instante la última jornada guardada (máx. 6 h) mientras llega la de ESPN
+        try {
+          const c = JSON.parse(localStorage.getItem('mz_sb_c') || 'null');
+          if (c && c.data && (c.ymd === hoy || c.ymd === ymdY) && Date.now() - c.t < 6 * 3600e3) {
+            const cd = new Date(Number(c.ymd.slice(0, 4)), Number(c.ymd.slice(4, 6)) - 1, Number(c.ymd.slice(6, 8)));
+            currentScoreboardDate = cd;
+            window.__sbLast = { ymd: c.ymd, data: c.data, t: Date.now() };
+            fetchNBAScoreboard(null, true);
+            currentScoreboardDate = new Date();
+          }
+        } catch (e) { /* sin copia guardada */ }
+        const pY = fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${ymdY}&_cb=${Date.now()}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
         let d = null;
         if (window.__sbEarly && window.__sbEarly.ymd === hoy) d = await window.__sbEarly.p;
         else { const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${hoy}&_cb=${Date.now()}`); d = r.ok ? await r.json() : null; }
@@ -4193,15 +4212,15 @@
         // Abre siempre en «Hoy». Solo muestra anoche si un partido de anoche sigue en vivo
         // (pasada la medianoche) o si hoy no hay partidos.
         if (!evs.some((e) => e.status?.type?.state && e.status.type.state !== 'pre')) {
-          const y = new Date(); y.setDate(y.getDate() - 1);
-          const ry = await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${formatYYYYMMDD(y)}&_cb=${Date.now()}`);
-          const dy = ry.ok ? await ry.json() : null;
+          const y = yd;
+          const dy = await pY;
           const yEvs = dy?.events || [];
           const yLive = yEvs.some((e) => e.status?.type?.state === 'in');
           if (yEvs.length && (yLive || !evs.length)) {
             currentScoreboardDate = y;
             const picker = document.getElementById('scoreboard-date-picker');
             if (picker) picker.value = formatInputDate(y);
+            window.__sbLast = { ymd: ymdY, data: dy, t: Date.now() };   // ya la tenemos: no se pide dos veces
           }
         }
       } catch (e) { /* si falla, se queda en hoy */ }
@@ -4246,7 +4265,7 @@
       strip.prepend(best.c);
     }
 
-    async function fetchNBAScoreboard(customYYYYMMDD = null) {
+    async function fetchNBAScoreboard(customYYYYMMDD = null, desdeCopia = false) {
       const strip = document.getElementById('scoreboard-games-strip');
       const spinIcon = document.getElementById('scoreboard-spin-icon');
       const dateLabel = document.getElementById('scoreboard-date-label');
@@ -4284,6 +4303,7 @@
         }
 
         const events = data?.events || [];
+        if (!customYYYYMMDD && !desdeCopia && events.length) { try { localStorage.setItem('mz_sb_c', JSON.stringify({ ymd, t: Date.now(), data })); } catch (e) { /* sin espacio: no pasa nada */ } }
         lastScoreboardEvents = events;
         try { mzFavPaint(events); } catch (e) { /* favoritos: no debe afectar a la jornada */ }
         scoreboardHasLive = events.some((ev) => ev.status?.type?.state === 'in');
@@ -4453,9 +4473,9 @@
       return bxHeat((pair[0] / pair[1]) * 100, kind);
     }
     function bxLogoUrl(team) {
-      if (team?.logo) return team.logo;
+      if (team?.logo) return mzLgFix(team.logo, 200);
       const ab = String(team?.abbreviation || '').toLowerCase();
-      return ab ? `https://a.espncdn.com/i/teamlogos/nba/500/${ab}.png` : '';
+      return ab ? mzLgUrl(ab, 200) : '';
     }
     function bxLogo(team, color, size) {
       const url = bxLogoUrl(team);
@@ -4808,7 +4828,7 @@
         // Se aclara el MISMO color (no se cambia por el secundario) para que cada equipo conserve su identidad
         const mx = (h) => { const n = parseInt(String(h || '').replace('#', '').slice(0, 6), 16); return isNaN(n) ? 0 : Math.max(n >> 16, (n >> 8) & 255, n & 255) / 255; };
         const col = mx(pal[0]) < 0.45 ? mlMix(pal[0], lum(pal[0]) < 0.06 ? 45 : 60, '#ffffff') : pal[0];
-        tInfo[id] = { ab, name: String(x.team?.location || (tm ? tm[1] : ab)).replace(/^Los Angeles$/, 'Los Ángeles'), col, bg: pal[0], logo: tm ? `https://a.espncdn.com/i/teamlogos/nba/500/${tm[3]}.png` : '' };
+        tInfo[id] = { ab, name: String(x.team?.location || (tm ? tm[1] : ab)).replace(/^Los Angeles$/, 'Los Ángeles'), col, bg: pal[0], logo: tm ? mzLgUrl(tm[3], 200) : '' };
       });
       const names = {};
       (c.teams || []).forEach((t) => (t.players || []).forEach((p) => { names[p.id] = { n: p.name, full: p.fullName, photo: p.photo }; }));
@@ -5176,7 +5196,7 @@
       const st2 = bxStatus2(c.statusDetail);
       const tie = awS === hmS;
       const tcOf = (ab, fb) => { const t = mzTeam(ab || ''); return (t && CX_COL[t[0]]) ? CX_COL[t[0]][0] : (fb || '#11151c'); };
-      const lgOf = (ab) => { const t = mzTeam(ab || ''); return t ? `url(https://a.espncdn.com/i/teamlogos/nba/500/${t[3]}.png)` : 'none'; };
+      const lgOf = (ab) => { const t = mzTeam(ab || ''); return t ? `url(${mzLgUrl(t[3], 320)})` : 'none'; };
       const awAb = aw.team?.abbreviation || tAw.abbr, hmAb = hm.team?.abbreviation || tHm.abbr;
       const awC = tcOf(awAb, tAw.color), hmC = tcOf(hmAb, tHm.color);
       const sbStyle = `--awc:${awC};--awc2:${mlMix(awC, 45, '#10141b')};--hmc:${hmC};--hmc2:${mlMix(hmC, 45, '#10141b')};--awl:${lgOf(awAb)};--hml:${lgOf(hmAb)}`;
@@ -5272,7 +5292,7 @@
       const A = away.team?.abbreviation || '', H = home.team?.abbreviation || '';
       const tmA = mzTeam(A), tmH = mzTeam(H);
       const colOf = (tm, c) => (tm && CX_COL[tm[0]]) ? CX_COL[tm[0]][0] : ('#' + String(c?.team?.color || '1F2937').replace('#', ''));
-      const logoOf = (tm) => tm ? `https://a.espncdn.com/i/teamlogos/nba/500/${tm[3]}.png` : '';
+      const logoOf = (tm) => tm ? mzLgUrl(tm[3], 320) : '';
       const cA = colOf(tmA, away), cH = colOf(tmH, home);
       // Promedios de la temporada que trae la previa de ESPN
       const bt = (ab) => { const o = {}; ((data.boxscore?.teams || []).find((t) => t.team?.abbreviation === ab)?.statistics || []).forEach((x) => { o[x.name] = x.displayValue; }); return o; };
@@ -8438,7 +8458,7 @@
     }
     function mlLogo(abbr, size) {
       const tm = mzTeam(abbr);
-      return tm ? `<img class="ml-tl" style="width:${size}px;height:${size}px" src="https://a.espncdn.com/i/teamlogos/nba/500/${bxEsc(tm[3])}.png" crossorigin="anonymous" alt="" onerror="this.style.visibility='hidden'">` : '';
+      return tm ? `<img class="ml-tl" style="width:${size}px;height:${size}px" src="${mzLgUrl(bxEsc(tm[3]), Math.min(500, Math.ceil(size * 2 / 40) * 40))}" crossorigin="anonymous" alt="" onerror="this.style.visibility='hidden'">` : '';
     }
     // Foto del jugador (ESPN); si no aparece, queda el logo del equipo
     // Fotos: el id de ESPN de cada jugador se guarda en el teléfono (30 días) para no buscarlo de nuevo.
@@ -8816,7 +8836,7 @@
     }
     function ttWm(abbr, cls) {
       const tm = mzTeam(abbr || '');
-      return tm ? `<img class="${cls}" src="https://a.espncdn.com/i/teamlogos/nba/500/${bxEsc(tm[3])}.png" crossorigin="anonymous" alt="" onerror="this.remove()">` : '';
+      return tm ? `<img class="${cls}" src="${mzLgUrl(bxEsc(tm[3]), 400)}" crossorigin="anonymous" alt="" onerror="this.remove()">` : '';
     }
     function ttBuild(cat) {
       const rows = mlRanking(cat.k, 20);
