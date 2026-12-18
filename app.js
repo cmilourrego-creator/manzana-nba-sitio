@@ -599,6 +599,28 @@
       { max: 101, name: 'Élite', color: '#2FB86B', text: '#050506' }
     ];
     function getLevel(pct) { return LEVELS.find((l) => pct < l.max) || LEVELS[3]; }
+    // Percentiles en círculo (vista del jugador, fuera de la tarjeta PNG): sus 4 mejores de la temporada
+    function mzRenderRings(list) {
+      const box = document.getElementById('mz-rings'); if (!box) return;
+      const top = (list || []).slice().sort((x, y) => y.pct - x.pct || x.i - y.i).slice(0, 4);
+      if (top.length < 2) { box.hidden = true; box.innerHTML = ''; return; }
+      const R = 31, C = 2 * Math.PI * R;
+      box.innerHTML = `<div class="h"><b>Sus puntos fuertes</b><span>percentiles de la temporada</span></div><div class="g">${top.map((r) => `
+        <div class="mzr"><div class="c"><svg viewBox="0 0 74 74" aria-hidden="true"><circle cx="37" cy="37" r="${R}" fill="none" stroke="#232329" stroke-width="7"/><circle cx="37" cy="37" r="${R}" fill="none" stroke="${r.lvl.color}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(C * r.pct / 100).toFixed(1)} ${C.toFixed(1)}"/></svg><em>${r.pct}</em></div><b>${r.label}</b><small>${r.val}</small></div>`).join('')}</div><div class="n">Percentil 94 = mejor que el 94% de los jugadores en esa estadística.</div>`;
+      box.hidden = false;
+    }
+    // Accesos rápidos de Inicio
+    function mzQuick(k) {
+      if (k === 'anl') {
+        const anl = document.getElementById('apply-pick-to-card-btn')?.closest('.rounded-2xl');
+        if (!document.body.classList.contains('welcome') && anl && anl.offsetParent) { anl.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+        const inp = document.getElementById('player-search-input');
+        if (inp) { inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); inp.placeholder = 'Busca un jugador para analizar sus últimos partidos'; inp.focus(); }
+        return;
+      }
+      openManzanaHub('lead');
+      mzSetLeadView(k);
+    }
     const STAT_LABELS_ES = { PTS: 'Puntos', REB: 'Rebotes', AST: 'Asistencias', BLQ: 'Bloqueos', ROB: 'Robos', TC: 'Tiros de campo', '3P': 'Triples (%)', '3PA': 'Triples intentados', FTM: 'Libres convertidos', PLUS_MINUS: '+/- en cancha' };
     const POS_ES = { G: 'Guardia', F: 'Alero', C: 'Pívot', PG: 'Base', SG: 'Escolta', SF: 'Alero', PF: 'Ala-pívot' };
     function fmtPos(v) { const s = String(v || '').trim(); return POS_ES[s.toUpperCase()] || s || '—'; }
@@ -708,6 +730,7 @@
       const gridContainer = document.getElementById('stats-grid-container');
       gridContainer.innerHTML = '';
 
+      const ringList = [];
       currentCardData.stats.forEach((statItemRaw, idx) => {
         const statItem = withRealPercentile(statItemRaw);
         const fewShots = statItem._few === true;
@@ -735,6 +758,7 @@
           trackHtml += `<i><b style="width:${w}%;background:${COLS[t]}"></b></i>`;
         }
 
+        if (hasValidData) ringList.push({ pct, lvl, label: labelText, val: displayValText, i: idx });
         const cardEl = document.createElement('div');
         cardEl.className = 'mc-tile' + (hasValidData && labelPrefixMode !== 'Puesto' && pct >= 90 ? ' elite' : '');
         cardEl.title = hasValidData
@@ -751,6 +775,7 @@
         gridContainer.appendChild(cardEl);
       });
 
+      mzRenderRings(ringList);
       // Render embedded Last 5 Games inside the card (if toggled) and Right Column Game Log Suite
       renderEmbeddedCardGameLog();
       renderGameLogSuite();
