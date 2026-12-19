@@ -43,7 +43,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v155">
+  <link rel="preload" as="script" href="app.js?v=v156">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -1946,6 +1946,40 @@
   .mzb-line span { display: none; }
   /* Comparador: apellidos largos se achican en vez de cortarse */
   .mzx-n b.lg { font-size: 21px; white-space: normal; overflow-wrap: anywhere; line-height: .95; }
+  /* Comparador de hasta tres: fichas de jugadores elegidos, buscador y vista de tres */
+  .mzk { margin-bottom: 14px; }
+  .mzk-ch { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .mzk-ch:empty { display: none; }
+  .mzk-c { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; padding: 3px 3px 3px 11px; border-radius: 99px; background: #111114; border: 1px solid #26262B; font-size: 12.5px; color: var(--mz-tx); }
+  .mzk-c i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+  .mzk-c b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 800; }
+  .mzk-c button { flex: none; width: 28px; height: 28px; border: 0; border-radius: 50%; background: #1C1C21; color: var(--mz-tx2); font-size: 17px; line-height: 1; cursor: pointer; }
+  .mzk-in { position: relative; }
+  .mzk-in input { width: 100%; padding: 11px 12px; background: #050506; border: 1px solid #26262B; border-radius: 10px; color: #fff; font-size: 14px; font-weight: 700; }
+  .mzk-in input:focus { outline: none; border-color: var(--mz-or); }
+  .mzk-in input::placeholder { color: #7C8799; font-weight: 600; }
+  .mzk-in input:disabled { opacity: .7; }
+  .mz-sg button { display: flex; width: 100%; justify-content: space-between; gap: 6px; padding: 11px 12px; border: 0; border-bottom: 1px solid #26262B; background: transparent; color: var(--mz-tx); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
+  .mz-sg button:hover, .mz-sg button.act { background: #26262B; }
+  .mzx-h3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: -2px 0 14px; }
+  .mzx-q { position: relative; display: flex; flex-direction: column; align-items: center; overflow: hidden; padding: 6px 5px 9px; border-radius: 12px; border-top: 3px solid var(--c); color: #fff; text-align: center; }
+  .mzx-q .mzx-ph { width: 74px; height: 70px; }
+  .mzx-q .mzx-ph .ml-hs { width: 96px; }
+  .mzx-q .mzx-wm2 { top: 6px; right: -16px; width: 74px; height: 74px; transform: none; }
+  .mzx-q .mzx-n { width: 100%; padding: 6px 0 7px; }
+  .mzx-q .mzx-n b { font-size: 22px; }
+  .mzx-q .mzx-n b.lg { font-size: 18px; overflow-wrap: normal; }
+  .mzx-q .mzx-n b.xl { display: block; font-size: 15px; white-space: normal; overflow-wrap: normal; line-height: .95; }
+  .mzx-q .mzx-n small, .mzx-q .mzx-n em { font-size: 9.5px; }
+  .mzx-ld { position: relative; padding: 3px 9px; border-radius: 99px; background: rgba(0,0,0,.45); font-size: 9.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+  .mzx-ld b { font-size: 12px; }
+  .mzc-r3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 6px; row-gap: 5px; padding: 8px 0; border-top: 1px solid #151518; }
+  .mzc-r3 > span { grid-column: 1 / -1; text-align: center; font-size: 9.5px; font-weight: 800; color: #93A1BC; letter-spacing: .06em; text-transform: uppercase; }
+  .mzc-r3 .c { text-align: center; }
+  .mzc-r3 .c b { display: block; margin-bottom: 5px; font-size: 16px; font-weight: 900; color: #93A1BC; }
+  .mzc-r3 .c.w b { color: var(--c); }
+  .mzc-r3 .h { height: 6px; overflow: hidden; border-radius: 99px; background: #1c1c21; }
+  .mzc-r3 .h i { display: block; height: 100%; border-radius: 99px; background: var(--c); }
 
   /* ===== Etapa 3: partido, líderes y lesiones ===== */
   /* Partido: lo seleccionado va en naranja; el verde queda para tiros anotados y datos a favor */
@@ -2668,7 +2702,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v155</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v156</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -2897,7 +2931,7 @@
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v155"></script>
+  <script src="app.js?v=v156"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {

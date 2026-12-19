@@ -4788,7 +4788,7 @@
     let mzInjStatus = 'all';
     let mzInjQ = '';
     let mzLeaderKey = 'PTS';
-    const mzCmp = { a: null, b: null };
+    const mzCmp = { a: null, b: null, c: null };
 
     function mzEtYmd(offsetDays) {
       return NBA_ET_FMT.format(new Date(Date.now() + offsetDays * 86400000)).replace(/-/g, '');
@@ -4907,7 +4907,7 @@
       if (ovEl) ovEl.classList.toggle('mz-top', mzTab === 'cmp');
       const tabs = [['dest', '★ Destacados'], ['inj', 'Lesionados'], ['lead', 'Líderes'], ['fav', '♥ Mis equipos']];
       nav.innerHTML = tabs.map(([k, l]) => `<button type="button" class="${k === mzTab || (k === 'lead' && mzTab === 'cmp') ? 'on' : ''}" onclick="setManzanaTab('${k}')">${l}</button>`).join('');
-      const mzT = { dest: ['Destacados', 'Las mejores actuaciones de la jornada'], inj: ['Lesiones', 'Reporte de lesionados por equipo'], lead: ['Líderes', 'Los mejores de la temporada'], cmp: ['Líderes', 'Comparar: jugador contra jugador'], fav: ['Mis equipos', 'Tus equipos y jugadores en un solo lugar'] }[mzTab];
+      const mzT = { dest: ['Destacados', 'Las mejores actuaciones de la jornada'], inj: ['Lesiones', 'Reporte de lesionados por equipo'], lead: ['Líderes', 'Los mejores de la temporada'], cmp: ['Líderes', 'Comparar: hasta tres jugadores'], fav: ['Mis equipos', 'Tus equipos y jugadores en un solo lugar'] }[mzTab];
       const hd = document.querySelector('#mz-overlay .mz-head');
       if (hd && mzT) { hd.querySelector('h2').textContent = mzT[0]; hd.querySelector('p').textContent = mzT[1]; }
       mzTbSync();
@@ -4916,6 +4916,7 @@
       else if (mzTab === 'lead') mzRenderLead(body);
       else if (mzTab === 'fav') mzRenderFav(body);
       else { body.innerHTML = mzLeadSeg() + '<div id="mzp-view"></div>'; mzRenderCmp(document.getElementById('mzp-view')); }
+      if (mzTab !== 'cmp') mzCmpSyncUrl();
     }
 
     /* ---------------- 1. DESTACADOS ---------------- */
@@ -5364,7 +5365,7 @@
     function mzCmpFromCard() {
       Promise.resolve(nbaDataReady).then(() => {
         const hit = getNbaPlayer(mzCardName());
-        if (hit) { mzCmp.a = hit; if (mzCmp.b && mzCmp.b.nombre === hit.nombre) mzCmp.b = null; }
+        if (hit) { const otros = mzCmpLista().filter((p) => p.nombre !== hit.nombre); [hit, ...otros].slice(0, 3).concat([null, null, null]).slice(0, 3).forEach((p, i) => { mzCmp[MZ_CMP_S[i]] = p; }); }
         openManzanaHub('cmp');
       });
     }
@@ -6937,9 +6938,49 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
     })();
 
-    /* ---------------- 4. COMPARAR ---------------- */
+    /* ---------------- 4. COMPARAR (hasta 3 jugadores, con enlace: ?cmp=lebron-james,stephen-curry) ---------------- */
     const MZ_CMP_ROWS = [['PTS', 'Puntos', 1], ['REB', 'Rebotes', 1], ['AST', 'Asistencias', 1], ['STL', 'Robos', 1], ['BLK', 'Bloqueos', 1],
       ['FG_PCT', '% Tiros', 1, '%'], ['FG3_PCT', '% Triples', 1, '%'], ['PLUS_MINUS', '+/-', 1]];
+    const MZ_CMP_S = ['a', 'b', 'c'], MZ_CMP_FALL = ['#F2C94C', '#2FB86B', '#5AB0F0'];
+    const mzCmpLista = () => MZ_CMP_S.map((s) => mzCmp[s]).filter(Boolean);
+    // Deja los elegidos en orden (a, b, c) sin huecos ni repetidos
+    function mzCmpCompactar() {
+      const vistos = new Set(), l = mzCmpLista().filter((p) => { const k = nbaNorm(p.nombre); if (vistos.has(k)) return false; vistos.add(k); return true; });
+      MZ_CMP_S.forEach((s, i) => { mzCmp[s] = l[i] || null; });
+    }
+    // Un color por jugador, distinto entre ellos y legible sobre fondo oscuro
+    function mzCmpCols(l) {
+      const usados = [];
+      return l.map((p, i) => {
+        const hex = (h) => h.replace('#', '').toLowerCase();
+        const cerca = (x, y) => { const a = hex(x), b = hex(y); return [0, 2, 4].reduce((s, j) => s + Math.abs(parseInt(a.slice(j, j + 2), 16) - parseInt(b.slice(j, j + 2), 16)), 0) < 90; };
+        let c = mzxBright(p, MZ_CMP_FALL[i]);
+        if (usados.some((u) => cerca(u, c))) c = MZ_CMP_FALL.find((f) => !usados.some((u) => cerca(u, f))) || c;
+        usados.push(c);
+        return c;
+      });
+    }
+    function mzCmpQuery() { return mzCmpLista().map((p) => mzSlug(p.nombre)).join(','); }
+    function mzCmpDesdeUrl(q) {
+      const porSlug = {};
+      Object.values(NBA_INDEX).forEach((p) => { porSlug[mzSlug(p.nombre)] = p; });
+      return String(q || '').split(',').map((s) => porSlug[mzSlug(s)] || getNbaPlayer(s.replace(/-/g, ' '))).filter(Boolean).slice(0, 3);
+    }
+    // La dirección del navegador refleja la comparación abierta (así se puede copiar o recargar)
+    function mzCmpSyncUrl() {
+      // Después del paso de historial que agrega la ventana al abrirse (así «atrás» deja la dirección como estaba)
+      setTimeout(mzCmpSyncUrlYa, 0);
+    }
+    function mzCmpSyncUrlYa() {
+      try {
+        const sp = new URLSearchParams(location.search);
+        const abierta = mzTab === 'cmp' && document.getElementById('mz-overlay')?.classList.contains('open') && mzCmpLista().length >= 2;
+        if (abierta) sp.set('cmp', mzCmpQuery()); else if (sp.has('cmp')) sp.delete('cmp'); else return;
+        const qs = sp.toString().replace(/%2C/gi, ',');
+        const u = location.pathname + (qs ? '?' + qs : '');
+        if (u !== location.pathname + location.search) history.replaceState(history.state, '', u);
+      } catch (e) { /* sin historial: no pasa nada */ }
+    }
     function mzRenderCmp(body) {
       if (!mzCmp.a) {
         const cur = `${currentCardData?.firstName || ''} ${currentCardData?.lastName || ''}`.trim();
@@ -6947,37 +6988,53 @@
         if (hit) mzCmp.a = hit;
       }
       body.innerHTML = `
-        <p class="mz-hint">Elige dos jugadores y descarga la comparación como imagen para publicar.</p>
-        <div class="mz-pick">
-          <div><input id="mz-in-a" type="text" placeholder="Jugador A" autocomplete="off" oninput="mzSuggest('a')" value="${bxEsc(mzCmp.a?.nombre || '')}"><div id="mz-sg-a" class="mz-sg"></div></div>
-          <div><input id="mz-in-b" type="text" placeholder="Jugador B" autocomplete="off" oninput="mzSuggest('b')" value="${bxEsc(mzCmp.b?.nombre || '')}"><div id="mz-sg-b" class="mz-sg"></div></div>
+        <p class="mz-hint">Elige hasta tres jugadores. Comparte el enlace o crea la imagen para publicar.</p>
+        <div class="mzk">
+          <div class="mzk-ch" id="mz-cmp-ch"></div>
+          <div class="mzk-in"><input id="mz-in" type="text" autocomplete="off" aria-label="Buscar jugador para comparar"><div id="mz-sg" class="mz-sg"></div></div>
         </div>
         <div id="mz-cmp-out" style="min-height:300px"></div>`;
+      const inp = body.querySelector('#mz-in'), sg = body.querySelector('#mz-sg');
+      inp.addEventListener('input', () => mzSuggest());
+      inp.addEventListener('keydown', (e) => {
+        const its = [...sg.querySelectorAll('button[data-k]')];
+        if (!its.length) return;
+        let i = its.findIndex((x) => x.classList.contains('act'));
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          i = e.key === 'ArrowDown' ? (i + 1) % its.length : (i <= 0 ? its.length - 1 : i - 1);
+          its.forEach((x, j) => x.classList.toggle('act', j === i));
+        } else if (e.key === 'Enter') { e.preventDefault(); mzPick(its[Math.max(0, i)].dataset.k); }
+        else if (e.key === 'Escape') { sg.innerHTML = ''; }
+      });
+      sg.addEventListener('click', (e) => { const b = e.target.closest('button[data-k]'); if (b) mzPick(b.dataset.k); });
+      body.querySelector('#mz-cmp-ch').addEventListener('click', (e) => {
+        const x = e.target.closest('button[data-x]'); if (!x) return;
+        mzCmp[x.dataset.x] = null; mzCmpCompactar(); mzDrawCmp();
+        document.getElementById('mz-in')?.focus();
+      });
       Promise.resolve(nbaDataReady).then(() => mzDrawCmp());
     }
-    function mzSuggest(side) {
-      const input = document.getElementById(`mz-in-${side}`), box = document.getElementById(`mz-sg-${side}`);
+    // Sugerencias con el mismo buscador de la portada (tolera errores: «lebrom», «curri»)
+    function mzSuggest() {
+      const input = document.getElementById('mz-in'), box = document.getElementById('mz-sg');
       if (!input || !box) return;
-      const q = nbaNorm(input.value);
-      if (q.length < 2) { box.innerHTML = ''; return; }
-      const all = Object.values(NBA_INDEX);
-      const byMin = (a, b) => (b.min || 0) - (a.min || 0);
-      let found = all.filter((p) => nbaNorm(p.nombre).includes(q)).sort(byMin);
-      if (!found.length) {
-        // Búsqueda flexible: cada palabra debe parecerse al inicio de alguna palabra del nombre (ej. "Mathy" encuentra "Mathurin")
-        const qt = q.split(/\s+/).filter(Boolean);
-        const pref = (a, b) => { let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++; return i; };
-        found = all.filter((p) => { const nt = nbaNorm(p.nombre).split(/\s+/); return qt.every((t) => nt.some((n) => n.startsWith(t) || pref(n, t) >= Math.min(4, t.length))); }).sort(byMin);
-      }
-      found = found.slice(0, 6);
-      box.innerHTML = found.map((p) => `<div onclick="mzPick('${side}','${bxEsc(p.nombre).replace(/&#39;/g, '')}')"><b>${bxEsc(p.nombre)}</b><small>${bxEsc(p.equipo || '')}</small></div>`).join('') || '<div class="none">Sin resultados</div>';
+      if (nbaNorm(input.value).length < 2) { box.innerHTML = ''; return; }
+      const ya = new Set(mzCmpLista().map((p) => nbaNorm(p.nombre)));
+      const found = mzBuscarLocal(input.value).filter((x) => !ya.has(nbaNorm(x.p.nombre))).slice(0, 6);
+      box.innerHTML = found.map((x, i) => `<button type="button" class="${i ? '' : 'act'}" data-k="${bxEsc(nbaNorm(x.p.nombre))}"><b>${bxEsc(x.p.nombre)}</b><small>${bxEsc(x.p.equipo || '')}</small></button>`).join('') || '<div class="none">Sin resultados</div>';
     }
-    function mzPick(side, name) {
-      mzCmp[side] = getNbaPlayer(name);
-      const input = document.getElementById(`mz-in-${side}`), box = document.getElementById(`mz-sg-${side}`);
-      if (input && mzCmp[side]) input.value = mzCmp[side].nombre;
+    function mzPick(k) {
+      const p = NBA_INDEX[k] || getNbaPlayer(k);
+      if (!p) return;
+      const s = MZ_CMP_S.find((x) => !mzCmp[x]);
+      if (!s) return;
+      mzCmp[s] = p; mzCmpCompactar();
+      const input = document.getElementById('mz-in'), box = document.getElementById('mz-sg');
+      if (input) input.value = '';
       if (box) box.innerHTML = '';
       mzDrawCmp();
+      if (input && !input.disabled && mzCmpLista().length < 2) input.focus();
     }
     function mzSplitName(n) {
       const parts = String(n).trim().split(/\s+/);
@@ -6997,31 +7054,106 @@
           <div class="mzx-ph" data-hs="${bxEsc(p.nombre)}" data-tm="${bxEsc(p.equipo)}">${mlLogo(p.equipo, 40)}</div>
           <div class="mzx-n"><small>${bxEsc(f)}</small><b class="${String(l || f).length > 9 ? 'lg' : ''}">${bxEsc(l || f)}</b><em>${bxEsc(p.equipo || '')} · ${p.pj} PJ · ${p.min} min</em></div></div>`;
     }
+    // Tamaño del apellido en la vista de tres: se achica según el largo; los compuestos se parten en el guion
+    function mzx3Tam(n) {
+      const t = String(n), largo = Math.max(...t.split(/[\s-]/).map((x) => x.length));
+      return largo > 11 ? 'xl' : largo > 8 || t.length > 10 ? 'lg' : '';
+    }
+    // Cabecera vertical para la vista de tres
+    function mzxHead3(p, col, lidera) {
+      const t = mzTeam(p.equipo || ''), c = ((t && CX_COL[t[0]]) || ['#1F2937'])[0], [f, l] = mzSplitName(p.nombre);
+      return `<div class="mzx-q" style="background:linear-gradient(180deg,${c},${mlMix(c, 40, '#0E0E11')});--c:${col}">${t ? `<img class="mzx-wm2" src="${mzLgUrl(bxEsc(t[3]), 200)}" loading="lazy" alt="" onerror="this.remove()">` : ''}
+          <div class="mzx-ph" data-hs="${bxEsc(p.nombre)}" data-tm="${bxEsc(p.equipo)}">${mlLogo(p.equipo, 36)}</div>
+          <div class="mzx-n"><small>${bxEsc(f)}</small><b class="${mzx3Tam(l || f)}">${bxEsc(l || f)}</b><em>${bxEsc(p.equipo || '')} · ${p.pj} PJ</em></div>
+          <span class="mzx-ld">Lidera <b>${lidera}</b></span></div>`;
+    }
+    function mzCmpFmt(k, unit, v) { return unit === '%' ? v.toFixed(1) + '%' : (k === 'PLUS_MINUS' && v > 0 ? '+' : '') + v.toFixed(1); }
     function mzDrawCmp() {
       const out = document.getElementById('mz-cmp-out');
       if (!out || mzTab !== 'cmp') return;
-      const A = mzCmp.a, B = mzCmp.b;
-      if (!A || !B) { out.innerHTML = '<div class="mz-empty">Elige a los dos jugadores para ver la comparación.</div>'; return; }
-      const head = (p, col) => { const [f, l] = mzSplitName(p.nombre); return `<div class="mzc-p"><span class="f">${bxEsc(f)}</span><b style="color:${col}">${bxEsc(l)}</b><small>${bxEsc(p.equipo || '')} · ${p.pj} PJ · ${p.min} min</small></div>`; };
-      const rows = MZ_CMP_ROWS.map(([k, label, , unit]) => {
-        const va = A.stats?.[k]?.valor, vb = B.stats?.[k]?.valor;
-        if (typeof va !== 'number' || typeof vb !== 'number') return '';
-        const fmt = (v) => (unit === '%' ? v.toFixed(1) + '%' : (k === 'PLUS_MINUS' && v > 0 ? '+' : '') + v.toFixed(1));
-        const scale = Math.max(Math.abs(va), Math.abs(vb), 0.0001);
-        const w = (v) => (v <= 0 ? 4 : Math.max(4, (v / scale) * 100));
-        const wa = va > vb ? ' w' : '', wb = vb > va ? ' w' : '';
-        return `<div class="mzc-r"><div class="v a${wa}">${fmt(va)}</div><div class="m"><span>${label}</span><div class="bars"><div class="h l"><i style="width:${w(va)}%"></i></div><div class="h r"><i style="width:${w(vb)}%"></i></div></div></div><div class="v b${wb}">${fmt(vb)}</div></div>`;
-      }).join('');
-      out.innerHTML = `
-        <div id="mz-cmp-card" class="mzc" style="--ca:${mzxBright(A, '#F2C94C')};--cb:${(() => { const ca = mzxBright(A, '#F2C94C'), cb = mzxBright(B, '#2FB86B'); return cb === ca ? (ca === '#2FB86B' ? '#F2C94C' : '#2FB86B') : cb; })()}">
+      const L = mzCmpLista(), cols = mzCmpCols(L);
+      // Fichas de los elegidos y buscador
+      const ch = document.getElementById('mz-cmp-ch'), inp = document.getElementById('mz-in');
+      if (ch) ch.innerHTML = L.map((p, i) => `<span class="mzk-c" style="--c:${cols[i]}"><i aria-hidden="true"></i><b>${bxEsc(p.nombre)}</b><button type="button" data-x="${MZ_CMP_S[i]}" aria-label="Quitar a ${bxEsc(p.nombre)}">×</button></span>`).join('');
+      if (inp) {
+        const lleno = L.length >= 3;
+        inp.disabled = lleno;
+        inp.placeholder = lleno ? 'Máximo 3: quita uno para cambiarlo' : L.length ? (L.length === 1 ? 'Agrega otro jugador' : 'Agrega un tercero (opcional)') : 'Busca un jugador';
+      }
+      mzCmpSyncUrl();
+      if (L.length < 2) { out.innerHTML = `<div class="mz-empty">${L.length ? 'Agrega otro jugador para ver la comparación.' : 'Busca dos o tres jugadores para compararlos.'}</div>`; return; }
+      const acts = (img) => `<div class="ml-act">${img}<button type="button" class="mz-btn ml-b2" style="--c:#38BDF8" onclick="mzCmpShare()">Compartir enlace de esta comparación</button></div><p class="mz-hint" id="mz-cmp-msg" role="status"></p>`;
+      if (L.length === 2) {
+        const [A, B] = L;
+        const rows = MZ_CMP_ROWS.map(([k, label, , unit]) => {
+          const va = A.stats?.[k]?.valor, vb = B.stats?.[k]?.valor;
+          if (typeof va !== 'number' || typeof vb !== 'number') return '';
+          const scale = Math.max(Math.abs(va), Math.abs(vb), 0.0001);
+          const w = (v) => (v <= 0 ? 4 : Math.max(4, (v / scale) * 100));
+          const wa = va > vb ? ' w' : '', wb = vb > va ? ' w' : '';
+          return `<div class="mzc-r"><div class="v a${wa}">${mzCmpFmt(k, unit, va)}</div><div class="m"><span>${label}</span><div class="bars"><div class="h l"><i style="width:${w(va)}%"></i></div><div class="h r"><i style="width:${w(vb)}%"></i></div></div></div><div class="v b${wb}">${mzCmpFmt(k, unit, vb)}</div></div>`;
+        }).join('');
+        out.innerHTML = `
+        <div id="mz-cmp-card" class="mzc" style="--ca:${cols[0]};--cb:${cols[1]}">
           <div class="mzc-bar"></div>
           <div class="mzx-h">${mzxHead(A, 'a')}${mzxHead(B, 'b')}</div>
           ${rows}
           <div class="mzc-f"><span>MANZANA NBA</span><span>@manzanaNBA · temporada ${bxEsc(mzTemporada())}</span></div>
         </div>
-        <div class="ml-act"><button type="button" class="mz-btn ml-b1" onclick="cxOpen()">Crear imagen para redes · ¿Quién domina?</button></div>
+        ${acts('<button type="button" class="mz-btn ml-b1" onclick="cxOpen()">Crear imagen para redes · ¿Quién domina?</button>')}
         <div id="cx-prev" style="margin-top:12px"></div>`;
+      } else {
+        const lid = [0, 0, 0];
+        const rows = MZ_CMP_ROWS.map(([k, label, , unit]) => {
+          const v = L.map((p) => p.stats?.[k]?.valor);
+          if (v.some((x) => typeof x !== 'number')) return '';
+          const top = Math.max(...v), scale = Math.max(...v.map(Math.abs), 0.0001);
+          const unico = v.filter((x) => x === top).length === 1;
+          if (unico) lid[v.indexOf(top)]++;
+          const w = (x) => (x <= 0 ? 4 : Math.max(4, (x / scale) * 100));
+          return `<div class="mzc-r3"><span>${label}</span>${v.map((x, i) => `<div class="c${x === top && unico ? ' w' : ''}" style="--c:${cols[i]}"><b>${mzCmpFmt(k, unit, x)}</b><div class="h"><i style="width:${w(x)}%"></i></div></div>`).join('')}</div>`;
+        }).join('');
+        out.innerHTML = `
+        <div id="mz-cmp-card" class="mzc tri">
+          <div class="mzc-bar"></div>
+          <div class="mzx-h3">${L.map((p, i) => mzxHead3(p, cols[i], lid[i])).join('')}</div>
+          ${rows}
+          <div class="mzc-f"><span>MANZANA NBA</span><span>@manzanaNBA · temporada ${bxEsc(mzTemporada())}</span></div>
+        </div>
+        ${acts('<button type="button" class="mz-btn ml-b1" onclick="mzCmpImg()">Descargar imagen (PNG)</button>')}`;
+      }
       mlFillPhotos(document.getElementById('mz-cmp-card'));
+    }
+    function mzCmpTexto() {
+      const L = mzCmpLista(); if (L.length < 2) return '';
+      const ls = MZ_CMP_ROWS.map(([k, t, , u]) => { const v = L.map((p) => p.stats?.[k]?.valor); return v.every((x) => typeof x === 'number') ? `${t}: ${v.map((x) => mzCmpFmt(k, u, x)).join(' · ')}` : ''; }).filter(Boolean);
+      return `🏀 ${L.map((p) => p.nombre).join(' vs ')} · Temporada ${mzTemporada()}\n\n${ls.join('\n')}\n\n📊 manzanabasket.com\n#NBA #NBAenEspañol #ManzanaNBA`;
+    }
+    async function mzCmpShare() {
+      const L = mzCmpLista(); if (L.length < 2) return;
+      const u = `${location.origin}${location.pathname}?cmp=${mzCmpQuery()}`, msg = document.getElementById('mz-cmp-msg');
+      const titulo = `${L.map((p) => p.nombre).join(' vs ')} · Manzana NBA`;
+      if (navigator.share) { try { await navigator.share({ title: titulo, text: `${L.map((p) => p.nombre).join(' vs ')}: comparación en Manzana NBA`, url: u }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+      try { await navigator.clipboard.writeText(u); if (msg) msg.textContent = 'Enlace copiado: pégalo donde quieras compartirlo.'; } catch (e) { prompt('Copia este enlace:', u); }
+    }
+    // Imagen de la tarjeta tal como se ve (vista de tres)
+    async function mzCmpImg() {
+      const el = document.getElementById('mz-cmp-card'), msg = document.getElementById('mz-cmp-msg');
+      if (!el) return;
+      try {
+        if (msg) msg.textContent = 'Generando imagen…';
+        await window.mzLibsPNG();
+        if (document.fonts && document.fonts.ready) await document.fonts.ready;
+        await mlInline(el);
+        const url = await htmlToImage.toPng(el, { pixelRatio: 3, cacheBust: false, backgroundColor: '#050506' });
+        const a = document.createElement('a');
+        a.download = `manzana_comparacion_${mzCmpLista().map((p) => nbaNorm(p.nombre).replace(/[^a-z0-9]+/g, '_')).join('_vs_')}.png`;
+        a.href = url; a.click();
+        if (msg) msg.textContent = 'Imagen descargada.';
+      } catch (e) {
+        console.warn('Comparación PNG:', e);
+        if (msg) msg.textContent = 'No pude generar la imagen; haz una captura de pantalla de la comparación.';
+      }
     }
     // Marcador con el equipo del jugador primero ("L 119-114" -> "L 114-119"). Solo cambia lo que se muestra.
     function mzMarcadorPropio(r) {
@@ -7034,23 +7166,7 @@
     function mzTemporada() {
       return (typeof NBA_TEMPORADA !== 'undefined' && NBA_TEMPORADA) || '2026-27';
     }
-    async function mzCmpDownload() {
-      const el = document.getElementById('mz-cmp-card');
-      if (!el) return;
-      try {
-        await window.mzLibsPNG();
-        if (document.fonts && document.fonts.ready) await document.fonts.ready;
-        const url = await htmlToImage.toPng(el, { pixelRatio: 3, cacheBust: true, backgroundColor: '#050506' });
-        const slug = (s) => nbaNorm(s).replace(/[^a-z0-9]+/g, '_');
-        const a = document.createElement('a');
-        a.download = `comparacion_${slug(mzCmp.a.nombre)}_vs_${slug(mzCmp.b.nombre)}.png`;
-        a.href = url;
-        a.click();
-      } catch (e) {
-        console.warn('Comparación PNG:', e);
-        if (typeof setStatus === 'function') setStatus('No pude generar la imagen; haz una captura de pantalla de la comparación.');
-      }
-    }
+
 
 
     // Botón "volver arriba": aparece al bajar un buen tramo
@@ -7117,6 +7233,17 @@
         });
       } else if (recentPlayersHistory.length > 0 && !cardClosed && (currentCardData.espnId || currentCardData.id)) {
         syncCurrentPlayerPostGameday(currentCardData.espnId || currentCardData.id, true);
+      }
+      // Enlace a una comparación (?cmp=...): abre Comparar con esos jugadores
+      const cmpQ = new URLSearchParams(location.search).get('cmp');
+      if (cmpQ) {
+        try { const sp = new URLSearchParams(location.search); sp.delete('cmp'); const qs = sp.toString(); history.replaceState(history.state, '', location.pathname + (qs ? '?' + qs : '')); } catch (e) { /* idem */ }
+        Promise.resolve(nbaDataReady).then(() => {
+          const ps = mzCmpDesdeUrl(cmpQ);
+          if (!ps.length) return;
+          MZ_CMP_S.forEach((s, i) => { mzCmp[s] = ps[i] || null; });
+          openManzanaHub('cmp');
+        });
       }
       startLiveAutoRefresh();
     });
