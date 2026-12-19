@@ -43,7 +43,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v154">
+  <link rel="preload" as="script" href="app.js?v=v155">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -1475,9 +1475,23 @@
     .mzf-cta { border: 0; cursor: pointer; padding: 14px 26px; border-radius: 14px; font-weight: 900; font-size: 15px; color: #2a1a00; background: linear-gradient(135deg, #F7D774, #D9961A); box-shadow: 0 8px 20px rgba(242,201,76,.28); }
     body:has(#player-search-input:focus) #mz-tabbar { display: none; }
     #search-results-dropdown { overflow-y: auto; border-radius: var(--mz-r-ctl); background: #12141A; border-color: #26262B; box-shadow: 0 16px 40px rgba(0,0,0,.55); max-height: 62vh; }
-    .mzsh-t { padding: 10px 14px 4px; font-size: 9.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #6F6F78; }
+    .mzsh-t { padding: 10px 14px 4px; font-size: 9.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #8A8A94; }
     .mzsh-r { display: flex; align-items: center; gap: 11px; width: 100%; padding: 8px 14px; border: 0; background: none; text-align: left; cursor: pointer; color: #fff; }
     .mzsh-r:hover, .mzsh-r:active { background: rgba(255,255,255,.05); }
+    .mzsh-w { display: flex; align-items: center; }
+    .mzsh-w .mzsh-q { flex: 1; min-width: 0; }
+    .mzsh-w .mzsh-pre { margin-right: 12px; }
+    .mzsh-q { min-height: 52px; }
+    .mzsh-q.act { background: rgba(245,158,27,.1); box-shadow: inset 3px 0 0 var(--mz-or, #F59E1B); }
+    .mzsh-q > span { flex: 1; }
+    .mzsh-q small em { display: block; font-style: normal; color: #A7B0C0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mzsh-av { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: #1C1F27; border: 1px solid #26262B; font-style: normal; font-size: 12px; font-weight: 900; color: #A7B0C0; }
+    .mzsh-les { flex: none; text-decoration: none; padding: 3px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 800; white-space: nowrap; }
+    .mzsh-les.r { background: rgba(229,72,77,.16); color: #FDA4AF; } .mzsh-les.o { background: rgba(245,158,27,.16); color: #FBBF5A; }
+    .mzsh-les.y { background: rgba(242,201,76,.14); color: #F2C94C; } .mzsh-les.g { background: rgba(47,184,107,.15); color: #6EE7A8; }
+    .mzsh-pre { flex: none; font-size: 10px; font-weight: 800; color: #FCD34D; background: rgba(245,158,27,.14); border: 1px solid rgba(245,158,27,.3); padding: 4px 8px; border-radius: 7px; cursor: pointer; }
+    .mzsh-vacio, .mzsh-mas { padding: 12px 14px; font-size: 12.5px; color: #A7B0C0; display: flex; align-items: center; gap: 8px; }
+    .mzsh-mas { padding: 8px 14px 10px; font-size: 11.5px; color: #8A8A94; }
     .mzsh-r img { flex: none; width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: #1C1F27; border: 1px solid #26262B; }
     .mzsh-r span { min-width: 0; } .mzsh-r b { display: block; font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mzsh-r small { display: block; font-size: 11px; font-weight: 700; color: #8E8E96; }
     /* «La liga hoy» guarda su lugar mientras cargan los marcadores (invisible), así la página no salta al aparecer */
@@ -2654,7 +2668,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v154</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v155</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -2883,7 +2897,7 @@
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v154"></script>
+  <script src="app.js?v=v155"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {

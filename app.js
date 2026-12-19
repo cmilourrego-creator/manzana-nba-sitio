@@ -3904,78 +3904,149 @@
     const dropdown = document.getElementById('search-results-dropdown');
     let searchTimeout = null;
 
+    // Buscador (fase 5): primero busca en los ~500 jugadores de la temporada tolerando errores de tipeo
+    // («lebrom», «curri», «antetokunmpo»), muestra equipo, posición, números y si está lesionado; ESPN completa después
+    function mzLev(a, b) {          // distancia de edición con transposición (Damerau, versión simple)
+      const m = a.length, n = b.length; if (!m) return n; if (!n) return m;
+      const d = Array.from({ length: m + 1 }, (_, i) => [i, ...Array(n).fill(0)]); for (let k = 1; k <= n; k++) d[0][k] = k;
+      for (let x = 1; x <= m; x++) for (let y = 1; y <= n; y++) {
+        const c = a[x - 1] === b[y - 1] ? 0 : 1;
+        d[x][y] = Math.min(d[x - 1][y] + 1, d[x][y - 1] + 1, d[x - 1][y - 1] + c);
+        if (x > 1 && y > 1 && a[x - 1] === b[y - 2] && a[x - 2] === b[y - 1]) d[x][y] = Math.min(d[x][y], d[x - 2][y - 2] + 1);
+      }
+      return d[m][n];
+    }
+    function mzBuscarLocal(q) {
+      const qn = nbaNorm(q).replace(/\s+/g, ' '), qt = qn.split(' ').filter(Boolean);
+      if (qn.length < 2) return [];
+      const tol = (w) => (w.length <= 3 ? 0 : w.length <= 5 ? 1 : 2);
+      const out = [];
+      Object.values(NBA_INDEX).forEach((p) => {
+        const nn = nbaNorm(p.nombre), nt = nn.split(' '), junto = nn.replace(/ /g, '');
+        let sc = 0, typo = false;
+        const ini = nt.map((t) => t[0]).join('');
+        if (nn.startsWith(qn) || nt.some((t) => t.startsWith(qn))) sc = 100;
+        else if (qt.length === 1 && qn.length >= 2 && qn.length <= 4 && ini === qn) sc = 96;   // iniciales: «sga», «kd» no; «lbj» no (solo las del nombre)
+        else if (nn.includes(qn) || junto.includes(qn.replace(/ /g, ''))) sc = 90;
+        else {
+          let tot = 0;
+          for (const w of qt) {
+            let best = 0;
+            for (const t of nt) {
+              if (t.startsWith(w)) { best = 1; break; }
+              const k = tol(w);
+              if (!k) continue;
+              const ext = (t[0] === w[0] ? 0.06 : 0) + (Math.abs(t.length - w.length) <= 1 ? 0.03 : 0);   // misma primera letra y largo parecido: más probable
+              if (w.length >= 4 && mzLev(w, t.slice(0, w.length)) <= k) best = Math.max(best, 0.8 + ext);   // inicio con error («lebrom» → «lebron»)
+              else if (mzLev(w, t) <= k) best = Math.max(best, 0.75 + ext);
+            }
+            if (!best) { tot = -1; break; }
+            tot += best;
+          }
+          if (tot > 0) { sc = 50 + 30 * (tot / qt.length); typo = true; }
+        }
+        if (sc) out.push({ p, sc, typo, peso: (p.min || 0) * (p.pj || 0) });
+      });
+      out.sort((a, b) => b.sc - a.sc || b.peso - a.peso);
+      const exactos = out.filter((x) => !x.typo);
+      return (exactos.length >= 3 ? exactos : out).slice(0, 7);   // con suficientes coincidencias exactas no se agregan parecidos
+    }
+    // Id, posición y foto de ESPN por nombre exacto (se guarda 30 días)
+    function mzEspnFicha(name) {
+      let c = {}; try { c = JSON.parse(localStorage.getItem('mzFicha') || '{}'); } catch (e) { /* sin almacenamiento */ }
+      const k = nbaNorm(name);
+      if (c[k] && c[k].d > Date.now() - 30 * 864e5) return Promise.resolve(c[k]);
+      return fetch(`https://site.web.api.espn.com/apis/common/v3/search?query=${encodeURIComponent(name)}&limit=5&type=player&sport=basketball&league=nba`)
+        .then((r) => (r.ok ? r.json() : null)).then((d) => {
+          const it = (d?.items || []).find((x) => nbaNorm(x.displayName) === k);
+          if (!it) return null;
+          const f = { id: String(it.id), pos: it.position?.abbreviation || '', tm: it.teamRelationships?.[0]?.core?.abbreviation || '', d: Date.now() };
+          c[k] = f; try { localStorage.setItem('mzFicha', JSON.stringify(c)); } catch (e) { /* sin almacenamiento */ }
+          return f;
+        }).catch(() => null);
+    }
+    const MZ_POS_ES = { ...POS_ES, 'G-F': 'Escolta', 'F-C': 'Ala-pívot', 'F-G': 'Alero', 'C-F': 'Pívot' };   // misma traducción que la tarjeta
+    let mzBusqTok = 0, mzBusqSel = -1;
     async function triggerSearch() {
       const q = searchInput.value.trim();
-      if (q.length < 2) {
-        mzSearchHome();
-        return;
-      }
+      if (q.length < 2) { mzSearchHome(); return; }
       mzSearchMode = 'results';
-
-      dropdown.classList.remove('hidden');
-      dropdown.innerHTML = `
-        <div class="p-3.5 text-xs text-slate-300 flex items-center gap-2">
-          <i class="ph ph-spinner animate-spin text-emerald-400 text-base"></i>
-          Buscando "${q}" en NBA...
-        </div>
-      `;
-
-      const items = await searchNBAPlayersLive(q);
-
-      if (!items.length) {
-        dropdown.innerHTML = `
-          <div class="p-3.5 text-xs text-slate-400">
-            No se encontraron jugadores para "${q}". Puedes editar la tarjeta manualmente con el botón Editar.
-          </div>
-        `;
-        return;
+      const tok = ++mzBusqTok; mzBusqSel = -1;
+      const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const loc = mzBuscarLocal(q);
+      // Lesiones del canal (si ya están en memoria se usan al tiro; si no, se pintan cuando lleguen)
+      let les = {};
+      const lesMap = (d) => { const m = {}; try { mzChBuild(d).players.forEach((x) => { if (!x.old && MZ_CH_ST[x.estado]) m[nbaNorm(x.jugador)] = x; }); } catch (e) { /* sin reportes */ } return m; };
+      if (mzCh && mzCh.data) les = lesMap(mzCh.data);
+      const filas = loc.map((x) => ({ n: x.p.nombre, tm: x.p.equipo, p: x.p, typo: x.typo, id: null, pos: '' }));
+      const pinta = (espn, final) => {
+        if (tok !== mzBusqTok) return;
+        const vistos = new Set(filas.map((f) => nbaNorm(f.n)));
+        const extra = (espn || []).filter((e) => !vistos.has(nbaNorm(e.displayName))).slice(0, 5);
+        (espn || []).forEach((e) => { const f = filas.find((x) => nbaNorm(x.n) === nbaNorm(e.displayName)); if (f) { f.id = f.id || e.id; f.pos = f.pos || e.pos; } });
+        if (!filas.length && !extra.length) {
+          dropdown.innerHTML = final
+            ? `<div class="mzsh-vacio">No encontramos jugadores para «${esc(q)}». Revisa el nombre o prueba solo con el apellido.</div>`
+            : `<div class="mzsh-vacio"><i class="ph ph-spinner animate-spin"></i> Buscando «${esc(q)}»…</div>`;
+          dropdown.classList.remove('hidden'); return;
+        }
+        const exacto = filas.some((f) => !f.typo);
+        const fila = (f, k) => {
+          const st = f.p?.stats || {}, v = (key) => { const x = Number(st[key]?.valor); return isNaN(x) ? null : x.toFixed(1); };
+          const nums = f.p && v('PTS') !== null ? `${v('PTS')} PTS · ${v('REB')} REB · ${v('AST')} AST` : '';
+          const sub = [f.tm, MZ_POS_ES[f.pos] || f.pos].filter(Boolean).join(' · ');
+          const l = les[nbaNorm(f.n)], ls = l ? MZ_CH_ST[l.estado] : null;
+          const img = f.id ? `https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${f.id}.png&w=96&h=70` : '';
+          const pre = f.id && PRESET_PLAYERS.find((x) => String(x.id) === String(f.id));
+          return `<div class="mzsh-w"><button type="button" class="mzsh-r mzsh-q" data-k="${k}">${img ? `<img src="${esc(img)}" alt="" onerror="this.style.visibility='hidden'">` : `<i class="mzsh-av">${esc((f.n.match(/\b\w/g) || []).slice(0, 2).join(''))}</i>`}<span><b>${esc(f.n)}</b><small>${esc(sub)}${nums ? `<em>${nums}</em>` : ''}</small></span>${ls ? `<s class="mzsh-les ${ls[1]}" title="Reporte del canal">${esc(ls[0])}</s>` : ''}</button>${pre ? `<button type="button" class="mzsh-pre" data-pre="${k}" title="Datos guardados de este jugador">Guardado</button>` : ''}</div>`;
+        };
+        const todos = [...filas, ...extra.map((e) => ({ n: e.displayName, tm: e.tm, p: NBA_INDEX[nbaNorm(e.displayName)] || null, id: e.id, pos: e.pos, typo: false }))];
+        let h = filas.length ? `<div class="mzsh-t">${exacto ? 'Jugadores' : '¿Quisiste decir…?'}</div>` + filas.map((f, k) => fila(f, k)).join('') : '';
+        if (extra.length) h += `<div class="mzsh-t">${filas.length ? 'Más resultados de ESPN' : 'Resultados de ESPN'}</div>` + extra.map((e, k) => fila(todos[filas.length + k], filas.length + k)).join('');
+        if (!final) h += '<div class="mzsh-mas"><i class="ph ph-spinner animate-spin"></i> Buscando más en ESPN…</div>';
+        dropdown.innerHTML = h; dropdown.classList.remove('hidden'); mzSearchFit();
+        dropdown._mzTodos = todos;
+      };
+      pinta(null, false);
+      if (!mzCh) mzFetchCh().then((d) => { if (tok === mzBusqTok && d) { les = lesMap(d); pinta(dropdown._mzEspn || null, !!dropdown._mzFinal); } }).catch(() => {});
+      // ESPN: la búsqueda tal cual + la ficha (id y posición) de los 5 primeros locales
+      dropdown._mzEspn = null; dropdown._mzFinal = false;
+      const deEspn = fetch(`https://site.web.api.espn.com/apis/common/v3/search?query=${encodeURIComponent(q)}&limit=10&type=player&sport=basketball&league=nba`)
+        .then((r) => (r.ok ? r.json() : null)).then((d) => (d?.items || []).filter((it) => it.isActive !== false).map((it) => ({ id: String(it.id), displayName: it.displayName || '', pos: it.position?.abbreviation || '', tm: it.teamRelationships?.[0]?.core?.abbreviation || '' }))).catch(() => []);
+      const fichas = Promise.all(filas.slice(0, 5).map((f) => mzEspnFicha(f.n).then((x) => { if (x) { f.id = x.id; f.pos = x.pos; } })));
+      const espn = await deEspn; await fichas;
+      if (tok !== mzBusqTok) return;
+      dropdown._mzEspn = espn; dropdown._mzFinal = true;
+      pinta(espn, true);
+      setStatus(`Resultados: ${(dropdown._mzTodos || []).length}`);
+    }
+    async function mzBusqAbrir(k, preset) {
+      const f = (dropdown._mzTodos || [])[k]; if (!f) return;
+      dropdown.classList.add('hidden'); searchInput.value = ''; searchInput.blur();
+      const pre = preset && f.id && PRESET_PLAYERS.find((x) => String(x.id) === String(f.id));
+      if (pre) {
+        currentCardData = JSON.parse(JSON.stringify(pre)); addPlayerToRecentHistory(currentCardData); renderCard();
+        setStatus(`Preset completo cargado: ${pre.firstName} ${pre.lastName}`); syncCurrentPlayerPostGameday(pre.espnId || pre.id, true); return;
       }
-
-      dropdown.innerHTML = '';
-      items.forEach((item) => {
-        const row = document.createElement('div');
-        row.className = 'w-full px-3.5 py-2.5 hover:bg-slate-700/70 flex items-center justify-between gap-2 border-b border-slate-700/50 last:border-none transition cursor-pointer';
-
-        const matchedPreset = PRESET_PLAYERS.find((p) => String(p.id) === String(item.id));
-
-        row.innerHTML = `
-          <div class="flex items-center gap-2.5 min-w-0 flex-1" data-action="primary">
-            <img src="${item.headshot}" alt="${item.displayName}" class="w-8 h-8 rounded-full object-cover bg-slate-700 shrink-0" onerror="this.onerror=null;this.src='https://placehold.co/60x60/334155/ffffff?text=NBA'"/>
-            <div class="min-w-0 flex-1">
-              <div class="text-xs sm:text-sm font-bold text-white truncate">${item.displayName}</div>
-              <div class="text-[11px] text-slate-400 truncate">${item.teamName}</div>
-            </div>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            ${
-              matchedPreset
-                ? `<button type="button" data-mode="preset" class="text-[10px] font-bold text-amber-300 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 px-2 py-1 rounded-md transition" title="Datos guardados de este jugador">Guardado</button>`
-                : ''
-            }
-            <button type="button" data-mode="live" class="text-[10px] font-bold text-emerald-300 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 px-2 py-1 rounded-md transition" title="Datos en vivo de ESPN">En vivo</button>
-          </div>
-        `;
-
-        row.addEventListener('click', (ev) => {
-          const modeBtn = ev.target.closest('button[data-mode]');
-          const mode = modeBtn ? modeBtn.getAttribute('data-mode') : (item.isPreset ? 'preset' : 'live');
-
-          dropdown.classList.add('hidden');
-          searchInput.value = '';
-
-          if (mode === 'preset' && matchedPreset) {
-            currentCardData = JSON.parse(JSON.stringify(matchedPreset));
-            addPlayerToRecentHistory(currentCardData);
-            renderCard();
-            setStatus(`Preset completo cargado: ${matchedPreset.firstName} ${matchedPreset.lastName}`);
-            syncCurrentPlayerPostGameday(matchedPreset.espnId || matchedPreset.id, true);
-          } else {
-            loadLivePlayerFromESPN(item.id, item);
-          }
-        });
-
-        dropdown.appendChild(row);
-      });
+      let id = f.id;
+      if (!id) {
+        try { mzCardLoading('on', f.n); } catch (e) { /* esqueleto opcional */ }
+        const x = await mzEspnFicha(f.n); id = x && x.id;
+        if (!id) { try { mzCardLoading('error', f.n, () => mzBusqAbrirNombre(f.n)); } catch (e) { setStatus('No encontramos a ' + f.n + ' en ESPN'); } return; }
+      }
+      loadLivePlayerFromESPN(id, { id, displayName: f.n });
+    }
+    async function mzBusqAbrirNombre(n) { const x = await mzEspnFicha(n); if (x && x.id) loadLivePlayerFromESPN(x.id, { id: x.id, displayName: n }); else mzCardLoading('error', n, () => mzBusqAbrirNombre(n)); }
+    dropdown.addEventListener('click', (e) => {
+      const pr = e.target.closest('[data-pre]'); if (pr) { mzBusqAbrir(Number(pr.dataset.pre), true); return; }
+      const r = e.target.closest('.mzsh-q'); if (!r) return;
+      mzBusqAbrir(Number(r.dataset.k), false);
+    });
+    function mzBusqMarca(d) {
+      const rs = [...dropdown.querySelectorAll('.mzsh-q')]; if (!rs.length) return false;
+      mzBusqSel = Math.max(0, Math.min(rs.length - 1, mzBusqSel + d));
+      rs.forEach((r, i) => r.classList.toggle('act', i === mzBusqSel));
+      rs[mzBusqSel].scrollIntoView({ block: 'nearest' }); return true;
     }
 
     searchInput.addEventListener('input', () => {
@@ -4048,9 +4119,15 @@
     window.addEventListener('resize', mzKbWatch);
 
     searchInput.addEventListener('keydown', (e) => {
+      if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && mzSearchMode === 'results' && !dropdown.classList.contains('hidden')) {
+        if (mzBusqMarca(e.key === 'ArrowDown' ? 1 : -1)) e.preventDefault();
+        return;
+      }
       if (e.key === 'Enter') {
         e.preventDefault();
         clearTimeout(searchTimeout);
+        const sel = dropdown.querySelector('.mzsh-q.act');
+        if (sel && !dropdown.classList.contains('hidden')) { mzBusqAbrir(Number(sel.dataset.k), false); return; }
         triggerSearch();
       }
     });
