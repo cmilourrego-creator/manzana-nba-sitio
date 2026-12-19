@@ -3016,8 +3016,14 @@
     // En vivo y en las actualizaciones automáticas siempre se pide a ESPN.
     let bxPre = null;
     const bxMem = new Map();
-    function bxGetJson(url) {
-      return fetch(url).then((r) => { if (!r.ok) throw new Error('Summary error'); return r.json(); });
+    // Con límite de tiempo (9 s) y un reintento: si ESPN no responde, el partido no se queda cargando para siempre
+    function bxGetJson(url, tries = 2) {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 9000);
+      return fetch(url, { signal: ctrl.signal })
+        .then((r) => { if (!r.ok) throw new Error('Summary error'); return r.json(); })
+        .finally(() => clearTimeout(t))
+        .catch((e) => (tries > 1 ? bxGetJson(url.replace(/_cb=\d+/, '_cb=' + Date.now()), tries - 1) : Promise.reject(e)));
     }
     function bxRemember(eventId, p) {
       p.then((d) => { const st = d?.header?.competitions?.[0]?.status?.type?.state; if (st === 'post' || st === 'pre') bxMem.set(String(eventId), { t: Date.now(), st, d }); }).catch(() => {});
@@ -3072,9 +3078,14 @@
         body.innerHTML = bxSkeleton(hint && hint[0], hint && hint[1]);
         bxWarmPreview(hint);
       }
+      // Si ESPN tarda más de 5 s, se avisa en pantalla (a los ~18 s sin respuesta sale el botón Reintentar)
+      const slowT = silent ? null : setTimeout(() => {
+        if (currentBoxscoreEventId === eventId && body.querySelector('.bxsk') && !body.querySelector('.bxslow')) body.insertAdjacentHTML('beforeend', '<p class="bxslow" style="text-align:center;color:#93A1BC;font-size:13px;margin:14px 0 0">ESPN está lento… sigo intentando.</p>');
+      }, 5000);
 
       try {
-        const data = await bxFetchSummary(eventId, silent);
+        let data;
+        try { data = await bxFetchSummary(eventId, silent); } finally { clearTimeout(slowT); }
         if (currentBoxscoreEventId !== eventId) return;
 
         const headerComp = data.header?.competitions?.[0] || {};
