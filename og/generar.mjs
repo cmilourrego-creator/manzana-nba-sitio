@@ -21,13 +21,15 @@ const POS = { G: 'Guardia', PG: 'Base', SG: 'Escolta', SF: 'Alero', PF: 'Ala-pí
 const API = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
 const slug = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 const norm = (s) => slug(s).replace(/-/g, ' ');
+let ultimoError = '';
 async function get(u, tipo = 'json', intentos = 3) {
   for (let i = 0; i < intentos; i++) {
     try {
       const r = await fetch(u, { signal: AbortSignal.timeout(20000) });
       if (r.ok) return tipo === 'json' ? r.json() : Buffer.from(await r.arrayBuffer());
+      ultimoError = `HTTP ${r.status} en ${u.split('?')[0]}`;
       if (r.status === 404) return null;
-    } catch (e) { /* reintenta */ }
+    } catch (e) { ultimoError = `${e.name}: ${e.message}${e.cause ? ' (' + (e.cause.code || e.cause.message) + ')' : ''} en ${u.split('?')[0]}`; }
     await new Promise((ok) => setTimeout(ok, 800 * (i + 1)));
   }
   return null;
@@ -73,7 +75,7 @@ const datos = JSON.parse(fs.readFileSync(DATOS, 'utf8'));
 const porNombre = {};
 (datos.jugadores || []).forEach((p) => { porNombre[norm(p.nombre)] = p; });
 const equipos = ((await get(`${API}/teams`))?.sports?.[0]?.leagues?.[0]?.teams || []).map((x) => x.team);
-if (!equipos.length) throw new Error('ESPN no respondió la lista de equipos');
+if (!equipos.length) throw new Error('ESPN no respondió la lista de equipos: ' + ultimoError);
 const lista = [];
 for (const t of equipos) {
   const r = await get(`${API}/teams/${t.id}/roster`);

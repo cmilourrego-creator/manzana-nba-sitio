@@ -13,9 +13,18 @@ echo "Listo: $(ls dist | wc -l) archivos en dist/"
 
 # Vista previa al compartir: una imagen por jugador (dist/og/j/<id>.jpg) y el índice dist/og/datos.json.
 # Si algo falla aquí, el sitio se publica igual con la vista previa general de siempre.
-if (cd og && npm ci --no-audit --no-fund --loglevel=error) && timeout 600 node og/generar.mjs dist datos_nba.json; then
-  echo "Vista previa: $(ls dist/og/j 2>/dev/null | wc -l) imágenes de jugadores"
+# El resultado queda en dist/og-estado.txt (versiones, respuesta de ESPN y errores; sin datos privados).
+LOG=og-log.txt
+{
+  echo "Compilación: $(date -u +%Y-%m-%dT%H:%MZ) · node $(node -v 2>&1) · npm $(npm -v 2>&1)"
+  echo "ESPN equipos: $(curl -s -o /dev/null -m 20 -w '%{http_code}' https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams 2>&1)"
+  echo "ESPN fotos: $(curl -s -o /dev/null -m 20 -w '%{http_code}' 'https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/1966.png&w=740&h=540' 2>&1)"
+} > "$LOG"
+if (cd og && npm ci --no-audit --no-fund --loglevel=error) >> "$LOG" 2>&1 && timeout 600 node og/generar.mjs dist datos_nba.json >> "$LOG" 2>&1; then
+  echo "Vista previa: $(ls dist/og/j 2>/dev/null | wc -l) imágenes de jugadores" | tee -a "$LOG"
 else
+  echo "Vista previa: no se generó, código $? (el sitio se publica igual)" | tee -a "$LOG"
   rm -rf dist/og
-  echo "Vista previa: no se generó (el sitio se publica igual)"
 fi
+tail -c 4000 "$LOG" > dist/og-estado.txt
+cat "$LOG"
