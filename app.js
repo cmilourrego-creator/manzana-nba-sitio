@@ -3885,7 +3885,9 @@
         const a = b.dataset.act; mzSearchClose(); searchInput.blur(); searchInput.value = '';
         if (a[0] === 'r') {
           const player = rec[+a.slice(1)]; if (!player) return;
-          currentCardData = JSON.parse(JSON.stringify(player)); addPlayerToRecentHistory(currentCardData); renderCard();
+          currentCardData = JSON.parse(JSON.stringify(player)); addPlayerToRecentHistory(currentCardData);
+          try { mzPlayerFirst(true); } catch (e) { /* el orden no debe afectar la carga */ }
+          renderCard();
           if (currentCardData.espnId || currentCardData.id) syncCurrentPlayerPostGameday(currentCardData.espnId || currentCardData.id, true);
         } else { const p = pop[+a.slice(1)]; if (p) pickWelcomePlayer(p.id, p.n); }
       }));
@@ -5023,14 +5025,18 @@
         } else if (h) h.remove();
         c.querySelectorAll('.sbc-t').forEach((t) => { const b = t.querySelector('b'), tm = b && mzTeam(b.textContent); t.classList.toggle('fvt', !!(tm && keys.has(tm[0]))); });
       });
-      // Orden: tus equipos (en su horario), luego el partido de la noche, luego el resto en su horario.
+      // Orden: primero los partidos EN VIVO, luego los que faltan y al final los terminados.
+      // Dentro de cada grupo: tus equipos, luego el partido de la noche, luego el resto en su horario.
       // Al quitar un favorito, su partido vuelve a su lugar sin recargar.
       if (mzFavFirst && st) {
         const cards = [...st.children].filter((c) => c.classList.contains('sbc') && !c.classList.contains('sbc-sk'));
         if (cards.length < 2 || cards.length !== st.children.length) return;
-        const ord = new Map((lastScoreboardEvents || []).map((ev, i) => [String(ev.id), i]));
+        const evs = lastScoreboardEvents || [];
+        const ord = new Map(evs.map((ev, i) => [String(ev.id), i]));
+        const est = new Map(evs.map((ev) => [String(ev.id), (ev.status && ev.status.type && ev.status.type.state) || '']));
+        const gr = (c) => { const e = est.get(c.dataset.ev); return c.dataset.live === '1' || e === 'in' ? 0 : e === 'post' ? 2 : 1; };
         const rk = (c) => (c.classList.contains('fv') ? 0 : c.classList.contains('star') ? 1 : 2);
-        const want = cards.slice().sort((a, b) => rk(a) - rk(b) || (ord.get(a.dataset.ev) ?? 99) - (ord.get(b.dataset.ev) ?? 99));
+        const want = cards.slice().sort((a, b) => gr(a) - gr(b) || rk(a) - rk(b) || (ord.get(a.dataset.ev) ?? 99) - (ord.get(b.dataset.ev) ?? 99));
         if (want.some((c, i) => cards[i] !== c)) st.append(...want);
       }
     }
@@ -5163,6 +5169,21 @@
       'Kevin Durant', 'Tyrese Haliburton', 'Luka Doncic', 'Giannis Antetokounmpo', 'Trae Young', 'Tyler Herro', 'Anthony Edwards', 'Zion Williamson', 'Jalen Brunson',
       'Shai Gilgeous-Alexander', 'Paolo Banchero', 'Devin Booker', 'Ja Morant', 'Victor Wembanyama', 'Domantas Sabonis', 'Scottie Barnes', 'Jaren Jackson',
       'LeBron James', 'Brandon Ingram'].map((n) => nbaNorm(n));
+    // Aviso «🚨 X, baja»: se pinta al instante con el último aviso guardado (si sigue vigente, menos de 3 h)
+    // para que la página no salte unos segundos después de abrirla; luego se actualiza con los datos nuevos.
+    function mzAlertaPaint(alerta) {
+      const al = document.getElementById('mz-alerta');
+      if (!al) return;
+      if (alerta && alerta.nombre && Date.now() - alerta.t < 3 * 36e5) {
+        const ap = alerta.nombre.split(' ').slice(1).join(' ') || alerta.nombre;
+        al.innerHTML = `<span>🚨</span><span><b>${bxEsc(ap)}</b>, ${alerta.e === 'baja' ? 'baja' : 'al vestuario'}</span><small>${bxEsc(mzAgo(new Date(alerta.t).toISOString()))}</small>`;
+        al.hidden = false;
+      } else { al.hidden = true; }
+    }
+    (function () {
+      const go = () => { try { const a = JSON.parse(localStorage.getItem('mz_alerta') || 'null'); if (a) mzAlertaPaint(a); } catch (e) { /* sin copia */ } };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+    })();
     async function mzBadgeLes() {
       try {
         const d = await mzFetchCh();
@@ -5180,14 +5201,8 @@
         // Alerta: el reporte más reciente (últimas 3 h) de una figura que queda de baja o se va al vestuario
         let alerta = null;
         Object.keys(ult).forEach((k) => { const x = ult[k]; if ((x.e === 'baja' || x.e === 'vestuario') && Date.now() - x.t < 3 * 36e5 && (!alerta || x.t > alerta.t)) alerta = Object.assign({ n: x.nombre }, x); });
-        const al = document.getElementById('mz-alerta');
-        if (al) {
-          if (alerta) {
-            const ap = alerta.nombre.split(' ').slice(1).join(' ') || alerta.nombre;
-            al.innerHTML = `<span>🚨</span><span><b>${bxEsc(ap)}</b>, ${alerta.e === 'baja' ? 'baja' : 'al vestuario'}</span><small>${bxEsc(mzAgo(new Date(alerta.t).toISOString()))}</small>`;
-            al.hidden = false;
-          } else { al.hidden = true; }
-        }
+        try { localStorage.setItem('mz_alerta', JSON.stringify(alerta ? { nombre: alerta.nombre, e: alerta.e, t: alerta.t } : null)); } catch (e) { /* sin almacenamiento */ }
+        mzAlertaPaint(alerta);
         document.querySelectorAll('.mzb-chip, #mz-tabbar .tbc').forEach((c) => {
           const b = c.closest('button.inj, button[data-tb="inj"]');
           if (!b) return;
