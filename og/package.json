@@ -1,0 +1,11 @@
+{
+  "name": "manzana-og",
+  "private": true,
+  "type": "module",
+  "description": "Imágenes de vista previa (1200x630) de cada jugador para compartir enlaces. Se ejecuta en la compilación de Cloudflare (cf-build.sh).",
+  "dependencies": {
+    "@resvg/resvg-js": "2.6.2",
+    "satori": "0.67.1",
+    "sharp": "0.35.6"
+  }
+}

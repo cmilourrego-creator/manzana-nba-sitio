@@ -1,0 +1,3 @@
+Bebas Neue, Archivo Black e Inter se distribuyen con la licencia SIL Open Font License 1.1
+(https://openfontlicense.org). Copias descargadas de Google Fonts; se usan solo para dibujar
+las imágenes de vista previa en la compilación.

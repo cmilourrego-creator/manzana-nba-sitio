@@ -16,3 +16,7 @@
 # Estilos: se guardan 7 días en el celular
 /tailwind.css
   Cache-Control: public, max-age=604800
+
+# Vista previa al compartir (imágenes de jugadores): 1 día
+/og/*
+  Cache-Control: public, max-age=86400

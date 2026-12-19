@@ -1,0 +1,12 @@
+{
+  // Sitio manzanabasket.com en Cloudflare Workers: archivos de dist/ más un programa pequeño (worker/og.js)
+  // que solo cambia la vista previa al compartir enlaces de jugadores (?j=) y comparaciones (?cmp=).
+  "name": "manzana-nba",
+  "main": "worker/og.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/"]
+  }
+}
