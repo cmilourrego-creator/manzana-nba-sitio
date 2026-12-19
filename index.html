@@ -43,7 +43,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v152">
+  <link rel="preload" as="script" href="app.js?v=v153">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -1875,10 +1875,45 @@
   .mza-rt b { display: block; font-size: 13px; font-weight: 900; }
   #prop-bars-container.mzb.wide { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
   #prop-bars-container.mzb.wide::-webkit-scrollbar { display: none; }
-  .mzb-in { height: 100%; }
+  .mzb-in { height: 100%; display: flex; }
+  .mzb-ax { flex: none; width: 28px; position: sticky; left: 0; z-index: 6; height: 100%; }
+  #prop-bars-container.mzb { background: #08080B; }
+  #prop-bars-container.mzb.wide { padding-left: 0; }
+  #prop-bars-container.wide .mzb-ax { background: #08080B; margin-top: -22px; padding-top: 22px; height: calc(100% + 22px); box-shadow: 6px 0 8px -4px rgba(0,0,0,.8); }
+  .mzb-ax-in { position: relative; height: calc(100% - 18px); }
+  .mzb-tk { position: absolute; right: 6px; transform: translateY(calc(50% - 1.5px)); font-size: 9.5px; font-weight: 700; line-height: 1; color: var(--mz-tx3); font-variant-numeric: tabular-nums; }
+  .mzb-mk { right: 1px; padding: 2px 3px; border-radius: 4px; background: var(--mz-warn); color: #141006; font-weight: 900; font-size: 9.5px; }
+  .mzb-main { flex: 1; min-width: 0; height: 100%; }
+  .mzb-g { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid rgba(255,255,255,.055); pointer-events: none; }
+  .mzb-c { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .mzb-c:focus-visible { outline: 2px solid var(--mz-or); outline-offset: 2px; border-radius: 6px; }
+  .mzb-c .mzb-b { transition: background-color .15s; }
+  .mzb-plot:has(.sel) .mzb-c.si:not(.sel) .mzb-b { background: rgba(47,184,107,.42); }
+  .mzb-plot:has(.sel) .mzb-c.no:not(.sel) .mzb-b { background: rgba(229,72,77,.38); }
+  .mzb-c.sel .mzb-b { box-shadow: 0 0 0 2px #F4F4F5; }
+  .mzb-c.sel .mzb-b em { background: #F4F4F5; color: #0B0B0D; }
+  .mzb-tip { margin-top: 8px; min-height: 46px; padding: 8px 12px; border-radius: 12px; background: #0B0B0E; border: 1px solid #1F1F24; display: flex; align-items: center; font-size: 12.5px; color: var(--mz-tx2); }
+  .mzb-tip-h { font-size: 12px; color: var(--mz-tx3); }
+  .mzb-tip.on { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; row-gap: 1px; border-color: #2A2A32; }
+  .mzb-tip-p { grid-row: 1 / span 2; align-self: center; line-height: 1.5; }
+  .mzb-tip-p b { color: #F4F4F5; }
+  .mzb-tip-p i { font-style: normal; font-size: 11px; font-weight: 800; padding: 1px 5px; border-radius: 5px; white-space: nowrap; }
+  .mzb-tip-p i.w { background: rgba(47,184,107,.16); color: #6EE7A8; } .mzb-tip-p i.l { background: rgba(229,72,77,.16); color: #FDA4AF; }
+  .mzb-tip-v { text-align: right; font-size: 12px; font-weight: 800; color: var(--mz-tx2); white-space: nowrap; }
+  .mzb-tip-v b { font-size: 18px; font-weight: 900; }
+  .mzb-tip-v.si b { color: var(--mz-ok); } .mzb-tip-v.no b { color: var(--mz-bad); } .mzb-tip-v.na { grid-row: 1 / span 2; align-self: center; color: var(--mz-tx3); }
+  .mzb-tip-s { text-align: right; font-size: 11px; font-weight: 700; color: var(--mz-tx2); white-space: nowrap; }
+  .mzb-ra { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .mzb-ra[hidden] { display: none; }
+  .mzb-ra > div { padding: 8px 12px; border-radius: 12px; background: #0B0B0E; border: 1px solid #1F1F24; min-width: 0; }
+  .mzb-ra small { display: block; font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--mz-tx3); }
+  .mzb-ra b { display: block; margin-top: 3px; font-size: 22px; font-weight: 900; line-height: 1.05; color: var(--mz-tx); }
+  .mzb-ra b span { font-size: 13px; font-weight: 800; }
+  .mzb-ra em { display: block; margin-top: 2px; font-style: normal; font-size: 11px; font-weight: 600; line-height: 1.3; color: var(--mz-tx2); }
+  .mzb-ra .si b { color: var(--mz-ok); } .mzb-ra .no b { color: #FB7185; }
   .mza-hint { margin-top: 6px; font-size: 11px; font-weight: 700; color: var(--mz-or); }
   .mza-hint[hidden] { display: none; }
-  #prop-bars-container.mzb { display: block; height: 176px; padding: 22px 10px 6px; }
+  #prop-bars-container.mzb { display: block; height: 176px; padding: 22px 10px 6px 2px; }
   .mzb-plot { position: relative; height: calc(100% - 18px); display: flex; align-items: flex-end; justify-content: space-around; gap: 6px; border-bottom: 1px solid var(--mz-line); }
   .mzb-labs { display: flex; justify-content: space-around; gap: 6px; margin-top: 5px; }
   .mzb-c, .mzb-labs span { flex: 1; max-width: 44px; min-width: 0; }
@@ -1888,7 +1923,7 @@
   .mzb-c.no .mzb-b { background: rgba(229,72,77,.78); }
   .mzb-b em { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 3px; z-index: 4; padding: 0 3px; border-radius: 4px; background: #0B0D11; line-height: 1.25; font-style: normal; font-size: 11.5px; font-weight: 800; color: var(--mz-tx); white-space: nowrap; }
   .mzb-c.na .mzb-b em { color: var(--mz-tx3); }
-  .mzb-labs span { text-align: center; font-size: 10px; font-weight: 700; color: var(--mz-tx2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mzb-labs span { text-align: center; font-size: 10px; font-weight: 700; letter-spacing: -.02em; color: var(--mz-tx2); overflow: visible; white-space: nowrap; display: flex; justify-content: center; }
   .mzb-line { position: absolute; left: -4px; right: -4px; height: 0; border-top: 2px dashed var(--mz-warn); z-index: 3; pointer-events: none; }
   .mzb-line span { display: none; }
   /* Comparador: apellidos largos se achican en vez de cortarse */
@@ -2477,17 +2512,19 @@
 
           <!-- Visual Bar Chart of Recent Games vs Prop Line -->
           <div class="mt-4 pt-3 border-t border-slate-800/80">
-            <div class="flex items-center justify-between text-[11px] text-slate-400 mb-2">
+            <div class="flex flex-wrap items-center justify-between text-[11px] text-slate-400 mb-2" style="row-gap:4px;column-gap:10px">
               <span id="prop-chart-title" class="font-bold text-slate-300">Barras por partido · marca 22.5</span>
               <div class="flex items-center gap-3 text-[10px] font-bold">
-                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span> <span id="prop-legend-yes">Supera la marca</span></span>
-                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500 inline-block"></span> No la supera</span>
+                <span class="flex items-center gap-1" style="white-space:nowrap"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span> <span id="prop-legend-yes">Supera la marca</span></span>
+                <span class="flex items-center gap-1" style="white-space:nowrap"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500 inline-block"></span> No la supera</span>
               </div>
             </div>
             <div id="prop-bars-container" class="h-36 bg-slate-950/70 rounded-xl border border-slate-800/80 px-3 pt-6 pb-2 flex items-end justify-around gap-2 relative">
               <!-- Populated dynamically via JS -->
             </div>
             <p id="prop-scroll-hint" class="mza-hint" hidden>‹ Desliza el gráfico para ver los partidos anteriores</p>
+            <div id="prop-tip" class="mzb-tip" aria-live="polite"><span class="mzb-tip-h">Toca una barra para ver el detalle del partido</span></div>
+            <div id="prop-rachas" class="mzb-ra" hidden></div>
             <p class="mt-2 text-[10px] text-slate-500">Estadística histórica con fines informativos: los resultados pasados no garantizan resultados futuros.</p>
           </div>
         </div>
@@ -2613,7 +2650,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v152</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v153</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -2842,7 +2879,7 @@
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v152"></script>
+  <script src="app.js?v=v153"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {

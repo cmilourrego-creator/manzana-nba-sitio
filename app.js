@@ -1077,6 +1077,52 @@
       summaryEl.textContent = `Prom. L${n}: ${(sumPts / n).toFixed(1)} PTS · ${(sumReb / n).toFixed(1)} REB · ${(sumAst / n).toFixed(1)} AST`;
     }
 
+    // Gráfico del analizador: detalle del partido al tocar (o con el teclado) y rachas del período
+    let mzChartSel = null;
+    function mzChartDetalle(i) {
+      const box = document.getElementById('prop-tip'); if (!box) return;
+      document.querySelectorAll('#prop-bars-container .mzb-c.sel').forEach((c) => c.classList.remove('sel'));
+      const d = mzChartSel, g = d && i !== null ? d.games[i] : null;
+      if (!g) { box.className = 'mzb-tip'; box.innerHTML = '<span class="mzb-tip-h">Toca una barra para ver el detalle del partido</span>'; return; }
+      const col = document.querySelector(`#prop-bars-container .mzb-c[data-i="${i}"]`); if (col) col.classList.add('sel');
+      const val = getPropMetricValue(g, d.metricKey);
+      const res = mzMarcadorPropio(g.result) || '';
+      const gano = /^W/i.test(String(g.result || ''));
+      let est = '<span class="mzb-tip-v na">Sin dato de ESPN</span>';
+      if (val !== null) {
+        const si = propHit(val, d.lineVal), dif = Math.round(Math.abs(val - d.lineVal) * 10) / 10;
+        est = `<span class="mzb-tip-v ${si ? 'si' : 'no'}"><b>${val}</b> ${bxEsc(d.unidad)}</span><span class="mzb-tip-s">${si ? `Supera la marca por ${dif}` : `No la supera (le faltó ${dif})`}</span>`;
+      }
+      box.className = 'mzb-tip on';
+      box.innerHTML = `<span class="mzb-tip-p"><b>${bxEsc(g.date || '')}</b> · ${bxEsc(g.opp || '')}${res ? ` <i class="${gano ? 'w' : 'l'}">${bxEsc(res)}</i>` : ''}</span>${est}`;
+    }
+    function mzChartRachas(lista, metricKey, lineVal) {
+      const box = document.getElementById('prop-rachas'); if (!box) return;
+      const r = lista.map((g) => getPropMetricValue(g, metricKey)).filter((v) => v !== null).map((v) => propHit(v, lineVal));  // del más reciente al más antiguo
+      if (!r.length) { box.hidden = true; return; }
+      let act = 0; while (act < r.length && r[act] === r[0]) act++;
+      let mejor = 0, run = 0; r.forEach((x) => { run = x ? run + 1 : 0; mejor = Math.max(mejor, run); });
+      box.hidden = false;
+      const cel = (cls, tit, n, sub) => `<div class="${cls}"><small>${tit}</small><b>${n} <span>${n === 1 ? 'partido' : 'partidos'}</span></b><em>${sub}</em></div>`;
+      box.innerHTML = cel(r[0] ? 'si' : 'no', 'Racha actual', act, r[0] ? 'superando la marca' : 'sin superarla') + cel(mejor ? 'si' : '', 'Mejor racha', mejor, mejor ? 'superándola seguido' : 'sin racha en el período');
+    }
+    (function () {
+      const go = () => {
+        const bc = document.getElementById('prop-bars-container'); if (!bc) return;
+        bc.addEventListener('click', (e) => { const c = e.target.closest('.mzb-c'); if (c) { mzChartDetalle(Number(c.dataset.i)); } });
+        bc.addEventListener('keydown', (e) => {
+          const c = e.target.closest('.mzb-c'); if (!c) return;
+          const cols = [...bc.querySelectorAll('.mzb-c')], k = cols.indexOf(c);
+          let n = null;
+          if (e.key === 'ArrowLeft') n = Math.max(0, k - 1); else if (e.key === 'ArrowRight') n = Math.min(cols.length - 1, k + 1);
+          else if (e.key === 'Home') n = 0; else if (e.key === 'End') n = cols.length - 1;
+          else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); mzChartDetalle(k); return; } else return;
+          e.preventDefault(); cols.forEach((x) => { x.tabIndex = -1; }); cols[n].tabIndex = 0; cols[n].focus(); cols[n].scrollIntoView({ block: 'nearest', inline: 'nearest' }); mzChartDetalle(n);
+        });
+      };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+    })();
+
     function renderGameLogSuite() {
       const games = ensureRecentGamesArray();
       const propSelect = document.getElementById('prop-stat-select');
@@ -1160,23 +1206,42 @@
           // Zona de barras propia: la línea de la marca cruza cada barra exactamente en su valor
           barsContainer.classList.add('mzb');
           const wide = chartGames.length > 10;
-          const host = wide ? document.createElement('div') : barsContainer;
-          if (wide) { barsContainer.classList.add('wide'); host.className = 'mzb-in'; host.style.minWidth = `${chartGames.length * 36}px`; barsContainer.appendChild(host); }
+          const host = document.createElement('div'); host.className = 'mzb-in';
+          if (wide) { barsContainer.classList.add('wide'); host.style.minWidth = `${chartGames.length * 36 + 28}px`; }
+          barsContainer.appendChild(host);
+          // Eje vertical: valores redondos + líneas guía; la marca va en el eje, en amarillo
+          const ax = document.createElement('div'); ax.className = 'mzb-ax'; ax.setAttribute('aria-hidden', 'true');
+          const axIn = document.createElement('div'); axIn.className = 'mzb-ax-in'; ax.appendChild(axIn);
+          const main = document.createElement('div'); main.className = 'mzb-main';
           const plot = document.createElement('div'); plot.className = 'mzb-plot';
-          const labels = document.createElement('div'); labels.className = 'mzb-labs';
+          const labels = document.createElement('div'); labels.className = 'mzb-labs'; labels.setAttribute('aria-hidden', 'true');
+          const paso = [1, 2, 5, 10, 20, 25, 50].find((st) => maxVal / st <= 4) || 100;
+          const linePct = (lineVal / maxVal) * 100;
+          for (let v = 0; v <= maxVal + 1e-9; v += paso) {
+            const pct = (v / maxVal) * 100;
+            const gl = document.createElement('i'); gl.className = 'mzb-g'; gl.style.bottom = `${pct}%`; plot.appendChild(gl);
+            if (Math.abs(pct - linePct) < 9) continue;          // no se encima con el número de la marca
+            const t = document.createElement('span'); t.className = 'mzb-tk'; t.style.bottom = `${pct}%`; t.textContent = v; axIn.appendChild(t);
+          }
+          const mk = document.createElement('span'); mk.className = 'mzb-tk mzb-mk'; mk.style.bottom = `${linePct}%`; mk.textContent = lineVal; axIn.appendChild(mk);
           const thresholdLine = document.createElement('div');
           thresholdLine.className = 'mzb-line';
-          thresholdLine.style.bottom = `${(lineVal / maxVal) * 100}%`;
+          thresholdLine.style.bottom = `${linePct}%`;
           thresholdLine.innerHTML = `<span>Marca ${lineVal}</span>`;
           plot.appendChild(thresholdLine);
-          chartGames.forEach((g) => {
+          const unidad = PROP_LABELS[metricKey] || metricKey;
+          mzChartSel = { games: chartGames, metricKey, lineVal, unidad };
+          chartGames.forEach((g, i) => {
             const val = getPropMetricValue(g, metricKey);
             const opp = String(g.opp || '').replace(/^(vs|@)\s*/i, '');
             const lab = document.createElement('span'); lab.textContent = opp; labels.appendChild(lab);
             const col = document.createElement('div');
+            col.dataset.i = i; col.tabIndex = i === chartGames.length - 1 ? 0 : -1; col.setAttribute('role', 'button');
+            const quien = `${g.date || ''} ${g.opp || ''}`.trim();
             if (val === null) {
               col.className = 'mzb-c na';
               col.title = 'Sin dato de ESPN para este partido';
+              col.setAttribute('aria-label', `${quien}: sin dato de ESPN`);
               col.innerHTML = `<div class="mzb-b" style="height:6%"><em>—</em></div>`;
               plot.appendChild(col);
               return;
@@ -1184,13 +1249,18 @@
             const isOver = propHit(val, lineVal);
             const heightPct = Math.max(3, Math.min(100, (val / maxVal) * 100));
             col.className = 'mzb-c ' + (isOver ? 'si' : 'no');
+            col.setAttribute('aria-label', `${quien}: ${val} ${unidad}, ${isOver ? 'supera' : 'no supera'} la marca ${lineVal}`);
             col.innerHTML = `<div class="mzb-b" style="height:${heightPct}%"><em>${val}</em></div>`;
             plot.appendChild(col);
           });
-          host.appendChild(plot);
-          host.appendChild(labels);
+          main.appendChild(plot);
+          main.appendChild(labels);
+          host.appendChild(ax);
+          host.appendChild(main);
           if (wide) barsContainer.scrollLeft = barsContainer.scrollWidth;
         }
+        mzChartDetalle(null);
+        mzChartRachas(chartGamesWin, metricKey, lineVal);
       }
 
       // 2. Render Splits & Averages Table (Últimos 5, Últimos 10, Local, Visitante)
