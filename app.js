@@ -862,9 +862,25 @@
       const txt = t.toLocaleString('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
       const old = (Date.now() - t.getTime()) / 36e5 > 36;
       el.innerHTML = `Datos actualizados: <b>${txt}</b>` + (old ? ' <span class="text-amber-400">· datos con más de un día</span>' : '');
-      const tbd = document.getElementById('tb-data-txt');
-      if (tbd) tbd.innerHTML = `ESPN · NBA.com · Actualizado <b>${txt}</b>`;
+      mzFreshT = t; mzFreshPaint();
     }
+    let mzFreshT = null;
+    function mzHace(t) {
+      const m = Math.max(0, Math.round((Date.now() - t.getTime()) / 60000));
+      if (m < 1) return 'recién';
+      if (m < 60) return `hace ${m} min`;
+      const h = Math.round(m / 60);
+      if (h < 24) return `hace ${h} h`;
+      return t.toLocaleString('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    }
+    function mzFreshPaint() {
+      const tbd = document.getElementById('tb-data-txt');
+      if (!tbd || !mzFreshT) return;
+      const abs = mzFreshT.toLocaleString('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      tbd.innerHTML = `ESPN · NBA.com · Actualizado <b>${mzHace(mzFreshT)}</b>`;
+      tbd.parentElement.title = `Estadísticas de la temporada actualizadas el ${abs}`;
+    }
+    setInterval(() => { try { mzFreshPaint(); } catch (e) { /* nada */ } }, 60000);
     // Carrera al MVP: los 6 mejores según un índice propio (producción + impacto en el marcador)
     function mzMvpRank(n) {
       const J = Object.values(NBA_INDEX);
@@ -3607,7 +3623,32 @@
       }
     }
 
+    // Estado de carga de la tarjeta: esqueleto animado en el lugar de la tarjeta mientras llegan los datos de ESPN;
+    // si falla, mensaje con «Reintentar» y «Volver» (vuelve a lo que había antes). Las cargas viejas no pisan a la última.
+    let mzLoadTok = 0, mzLoadPrevWelcome = false;
+    function mzCardLoading(estado, nombre, reintentar) {
+      const sk = document.getElementById('card-sk'); if (!sk) return;
+      const b = document.body;
+      if (estado === 'off') { b.classList.remove('mz-cargando'); sk.hidden = true; sk.innerHTML = ''; return; }
+      if (!b.classList.contains('mz-cargando')) mzLoadPrevWelcome = b.classList.contains('welcome');
+      b.classList.add('mz-cargando'); sk.hidden = false;
+      const n = bxEsc(String(nombre || 'el jugador').toLowerCase().replace(/(^|\s)\S/g, (x) => x.toUpperCase()));
+      if (estado === 'error') {
+        sk.className = 'err';
+        sk.innerHTML = `<div class="csk-err" role="alert"><b>No pudimos cargar a ${n}</b><span>ESPN no respondió. Revisa tu conexión e inténtalo de nuevo.</span><div><button type="button" class="csk-retry">↻ Reintentar</button><button type="button" class="csk-back">Volver</button></div></div>`;
+        sk.querySelector('.csk-retry').onclick = reintentar;
+        sk.querySelector('.csk-back').onclick = () => { mzLoadTok++; mzCardLoading('off'); if (mzLoadPrevWelcome) { try { mzPlayerFirst(false); } catch (e) { /* idem */ } b.classList.add('welcome'); } };
+        return;
+      }
+      sk.className = '';
+      sk.innerHTML = `<span class="mz-sr" role="status">Cargando a ${n}…</span><div class="csk-h"><i class="csk-av"></i><span><b></b><em></em><u></u></span></div><div class="csk-g">${'<i></i>'.repeat(10)}</div><div class="csk-f"><b></b><em></em></div>`;
+      if (b.classList.contains('welcome')) { try { exitWelcome(); } catch (e) { b.classList.remove('welcome'); } }
+      try { mzPlayerFirst(true); } catch (e) { /* idem */ }
+    }
+
     async function loadLivePlayerFromESPN(athleteId, fallbackItem = null) {
+      const tok = ++mzLoadTok;
+      try { mzCardLoading('on', fallbackItem?.displayName); } catch (e) { /* el esqueleto no debe frenar la carga */ }
       await nbaDataReady; // espera datos_nba.json (+/-, percentiles) antes de armar la tarjeta
       setStatus('Consultando ESPN API (Bio + Overview + Splits + GameLog)...', true);
       setGameLogSyncBadge('Descargando temporada en vivo...', false);
@@ -3615,12 +3656,19 @@
       try {
         const cb = Date.now();
         const baseUrl = `https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/${athleteId}`;
+        // Si ESPN no contesta en 15 s, se corta y se muestra el error con «Reintentar»
+        const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const tmo = ctl ? setTimeout(() => ctl.abort(), 15000) : null;
+        const opt = ctl ? { signal: ctl.signal } : {};
         const [bioRes, ovRes, splitsRes, gamelogRes] = await Promise.allSettled([
-          fetch(`${baseUrl}?_cb=${cb}`),
-          fetch(`${baseUrl}/overview?_cb=${cb}`),
-          fetch(`${baseUrl}/splits?_cb=${cb}`),
-          fetch(`${baseUrl}/gamelog?_cb=${cb}`)
+          fetch(`${baseUrl}?_cb=${cb}`, opt),
+          fetch(`${baseUrl}/overview?_cb=${cb}`, opt),
+          fetch(`${baseUrl}/splits?_cb=${cb}`, opt),
+          fetch(`${baseUrl}/gamelog?_cb=${cb}`, opt)
         ]);
+        if (tmo) clearTimeout(tmo);
+        if (tok !== mzLoadTok) return;              // ya pediste otro jugador: esta carga se descarta
+        if (![bioRes, gamelogRes].some((r) => r.status === 'fulfilled' && r.value.ok)) throw new Error('ESPN sin respuesta');
 
         const bioData = bioRes.status === 'fulfilled' && bioRes.value.ok ? await bioRes.value.json() : {};
         const ovData = ovRes.status === 'fulfilled' && ovRes.value.ok ? await ovRes.value.json() : {};
@@ -3750,8 +3798,10 @@
           if (lineInput) lineInput.value = Math.floor(rawPts) + 0.5;
         }
 
+        if (tok !== mzLoadTok) return;
         currentCardData = newCard;
         addPlayerToRecentHistory(newCard);
+        try { mzCardLoading('off'); } catch (e) { /* idem */ }
         renderCard();
         const nowTime = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
         setGameLogSyncBadge(`Sincronizado en vivo (${newCard.recentGames.length} PJ · ${nowTime})`, true);
@@ -3760,6 +3810,7 @@
       } catch (error) {
         console.error('Error loading ESPN player:', error);
         setStatus('Error de red al consultar ESPN');
+        if (tok === mzLoadTok) { try { mzCardLoading('error', fallbackItem?.displayName, () => loadLivePlayerFromESPN(athleteId, fallbackItem)); } catch (e) { /* idem */ } }
       }
     }
 
@@ -4641,6 +4692,12 @@
       mzTab = t;
       renderManzanaHub();
     }
+    // «Reintentar» de las pestañas: vuelve a dibujar la pestaña abierta (vuelve a pedir los datos)
+    function mzRetryHub() { try { renderManzanaHub(); } catch (e) { /* nada */ } }
+    // Esqueleto de carga para listas: filas grises animadas en vez de «Cargando…» (el texto queda para lectores de pantalla)
+    function mzSk(label, n = 5) {
+      return `<div class="mz-sk" role="status" aria-live="polite"><span class="mz-sr">${bxEsc(label)}</span>${'<div class="mz-sk-r"><i></i><span><b></b><em></em></span></div>'.repeat(n)}</div>`;
+    }
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeManzanaHub(); });
 
     /*************************************************************************
@@ -4745,7 +4802,7 @@
       body.innerHTML = `
         <div class="mz-dnav"><button type="button" onclick="mzDestShift(-1)">◀</button><b>${bxEsc(mzFmtYmd(mzDestYmd))}</b><button type="button" onclick="mzDestShift(1)">▶</button></div>
         <p class="mz-hint">Las mejores actuaciones de la jornada. Toca «Crear tarjeta» para abrir la tarjeta del jugador. Las fechas van en hora de EE. UU. (Este).</p>
-        <div id="mz-dest-list" class="mz-list"><div class="mz-empty">Cargando partidos y boxscores desde ESPN…</div></div>`;
+        <div id="mz-dest-list" class="mz-list">${mzSk('Cargando partidos y boxscores desde ESPN…')}</div>`;
       mzLoadDest(mzDestYmd);
     }
     async function mzLoadDest(ymd) {
@@ -4769,7 +4826,7 @@
         box().innerHTML = mzDestItems.map((h, i) => mzDestCard(h, i)).join('');
       } catch (e) {
         console.warn('Destacados:', e);
-        if (box()) box().innerHTML = '<div class="mz-empty">No pude cargar los partidos desde ESPN en este momento. Intenta de nuevo en un rato.</div>';
+        if (box()) box().innerHTML = '<div class="mz-empty">No pude cargar los partidos desde ESPN en este momento.<br><button type="button" class="mz-mini mz-retry" onclick="mzRetryHub()">↻ Reintentar</button></div>';
       }
     }
     function mzDestCard(h, i) {
@@ -4855,7 +4912,7 @@
       if (body) mzRenderInj(body);
     }
     function mzRenderInjEspn(body) {
-      body.innerHTML = `<div id="mz-inj" class="mz-list">${mzInjToggle()}<div class="mz-empty">Cargando el parte de lesiones desde ESPN…</div></div>`;
+      body.innerHTML = `<div id="mz-inj" class="mz-list">${mzInjToggle()}${mzSk('Cargando el parte de lesiones desde ESPN…')}</div>`;
       mzLoadInj();
     }
     async function mzLoadInj() {
@@ -5246,6 +5303,24 @@
     (function () {
       const go = () => { try { const a = JSON.parse(localStorage.getItem('mz_alerta') || 'null'); if (a) mzAlertaPaint(a); } catch (e) { /* sin copia */ } };
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+    })();
+    // Celdas con «—»: al tocarlas explican que ESPN no entregó ese dato (antes no decían nada)
+    (function () {
+      const marca = (root) => { (root || document).querySelectorAll('#workspace-grid td, #workspace-grid .mz-na-c').forEach((c) => { if (c.textContent.trim() === '—' && !c.classList.contains('mz-na')) { c.classList.add('mz-na'); c.title = 'Dato no disponible'; c.setAttribute('aria-label', 'Dato no disponible'); } }); };
+      let t = null;
+      const go = () => { const g = document.getElementById('workspace-grid'); if (!g) return; marca(g); new MutationObserver(() => { clearTimeout(t); t = setTimeout(() => marca(g), 120); }).observe(g, { childList: true, subtree: true }); };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+      document.addEventListener('click', (e) => {
+        const c = e.target.closest && e.target.closest('.mz-na'); if (!c) return;
+        if (c.closest('#gamelog-tbody')) return;           // en el historial, tocar la fila abre el editor del partido (ahí se completa el dato)
+        let tip = document.getElementById('mz-tip');
+        if (!tip) { tip = document.createElement('div'); tip.id = 'mz-tip'; tip.setAttribute('role', 'status'); document.body.appendChild(tip); }
+        tip.textContent = 'Dato no disponible: ESPN no entregó este número.';
+        const r = c.getBoundingClientRect();
+        tip.style.left = Math.max(8, Math.min(innerWidth - 248, r.left + r.width / 2 - 120)) + 'px';
+        tip.style.top = Math.max(8, r.top - 46) + 'px';
+        tip.classList.add('on'); clearTimeout(tip._t); tip._t = setTimeout(() => tip.classList.remove('on'), 2600);
+      });
     })();
     // Franja arriba de la tarjeta: último reporte vigente del canal sobre este jugador (Baja, Dudoso, En duda, Regresó...)
     let mzCardInjTok = 0;
@@ -5753,7 +5828,7 @@
     }
     function mzRenderInj(body) {
       if (mzInjSrc === 'espn') { mzRenderInjEspn(body); return; }
-      body.innerHTML = `<div id="mz-inj" class="mz-list">${mzInjToggle()}<div class="mz-empty">Cargando reportes del canal…</div></div>`;
+      body.innerHTML = `<div id="mz-inj" class="mz-list">${mzInjToggle()}${mzSk('Cargando reportes del canal…')}</div>`;
       (async () => {
         try {
           const d = await mzFetchCh();
@@ -5923,7 +5998,7 @@
     const mzPosRach = (v) => String(v || '-').replace('W', 'G').replace('L', 'P');
     function mzSetPosConf(c) { mzPosConf = c; mzRenderLead(); }
     function mzRenderPos(box) {
-      box.innerHTML = '<div class="mz-empty">Cargando posiciones…</div>';
+      box.innerHTML = mzSk('Cargando posiciones…', 8);
       mzGetStand().then((st) => {
         if (mzTab !== 'lead' || mzLeadView !== 'pos') return;
         const rows = st[mzPosConf];
@@ -5937,7 +6012,7 @@
         });
         h += '</div><div class="mzp-leg"><span><i style="background:#34C77B"></i>Clasificados (1–6)</span><span><i style="background:#F2C94C"></i>Play-In (7–10)</span></div><p class="mz-hint">Proy. = victorias proyectadas a 82 juegos al ritmo actual (no es un pronóstico). Toca un equipo para ver sus últimos 5 resultados y sus próximos 5 partidos. Fuente: ESPN.</p>';
         box.innerHTML = h;
-      }).catch(() => { box.innerHTML = '<div class="mz-empty">No pudimos cargar las posiciones ahora. Intenta de nuevo en un momento.</div>'; });
+      }).catch(() => { box.innerHTML = '<div class="mz-empty">No pudimos cargar las posiciones ahora.<br><button type="button" class="mz-mini mz-retry" onclick="mzRetryHub()">↻ Reintentar</button></div>'; });
     }
     const mzCalCache = {};
     async function mzToggleCal(id, row) {
@@ -5947,7 +6022,7 @@
       document.querySelectorAll('.mzp-cal').forEach((p) => { p.hidden = true; });
       document.querySelectorAll('.mzp-r.open').forEach((r) => r.classList.remove('open'));
       row.classList.add('open'); panel.hidden = false;
-      panel.innerHTML = '<div class="mz-empty">Cargando calendario…</div>';
+      panel.innerHTML = mzSk('Cargando calendario…', 4);
       try {
         let ev = mzCalCache[id];
         if (!ev || Date.now() - ev.t > 600000) {
@@ -5967,7 +6042,7 @@
         const line = (g) => `<div class="mzp-g"><span class="dt">${bxEsc(fmtD(g.d))}</span><span class="o">${mlLogo(g.opp, 20)}<b>${g.home ? 'vs' : '@'} ${bxEsc(g.opp)}</b></span>${g.done ? `<span class="rs"><i class="${g.w ? 'W' : 'L'}">${g.w ? 'G' : 'P'}</i>${bxEsc(g.a)}–${bxEsc(g.b)}</span>` : `<span class="rs h">${bxEsc(g.d.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }))}</span>`}</div>`;
         const past = ev.list.filter((g) => g.done).slice(-5).reverse(), next = ev.list.filter((g) => !g.done).slice(0, 5);
         panel.innerHTML = `<div class="mzp-gt">Últimos 5</div>${past.map(line).join('') || '<div class="mz-empty">Sin partidos jugados.</div>'}<div class="mzp-gt">Próximos 5</div>${next.map(line).join('') || '<div class="mz-empty">Sin partidos programados.</div>'}`;
-      } catch (e) { panel.innerHTML = '<div class="mz-empty">No pudimos cargar el calendario ahora.</div>'; }
+      } catch (e) { panel.innerHTML = '<div class="mz-empty">No pudimos cargar el calendario ahora. Toca el equipo otra vez para reintentar.</div>'; }
     }
     // Filas de «Calientes y fríos»: acierto de los últimos 5 partidos frente al promedio de la temporada
     function mzHotRows() {
@@ -6008,7 +6083,7 @@
     }
     function mzRenderLeadStats(body) {
       const tabs = MZ_LEADS.map(([k, l]) => `<button type="button" class="${k === mzLeaderKey ? 'on' : ''}" onclick="mzSetLead('${k}')">${l}</button>`).join('');
-      body.innerHTML = `<div class="mz-chips">${tabs}</div><div id="mz-lead" class="mz-list"><div class="mz-empty">Cargando datos de la temporada…</div></div>`;
+      body.innerHTML = `<div class="mz-chips">${tabs}</div><div id="mz-lead" class="mz-list">${mzSk('Cargando datos de la temporada…')}</div>`;
       Promise.resolve(nbaDataReady).then(() => {
         const box = document.getElementById('mz-lead');
         if (!box || mzTab !== 'lead') return;
@@ -6506,7 +6581,7 @@
     function mzFavPos(box) {
       const keys = new Set(mzFavGet().map((t) => t.k));
       if (!keys.size) { box.innerHTML = '<div class="mz-empty">Elige al menos un equipo para ver su posición en la tabla.</div>'; return; }
-      box.innerHTML = '<div class="mz-empty">Cargando posiciones…</div>';
+      box.innerHTML = mzSk('Cargando posiciones…', 8);
       mzGetStand().then((st) => {
         if (mzTab !== 'fav' || mzFavView !== 'pos' || !document.getElementById('mzf-view')) return;
         let h = '<div class="mzp-t"><div class="mzp-h"><span>#</span><span class="l">Equipo</span><span>G</span><span>P</span><span title="Victorias proyectadas a 82 juegos al ritmo actual">Proy.</span><span>DIF</span><span>Rach.</span><span>U10</span></div>';
@@ -6521,10 +6596,10 @@
         });
         h += '</div><div class="mzp-leg"><span><i style="background:#34C77B"></i>Clasificados (1–6)</span><span><i style="background:#F2C94C"></i>Play-In (7–10)</span></div><p class="mz-hint">Proy. = victorias proyectadas a 82 juegos al ritmo actual (no es un pronóstico). Toca un equipo para ver sus últimos 5 resultados y sus próximos 5 partidos. Fuente: ESPN.</p>';
         box.innerHTML = h;
-      }).catch(() => { box.innerHTML = '<div class="mz-empty">No pudimos cargar las posiciones ahora. Intenta de nuevo en un momento.</div>'; });
+      }).catch(() => { box.innerHTML = '<div class="mz-empty">No pudimos cargar las posiciones ahora.<br><button type="button" class="mz-mini mz-retry" onclick="mzRetryHub()">↻ Reintentar</button></div>'; });
     }
     function mzFavInj(box) {
-      box.innerHTML = '<div class="mz-empty">Cargando reportes del canal…</div>';
+      box.innerHTML = mzSk('Cargando reportes del canal…');
       (async () => {
         try {
           const d = await mzFetchCh();
@@ -6537,7 +6612,7 @@
             + '<button type="button" class="mzf-all" onclick="mzChFilter = \'mine\'; try { localStorage.setItem(\'mz_ch_filter\', \'mine\'); } catch (e) {} setManzanaTab(\'inj\')">Ver todas las lesiones de la liga ›</button>';
           mlFillPhotos(box);
         } catch (e) {
-          if (document.getElementById('mzf-view')) box.innerHTML = '<div class="mz-empty">No pudimos cargar las lesiones ahora. Intenta de nuevo en un momento.</div>';
+          if (document.getElementById('mzf-view')) box.innerHTML = '<div class="mz-empty">No pudimos cargar las lesiones ahora.<br><button type="button" class="mz-mini mz-retry" onclick="mzRetryHub()">↻ Reintentar</button></div>';
         }
       })();
     }
