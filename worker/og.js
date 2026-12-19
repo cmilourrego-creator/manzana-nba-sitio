@@ -12,6 +12,29 @@ async function indice(env, origen) {
   indiceMem = await r.json(); indiceT = Date.now();
   return indiceMem;
 }
+// Números del día: la misma base que usa la página (se actualiza a diario en manzana-nba-datos)
+const DATOS_VIVOS = 'https://raw.githubusercontent.com/cmilourrego-creator/manzana-nba-datos/main/datos_nba.json';
+const slugN = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+let vivosMem = null, vivosT = 0;
+async function vivos() {
+  if (vivosMem && Date.now() - vivosT < 30 * 60 * 1000) return vivosMem;
+  try {
+    const r = await fetch(DATOS_VIVOS, { cf: { cacheTtl: 1800, cacheEverything: true }, signal: AbortSignal.timeout(2500) });
+    if (!r.ok) return vivosMem;
+    const d = await r.json(), s = {};
+    (d.jugadores || []).forEach((p) => { s[slugN(p.nombre)] = { n: p.nombre, e: p.equipo, pts: p.stats?.PTS?.valor, reb: p.stats?.REB?.valor, ast: p.stats?.AST?.valor, pj: p.pj }; });
+    vivosMem = { t: d.temporada, s }; vivosT = Date.now();
+  } catch (e) { /* sin conexión: se usan los números guardados en la compilación */ }
+  return vivosMem;
+}
+// Combina el índice de la compilación con los números del día
+async function indiceConVivos(env, origen) {
+  const idx = await indice(env, origen), v = await vivos();
+  if (!v) return idx;
+  const j = {};
+  for (const id in idx.j) { const p = idx.j[id], x = v.s[slugN(p.n)]; j[id] = x ? { ...p, pts: x.pts, reb: x.reb, ast: x.ast, pj: x.pj } : p; }
+  return { ...idx, t: v.t || idx.t, j, s: { ...idx.s, ...v.s } };
+}
 const f1 = (v) => (typeof v === 'number' ? v.toFixed(1) : null);
 function lineaStats(p) {
   const a = [[p.pts, 'puntos'], [p.reb, 'rebotes'], [p.ast, 'asistencias']].filter(([v]) => typeof v === 'number').map(([v, t]) => `${f1(v)} ${t}`);
@@ -61,7 +84,7 @@ export default {
     const ua = request.headers.get('user-agent') || '';
     if (request.method === 'GET' && url.pathname === '/' && (url.searchParams.has('j') || url.searchParams.has('cmp')) && LECTORES.test(ua)) {
       try {
-        const idx = await indice(env, url.origin);
+        const idx = await indiceConVivos(env, url.origin);
         const d = url.searchParams.has('cmp') ? datosComparacion(idx, url) : datosJugador(idx, url);
         if (d) {
           const base = await env.ASSETS.fetch(new Request(url.origin + '/'));

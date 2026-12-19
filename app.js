@@ -4519,7 +4519,7 @@
       const reset = () => { listo = null; clearTimeout(listoT); btn.innerHTML = html0; btn.classList.remove('rdy'); };
       const datos = (file) => {
         const c = currentCardData || {};
-        const nombre = `${c.firstName || ''} ${c.lastName || ''}`.trim().toLowerCase().replace(/(^|\s)\S/g, (x) => x.toUpperCase());
+        const nombre = mzNombreBonito(c);
         const u = typeof mzPlayerLink === 'function' ? mzPlayerLink() : '';
         return { files: [file], title: `${nombre} · Manzana NBA`, text: `${nombre} · Manzana NBA${u ? '\n' + u : ''}` };
       };
@@ -7184,6 +7184,13 @@
     // Initialize Application on Load
     /* ---------- ENLACE DIRECTO A CADA JUGADOR: manzanabasket.com/?j=3032977-giannis-antetokounmpo ----------
        El número es el id de ESPN (lo que se usa para cargarlo); el nombre es solo para que el enlace se lea bien. */
+    // Nombre para textos compartidos con las mayúsculas reales («LeBron», «DeMar»): de la base diaria; si no está, se capitaliza
+    function mzNombreBonito(c) {
+      const crudo = `${(c && c.firstName) || ''} ${(c && c.lastName) || ''}`.trim();
+      const hit = crudo && typeof getNbaPlayer === 'function' ? getNbaPlayer(crudo) : null;
+      if (hit && nbaNorm(hit.nombre) === nbaNorm(crudo)) return hit.nombre;
+      return crudo.toLowerCase().replace(/(^|\s)\S/g, (x) => x.toUpperCase());
+    }
     function mzSlug(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
     function mzPlayerLink() {
       const c = currentCardData || {}, id = c.espnId || c.id;
@@ -7200,7 +7207,7 @@
     document.getElementById('share-link-btn')?.addEventListener('click', async () => {
       const u = mzPlayerLink(); if (!u) return;
       const c = currentCardData || {};
-      const nombre = `${c.firstName || ''} ${c.lastName || ''}`.trim().toLowerCase().replace(/(^|\s)\S/g, (x) => x.toUpperCase());
+      const nombre = mzNombreBonito(c);
       if (navigator.share) { try { await navigator.share({ title: `${nombre} · Manzana NBA`, text: `${nombre}: percentiles, últimos partidos y análisis en Manzana NBA`, url: u }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
       try { await navigator.clipboard.writeText(u); setStatus('Enlace copiado: pégalo donde quieras compartirlo.'); } catch (e) { prompt('Copia este enlace:', u); }
     });

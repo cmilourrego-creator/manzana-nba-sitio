@@ -2,3 +2,5 @@ salida/
 node_modules/
 estado/
 dist/
+og-datos.json
+og-log.txt

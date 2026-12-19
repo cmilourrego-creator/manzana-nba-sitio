@@ -20,7 +20,11 @@ LOG=og-log.txt
   echo "ESPN equipos: $(curl -s -o /dev/null -m 20 -w '%{http_code}' https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams 2>&1)"
   echo "ESPN fotos: $(curl -s -o /dev/null -m 20 -w '%{http_code}' 'https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/1966.png&w=740&h=540' 2>&1)"
 } > "$LOG"
-if (cd og && npm ci --no-audit --no-fund --loglevel=error) >> "$LOG" 2>&1 && timeout 600 node og/generar.mjs dist datos_nba.json >> "$LOG" 2>&1; then
+# Números del día (la misma base que usa la página); si no responde, la copia del repositorio
+DATOS=datos_nba.json
+if curl -sf -m 30 -o og-datos.json https://raw.githubusercontent.com/cmilourrego-creator/manzana-nba-datos/main/datos_nba.json && node -e "JSON.parse(require('fs').readFileSync('og-datos.json','utf8')).jugadores.length" 2>/dev/null; then DATOS=og-datos.json; fi
+echo "Datos: $DATOS" >> "$LOG"
+if (cd og && npm ci --no-audit --no-fund --loglevel=error) >> "$LOG" 2>&1 && timeout 600 node og/generar.mjs dist "$DATOS" >> "$LOG" 2>&1; then
   echo "Vista previa: $(ls dist/og/j 2>/dev/null | wc -l) imágenes de jugadores" | tee -a "$LOG"
 else
   echo "Vista previa: no se generó, código $? (el sitio se publica igual)" | tee -a "$LOG"
