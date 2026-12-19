@@ -771,10 +771,16 @@
           ? 'Clic para editar esta estadística'
           : 'Dato no reportado por ESPN · Haz clic para ingresarlo manualmente';
         cardEl.onclick = () => openEditorModal(idx);
+        // Accesibilidad: el lector de pantalla lee la estadística completa y se puede abrir con el teclado
+        cardEl.tabIndex = 0; cardEl.setAttribute('role', 'button');
+        cardEl.setAttribute('aria-label', hasValidData
+          ? `${labelText}: ${displayValText}. ${labelPrefixMode === 'Puesto' ? `Puesto ${pct}` : `Percentil ${pct}: supera al ${pct} % de los jugadores de la liga`}. Toca para editar`
+          : `${labelText}: ${fewShots ? displayValText + ', pocos tiros para calcular el percentil' : 'dato no disponible'}. Toca para editar`);
+        cardEl.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openEditorModal(idx); } };
         cardEl.innerHTML = `
           <div class="mc-val ${(hasValidData || fewShots) ? '' : 'nodata'} ${String(displayValText).length >= 6 ? 'long' : ''}">${displayValText}</div>
           <div class="mc-lab">${labelText}</div>
-          <div class="mc-track">${trackHtml}</div>
+          <div class="mc-track" aria-hidden="true">${trackHtml}</div>
           <div class="mc-chip" style="background:${lvl ? lvl.color : '#232329'};color:${lvl ? lvl.text : '#93A1BC'}">${bannerText}</div>
         `;
 
@@ -2601,7 +2607,7 @@
       const area = `${line} L${x(an.last.t).toFixed(1)} ${z.toFixed(1)} Z`;
       let g = '';
       for (let t = 720; t <= T; t += (t < 2880 ? 720 : 300)) g += `<line x1="${x(t).toFixed(1)}" y1="${padT}" x2="${x(t).toFixed(1)}" y2="${Ht - padB}" stroke="#1F1F24" stroke-width="1"/>`;
-      const labs = []; for (let i = 0, t = 0; t < T; i++) { const len = i < 4 ? 720 : 300; labs.push(`<text x="${x(t + len / 2).toFixed(1)}" y="${Ht - 5}" text-anchor="middle" fill="#64748b" font-size="10" font-weight="700">${i < 4 ? 'C' + (i + 1) : (i === 4 ? 'TE' : 'TE' + (i - 3))}</text>`); t += len; }
+      const labs = []; for (let i = 0, t = 0; t < T; i++) { const len = i < 4 ? 720 : 300; labs.push(`<text x="${x(t + len / 2).toFixed(1)}" y="${Ht - 5}" text-anchor="middle" fill="#7C8799" font-size="10" font-weight="700">${i < 4 ? 'C' + (i + 1) : (i === 4 ? 'TE' : 'TE' + (i - 3))}</text>`); t += len; }
       const peak = (k) => { let bi = -1, bv = 0; an.pts.forEach((q, i) => { const v = k === 'a' ? q.d : -q.d; if (v > bv) { bv = v; bi = i; } }); return bi < 0 ? '' : `<text x="${Math.min(W - 18, Math.max(18, x(an.pts[bi].t))).toFixed(1)}" y="${(k === 'a' ? y(an.pts[bi].d) - 4 : y(an.pts[bi].d) + 12).toFixed(1)}" text-anchor="middle" fill="${k === 'a' ? colA : colH}" font-size="11" font-weight="900">+${bv}</text>`; };
       return `<svg viewBox="0 0 ${W} ${Ht}" role="img" aria-label="Diferencia de puntos durante el partido"><defs><clipPath id="rsU"><rect x="0" y="0" width="${W}" height="${z.toFixed(1)}"/></clipPath><clipPath id="rsD"><rect x="0" y="${z.toFixed(1)}" width="${W}" height="${Ht}"/></clipPath></defs>${g}<path d="${area}" fill="${colA}" fill-opacity=".55" clip-path="url(#rsU)"/><path d="${area}" fill="${colH}" fill-opacity=".55" clip-path="url(#rsD)"/><line x1="0" y1="${z.toFixed(1)}" x2="${W}" y2="${z.toFixed(1)}" stroke="#475569" stroke-width="1"/><path d="${line}" fill="none" stroke="#e2e8f0" stroke-width="1.4" stroke-linejoin="round"/>${peak('a')}${peak('h')}${labs.join('')}</svg><div class="rs-lg"><span style="color:${colA}">▲ ${bxEsc(abA)} arriba</span><span style="color:${colH}">▼ ${bxEsc(abH)} arriba</span></div>`;
     }
@@ -6364,6 +6370,7 @@
           const im = new Image();
           im.crossOrigin = 'anonymous';
           im.className = 'ml-hs';
+          im.alt = '';   // la foto acompaña al nombre, que ya está escrito al lado
           im.onload = () => { box.innerHTML = ''; box.appendChild(im); box.classList.add('has-hs'); ok(); };
           im.onerror = () => ok();
           im.src = url;

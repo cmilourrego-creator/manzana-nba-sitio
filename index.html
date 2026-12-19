@@ -43,7 +43,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v153">
+  <link rel="preload" as="script" href="app.js?v=v154">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -436,7 +436,7 @@
       .mz-cards tr:hover { background: #121216; }
       .gamelog-table.mz-cards td, .gamelog-table.mz-cards td:first-child { position: relative; display: block; padding: 18px 0 0; border: 0; background: none; box-shadow: none; text-align: center; font-size: 15px; font-weight: 800; line-height: 1.2; min-width: 0; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.01em; }
       .gamelog-table.mz-gl-t td:nth-child(n+4), .gamelog-table.mz-sp td:nth-child(n+3) { overflow: visible; text-overflow: clip; white-space: nowrap; }
-      .mz-cards td::before { content: attr(data-l); position: absolute; top: 0; left: 0; right: 0; font-size: 9.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #71717A; text-decoration: none; }
+      .mz-cards td::before { content: attr(data-l); position: absolute; top: 0; left: 0; right: 0; font-size: 9.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #8A8A94; text-decoration: none; }
       .gamelog-table.mz-cards td[colspan] { grid-column: 1 / -1; padding: 6px 0; font-size: 13px; font-weight: 600; }
       .mz-cards td[colspan]::before { content: none; }
       /* Historial: fila 1 = fecha · rival · resultado; filas 2-3 = 11 números + papelera, todos en 6 columnas iguales */
@@ -458,6 +458,10 @@
       .mz-sp tr.bg-emerald-500\/5 { border-color: rgba(47,184,107,.35); }
       @media (max-width: 380px) { .mz-cards tr { column-gap: 2px; padding-left: 8px; padding-right: 8px; } .gamelog-table.mz-gl-t td:nth-child(n+4):not([colspan]), .gamelog-table.mz-sp td:nth-child(n+3):not([colspan]) { font-size: 14px; } }
     }
+    /* Fase 4 · accesibilidad: textos grises con contraste AA sobre el fondo oscuro y foco visible con teclado */
+    .text-slate-500 { color: #7C8799 !important; }
+    button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, [role="button"]:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--mz-or, #F59E1B) !important; outline-offset: 2px; }
+    .mc-tile:focus-visible { outline-offset: -2px; border-radius: 12px; }
     /* Botón para volver arriba (solo móvil, aparece al bajar) */
     #to-top { position: fixed; right: 14px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 40; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #26262B; background: rgba(21,21,24,.92); color: #F4F7FB; font-size: 20px; font-weight: 900; line-height: 1; display: none; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
     #to-top.show { display: flex; }
@@ -833,7 +837,7 @@
     .rs { padding: 12px 12px 22px; display: grid; gap: 12px; }
     .rs-card { background: #0E0E11; border: 1px solid #1F1F24; border-radius: var(--mz-r-card); padding: 14px; }
     .rs-h { font-size: 11px; font-weight: 800; letter-spacing: .08em; color: #94a3b8; text-transform: uppercase; margin-bottom: 10px; display: flex; justify-content: space-between; gap: 8px; }
-    .rs-h em { font-style: normal; color: #64748b; font-weight: 700; letter-spacing: .02em; text-transform: none; }
+    .rs-h em { font-style: normal; color: #7C8799; font-weight: 700; letter-spacing: .02em; text-transform: none; }
     .rs-hl { font-size: 17px; line-height: 1.3; font-weight: 800; color: #f1f5f9; } .rs-hl b { color: #34C77B; }
     .rs-sub { margin-top: 6px; font-size: 13px; color: #94a3b8; }
     .rs svg { display: block; width: 100%; height: auto; }
@@ -952,11 +956,11 @@
     .sbc-t { display: flex; flex-direction: column; align-items: center; gap: 3px; }
     .sbc-t img { width: 44px; height: 44px; object-fit: contain; }
     .sbc-t b { font-size: 13px; font-weight: 900; color: #F1F5F9; }
-    .sbc-t small { font-size: 10px; font-weight: 700; color: #64748B; }
+    .sbc-t small { font-size: 10px; font-weight: 700; color: #7C8799; }
     .sbc-t.lo img { opacity: .55; } .sbc-t.lo b { color: #94A3B8; }
     .sbc-c { text-align: center; }
     .sbc-s { font: 400 38px/1 'Archivo Black', sans-serif; color: #fff; letter-spacing: -.01em; display: flex; justify-content: center; gap: 8px; }
-    .sbc-s .lo { color: #64748B; } .sbc-s i { font-style: normal; color: #475569; }
+    .sbc-s .lo { color: #7C8799; } .sbc-s i { font-style: normal; color: #475569; }
     .sbc-h { font: 400 26px/1 'Archivo Black', sans-serif; color: #fff; }
     .sbc-st { display: inline-block; margin-top: 7px; font-style: normal; font-size: 10px; font-weight: 900; letter-spacing: .06em; padding: 3px 8px; border-radius: 6px; background: rgba(16,185,129,.14); color: #6EE7B7; border: 1px solid rgba(52,211,153,.3); }
     .sbc-st.pre { background: #1E1E25; color: #94A3B8; border-color: #2E2E36; }
@@ -1021,14 +1025,14 @@
     .mzf-soc { display: grid; grid-template-columns: 1fr 1fr; gap: var(--mz-gap); max-width: 420px; margin: 0 auto; }
     .mzf-soc a { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: var(--mz-h-sub); padding: 0 10px; border-radius: var(--mz-r-ctl); font-size: 13px; font-weight: 800; color: #fff; text-decoration: none; box-sizing: border-box; }
     .mzf-soc a.x { grid-column: 1 / -1; }
-    .mzf-soc a.tg { background: #229ED9; box-shadow: 0 4px 14px rgba(34,158,217,.3); }
-    .mzf-soc a.tgc { background: #1B7FB0; box-shadow: 0 4px 14px rgba(34,158,217,.25); }
+    .mzf-soc a.tg { background: #1A78A8; box-shadow: 0 4px 14px rgba(34,158,217,.3); }
+    .mzf-soc a.tgc { background: #1877A8; box-shadow: 0 4px 14px rgba(34,158,217,.25); }
     .mzf-soc a.x { background: #000; border: 1px solid #2E2E36; }
     .mzf-data { display: inline-flex; align-items: center; gap: 8px; padding: 7px 13px; border-radius: 99px; background: #101014; border: 1px solid #23232A; font-size: 11.5px; font-weight: 600; color: #A3AEC2; }
     .mzf-data b { color: #E2E8F0; font-weight: 800; }
     .mzf-dot { width: 7px; height: 7px; border-radius: 50%; background: #2FB86B; box-shadow: 0 0 8px rgba(47,184,107,.7); flex: none; }
-    .mzf-legal { margin: 0; max-width: 520px; font-size: 10.5px; line-height: 1.5; color: #64748B; }
-    .mzf-ver { margin: 0; font-size: 10.5px; color: #475569; font-weight: 600; }
+    .mzf-legal { margin: 0; max-width: 520px; font-size: 10.5px; line-height: 1.5; color: #8590A2; }
+    .mzf-ver { margin: 0; font-size: 10.5px; color: #8590A2; font-weight: 600; }
 
     /* Botón Descargar app + hoja de instrucciones */
     #app-dl-btn { order: 0; margin-left: auto; display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 15px; border: 0; border-radius: var(--mz-r-ctl); background: linear-gradient(135deg, #34C77B, #1F9D6B); color: #04210f; font-size: 13px; font-weight: 900; line-height: 1; cursor: pointer; box-shadow: 0 4px 14px rgba(47,184,107,.35); white-space: nowrap; }
@@ -1237,7 +1241,7 @@
     .mz-flags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
     .mz-flag { font-size: 9px; font-weight: 900; letter-spacing: .05em; padding: 3px 8px; border-radius: 99px; background: #1F1F24; color: #F2C94C; }
     .mz-flag.gold { background: linear-gradient(90deg, #F2C94C, #F59E1B); color: #050506; }
-    .mz-flag.red { background: #E5484D; color: #fff; }
+    .mz-flag.red { background: #CF3A3F; color: #fff; }
     .mz-flag.org { background: #F59E1B; color: #050506; }
     .mz-actions { display: flex; gap: 8px; margin-top: 11px; }
     .mz-actions button { flex: 1; padding: 9px 10px; border-radius: 10px; border: 1px solid #26262B; background: #151518; color: #e2e8f0; font-weight: 800; font-size: 12px; cursor: pointer; }
@@ -1430,7 +1434,7 @@
     .mzp-seg { margin-bottom: 10px; width: 100%; box-sizing: border-box; } .mzp-seg button { white-space: nowrap; padding: 9px 2px; font-size: 11.5px; }
     .mzp-t { background: #0E0E11; border: 1px solid #1F1F24; border-radius: 14px; overflow: hidden; }
     .mzp-h, .mzp-r { display: grid; grid-template-columns: 22px 1fr 28px 28px 38px 42px 36px 38px; align-items: center; gap: 4px; padding: 0 10px; font-size: 11px; text-align: center; color: #C9C9CF; font-variant-numeric: tabular-nums; }
-    .mzp-h { height: 30px; color: #6F6F78; font-weight: 800; letter-spacing: .1em; font-size: 9px; text-transform: uppercase; border-bottom: 1px solid #1F1F24; }
+    .mzp-h { height: 30px; color: #8A8A94; font-weight: 800; letter-spacing: .1em; font-size: 9px; text-transform: uppercase; border-bottom: 1px solid #1F1F24; }
     .mzp-r { height: 38px; border-bottom: 1px solid #16161B; cursor: pointer; }
     .mzp-r.open { background: #14141A; }
     .mzp-h .l, .mzp-r .l { text-align: left; display: flex; align-items: center; gap: 7px; }
@@ -1696,7 +1700,7 @@
     @media (min-width:1024px){.mz-gl{grid-template-columns:repeat(4,minmax(0,1fr))}}
     .mz-gl-i{display:flex;align-items:baseline;gap:8px;min-width:0;font-size:10.5px;line-height:1.35}
     .mz-gl-i dt{flex:0 0 30px;font-weight:800;letter-spacing:.03em;color:#CBD5E1}
-    .mz-gl-i dd{margin:0;color:#64748B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .mz-gl-i dd{margin:0;color:#7C8799;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 
 <style id="hl-styles">
@@ -2488,7 +2492,7 @@
             <div class="mza-lbl">Marca a superar</div>
             <div class="flex items-center">
               <button id="prop-line-minus" type="button" class="px-2.5 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-l-xl text-xs font-bold text-slate-300">-</button>
-              <input id="prop-line-input" type="number" step="0.5" value="22.5" class="w-full py-2 bg-slate-950 border-y border-slate-700 text-center text-xs font-black text-emerald-400 focus:outline-none" />
+              <input id="prop-line-input" aria-label="Marca a superar" type="number" step="0.5" value="22.5" class="w-full py-2 bg-slate-950 border-y border-slate-700 text-center text-xs font-black text-emerald-400 focus:outline-none" />
               <button id="prop-line-plus" type="button" class="px-2.5 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-r-xl text-xs font-bold text-slate-300">+</button>
             </div>
 
@@ -2505,7 +2509,7 @@
               <div class="mza-seg" id="prop-venue" role="group" aria-label="Lugar"><button type="button" class="on" data-v="">Todos</button><button type="button" data-v="casa">Casa</button><button type="button" data-v="visita">Visita</button></div>
             </div>
             <div class="mza-row">
-              <div class="mza-riv"><span class="mzp-lbl">vs</span><select id="prop-rival-select" class="mzp-sel" onchange="setPropRival(this.value)"><option value="">Sin filtro</option></select></div>
+              <div class="mza-riv"><span class="mzp-lbl">vs</span><select id="prop-rival-select" aria-label="Filtrar por rival" class="mzp-sel" onchange="setPropRival(this.value)"><option value="">Sin filtro</option></select></div>
               <div id="prop-rival-tile" class="mza-rt"><span id="prop-rival-label">vs rival</span><b id="hitrate-rival-badge">—</b></div>
             </div>
           </div>
@@ -2582,7 +2586,7 @@
             </div>
             <div class="flex items-center gap-1.5">
               <select 
-                id="gamelog-limit-select" 
+                id="gamelog-limit-select" aria-label="Cantidad de partidos" 
                 class="px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 focus:outline-none focus:border-emerald-500"
               >
                 <option value="10">Últimos 10 Jugados</option>
@@ -2590,7 +2594,7 @@
                 <option value="999">Toda la Temporada</option>
               </select>
               <button 
-                id="add-game-row-btn"
+                id="add-game-row-btn" aria-label="Agregar partido"
                 type="button"
                 class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-emerald-400 flex items-center gap-1 transition"
               >
@@ -2650,7 +2654,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v153</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v154</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -2879,7 +2883,7 @@
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v153"></script>
+  <script src="app.js?v=v154"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
