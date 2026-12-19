@@ -43,7 +43,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v144">
+  <link rel="preload" as="script" href="app.js?v=v145">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -1747,11 +1747,41 @@
   #apply-pick-to-card-btn:hover { background: var(--mz-or-h); }
   #prop-line-input { color: var(--mz-tx); font-size: 15px; }
   #prop-stat-select:focus, #prop-line-input:focus { border-color: var(--mz-or); }
-  #hitrate-l5-badge, #hitrate-l10-badge, #hitrate-l20-badge { font-size: 16px; font-weight: 900; white-space: nowrap; letter-spacing: -.01em; }
   /* Promedios recientes: título en una línea y la nota debajo */
   div:has(> #splits-sample-badge) { flex-direction: column; align-items: flex-start; gap: 3px; }
-  #hitrate-l5-badge.text-emerald-400, #hitrate-l10-badge.text-emerald-400, #hitrate-l20-badge.text-emerald-400 { color: var(--mz-ok); }
-  #hitrate-l5-badge.text-rose-400, #hitrate-l10-badge.text-rose-400, #hitrate-l20-badge.text-rose-400 { color: var(--mz-bad); }
+  .mza-t b.text-emerald-400, .mza-rt b.text-emerald-400 { color: var(--mz-ok); }
+  .mza-t b.text-rose-400, .mza-rt b.text-rose-400 { color: var(--mz-bad); }
+  /* Analizador: estadísticas en botones, períodos que mandan en el gráfico y filtro Casa / Visita */
+  .mza { display: flex; flex-direction: column; gap: 8px; }
+  .mza-lbl { font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--mz-tx2); margin-top: 6px; }
+  .mza-lbl em { font-style: normal; text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--mz-tx3); margin-left: 6px; }
+  .mza-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .mza-chips button { padding: 7px 2px 6px; border-radius: 11px; background: var(--mz-surf); border: 1px solid var(--mz-line); color: var(--mz-tx); text-align: center; line-height: 1.1; min-width: 0; }
+  .mza-chips button b { display: block; font-size: 13px; font-weight: 900; white-space: nowrap; }
+  .mza-chips button small { display: block; margin-top: 2px; font-size: 9.5px; font-weight: 700; color: var(--mz-tx3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mza-chips button.on { background: var(--mz-or); border-color: var(--mz-or); color: var(--mz-or-ink); }
+  .mza-chips button.on small { color: rgba(26,17,0,.72); }
+  .mza-ts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .mza-t { padding: 7px 3px 6px; border-radius: 12px; background: #0B0D11; border: 1px solid var(--mz-line); text-align: center; line-height: 1.1; min-width: 0; }
+  .mza-t[hidden] { display: none; }
+  .mza-t span { display: block; font-size: 10px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; color: var(--mz-tx2); white-space: nowrap; }
+  .mza-t b { display: block; margin-top: 3px; font-size: 21px; font-weight: 900; }
+  .mza-t small { display: block; margin-top: 1px; font-size: 11px; font-weight: 700; color: var(--mz-tx3); white-space: nowrap; }
+  .mza-t.on { border-color: var(--mz-or); background: var(--mz-or-soft); box-shadow: inset 0 0 0 1px var(--mz-or); }
+  .mza-t.on span { color: var(--mz-or); }
+  .mza-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .mza-seg { display: flex; flex: 1; padding: 3px; border-radius: 11px; background: var(--mz-surf); border: 1px solid var(--mz-line); }
+  .mza-seg button { flex: 1; padding: 6px 11px; border-radius: 8px; font-size: 12px; font-weight: 800; color: var(--mz-tx2); }
+  .mza-seg button.on { background: var(--mz-or-soft); color: var(--mz-or); }
+  .mza-riv { display: inline-flex; align-items: center; gap: 6px; }
+  .mza-rt { margin-left: auto; padding: 4px 10px; border-radius: 11px; background: #0B0D11; border: 1px solid var(--mz-line); text-align: center; line-height: 1.15; }
+  .mza-rt span { display: block; font-size: 10px; font-weight: 800; text-transform: uppercase; color: var(--mz-tx2); }
+  .mza-rt b { display: block; font-size: 13px; font-weight: 900; }
+  #prop-bars-container.mzb.wide { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+  #prop-bars-container.mzb.wide::-webkit-scrollbar { display: none; }
+  .mzb-in { height: 100%; }
+  .mza-hint { margin-top: 6px; font-size: 11px; font-weight: 700; color: var(--mz-or); }
+  .mza-hint[hidden] { display: none; }
   #prop-bars-container.mzb { display: block; height: 176px; padding: 22px 10px 6px; }
   .mzb-plot { position: relative; height: calc(100% - 18px); display: flex; align-items: flex-end; justify-content: space-around; gap: 6px; border-bottom: 1px solid var(--mz-line); }
   .mzb-labs { display: flex; justify-content: space-around; gap: 6px; margin-top: 5px; }
@@ -2290,70 +2320,34 @@
             </button>
           </div>
 
-          <!-- Controles: estadística, marca y porcentajes -->
-          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-3 items-center">
-            <!-- Metric Selector -->
-            <div class="sm:col-span-5">
-              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Estadística</label>
-              <select 
-                id="prop-stat-select"
-                class="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs font-bold text-white focus:outline-none focus:border-emerald-500"
-              >
-                <option value="PTS">Puntos (PTS)</option>
-                <option value="REB">Rebotes (REB)</option>
-                <option value="AST">Asistencias (AST)</option>
-                <option value="PRA">PTS + REB + AST (PRA)</option>
-                <option value="PR">PTS + REB (P+R)</option>
-                <option value="PA">PTS + AST (P+A)</option>
-                <option value="RA">REB + AST (R+A)</option>
-                <option value="TPM">Triples Anotados (3PM)</option>
-                <option value="STL">Robos (STL)</option>
-                <option value="BLK">Bloqueos (BLK)</option>
-                <option value="STK">Robos + Bloqueos (STL+BLK)</option>
-              </select>
+          <!-- Controles: estadística (botones), marca, período y lugar -->
+          <div class="mza pt-3">
+            <div class="mza-lbl">Estadística</div>
+            <select id="prop-stat-select" class="hidden" aria-hidden="true" tabindex="-1"><option value="PTS">Puntos</option><option value="REB">Rebotes</option><option value="AST">Asistencias</option><option value="TPM">Triples</option><option value="PR">Pts + Reb</option><option value="PA">Pts + Ast</option><option value="RA">Reb + Ast</option><option value="PRA">Pts+Reb+Ast</option><option value="STL">Robos</option><option value="BLK">Bloqueos</option><option value="STK">Robos + Bloq.</option></select>
+            <div id="prop-stat-chips" class="mza-chips" role="group" aria-label="Estadística"><button type="button" data-k="PTS" class="on"><b>PTS</b><small>Puntos</small></button><button type="button" data-k="REB"><b>REB</b><small>Rebotes</small></button><button type="button" data-k="AST"><b>AST</b><small>Asistencias</small></button><button type="button" data-k="TPM"><b>3PM</b><small>Triples</small></button><button type="button" data-k="PR"><b>P+R</b><small>Pts + Reb</small></button><button type="button" data-k="PA"><b>P+A</b><small>Pts + Ast</small></button><button type="button" data-k="RA"><b>R+A</b><small>Reb + Ast</small></button><button type="button" data-k="PRA"><b>PRA</b><small>Pts+Reb+Ast</small></button><button type="button" data-k="STL"><b>ROB</b><small>Robos</small></button><button type="button" data-k="BLK"><b>BLQ</b><small>Bloqueos</small></button><button type="button" data-k="STK"><b>ROB+BLQ</b><small>Robos + Bloq.</small></button></div>
+
+            <div class="mza-lbl">Marca a superar</div>
+            <div class="flex items-center">
+              <button id="prop-line-minus" type="button" class="px-2.5 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-l-xl text-xs font-bold text-slate-300">-</button>
+              <input id="prop-line-input" type="number" step="0.5" value="22.5" class="w-full py-2 bg-slate-950 border-y border-slate-700 text-center text-xs font-black text-emerald-400 focus:outline-none" />
+              <button id="prop-line-plus" type="button" class="px-2.5 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-r-xl text-xs font-bold text-slate-300">+</button>
             </div>
 
-            <!-- Line Number Input -->
-            <div class="sm:col-span-3">
-              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Marca a superar</label>
-              <div class="flex items-center">
-                <button id="prop-line-minus" type="button" class="px-2.5 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-l-xl text-xs font-bold text-slate-300">-</button>
-                <input 
-                  id="prop-line-input" 
-                  type="number" 
-                  step="0.5" 
-                  value="22.5"
-                  class="w-full py-2 bg-slate-950 border-y border-slate-700 text-center text-xs font-black text-emerald-400 focus:outline-none"
-                />
-                <button id="prop-line-plus" type="button" class="px-2.5 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-r-xl text-xs font-bold text-slate-300">+</button>
-              </div>
+            <div class="mza-lbl">Período <em>toca uno para verlo en el gráfico</em></div>
+            <div id="prop-win-tiles" class="mza-ts">
+              <button type="button" class="mza-t" data-n="5"><span>Últ. 5</span><b id="hitrate-l5-badge">—</b><small></small></button>
+              <button type="button" class="mza-t on" data-n="10"><span>Últ. 10</span><b id="hitrate-l10-badge">—</b><small></small></button>
+              <button type="button" class="mza-t" data-n="20"><span>Últ. 20</span><b id="hitrate-l20-badge">—</b><small></small></button>
+              <button type="button" class="mza-t" data-n="0"><span>Temporada</span><b id="hitrate-all-badge">—</b><small></small></button>
             </div>
 
-            <!-- Porcentajes por ventana de partidos -->
-            <div class="sm:col-span-4 grid grid-cols-3 gap-2">
-              <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-2 text-center">
-                <div class="text-[10px] font-bold text-slate-400 uppercase">Últimos 5</div>
-                <div id="hitrate-l5-badge" class="text-sm font-black text-emerald-400 mt-0.5">4/5 (80%)</div>
-              </div>
-              <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-2 text-center">
-                <div class="text-[10px] font-bold text-slate-400 uppercase">Últimos 10</div>
-                <div id="hitrate-l10-badge" class="text-sm font-black text-emerald-400 mt-0.5">7/10 (70%)</div>
-              </div>
-              <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-2 text-center">
-                <div class="text-[10px] font-bold text-slate-400 uppercase">Últimos 20</div>
-                <div id="hitrate-l20-badge" class="text-sm font-black text-slate-400 mt-0.5">—</div>
-              </div>
+            <div class="mza-lbl">Lugar y rival</div>
+            <div class="mza-row">
+              <div class="mza-seg" id="prop-venue" role="group" aria-label="Lugar"><button type="button" class="on" data-v="">Todos</button><button type="button" data-v="casa">Casa</button><button type="button" data-v="visita">Visita</button></div>
             </div>
-
-            <!-- Contra el rival -->
-            <div class="sm:col-span-12 mzp-row">
-              
-              <span class="mzp-lbl">vs rival</span>
-              <select id="prop-rival-select" class="mzp-sel" onchange="setPropRival(this.value)"><option value="">Sin filtro</option></select>
-              <div id="prop-rival-tile" class="bg-slate-950/90 border border-slate-800 rounded-xl px-3 py-1.5 text-center ml-auto">
-                <div id="prop-rival-label" class="text-[10px] font-bold text-slate-400 uppercase">vs rival</div>
-                <div id="hitrate-rival-badge" class="text-sm font-black text-slate-400">—</div>
-              </div>
+            <div class="mza-row">
+              <div class="mza-riv"><span class="mzp-lbl">vs</span><select id="prop-rival-select" class="mzp-sel" onchange="setPropRival(this.value)"><option value="">Sin filtro</option></select></div>
+              <div id="prop-rival-tile" class="mza-rt"><span id="prop-rival-label">vs rival</span><b id="hitrate-rival-badge">—</b></div>
             </div>
           </div>
 
@@ -2369,6 +2363,7 @@
             <div id="prop-bars-container" class="h-36 bg-slate-950/70 rounded-xl border border-slate-800/80 px-3 pt-6 pb-2 flex items-end justify-around gap-2 relative">
               <!-- Populated dynamically via JS -->
             </div>
+            <p id="prop-scroll-hint" class="mza-hint" hidden>‹ Desliza el gráfico para ver los partidos anteriores</p>
             <p class="mt-2 text-[10px] text-slate-500">Estadística histórica con fines informativos: los resultados pasados no garantizan resultados futuros.</p>
           </div>
         </div>
@@ -2494,7 +2489,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v144</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v145</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -2723,7 +2718,7 @@
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v144"></script>
+  <script src="app.js?v=v145"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {

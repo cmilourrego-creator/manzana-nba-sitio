@@ -951,6 +951,9 @@
     function propHit(val, line) { return propSide === 'under' ? val < line : val > line; }
     function setPropSide(s) { propSide = s === 'under' ? 'under' : 'over'; renderGameLogSuite(); }
     function setPropRival(v) { propRival = v; renderGameLogSuite(); }
+    // Período del gráfico (5, 10, 20 o 0 = temporada) y lugar ('' todos, 'casa', 'visita')
+    let propWin = 10, propVenue = '';
+    function propIsHome(g) { return typeof g.isHome === 'boolean' ? g.isHome : String(g.opp || '').toLowerCase().startsWith('vs'); }
     function propOppAbbr(g) { return String(g.opp || '').replace(/^(vs|@)\s*/i, '').trim().toUpperCase(); }
     function propTeamAbbr() {
       const m = /teamlogos\/nba\/500\/([a-z]+)\.png/i.exec(currentCardData?.teamLogo || '');
@@ -1046,55 +1049,31 @@
       const metricKey = propSelect ? propSelect.value : 'PTS';
       const lineVal = propLineInput ? parseFloat(propLineInput.value) || 0 : 20.5;
 
-      // 1. Actualizar porcentajes y grafico de barras
-      const l5Games = games.slice(0, 5);
-      const l10Games = games.slice(0, 10);
-
+      // 1. Analizador: el lugar (Todos / Casa / Visita) filtra todo; el período elegido manda en el gráfico
+      const l5Games = games.slice(0, 5), l10Games = games.slice(0, 10);   // para la tabla de promedios
+      const pg = propVenue ? games.filter((g) => propIsHome(g) === (propVenue === 'casa')) : games;
       const hasMetricData = (g) => getPropMetricValue(g, metricKey) !== null;
-      const l5Eval = l5Games.filter(hasMetricData);
-      const l10Eval = l10Games.filter(hasMetricData);
-      const l5Hits = l5Eval.filter((g) => propHit(getPropMetricValue(g, metricKey), lineVal)).length;
-      const l10Hits = l10Eval.filter((g) => propHit(getPropMetricValue(g, metricKey), lineVal)).length;
+      const rate = (list) => { const ev = list.filter(hasMetricData); const h = ev.filter((g) => propHit(getPropMetricValue(g, metricKey), lineVal)).length; return { n: ev.length, h, pct: ev.length ? Math.round((h / ev.length) * 100) : 0 }; };
+      const nG = pg.length;
+      const wins = { 5: nG > 5, 10: nG > 10, 20: nG > 20, 0: true };
+      let win = propWin;
+      if (!wins[win]) win = [10, 5, 0].find((w) => wins[w]) ?? 0;
+      document.querySelectorAll('#prop-win-tiles .mza-t').forEach((t) => {
+        const n = Number(t.dataset.n), b = t.querySelector('b'), sm = t.querySelector('small'), lab = t.querySelector('span');
+        t.hidden = !wins[n];
+        t.classList.toggle('on', n === win);
+        if (n === 0 && lab) lab.textContent = 'Temporada';
+        if (!wins[n]) return;
+        const r = rate(n ? pg.slice(0, n) : pg);
+        b.textContent = r.n ? r.pct + '%' : '—';
+        b.className = r.n ? propRateClass(r.pct) : 'text-slate-400';
+        sm.textContent = r.n ? `${r.h}/${r.n}` + (n ? '' : ' PJ') : 'Sin datos';
+      });
+      { const vis = [...document.querySelectorAll('#prop-win-tiles .mza-t')].filter((t) => !t.hidden).length; const tg = document.getElementById('prop-win-tiles'); if (tg) tg.style.gridTemplateColumns = `repeat(${vis || 1}, minmax(0, 1fr))`; }
+      document.querySelectorAll('#prop-stat-chips button').forEach((x) => x.classList.toggle('on', x.dataset.k === metricKey));
+      document.querySelectorAll('#prop-venue button').forEach((x) => x.classList.toggle('on', x.dataset.v === propVenue));
+      const chartGamesWin = win ? pg.slice(0, win) : pg;
 
-      const l5Pct = l5Eval.length ? Math.round((l5Hits / l5Eval.length) * 100) : 0;
-      const l10Pct = l10Eval.length ? Math.round((l10Hits / l10Eval.length) * 100) : 0;
-
-      const l5Badge = document.getElementById('hitrate-l5-badge');
-      const l10Badge = document.getElementById('hitrate-l10-badge');
-
-      if (l5Badge) {
-        l5Badge.textContent = l5Eval.length ? `${l5Hits}/${l5Eval.length} (${l5Pct}%)` : 'Sin datos';
-        l5Badge.className = `text-sm font-black mt-0.5 ${l5Pct >= 60 ? 'text-emerald-400' : l5Pct <= 40 ? 'text-rose-400' : 'text-amber-400'}`;
-      }
-      if (l10Badge) {
-        l10Badge.textContent = l10Eval.length ? `${l10Hits}/${l10Eval.length} (${l10Pct}%)` : 'Sin datos';
-        l10Badge.className = `text-sm font-black mt-0.5 ${l10Pct >= 60 ? 'text-emerald-400' : l10Pct <= 40 ? 'text-rose-400' : 'text-amber-400'}`;
-      }
-
-      // Últimos 20 y contra el rival
-      const l20Eval = games.slice(0, 20).filter(hasMetricData);
-      const l20Hits = l20Eval.filter((g) => propHit(getPropMetricValue(g, metricKey), lineVal)).length;
-      const l20Pct = l20Eval.length ? Math.round((l20Hits / l20Eval.length) * 100) : 0;
-      const l20Badge = document.getElementById('hitrate-l20-badge');
-      if (l20Badge) {
-        l20Badge.textContent = l20Eval.length ? `${l20Hits}/${l20Eval.length} (${l20Pct}%)` : 'Sin datos';
-        l20Badge.className = `text-sm font-black mt-0.5 ${l20Eval.length ? propRateClass(l20Pct) : 'text-slate-400'}`;
-      }
-      // Con pocos partidos no se repiten ventanas iguales: se muestra "Temporada (N PJ)" en vez de "Últimos 10/20"
-      {
-        const n = games.length;
-        const t5 = l5Badge && l5Badge.parentElement, t10 = l10Badge && l10Badge.parentElement, t20 = l20Badge && l20Badge.parentElement;
-        const lab = (t, txt) => { if (t && t.firstElementChild) t.firstElementChild.textContent = txt; };
-        const show = (t, v) => { if (t) t.style.display = v ? '' : 'none'; };
-        const temp = `Temporada (${n} PJ)`;
-        lab(t5, 'Últimos 5'); lab(t10, 'Últimos 10'); lab(t20, 'Últimos 20');
-        if (n >= 20) { show(t5, 1); show(t10, 1); show(t20, 1); }
-        else if (n >= 10) { show(t5, 1); show(t10, 1); show(t20, 1); lab(t20, temp); }
-        else if (n > 5) { show(t5, 1); show(t10, 1); show(t20, 0); lab(t10, temp); }
-        else { show(t5, 1); show(t10, 0); show(t20, 0); lab(t5, temp); }
-        const grid = t5 && t5.parentElement;
-        if (grid) grid.style.gridTemplateColumns = `repeat(${[t5, t10, t20].filter((t) => t && t.style.display !== 'none').length || 1}, minmax(0, 1fr))`;
-      }
       const rivals = [...new Set(games.map(propOppAbbr).filter(Boolean))].sort();
       let rival = propRival;
       if (rival === null) { const nx = propNextOpponent(); rival = rivals.includes(nx) ? nx : ''; }
@@ -1111,13 +1090,11 @@
       if (rivalBadge) {
         if (!rival) {
           rivalBadge.textContent = '—';
-          rivalBadge.className = 'text-sm font-black text-slate-400';
+          rivalBadge.className = 'text-slate-400';
         } else {
-          const rg = games.filter((g) => propOppAbbr(g) === rival).filter(hasMetricData);
-          const rh = rg.filter((g) => propHit(getPropMetricValue(g, metricKey), lineVal)).length;
-          const rp = rg.length ? Math.round((rh / rg.length) * 100) : 0;
-          rivalBadge.textContent = rg.length ? `${rh}/${rg.length} (${rp}%)` : 'Sin partidos';
-          rivalBadge.className = `text-sm font-black ${rg.length ? propRateClass(rp) : 'text-slate-400'}`;
+          const r = rate(pg.filter((g) => propOppAbbr(g) === rival));
+          rivalBadge.textContent = r.n ? `${r.h}/${r.n} (${r.pct}%)` : 'Sin partidos';
+          rivalBadge.className = r.n ? propRateClass(r.pct) : 'text-slate-400';
         }
       }
       document.querySelectorAll('#prop-side-toggle button').forEach((b) => b.classList.toggle('on', b.dataset.side === propSide));
@@ -1126,24 +1103,30 @@
 
       const chartTitle = document.getElementById('prop-chart-title');
       if (chartTitle) {
-        chartTitle.textContent = `${PROP_LABELS[metricKey] || metricKey} por partido · marca ${lineVal}`;
+        const per = win ? `últ. ${Math.min(win, nG)}` : `temporada`;
+        chartTitle.textContent = `${PROP_LABELS[metricKey] || metricKey} · marca ${lineVal} · ${per}${propVenue === 'casa' ? ' en casa' : propVenue === 'visita' ? ' de visita' : ''}`;
       }
 
       const barsContainer = document.getElementById('prop-bars-container');
       if (barsContainer) {
         barsContainer.innerHTML = '';
-        barsContainer.classList.remove('mzb');
-        if (!l10Games.length) {
-          barsContainer.innerHTML = `<div class="text-xs text-slate-500 my-auto">No hay partidos registrados para este jugador. Pulsa "+ Agregar Partido".</div>`;
+        barsContainer.classList.remove('mzb', 'wide');
+        const scrollHint = document.getElementById('prop-scroll-hint'); if (scrollHint) scrollHint.hidden = !(chartGamesWin.length > 10);
+        if (!chartGamesWin.length) {
+          barsContainer.innerHTML = games.length
+            ? `<div class="text-xs text-slate-500 my-auto">No hay partidos ${propVenue === 'casa' ? 'en casa' : 'de visita'} para este jugador.</div>`
+            : `<div class="text-xs text-slate-500 my-auto">No hay partidos registrados para este jugador. Pulsa "+ Agregar Partido".</div>`;
         } else {
-          // Display chronologically from oldest to newest (left to right)
-          const chartGames = [...l10Games].reverse();
+          // Del más antiguo al más reciente (izquierda a derecha); con más de 10 se desliza y abre en el más reciente
+          const chartGames = [...chartGamesWin].reverse();
           const minScale = ['STL', 'BLK', 'STK', 'TPM'].includes(metricKey) ? 4 : 10;
           const maxVal = Math.max(lineVal * 1.35, ...chartGames.map((g) => getPropMetricValue(g, metricKey) ?? 0), minScale);
-          const lineBottomPct = Math.min(90, Math.max(10, (lineVal / maxVal) * 100));
 
           // Zona de barras propia: la línea de la marca cruza cada barra exactamente en su valor
           barsContainer.classList.add('mzb');
+          const wide = chartGames.length > 10;
+          const host = wide ? document.createElement('div') : barsContainer;
+          if (wide) { barsContainer.classList.add('wide'); host.className = 'mzb-in'; host.style.minWidth = `${chartGames.length * 36}px`; barsContainer.appendChild(host); }
           const plot = document.createElement('div'); plot.className = 'mzb-plot';
           const labels = document.createElement('div'); labels.className = 'mzb-labs';
           const thresholdLine = document.createElement('div');
@@ -1169,8 +1152,9 @@
             col.innerHTML = `<div class="mzb-b" style="height:${heightPct}%"><em>${val}</em></div>`;
             plot.appendChild(col);
           });
-          barsContainer.appendChild(plot);
-          barsContainer.appendChild(labels);
+          host.appendChild(plot);
+          host.appendChild(labels);
+          if (wide) barsContainer.scrollLeft = barsContainer.scrollWidth;
         }
       }
 
@@ -4098,6 +4082,19 @@
         document.getElementById('prop-line-input').value = Math.max(0.5, Math.floor(avgVal) + 0.5);
       }
       renderGameLogSuite();
+    });
+
+    // Botones del analizador: estadística, período y lugar
+    document.getElementById('prop-stat-chips')?.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-k]'); const sel = document.getElementById('prop-stat-select');
+      if (!b || !sel || sel.value === b.dataset.k) return;
+      sel.value = b.dataset.k; sel.dispatchEvent(new Event('change'));
+    });
+    document.getElementById('prop-win-tiles')?.addEventListener('click', (e) => {
+      const b = e.target.closest('.mza-t'); if (!b) return; propWin = Number(b.dataset.n); renderGameLogSuite();
+    });
+    document.getElementById('prop-venue')?.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-v]'); if (!b) return; propVenue = b.dataset.v; renderGameLogSuite();
     });
 
     document.getElementById('prop-line-input')?.addEventListener('input', () => {
