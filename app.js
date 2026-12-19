@@ -506,8 +506,22 @@
       document.body.classList.remove('welcome');
       [60, 350].forEach((ms) => setTimeout(() => { try { handleResponsiveCardScale(); } catch (e) { /* sin tarjeta aún */ } }, ms));
     }
+    // El jugador que acabas de buscar va arriba (justo bajo los botones) y la Jornada queda debajo.
+    // Al abrir la página, la Jornada va primero como siempre; al cerrar la tarjeta, vuelve a ese orden.
+    function mzPlayerFirst(on) {
+      const main = document.querySelector('body > main'), sec = document.getElementById('scoreboard-games-strip')?.closest('body > section');
+      if (!main || !sec) return;
+      const isFirst = !!(main.compareDocumentPosition(sec) & Node.DOCUMENT_POSITION_FOLLOWING);
+      if (on && !isFirst) sec.before(main); else if (!on && isFirst) sec.after(main);
+      document.body.classList.toggle('mz-pf', !!on);
+      if (on) {
+        const card = document.getElementById('stat-card-capture'), r = card && card.getBoundingClientRect();
+        if (r && (r.top < 0 || r.top > innerHeight * 0.6)) setTimeout(() => card.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+      }
+    }
     // Cierra la tarjeta del jugador y vuelve al inicio. Queda guardado: al abrir de nuevo no reaparece sola.
     function mzCloseCard() {
+      try { mzPlayerFirst(false); } catch (e) { /* no afecta al cierre */ }
       document.body.classList.add('welcome');
       try { localStorage.setItem('manzana_card_closed', '1'); } catch (e) { /* sin almacenamiento */ }
       try { if (location.search) history.replaceState(history.state, '', location.pathname); } catch (e) { /* idem */ }
@@ -1507,6 +1521,7 @@
         btn.onclick = () => {
           currentCardData = JSON.parse(JSON.stringify(player));
           addPlayerToRecentHistory(currentCardData);
+          try { mzPlayerFirst(true); } catch (e) { /* idem */ }
           renderCard();
           setStatus(`Revisando: ${player.firstName} ${player.lastName}`);
           if (currentCardData.espnId || currentCardData.id) {
@@ -3738,6 +3753,7 @@
         const nowTime = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
         setGameLogSyncBadge(`Sincronizado en vivo (${newCard.recentGames.length} PJ · ${nowTime})`, true);
         setStatus(`Cargado en vivo: ${firstName} ${lastName} (${newCard.recentGames.length} juegos)`);
+        try { mzPlayerFirst(true); } catch (e) { /* el orden no debe afectar la carga */ }
       } catch (error) {
         console.error('Error loading ESPN player:', error);
         setStatus('Error de red al consultar ESPN');
