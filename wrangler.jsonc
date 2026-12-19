@@ -4,6 +4,8 @@
   "name": "manzana-nba",
   "main": "worker/og.js",
   "compatibility_date": "2026-12-01",
+  // Lo ejecuta «wrangler deploy» antes de publicar: arma dist/ con las imágenes de vista previa
+  "build": { "command": "bash cf-build.sh" },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
