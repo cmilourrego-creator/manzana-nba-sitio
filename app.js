@@ -669,6 +669,7 @@
     }
 
     function renderCard() {
+      try { if (window.mzShareReset) window.mzShareReset(); } catch (e) { /* idem */ }
       setTimeout(() => { try { mzCardInj(); } catch (e) { /* la franja de lesión no afecta a la tarjeta */ } }, 0);
       // Avatar & Team Logo
       document.getElementById('card-avatar-bg').style.backgroundColor = currentCardData.avatarBg || '#fae1d3';
@@ -799,7 +800,7 @@
 
     const PROP_LABELS = {
       PTS: 'PTS', REB: 'REB', AST: 'AST', PRA: 'PRA', PR: 'P+R', PA: 'P+A', RA: 'R+A',
-      TPM: '3PM', STL: 'STL', BLK: 'BLK', STK: 'STL+BLK'
+      TPM: '3PM', STL: 'STL', BLK: 'BLK', STK: 'STL+BLK', MIN: 'MIN'
     };
 
     // true solo si ESPN (o el usuario) entregó un número real para ese partido
@@ -1010,6 +1011,7 @@
         case 'BLK': return hasDefensiveStat(game, 'blk') ? Number(game.blk) : null;
         case 'STK': return hasDefensiveStat(game, 'stl') && hasDefensiveStat(game, 'blk')
           ? Number(game.stl) + Number(game.blk) : null;
+        case 'MIN': return hasDefensiveStat(game, 'min') && Number(game.min) > 0 ? Number(game.min) : null;   // minutos jugados (sin dato o 0: no cuenta)
         default:    return pts;
       }
     }
@@ -4209,12 +4211,8 @@
       setTimeout(() => { const el = document.getElementById('stat-card-capture'); if (el) getCardFontCSS(el).catch(() => {}); }, 4000);
     });
 
-    document.getElementById('download-png-btn').addEventListener('click', async () => {
-      const btn = document.getElementById('download-png-btn');
-      const originalHtml = btn.innerHTML;
-      btn.innerHTML = `<i class="ph ph-spinner animate-spin text-sm"></i><span>Exportando...</span>`;
-      btn.disabled = true;
-
+    // PNG de la tarjeta en alta resolución (lo usan «Descargar» y «Compartir»). Devuelve un data URL.
+    async function mzCardPngUrl() {
       // Si la tarjeta está oculta (vista "Historial y Análisis"), se muestra un instante para poder capturarla
       const cardColEl = document.getElementById('workspace-card-col');
       const cardWasHidden = !!cardColEl && cardColEl.classList.contains('hidden');
@@ -4222,13 +4220,11 @@
         cardColEl.classList.remove('hidden');
         await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 120)));
       }
-
+      const cardEl = document.getElementById('stat-card-capture');
+      const scaleTarget = document.getElementById('card-scale-target');
+      const prevTransform = scaleTarget.style.transform;
+      scaleTarget.style.transform = 'none';
       try {
-        const cardEl = document.getElementById('stat-card-capture');
-        const scaleTarget = document.getElementById('card-scale-target');
-        const prevTransform = scaleTarget.style.transform;
-        scaleTarget.style.transform = 'none';
-
         await window.mzLibsPNG();
         if (document.fonts && document.fonts.ready) await document.fonts.ready;
 
@@ -4267,12 +4263,26 @@
           });
           dataUrl = canvas.toDataURL('image/png');
         }
-
+        return dataUrl;
+      } finally {
         scaleTarget.style.transform = prevTransform;
+        if (cardWasHidden && cardColEl) cardColEl.classList.add('hidden');
+        if (typeof handleResponsiveCardScale === 'function') handleResponsiveCardScale();
+      }
+    }
+    function mzCardFileName() {
+      return `${currentCardData.firstName}_${currentCardData.lastName}_Manzana_NBA.png`.toLowerCase();
+    }
 
+    document.getElementById('download-png-btn').addEventListener('click', async () => {
+      const btn = document.getElementById('download-png-btn');
+      const originalHtml = btn.innerHTML;
+      btn.innerHTML = `<i class="ph ph-spinner animate-spin text-sm"></i><span>Exportando...</span>`;
+      btn.disabled = true;
+      try {
+        const dataUrl = await mzCardPngUrl();
         const link = document.createElement('a');
-        const fileName = `${currentCardData.firstName}_${currentCardData.lastName}_Manzana_NBA.png`.toLowerCase();
-        link.download = fileName;
+        link.download = mzCardFileName();
         link.href = dataUrl;
         link.click();
         setStatus('PNG descargado en alta resolución');
@@ -4280,12 +4290,64 @@
         console.error('Export error:', err);
         setStatus('Error al exportar PNG');
       } finally {
-        if (cardWasHidden && cardColEl) cardColEl.classList.add('hidden');
         btn.innerHTML = originalHtml;
         btn.disabled = false;
-        if (typeof handleResponsiveCardScale === 'function') handleResponsiveCardScale();
       }
     });
+
+    // «Compartir»: abre el menú del celular (Instagram, X, WhatsApp, Telegram...) con la imagen de la tarjeta ya lista.
+    // Si el celular tarda en armar la imagen y ya no deja abrir el menú, el botón queda listo: «Toca para compartir».
+    (function () {
+      const btn = document.getElementById('share-png-btn');
+      if (!btn) return;
+      let ok = false;
+      try { ok = !!(navigator.share && navigator.canShare && navigator.canShare({ files: [new File([new Blob(['x'], { type: 'image/png' })], 'a.png', { type: 'image/png' })] })); } catch (e) { ok = false; }
+      if (!ok) return;                                   // sin compartir imágenes (computador, navegador antiguo): el botón no aparece
+      btn.hidden = false;
+      const html0 = btn.innerHTML;
+      let listo = null, listoT = null;
+      const reset = () => { listo = null; clearTimeout(listoT); btn.innerHTML = html0; btn.classList.remove('rdy'); };
+      const datos = (file) => {
+        const c = currentCardData || {};
+        const nombre = `${c.firstName || ''} ${c.lastName || ''}`.trim().toLowerCase().replace(/(^|\s)\S/g, (x) => x.toUpperCase());
+        const u = typeof mzPlayerLink === 'function' ? mzPlayerLink() : '';
+        return { files: [file], title: `${nombre} · Manzana NBA`, text: `${nombre} · Manzana NBA${u ? '\n' + u : ''}` };
+      };
+      const compartir = async (file) => {
+        try { await navigator.share(datos(file)); setStatus('Tarjeta compartida'); reset(); return true; }
+        catch (e) {
+          if (e && e.name === 'AbortError') { reset(); return true; }       // cerraste el menú: no pasa nada
+          if (e && e.name === 'NotAllowedError') return false;              // el celular pide otro toque
+          throw e;
+        }
+      };
+      btn.addEventListener('click', async () => {
+        if (btn.disabled) return;
+        if (listo) { const f = listo; try { if (!(await compartir(f))) { reset(); setStatus('No se pudo abrir el menú de compartir'); } } catch (e) { reset(); setStatus('No se pudo compartir la tarjeta'); } return; }
+        btn.disabled = true;
+        btn.innerHTML = `<i class="ph ph-spinner animate-spin text-sm"></i><span class="ub-l">Preparando…</span>`;
+        try {
+          const url = await mzCardPngUrl();
+          const blob = await (await fetch(url)).blob();
+          const file = new File([blob], mzCardFileName(), { type: 'image/png' });
+          btn.disabled = false;
+          if (!(await compartir(file))) {
+            listo = file; btn.classList.add('rdy');
+            btn.innerHTML = `<svg class="mz-sh" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg><span class="ub-l">¡Lista!</span>`;
+            setStatus('La imagen está lista: toca «¡Lista!» para compartirla');
+            listoT = setTimeout(reset, 30000);
+          }
+        } catch (err) {
+          console.error('Share error:', err);
+          setStatus('No se pudo compartir la tarjeta');
+          reset();
+        } finally {
+          btn.disabled = false;
+        }
+      });
+      // Si cambias de jugador, la imagen lista ya no sirve
+      window.mzShareReset = reset;
+    })();
 
 
     /*************************************************************************

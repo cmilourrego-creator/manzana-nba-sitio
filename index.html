@@ -43,7 +43,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v149">
+  <link rel="preload" as="script" href="app.js?v=v150">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -286,6 +286,9 @@
       body:not(.welcome) #hl-open-btn, body:not(.welcome) #download-png-btn { order: 1; flex: 1 1 calc(50% - 4px) !important; font-size: 14px !important; gap: 7px !important; }
       body:not(.welcome) #toggle-label-btn, body:not(.welcome) #util-btns label[for="custom-logo-upload"], body:not(.welcome) #open-editor-btn, body:not(.welcome) #share-link-btn { order: 2; flex: 1 1 0 !important; width: auto !important; gap: 7px !important; font-size: 13px !important; font-weight: 800 !important; color: #E2E8F0 !important; background: #141419 !important; border-color: #2A2A32 !important; }
       body:not(.welcome) .ub-l { display: inline; }
+      /* Con «Compartir» disponible: Destacado | Descargar | Compartir, un tercio cada uno */
+      body:not(.welcome) #util-btns:has(#share-png-btn:not([hidden])) #hl-open-btn, body:not(.welcome) #util-btns:has(#share-png-btn:not([hidden])) #download-png-btn { flex: 1 1 calc(33.333% - 6px) !important; font-size: 13.5px !important; gap: 6px !important; padding-left: 4px !important; padding-right: 4px !important; }
+      body:not(.welcome) #share-png-btn { order: 1; flex: 1 1 calc(33.333% - 6px) !important; min-width: 0; justify-content: center; white-space: nowrap; font-size: 13.5px !important; font-weight: 800 !important; gap: 6px !important; padding: 0 4px !important; color: #E2E8F0 !important; background: #141419 !important; border-color: #2A2A32 !important; }
       #x-btn#x-btn, #telegram-btn#telegram-btn { box-sizing: border-box !important; flex: 0 0 calc(50% - 5px) !important; max-width: calc(50% - 5px) !important; width: auto !important; min-width: 0 !important; height: var(--mz-h-sub) !important; border-radius: var(--mz-r-ctl) !important; font-size: 13.5px !important; font-weight: 800 !important; gap: 8px !important; padding: 0 8px !important; }
       #x-btn { border-color: #3A3A42 !important; }
       #x-btn svg { width: 16px; height: 16px; }
@@ -327,6 +330,10 @@
     
     #toggle-label-btn .mode-glyph { font-weight: 900; font-size: 15px; line-height: 1; color: #34d399; min-width: 14px; text-align: center; }
     body:has(input:focus) #wl-install, body:has(textarea:focus) #wl-install { display: none !important; }
+    #share-png-btn[hidden] { display: none !important; }
+    #share-png-btn .mz-sh { color: var(--mz-or, #F59E1B); flex: none; }
+    #share-png-btn.rdy { border-color: var(--mz-or, #F59E1B) !important; box-shadow: 0 0 0 2px rgba(245,158,27,.25); }
+    body.welcome #share-png-btn { display: none !important; }
     #card-inj { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 560px; margin: 0 0 10px; padding: 9px 12px 9px 10px; border-radius: 14px; border: 1px solid rgba(229,72,77,.45); background: rgba(229,72,77,.10); color: var(--mz-tx, #F4F4F5); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
     #card-inj[hidden] { display: none; }
     #card-inj .ci-st { flex: none; padding: 5px 9px; border-radius: 8px; background: #E5484D; color: #fff; font-size: 12px; font-weight: 900; letter-spacing: .02em; text-transform: uppercase; }
@@ -1989,6 +1996,18 @@
             <i class="ph-bold ph-download-simple text-sm"></i>
             <span>Descargar<span class="hidden sm:inline"> PNG</span></span>
           </button>
+
+          <!-- Compartir la imagen de la tarjeta (solo aparece en celulares que pueden compartir imágenes) -->
+          <button
+            id="share-png-btn"
+            type="button"
+            hidden
+            title="Compartir la imagen de la tarjeta en Instagram, X, WhatsApp o Telegram"
+            class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-xs flex items-center gap-1.5 transition"
+          >
+            <svg class="mz-sh" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
+            <span class="ub-l">Compartir</span>
+          </button>
         </div>
       </div>
 
@@ -2347,8 +2366,8 @@
           <!-- Controles: estadística (botones), marca, período y lugar -->
           <div class="mza pt-3">
             <div class="mza-lbl">Estadística</div>
-            <select id="prop-stat-select" class="hidden" aria-hidden="true" tabindex="-1"><option value="PTS">Puntos</option><option value="REB">Rebotes</option><option value="AST">Asistencias</option><option value="TPM">Triples</option><option value="PR">Pts + Reb</option><option value="PA">Pts + Ast</option><option value="RA">Reb + Ast</option><option value="PRA">Pts+Reb+Ast</option><option value="STL">Robos</option><option value="BLK">Bloqueos</option><option value="STK">Robos + Bloq.</option></select>
-            <div id="prop-stat-chips" class="mza-chips" role="group" aria-label="Estadística"><button type="button" data-k="PTS" class="on"><b>PTS</b><small>Puntos</small></button><button type="button" data-k="REB"><b>REB</b><small>Rebotes</small></button><button type="button" data-k="AST"><b>AST</b><small>Asistencias</small></button><button type="button" data-k="TPM"><b>3PM</b><small>Triples</small></button><button type="button" data-k="PR"><b>P+R</b><small>Pts + Reb</small></button><button type="button" data-k="PA"><b>P+A</b><small>Pts + Ast</small></button><button type="button" data-k="RA"><b>R+A</b><small>Reb + Ast</small></button><button type="button" data-k="PRA"><b>PRA</b><small>Pts+Reb+Ast</small></button><button type="button" data-k="STL"><b>ROB</b><small>Robos</small></button><button type="button" data-k="BLK"><b>BLQ</b><small>Bloqueos</small></button><button type="button" data-k="STK"><b>ROB+BLQ</b><small>Robos + Bloq.</small></button></div>
+            <select id="prop-stat-select" class="hidden" aria-hidden="true" tabindex="-1"><option value="PTS">Puntos</option><option value="REB">Rebotes</option><option value="AST">Asistencias</option><option value="TPM">Triples</option><option value="PR">Pts + Reb</option><option value="PA">Pts + Ast</option><option value="RA">Reb + Ast</option><option value="PRA">Pts+Reb+Ast</option><option value="STL">Robos</option><option value="BLK">Bloqueos</option><option value="STK">Robos + Bloq.</option><option value="MIN">Minutos</option></select>
+            <div id="prop-stat-chips" class="mza-chips" role="group" aria-label="Estadística"><button type="button" data-k="PTS" class="on"><b>PTS</b><small>Puntos</small></button><button type="button" data-k="REB"><b>REB</b><small>Rebotes</small></button><button type="button" data-k="AST"><b>AST</b><small>Asistencias</small></button><button type="button" data-k="TPM"><b>3PM</b><small>Triples</small></button><button type="button" data-k="PR"><b>P+R</b><small>Pts + Reb</small></button><button type="button" data-k="PA"><b>P+A</b><small>Pts + Ast</small></button><button type="button" data-k="RA"><b>R+A</b><small>Reb + Ast</small></button><button type="button" data-k="PRA"><b>PRA</b><small>Pts+Reb+Ast</small></button><button type="button" data-k="STL"><b>ROB</b><small>Robos</small></button><button type="button" data-k="BLK"><b>BLQ</b><small>Bloqueos</small></button><button type="button" data-k="STK"><b>ROB+BLQ</b><small>Robos + Bloq.</small></button><button type="button" data-k="MIN"><b>MIN</b><small>Minutos</small></button></div>
 
             <div class="mza-lbl">Marca a superar</div>
             <div class="flex items-center">
@@ -2513,7 +2532,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v149</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v150</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -2742,7 +2761,7 @@
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v149"></script>
+  <script src="app.js?v=v150"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
