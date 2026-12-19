@@ -43,7 +43,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v148">
+  <link rel="preload" as="script" href="app.js?v=v149">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -327,6 +327,16 @@
     
     #toggle-label-btn .mode-glyph { font-weight: 900; font-size: 15px; line-height: 1; color: #34d399; min-width: 14px; text-align: center; }
     body:has(input:focus) #wl-install, body:has(textarea:focus) #wl-install { display: none !important; }
+    #card-inj { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 560px; margin: 0 0 10px; padding: 9px 12px 9px 10px; border-radius: 14px; border: 1px solid rgba(229,72,77,.45); background: rgba(229,72,77,.10); color: var(--mz-tx, #F4F4F5); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    #card-inj[hidden] { display: none; }
+    #card-inj .ci-st { flex: none; padding: 5px 9px; border-radius: 8px; background: #E5484D; color: #fff; font-size: 12px; font-weight: 900; letter-spacing: .02em; text-transform: uppercase; }
+    #card-inj .ci-tx { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    #card-inj .ci-tx b { font-size: 13.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #card-inj .ci-tx small { font-size: 11.5px; color: var(--mz-tx3, #8A94A8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #card-inj .ci-go { flex: none; font-style: normal; font-size: 12px; font-weight: 800; color: #F87171; }
+    #card-inj.o { border-color: rgba(245,158,27,.5); background: rgba(245,158,27,.10); } #card-inj.o .ci-st { background: #F59E1B; color: #1A1100; } #card-inj.o .ci-go { color: #F5B44A; }
+    #card-inj.y { border-color: rgba(242,201,76,.45); background: rgba(242,201,76,.08); } #card-inj.y .ci-st { background: #F2C94C; color: #1A1400; } #card-inj.y .ci-go { color: #F2C94C; }
+    #card-inj.g { border-color: rgba(47,184,107,.45); background: rgba(47,184,107,.10); } #card-inj.g .ci-st { background: #2FB86B; color: #04150B; } #card-inj.g .ci-go { color: #4ADE80; }
     #card-close-row { position: relative; z-index: 20; width: 100%; max-width: 560px; height: 0; }
     #card-close-btn { position: absolute; top: 6px; right: 6px; width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,.28); background: rgba(0,0,0,.72); color: #fff; font-size: 24px; line-height: 1; font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
     #card-follow-btn { position: absolute; top: 6px; right: 52px; width: 38px; height: 38px; padding: 0; border-radius: 50%; border: 1px solid rgba(242,201,76,.55); background: rgba(0,0,0,.72); color: #F2C94C; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; cursor: pointer; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
@@ -971,7 +981,7 @@
       body.has-install { padding-bottom: calc(var(--tbh) + 100px); }
       #wl-install { bottom: calc(var(--tbh) + 8px); }
       #mz-toolbar { display: none; }
-      #mz-tabbar { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 58; padding: 6px 6px calc(4px + env(safe-area-inset-bottom, 0px)); background: rgba(9,9,11,.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid #1F1F24; box-shadow: 0 -8px 24px rgba(0,0,0,.45); }
+      #mz-tabbar { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 58; padding: 6px 6px calc(4px + env(safe-area-inset-bottom, 0px)); background: #09090B; border-top: 1px solid #1F1F24; }
       #mz-tabbar .tb-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
       #mz-tabbar button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 3px 0 2px; border: 0; background: none; color: #8A94A8; font-size: 10.5px; font-weight: 800; cursor: pointer; min-width: 0; -webkit-tap-highlight-color: transparent; }
       #mz-tabbar .tbc { width: 34px; height: 30px; border-radius: 10px; display: grid; place-items: center; color: #9AA6BC; transition: background .15s, color .15s, transform .12s; }
@@ -2237,6 +2247,8 @@
       <!-- LEFT COLUMN: LOCKED 560px DOWNLOADABLE STAT CARD                  -->
       <!-- ================================================================= -->
       <div id="workspace-card-col" class="xl:col-span-6 flex flex-col items-center">
+        <!-- Estado de lesión del jugador según los reportes del canal. Fuera de la tarjeta: no aparece en el PNG -->
+        <button type="button" id="card-inj" hidden onclick="openManzanaHub('inj')"></button>
         <!-- Botón X: cierra la tarjeta y vuelve al inicio. Está fuera de la tarjeta, no aparece en el PNG -->
         <div id="card-close-row"><button type="button" id="card-cmp-btn" onclick="mzCmpFromCard()" aria-label="Comparar con otro jugador" title="Comparar con otro jugador"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg></button><button type="button" id="card-follow-btn" onclick="mzFollowToggle()" aria-pressed="false" aria-label="Seguir jugador" title="Seguir jugador"><span class="s">☆</span><span class="t">Seguir</span></button><button type="button" id="card-close-btn" aria-label="Cerrar tarjeta del jugador" onclick="mzCloseCard()">×</button></div>
         <!-- Responsive Scale Wrapper (Preserves exact 560px layout proportions on mobile & desktop) -->
@@ -2501,7 +2513,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v148</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v149</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -2730,7 +2742,7 @@
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v148"></script>
+  <script src="app.js?v=v149"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {

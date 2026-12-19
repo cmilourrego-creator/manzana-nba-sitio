@@ -515,7 +515,7 @@
       if (on && !isFirst) sec.before(main); else if (!on && isFirst) sec.after(main);
       document.body.classList.toggle('mz-pf', !!on);
       if (on) {
-        const card = document.getElementById('stat-card-capture'), r = card && card.getBoundingClientRect();
+        const ci = document.getElementById('card-inj'), card = ci && !ci.hidden ? ci : document.getElementById('stat-card-capture'), r = card && card.getBoundingClientRect();
         if (r && (r.top < 0 || r.top > innerHeight * 0.6)) setTimeout(() => card.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
       }
     }
@@ -669,6 +669,7 @@
     }
 
     function renderCard() {
+      setTimeout(() => { try { mzCardInj(); } catch (e) { /* la franja de lesión no afecta a la tarjeta */ } }, 0);
       // Avatar & Team Logo
       document.getElementById('card-avatar-bg').style.backgroundColor = currentCardData.avatarBg || '#fae1d3';
 
@@ -5184,6 +5185,27 @@
       const go = () => { try { const a = JSON.parse(localStorage.getItem('mz_alerta') || 'null'); if (a) mzAlertaPaint(a); } catch (e) { /* sin copia */ } };
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
     })();
+    // Franja arriba de la tarjeta: último reporte vigente del canal sobre este jugador (Baja, Dudoso, En duda, Regresó...)
+    let mzCardInjTok = 0;
+    async function mzCardInj() {
+      const el = document.getElementById('card-inj'); if (!el) return;
+      const c = typeof currentCardData !== 'undefined' ? currentCardData : null;
+      const k = nbaNorm(c ? `${c.firstName || ''} ${c.lastName || ''}` : ''), tok = ++mzCardInjTok;
+      if (!k) { el.hidden = true; return; }
+      let d; try { d = await mzFetchCh(); } catch (e) { if (tok === mzCardInjTok) el.hidden = true; return; }
+      if (tok !== mzCardInjTok) return;
+      const it = mzChBuild(d).players.find((p) => nbaNorm(p.jugador) === k);
+      const verde = it && ['regreso', 'disponible', 'probable'].includes(it.estado);
+      if (!it || it.old || (verde && Date.now() - new Date(it.t).getTime() > 24 * 36e5)) { el.hidden = true; return; }
+      const st = MZ_CH_ST[it.estado] || MZ_CH_ST.aviso;
+      const dia = it.dia ? mzCap('para ' + mzDia(it.dia).replace(/^el hoy$/, 'hoy')) : '';
+      const linea = it.parte ? mzCap(it.parte) : (it.detalle ? mzCap(it.detalle) : 'Reporte del canal');
+      const sub = mzCap([dia, 'reporte ' + mzAgo(it.t)].filter(Boolean).join(' · '));
+      el.className = st[1] === 'r' ? '' : st[1];
+      el.innerHTML = `<span class="ci-st">${bxEsc(st[0])}</span><span class="ci-tx"><b>${bxEsc(linea)}</b><small>${bxEsc(sub)}</small></span><i class="ci-go">Lesiones ›</i>`;
+      el.setAttribute('aria-label', `${st[0]}: ${linea}. Ver lesiones`);
+      el.hidden = false;
+    }
     async function mzBadgeLes() {
       try {
         const d = await mzFetchCh();
@@ -5212,6 +5234,7 @@
           dot.textContent = String(n);
           b.title = n + (n === 1 ? ' figura de baja' : ' figuras de baja') + ' en las últimas 24 h';
         });
+        try { mzCardInj(); } catch (e) { /* la franja no afecta al resto */ }
       } catch (e) { /* sin datos: no se muestra nada */ }
     }
     setTimeout(mzBadgeLes, 4000);
