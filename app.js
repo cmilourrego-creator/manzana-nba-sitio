@@ -806,7 +806,7 @@
 
     const PROP_LABELS = {
       PTS: 'PTS', REB: 'REB', AST: 'AST', PRA: 'PRA', PR: 'P+R', PA: 'P+A', RA: 'R+A',
-      TPM: '3PM', STL: 'STL', BLK: 'BLK', STK: 'STL+BLK', MIN: 'MIN'
+      TPM: '3PM', STL: 'STL', BLK: 'BLK', STK: 'STL+BLK', MIN: 'MIN', TOV: 'PÉRD'
     };
 
     // true solo si ESPN (o el usuario) entregó un número real para ese partido
@@ -1033,6 +1033,7 @@
         case 'BLK': return hasDefensiveStat(game, 'blk') ? Number(game.blk) : null;
         case 'STK': return hasDefensiveStat(game, 'stl') && hasDefensiveStat(game, 'blk')
           ? Number(game.stl) + Number(game.blk) : null;
+        case 'TOV': return hasDefensiveStat(game, 'tov') ? Number(game.tov) : null;   // pérdidas de balón (sin dato de ESPN: no cuenta)
         case 'MIN': return hasDefensiveStat(game, 'min') && Number(game.min) > 0 ? Number(game.min) : null;   // minutos jugados (sin dato o 0: no cuenta)
         default:    return pts;
       }
@@ -1206,7 +1207,7 @@
         } else {
           // Del más antiguo al más reciente (izquierda a derecha); con más de 10 se desliza y abre en el más reciente
           const chartGames = [...chartGamesWin].reverse();
-          const minScale = ['STL', 'BLK', 'STK', 'TPM'].includes(metricKey) ? 4 : 10;
+          const minScale = ['STL', 'BLK', 'STK', 'TPM', 'TOV'].includes(metricKey) ? 4 : 10;
           const maxVal = Math.max(lineVal * 1.35, ...chartGames.map((g) => getPropMetricValue(g, metricKey) ?? 0), minScale);
 
           // Zona de barras propia: la línea de la marca cruza cada barra exactamente en su valor
@@ -3524,6 +3525,7 @@
         const idxPm = idxOf(['+/-', 'plusMinus']);
         const idxBlk = idxOf(['BLK', 'blocks']);
         const idxStl = idxOf(['STL', 'steals']);
+        const idxTov = idxOf(['TO', 'TOV', 'turnovers']);
 
         const seasonTypes = gamelogData.seasonTypes || [];
         seasonTypes.forEach((st) => {
@@ -3558,6 +3560,7 @@
               const astVal = idxAst !== -1 ? parseFloat(statsArr[idxAst]) || 0 : 0;
               const blkVal = idxBlk !== -1 ? parseFloat(statsArr[idxBlk]) || 0 : null;
               const stlVal = idxStl !== -1 ? parseFloat(statsArr[idxStl]) || 0 : null;
+              const tovVal = idxTov !== -1 ? parseFloat(statsArr[idxTov]) || 0 : null;
 
               let tpm = 0, tpa = 0;
               if (idx3pt !== -1 && statsArr[idx3pt]) {
@@ -3597,6 +3600,7 @@
                 ast: astVal,
                 blk: blkVal,
                 stl: stlVal,
+                tov: tovVal,
                 tpm,
                 tpa,
                 ft: ftStr,

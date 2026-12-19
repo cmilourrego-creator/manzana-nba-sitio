@@ -43,7 +43,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v160">
+  <link rel="preload" as="script" href="app.js?v=v161">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -1875,6 +1875,7 @@
   .mza-chips button small { display: block; margin-top: 2px; font-size: 9.5px; font-weight: 700; color: var(--mz-tx3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mza-chips button.on { background: var(--mz-or); border-color: var(--mz-or); color: var(--mz-or-ink); }
   .mza-chips button.on small { color: rgba(26,17,0,.72); }
+  .mza-chips button:last-child:nth-child(4n+1) { grid-column: 1 / -1; }
   .mza-ts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
   .mza-t { padding: 7px 3px 6px; border-radius: 12px; background: #0B0D11; border: 1px solid var(--mz-line); text-align: center; line-height: 1.1; min-width: 0; }
   .mza-t[hidden] { display: none; }
@@ -2557,8 +2558,8 @@ section.bg-slate-950\/90{background:transparent !important;border-color:#1A1D24 
           <!-- Controles: estadística (botones), marca, período y lugar -->
           <div class="mza pt-3">
             <div class="mza-lbl">Estadística</div>
-            <select id="prop-stat-select" class="hidden" aria-hidden="true" tabindex="-1"><option value="PTS">Puntos</option><option value="REB">Rebotes</option><option value="AST">Asistencias</option><option value="TPM">Triples</option><option value="PR">Pts + Reb</option><option value="PA">Pts + Ast</option><option value="RA">Reb + Ast</option><option value="PRA">Pts+Reb+Ast</option><option value="STL">Robos</option><option value="BLK">Bloqueos</option><option value="STK">Robos + Bloq.</option><option value="MIN">Minutos</option></select>
-            <div id="prop-stat-chips" class="mza-chips" role="group" aria-label="Estadística"><button type="button" data-k="PTS" class="on"><b>PTS</b><small>Puntos</small></button><button type="button" data-k="REB"><b>REB</b><small>Rebotes</small></button><button type="button" data-k="AST"><b>AST</b><small>Asistencias</small></button><button type="button" data-k="TPM"><b>3PM</b><small>Triples</small></button><button type="button" data-k="PR"><b>P+R</b><small>Pts + Reb</small></button><button type="button" data-k="PA"><b>P+A</b><small>Pts + Ast</small></button><button type="button" data-k="RA"><b>R+A</b><small>Reb + Ast</small></button><button type="button" data-k="PRA"><b>PRA</b><small>Pts+Reb+Ast</small></button><button type="button" data-k="STL"><b>ROB</b><small>Robos</small></button><button type="button" data-k="BLK"><b>BLQ</b><small>Bloqueos</small></button><button type="button" data-k="STK"><b>ROB+BLQ</b><small>Robos + Bloq.</small></button><button type="button" data-k="MIN"><b>MIN</b><small>Minutos</small></button></div>
+            <select id="prop-stat-select" class="hidden" aria-hidden="true" tabindex="-1"><option value="PTS">Puntos</option><option value="REB">Rebotes</option><option value="AST">Asistencias</option><option value="TPM">Triples</option><option value="PR">Pts + Reb</option><option value="PA">Pts + Ast</option><option value="RA">Reb + Ast</option><option value="PRA">Pts+Reb+Ast</option><option value="STL">Robos</option><option value="BLK">Bloqueos</option><option value="STK">Robos + Bloq.</option><option value="MIN">Minutos</option><option value="TOV">Pérdidas</option></select>
+            <div id="prop-stat-chips" class="mza-chips" role="group" aria-label="Estadística"><button type="button" data-k="PTS" class="on"><b>PTS</b><small>Puntos</small></button><button type="button" data-k="REB"><b>REB</b><small>Rebotes</small></button><button type="button" data-k="AST"><b>AST</b><small>Asistencias</small></button><button type="button" data-k="TPM"><b>3PM</b><small>Triples</small></button><button type="button" data-k="PR"><b>P+R</b><small>Pts + Reb</small></button><button type="button" data-k="PA"><b>P+A</b><small>Pts + Ast</small></button><button type="button" data-k="RA"><b>R+A</b><small>Reb + Ast</small></button><button type="button" data-k="PRA"><b>PRA</b><small>Pts+Reb+Ast</small></button><button type="button" data-k="STL"><b>ROB</b><small>Robos</small></button><button type="button" data-k="BLK"><b>BLQ</b><small>Bloqueos</small></button><button type="button" data-k="STK"><b>ROB+BLQ</b><small>Robos + Bloq.</small></button><button type="button" data-k="MIN"><b>MIN</b><small>Minutos</small></button><button type="button" data-k="TOV"><b>PÉRD</b><small>Pérdidas</small></button></div>
 
             <div class="mza-lbl">Marca a superar</div>
             <div class="flex items-center">
@@ -2725,7 +2726,7 @@ section.bg-slate-950\/90{background:transparent !important;border-color:#1A1D24 
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v160</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v161</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -2954,7 +2955,7 @@ section.bg-slate-950\/90{background:transparent !important;border-color:#1A1D24 
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v160"></script>
+  <script src="app.js?v=v161"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
