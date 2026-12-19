@@ -43,7 +43,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v158">
+  <link rel="preload" as="script" href="app.js?v=v159">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -2018,27 +2018,28 @@
   #mz-quick b { font-size: 12.5px; font-weight: 800; line-height: 1.1; }
   #mz-quick small { font-size: 10.5px; color: var(--mz-tx3); font-weight: 600; line-height: 1.1; text-align: center; }
 /* Estilo tarjetas nítidas: capas separadas, borde fino, brillo y sombra */
-:root{--mz-surf:#1A1E27;--mz-elev:#232833;--mz-line:#323846;--mz-tx2:#BBC3D1;--mz-tx3:#9AA3B4;}
-html,body{background:#07080B !important;}
+:root{--mz-surf:#252B37;--mz-elev:#2E3542;--mz-line:#3A4150;--mz-tx2:#BBC3D1;--mz-tx3:#9AA3B4;}
+html,body{background:#050608 !important;}
 header.bg-slate-900\/95{background:rgba(9,10,14,.96) !important;border-color:#1A1D24 !important;}
 section.bg-slate-950\/90{background:transparent !important;border-color:#1A1D24 !important;}
 .text-slate-400{color:#A9B2C1 !important;} .text-slate-500{color:#8F98A9 !important;}
 /* tarjetas: superficie + borde fino + brillo arriba + sombra */
 #x-btn, #x-btn ~ a, #mz-quick a, #mz-quick button, .mzfav-add, .sb-seg, #util-btns > button.bg-slate-800,
 .bg-slate-800.border, button.bg-slate-800, .mz-cards tr, #mz-lider, .sb-head ~ * .lg-card{
-  background:var(--mz-surf) !important;border:1px solid rgba(255,255,255,.10) !important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 8px 20px rgba(0,0,0,.45) !important;}
+  background:var(--mz-surf) !important;border:1px solid rgba(255,255,255,.16) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 10px 26px rgba(0,0,0,.7) !important;}
 #mz-quick a, #mz-quick button{border-radius:16px !important;}
-.sb-seg{background:#14171E !important;}
+.sb-seg{background:#1C212B !important;}
 .mzfav-add{border-color:rgba(245,158,27,.35) !important;background:linear-gradient(180deg,rgba(245,158,27,.10),rgba(245,158,27,.04)) ,var(--mz-surf) !important;}
 /* tarjeta del jugador */
 #stat-card-capture{background:#0B0D11 !important;box-shadow:0 0 0 1px rgba(255,255,255,.07),0 18px 40px rgba(0,0,0,.6) !important;}
-.mc-tile{background:rgba(255,255,255,.06) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.05) !important;}
+.mc-tile{background:rgba(255,255,255,.10) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.05) !important;}
 .mc-lab{color:#B3BBC9 !important;}
 .mc-tile{border-radius:14px !important;}
 #player-search-input{background:#12161D !important;}
 .sb-d:not(.on){color:#C9D0DC !important;}
-#search-wrap .ph-magnifying-glass{color:#34D399 !important;}
+#search-wrap .ph-magnifying-glass{color:#34D399 !important;} #player-search-input{background:#1C212B !important;}
+
 </style>
   <!-- Estilos Tailwind compilados (antes se generaban en el navegador con cdn.tailwindcss.com). Regenerar si se agregan clases nuevas: ver README -->
   <link rel="stylesheet" href="tailwind.css?v=91" />
@@ -2724,7 +2725,7 @@ section.bg-slate-950\/90{background:transparent !important;border-color:#1A1D24 
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v158</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v159</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -2953,7 +2954,7 @@ section.bg-slate-950\/90{background:transparent !important;border-color:#1A1D24 
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v158"></script>
+  <script src="app.js?v=v159"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
