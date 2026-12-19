@@ -3625,13 +3625,17 @@
 
     // Estado de carga de la tarjeta: esqueleto animado en el lugar de la tarjeta mientras llegan los datos de ESPN;
     // si falla, mensaje con «Reintentar» y «Volver» (vuelve a lo que había antes). Las cargas viejas no pisan a la última.
-    let mzLoadTok = 0, mzLoadPrevWelcome = false;
+    let mzLoadTok = 0, mzLoadPrevWelcome = false, mzSkT1 = 0, mzSkT2 = 0;
     function mzCardLoading(estado, nombre, reintentar) {
       const sk = document.getElementById('card-sk'); if (!sk) return;
       const b = document.body;
+      clearTimeout(mzSkT1); clearTimeout(mzSkT2);
       if (estado === 'off') { b.classList.remove('mz-cargando'); sk.hidden = true; sk.innerHTML = ''; return; }
-      if (!b.classList.contains('mz-cargando')) mzLoadPrevWelcome = b.classList.contains('welcome');
-      b.classList.add('mz-cargando'); sk.hidden = false;
+      const yaCargando = b.classList.contains('mz-cargando');
+      if (!yaCargando) mzLoadPrevWelcome = b.classList.contains('welcome');
+      // Anti-parpadeo: si ya hay una tarjeta en pantalla, el esqueleto espera 150 ms (si ESPN responde antes, no aparece)
+      const mostrar = () => { b.classList.add('mz-cargando'); sk.hidden = false; };
+      if (estado === 'on' && !yaCargando && !mzLoadPrevWelcome) mzSkT1 = setTimeout(mostrar, 150); else mostrar();
       const n = bxEsc(String(nombre || 'el jugador').toLowerCase().replace(/(^|\s)\S/g, (x) => x.toUpperCase()));
       if (estado === 'error') {
         sk.className = 'err';
@@ -3642,6 +3646,8 @@
       }
       sk.className = '';
       sk.innerHTML = `<span class="mz-sr" role="status">Cargando a ${n}…</span><div class="csk-h"><i class="csk-av"></i><span><b></b><em></em><u></u></span></div><div class="csk-g">${'<i></i>'.repeat(10)}</div><div class="csk-f"><b></b><em></em></div>`;
+      // Si ESPN tarda más de 6 s, se avisa que sigue cargando
+      mzSkT2 = setTimeout(() => { if (!sk.hidden && !sk.classList.contains('err') && !sk.querySelector('.csk-slow')) (sk.querySelector('.csk-h') || sk).insertAdjacentHTML(sk.querySelector('.csk-h') ? 'afterend' : 'beforeend', '<p class="csk-slow" role="status">ESPN está lento, sigue cargando…</p>'); }, 6000);
       if (b.classList.contains('welcome')) { try { exitWelcome(); } catch (e) { b.classList.remove('welcome'); } }
       try { mzPlayerFirst(true); } catch (e) { /* idem */ }
     }
@@ -5302,6 +5308,65 @@
     }
     (function () {
       const go = () => { try { const a = JSON.parse(localStorage.getItem('mz_alerta') || 'null'); if (a) mzAlertaPaint(a); } catch (e) { /* sin copia */ } };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+    })();
+    // Tablas (fase 2): cada celda lleva el nombre de su columna (en el celular la fila se ve como tarjeta)
+    // y el historial se ordena tocando el encabezado: mayor → menor → menor → mayor → orden original
+    (function () {
+      const num = (td) => { const m = String(td ? td.textContent : '').replace(/\u2212/g, '-').match(/[-+]?\d+(?:[.,]\d+)?/); return m ? parseFloat(m[0].replace(',', '.')) : NaN; };
+      const ordenar = (tabla) => {
+        const tb = tabla.tBodies[0]; if (!tb) return;
+        const th = tabla.querySelector('th[aria-sort]');
+        const filas = [...tb.rows].filter((r) => r.dataset.o !== undefined);
+        if (filas.length < 2) return;
+        const col = th ? th.cellIndex : -1, dir = th ? th.getAttribute('aria-sort') : '';
+        const tipo = th ? th.dataset.ord : '';
+        filas.sort((a, b) => {
+          const oa = +a.dataset.o, ob = +b.dataset.o;
+          if (!th || tipo === 'orig') return dir === 'ascending' ? ob - oa : oa - ob;
+          if (tipo === 'txt') { const t = (r) => r.cells[col].textContent.replace(/^\s*(vs\.?|@)\s*/i, '').trim(); const c = t(a).localeCompare(t(b), 'es'); return (dir === 'ascending' ? c : -c) || oa - ob; }
+          const va = num(a.cells[col]), vb = num(b.cells[col]);
+          if (isNaN(va) !== isNaN(vb)) return isNaN(va) ? 1 : -1;   // sin dato, siempre al final
+          if (isNaN(va) || va === vb) return oa - ob;
+          return dir === 'ascending' ? va - vb : vb - va;
+        });
+        filas.forEach((r) => tb.appendChild(r));
+      };
+      const preparar = (tabla) => {
+        const ths = [...tabla.querySelectorAll('thead th')];
+        const nombres = ths.map((h) => h.textContent.trim());
+        let nuevas = false;
+        [...(tabla.tBodies[0] ? tabla.tBodies[0].rows : [])].forEach((r, i) => {
+          if (r.cells.length !== ths.length) return;          // fila de aviso («Sin partidos…»)
+          if (r.dataset.o === undefined) { r.dataset.o = i; nuevas = true; }
+          [...r.cells].forEach((c, j) => { if (nombres[j] && c.dataset.l !== nombres[j]) c.dataset.l = nombres[j]; });
+        });
+        if (nuevas && tabla.querySelector('th[aria-sort]')) ordenar(tabla);
+      };
+      const go = () => {
+        document.querySelectorAll('table.mz-cards').forEach((tabla) => {
+          if (tabla.classList.contains('mz-gl-t')) {
+            tabla.querySelectorAll('thead th').forEach((h, j) => {
+              const t = h.textContent.trim(); if (!t || t === 'Resultado') return;
+              h.dataset.ord = j === 0 ? 'orig' : (t === 'Rival' ? 'txt' : 'num');
+              h.tabIndex = 0; h.setAttribute('role', 'columnheader'); h.title = (h.title ? h.title + ' · ' : '') + 'Toca para ordenar';
+            });
+            const cambia = (h) => {
+              const ant = h.getAttribute('aria-sort');
+              tabla.querySelectorAll('th[aria-sort]').forEach((x) => x.removeAttribute('aria-sort'));
+              const prim = h.dataset.ord === 'num' ? 'descending' : 'ascending';   // números: mayor primero; fecha y rival: al revés / A→Z
+              const otro = prim === 'descending' ? 'ascending' : 'descending';
+              const sig = !ant ? prim : ant === prim ? otro : '';
+              if (sig) h.setAttribute('aria-sort', sig);
+              ordenar(tabla);
+            };
+            tabla.tHead.addEventListener('click', (e) => { const h = e.target.closest('th[data-ord]'); if (h) cambia(h); });
+            tabla.tHead.addEventListener('keydown', (e) => { const h = e.target.closest('th[data-ord]'); if (h && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); cambia(h); } });
+          }
+          preparar(tabla);
+          if (tabla.tBodies[0]) new MutationObserver(() => preparar(tabla)).observe(tabla.tBodies[0], { childList: true });
+        });
+      };
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
     })();
     // Celdas con «—»: al tocarlas explican que ESPN no entregó ese dato (antes no decían nada)

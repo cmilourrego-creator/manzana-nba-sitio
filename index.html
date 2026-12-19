@@ -43,7 +43,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v151">
+  <link rel="preload" as="script" href="app.js?v=v152">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -352,6 +352,8 @@
     body.mz-cargando #util-btns { opacity: .5; pointer-events: none; }
     #card-sk .csk-f { display: flex; justify-content: space-between; } #card-sk .csk-f b { height: 22px; width: 38%; border-radius: 6px; } #card-sk .csk-f em { height: 12px; width: 24%; border-radius: 6px; align-self: center; }
     #card-sk.err { justify-content: center; align-items: center; }
+    #card-sk:not(.err) { animation: mzSkIn .18s ease-out both; } @keyframes mzSkIn { from { opacity: 0; } to { opacity: 1; } }
+    #card-sk .csk-slow { margin: -6px 0; padding: 8px 12px; border-radius: 10px; background: rgba(242,201,76,.08); border: 1px solid rgba(242,201,76,.25); text-align: center; font-size: 13px; font-weight: 700; color: var(--mz-warn, #F2C94C); }
     #card-sk .csk-err { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; max-width: 320px; }
     #card-sk .csk-err b { font-size: 17px; font-weight: 900; color: #F4F4F5; background: none; animation: none; }
     #card-sk .csk-err span { font-size: 13px; color: #A1A1AA; line-height: 1.5; }
@@ -413,8 +415,55 @@
     @media (max-width: 639px) {
       .swipe-hint { display: block; }
       .gamelog-table th, .gamelog-table td { padding: 8px 7px; }
-      .gamelog-table th:first-child, .gamelog-table td:first-child { position: sticky; left: 0; z-index: 2; background: #0B0B0D; box-shadow: 1px 0 0 #1F1F24; }
-      .gamelog-table thead th:first-child { z-index: 12; }
+    }
+    /* Fase 2 · tablas: en el celular cada fila es una tarjeta (sin deslizar); en pantallas grandes, primera columna fija y orden por columna */
+    .gamelog-table th:first-child, .gamelog-table td:first-child { position: sticky; left: 0; z-index: 2; background: #0B0B0D; box-shadow: 1px 0 0 #1F1F24; }
+    .gamelog-table thead th:first-child { z-index: 12; }
+    .mz-gl-t th[data-ord] { cursor: pointer; user-select: none; }
+    .mz-gl-t th[data-ord]:hover { color: #E4E4E7; }
+    .mz-gl-t th[data-ord]::after { content: ' ↕'; opacity: .35; font-size: 9px; }
+    .mz-gl-t th[aria-sort="descending"]::after { content: ' ↓'; opacity: 1; color: var(--mz-or, #F59E1B); }
+    .mz-gl-t th[aria-sort="ascending"]::after { content: ' ↑'; opacity: 1; color: var(--mz-or, #F59E1B); }
+    .mz-gl-t th[aria-sort="descending"], .mz-gl-t th[aria-sort="ascending"] { color: #F4F4F5; }
+    .mz-gl-t th[data-ord]:focus-visible { outline: 2px solid var(--mz-or, #F59E1B); outline-offset: -2px; }
+    @media (max-width: 639px) {
+      .swipe-hint { display: none !important; }
+      .mz-glw { border: 0 !important; border-radius: 0 !important; overflow: visible !important; }
+      .mz-cards thead { display: none; }
+      .mz-cards, .mz-cards tbody { display: block; width: 100%; background: none !important; }
+      .mz-cards tbody { display: flex; flex-direction: column; gap: 8px; }
+      .mz-cards tr { display: grid; gap: 10px 4px; padding: 10px 10px 12px; border: 1px solid #1F1F24; border-radius: 14px; background: #0E0E11; }
+      .mz-cards tr:hover { background: #121216; }
+      .mz-cards td, .mz-cards td:first-child { position: relative; display: block; padding: 18px 0 0; border: 0 !important; background: none; box-shadow: none; text-align: center; font-size: 14px; line-height: 1.2; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+      .mz-cards td::before { content: attr(data-l); position: absolute; top: 0; left: 0; right: 0; font-size: 9.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #71717A; text-decoration: none; }
+      .mz-cards td[colspan] { grid-column: 1 / -1; padding: 6px 0; }
+      .mz-cards td[colspan]::before { content: none; }
+      /* Historial: fila 1 = fecha · rival · resultado · papelera; filas 2-3 = números (rejilla de 12) */
+      .mz-gl-t tr { grid-template-columns: repeat(12, minmax(0, 1fr)); cursor: pointer; }
+      .gamelog-table.mz-gl-t td { grid-column: span 2; font-size: 14px; }
+      .gamelog-table.mz-gl-t td:nth-child(-n+3) { grid-column: span 3; padding-top: 0; align-self: center; font-size: 13px; }
+      .mz-gl-t td:nth-child(-n+3)::before { content: none; }
+      .mz-gl-t td:nth-child(1) { text-align: left; color: #A1A1AA; }
+      .gamelog-table.mz-gl-t td:nth-child(2) { font-size: 14px; }
+      .gamelog-table.mz-gl-t td:nth-child(3) { grid-column: span 4; text-align: right; }
+      .mz-gl-t td:nth-child(3) span { font-size: 11px; }
+      .gamelog-table.mz-gl-t td:last-child { grid-row: 1; grid-column: 11 / 13; display: flex; align-items: center; justify-content: flex-end; padding-top: 0; }
+      .mz-gl-t td:last-child button { width: 40px; height: 36px; margin-right: -8px; display: inline-flex; align-items: center; justify-content: center; font-size: 17px; opacity: .8; }
+      .gamelog-table.mz-gl-t td:nth-child(n+5):nth-child(-n+8) { font-size: 17px; }
+      .gamelog-table.mz-gl-t td:nth-child(n+12):nth-child(-n+13) { grid-column: span 3; }
+      .gamelog-table.mz-gl-t td[colspan] { grid-column: 1 / -1; grid-row: auto; display: block; text-align: center; }
+      /* Promedios: fila 1 = tramo + PJ; luego 10 números en 2 filas (rejilla de 12: PTS, PRA, TC% y +/- más anchos) */
+      .mz-sp tr { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+      .gamelog-table.mz-sp td { grid-column: span 2; font-size: 14px; }
+      .gamelog-table.mz-sp td:nth-child(4), .gamelog-table.mz-sp td:nth-child(7) { grid-column: span 3; font-size: 17px; }
+      .gamelog-table.mz-sp td:nth-child(11), .gamelog-table.mz-sp td:nth-child(12) { grid-column: span 3; }
+      .gamelog-table.mz-sp td:nth-child(1) { grid-column: span 9; padding-top: 0; text-align: left; align-self: center; font-size: 14px; }
+      .mz-sp td:nth-child(1)::before { content: none; }
+      .gamelog-table.mz-sp td:nth-child(2) { grid-column: span 3; padding-top: 0; text-align: right; align-self: center; font-size: 12px; }
+      .mz-sp td:nth-child(2)::before { content: none; }
+      .mz-sp td:nth-child(2)::after { content: ' PJ'; }
+      .mz-sp tr.bg-emerald-500\/5 { border-color: rgba(47,184,107,.35); }
+      @media (max-width: 380px) { .mz-sp tr { column-gap: 2px; padding-left: 8px; padding-right: 8px; } .gamelog-table.mz-sp td { font-size: 12.5px; letter-spacing: -.01em; } .gamelog-table.mz-sp td:nth-child(4), .gamelog-table.mz-sp td:nth-child(7) { font-size: 16px; } }
     }
     /* Botón para volver arriba (solo móvil, aparece al bajar) */
     #to-top { position: fixed; right: 14px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 40; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #26262B; background: rgba(21,21,24,.92); color: #F4F7FB; font-size: 20px; font-weight: 900; line-height: 1; display: none; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
@@ -2461,7 +2510,7 @@
           </div>
           <p class="swipe-hint">Desliza la tabla para ver más columnas ↔</p>
           <div class="overflow-x-auto tbl-scroll">
-            <table class="w-full text-left border-collapse gamelog-table">
+            <table class="w-full text-left border-collapse gamelog-table mz-cards mz-sp">
               <thead>
                 <tr class="bg-slate-950/60">
                   <th>Tramo / Split</th>
@@ -2525,8 +2574,8 @@
           <div id="live-player-line" class="hidden mb-3 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2"></div>
 
           <p class="swipe-hint">Desliza la tabla para ver más columnas ↔</p>
-          <div class="overflow-x-auto tbl-scroll rounded-xl border border-slate-800/80 sm:max-h-[430px] sm:overflow-y-auto">
-            <table class="w-full text-left border-collapse gamelog-table">
+          <div class="overflow-x-auto tbl-scroll mz-glw rounded-xl border border-slate-800/80 sm:max-h-[430px] sm:overflow-y-auto">
+            <table class="w-full text-left border-collapse gamelog-table mz-cards mz-gl-t">
               <thead class="sticky top-0 z-10 bg-slate-950">
                 <tr class="bg-slate-950/95">
                   <th>Fecha</th>
@@ -2571,7 +2620,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v151</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v152</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -2800,7 +2849,7 @@
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v151"></script>
+  <script src="app.js?v=v152"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
