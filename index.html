@@ -43,7 +43,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v145">
+  <link rel="preload" as="script" href="app.js?v=v146">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -256,7 +256,7 @@
       #search-wrap { flex: 1 1 100%; max-width: none; }
       #util-btns { flex: 1 1 100%; width: 100%; gap: 6px; }
       #util-btns > * { height: 40px; }
-      #toggle-label-btn, #util-btns label[for="custom-logo-upload"], #open-editor-btn { width: 40px; flex: none; justify-content: center; padding: 0; }
+      #toggle-label-btn, #util-btns label[for="custom-logo-upload"], #open-editor-btn, #share-link-btn { width: 40px; flex: none; justify-content: center; padding: 0; }
       #hl-open-btn, #download-png-btn { flex: 1 1 0; min-width: 0; justify-content: center; white-space: nowrap; padding-left: 6px; padding-right: 6px; }
       #telegram-btn { flex: 1 1 0; min-width: 0; height: 40px; padding: 0 !important; justify-content: center; }
       #x-btn { flex: none; width: 40px !important; min-width: 40px !important; height: 40px !important; padding: 0 !important; justify-content: center; }
@@ -284,7 +284,7 @@
       body:not(.welcome) #util-btns { order: 4 !important; flex: 1 1 100% !important; display: flex; flex-wrap: wrap; gap: 8px !important; }
       body:not(.welcome) #util-btns > * { height: 48px !important; border-radius: 14px !important; }
       body:not(.welcome) #hl-open-btn, body:not(.welcome) #download-png-btn { order: 1; flex: 1 1 calc(50% - 4px) !important; font-size: 14px !important; gap: 7px !important; }
-      body:not(.welcome) #toggle-label-btn, body:not(.welcome) #util-btns label[for="custom-logo-upload"], body:not(.welcome) #open-editor-btn { order: 2; flex: 1 1 0 !important; width: auto !important; gap: 7px !important; font-size: 13px !important; font-weight: 800 !important; color: #E2E8F0 !important; background: #141419 !important; border-color: #2A2A32 !important; }
+      body:not(.welcome) #toggle-label-btn, body:not(.welcome) #util-btns label[for="custom-logo-upload"], body:not(.welcome) #open-editor-btn, body:not(.welcome) #share-link-btn { order: 2; flex: 1 1 0 !important; width: auto !important; gap: 7px !important; font-size: 13px !important; font-weight: 800 !important; color: #E2E8F0 !important; background: #141419 !important; border-color: #2A2A32 !important; }
       body:not(.welcome) .ub-l { display: inline; }
       #x-btn#x-btn, #telegram-btn#telegram-btn { box-sizing: border-box !important; flex: 0 0 calc(50% - 5px) !important; max-width: calc(50% - 5px) !important; width: auto !important; min-width: 0 !important; height: var(--mz-h-sub) !important; border-radius: var(--mz-r-ctl) !important; font-size: 13.5px !important; font-weight: 800 !important; gap: 8px !important; padding: 0 8px !important; }
       #x-btn { border-color: #3A3A42 !important; }
@@ -1817,7 +1817,7 @@
   body:not(.welcome) #hl-open-btn .hl-star { color: var(--mz-or); }
   body.welcome #hl-open-btn { background: var(--mz-or) !important; color: var(--mz-or-ink) !important; box-shadow: 0 4px 14px rgba(245,158,27,.22); }
   /* Íconos de Percentil, Logo y Editar del mismo color */
-  #toggle-label-btn .mode-glyph, #util-btns label[for="custom-logo-upload"] i, #open-editor-btn i { color: var(--mz-or); }
+  #toggle-label-btn .mode-glyph, #util-btns label[for="custom-logo-upload"] i, #open-editor-btn i, #share-link-btn .mz-lk { color: var(--mz-or); }
   /* Recientes: el jugador abierto y el botón de sincronizar en naranja */
   #recent-label-badge i { color: var(--mz-or); }
   #recent-players-container button.bg-emerald-500 { background: var(--mz-or-soft); color: var(--mz-tx); border-color: var(--mz-or-line); box-shadow: none; }
@@ -1945,6 +1945,18 @@
             <i class="ph ph-sliders-horizontal text-sm text-amber-400"></i>
             <span class="ub-l">Editar</span>
             <span class="hidden sm:inline">Editar</span>
+          </button>
+
+          <!-- Enlace directo al jugador abierto (manzanabasket.com/?j=...) -->
+          <button
+            id="share-link-btn"
+            type="button"
+            title="Compartir el enlace directo a este jugador"
+            class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition"
+          >
+            <svg class="mz-lk" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4L12 18.4"/></svg>
+            <span class="ub-l">Enlace</span>
+            <span class="hidden sm:inline">Enlace</span>
           </button>
 
           <!-- Destacado de la jornada -->
@@ -2489,7 +2501,7 @@
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v145</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v146</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -2718,7 +2730,7 @@
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v145"></script>
+  <script src="app.js?v=v146"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {

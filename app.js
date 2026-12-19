@@ -510,6 +510,7 @@
     function mzCloseCard() {
       document.body.classList.add('welcome');
       try { localStorage.setItem('manzana_card_closed', '1'); } catch (e) { /* sin almacenamiento */ }
+      try { if (location.search) history.replaceState(history.state, '', location.pathname); } catch (e) { /* idem */ }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
     function pickWelcomePlayer(id, name) {
@@ -528,6 +529,7 @@
       if (!playerCardObj || !playerCardObj.firstName) return;
       try { localStorage.removeItem('manzana_card_closed'); } catch (e) { /* sin almacenamiento */ }
       exitWelcome();
+      if (playerCardObj === currentCardData) mzSetPlayerUrl();   // la dirección queda con el enlace del jugador abierto
       const copy = JSON.parse(JSON.stringify(playerCardObj));
       copy.viewedAt = Date.now();
 
@@ -6654,6 +6656,28 @@
     })();
 
     // Initialize Application on Load
+    /* ---------- ENLACE DIRECTO A CADA JUGADOR: manzanabasket.com/?j=3032977-giannis-antetokounmpo ----------
+       El número es el id de ESPN (lo que se usa para cargarlo); el nombre es solo para que el enlace se lea bien. */
+    function mzSlug(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
+    function mzPlayerLink() {
+      const c = currentCardData || {}, id = c.espnId || c.id;
+      if (!id || !/^\d+$/.test(String(id))) return '';
+      return `${location.origin}${location.pathname}?j=${id}-${mzSlug(`${c.firstName || ''} ${c.lastName || ''}`)}`;
+    }
+    function mzSetPlayerUrl() {
+      try { const u = mzPlayerLink(); if (u && u !== location.href) history.replaceState(history.state, '', u); } catch (e) { /* sin historial: no pasa nada */ }
+    }
+    function mzLinkPlayerId() {
+      const m = /^(\d{3,10})(?:-([a-z0-9-]*))?/i.exec(new URLSearchParams(location.search).get('j') || '');
+      return m ? { id: m[1], name: (m[2] || '').split('-').filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ') } : null;
+    }
+    document.getElementById('share-link-btn')?.addEventListener('click', async () => {
+      const u = mzPlayerLink(); if (!u) return;
+      const c = currentCardData || {};
+      const nombre = `${c.firstName || ''} ${c.lastName || ''}`.trim().toLowerCase().replace(/(^|\s)\S/g, (x) => x.toUpperCase());
+      if (navigator.share) { try { await navigator.share({ title: `${nombre} · Manzana NBA`, text: `${nombre}: percentiles, últimos partidos y análisis en Manzana NBA`, url: u }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+      try { await navigator.clipboard.writeText(u); setStatus('Enlace copiado: pégalo donde quieras compartirlo.'); } catch (e) { prompt('Copia este enlace:', u); }
+    });
     window.addEventListener('DOMContentLoaded', () => {
       loadRecentHistoryFromStorage();
       let cardClosed = false;
@@ -6672,7 +6696,16 @@
 
       // Jornada: abre en «Anoche» si hoy todavía no empieza ningún partido
       sbSmartStart();
-      if (recentPlayersHistory.length > 0 && !cardClosed && (currentCardData.espnId || currentCardData.id)) {
+      const enlace = mzLinkPlayerId();
+      if (!enlace && location.search.includes('j=')) { try { history.replaceState(history.state, '', location.pathname); } catch (e) { /* idem */ } }
+      if (enlace) {
+        // No se muestra el último jugador visto mientras carga el del enlace
+        if (String(currentCardData?.espnId || currentCardData?.id || '') !== enlace.id) document.body.classList.add('welcome');
+        loadLivePlayerFromESPN(enlace.id, { displayName: enlace.name }).then(() => {
+          // Quien llega por un enlace va directo a la tarjeta del jugador
+          if (String(currentCardData?.espnId || '') === enlace.id && window.scrollY < 80) setTimeout(() => document.getElementById('stat-card-capture')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 400);
+        });
+      } else if (recentPlayersHistory.length > 0 && !cardClosed && (currentCardData.espnId || currentCardData.id)) {
         syncCurrentPlayerPostGameday(currentCardData.espnId || currentCardData.id, true);
       }
       startLiveAutoRefresh();
