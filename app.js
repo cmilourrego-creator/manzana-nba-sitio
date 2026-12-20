@@ -5464,6 +5464,20 @@
       // Rumores y traspasos (los guarda el bot con su propio tipo): van aparte, solo para el chip «Rumores»
       const mzRum = d.items.filter((it) => it && (it.tipo === 'rumor' || it.tipo === 'traspaso') && it.detalle);
       d = Object.assign({}, d, { items: d.items.filter((it) => !mzNoJug(it) && !mzPropio(it) && !mzEsStats(it)).map(mzReclas), rumores: mzRum });
+      // Lista oficial de ESPN: completa a los jugadores que el canal no ha reportado (bajas largas, etc.).
+      // Se ordena por fecha junto al canal, así el reporte más reciente de cada jugador es el que se muestra.
+      try {
+        const ej = await Promise.race([get('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries'), new Promise((r) => setTimeout(() => r(null), 5000))]);
+        const PARTE = { knee: 'rodilla', ankle: 'tobillo', hamstring: 'isquiotibiales', foot: 'pie', calf: 'pantorrilla', back: 'espalda', achilles: 'tendón de Aquiles', illness: 'enfermedad', shoulder: 'hombro', toe: 'dedo del pie', groin: 'ingle', pelvis: 'pelvis', head: 'cabeza', hand: 'mano', heel: 'talón', finger: 'dedo', thumb: 'pulgar', abdomen: 'abdomen', elbow: 'codo', face: 'cara', personal: 'personal', wrist: 'muñeca', leg: 'pierna', oblique: 'oblicuo', hip: 'cadera', 'not injury related': 'motivo no médico', quadriceps: 'cuádriceps', concussion: 'conmoción', rest: 'descanso' };
+        const est = (i) => { const st = String(i.status || ''), c = String(i.shortComment || ''); if (/^out/i.test(st)) return 'baja'; if (/doubtful/i.test(st + c)) return 'dudoso'; if (/probable/i.test(st + c)) return 'probable'; return 'cuestionable'; };
+        const ex = [];
+        ((ej && ej.injuries) || []).forEach((tm) => (tm.injuries || []).forEach((i, n) => {
+          const nom = i.athlete && i.athlete.displayName; if (!nom || !i.date) return;
+          const ty = String((i.details && i.details.type) || '').toLowerCase();
+          ex.push({ id: 'e' + (i.id || n), t: i.date.length === 17 ? i.date.replace('Z', ':00Z') : i.date, tipo: 'jugador', jugador: nom, parte: PARTE[ty] || '', estado: est(i), dia: '', detalle: 'Reporte oficial (ESPN).', equipo: tm.displayName || '', k: 'e' + (i.id || n), oficial: true });
+        }));
+        if (ex.length) d = Object.assign({}, d, { items: d.items.concat(ex) });
+      } catch (e) { /* sin lista oficial: queda solo el canal */ }
       if (!d.items.length && !mzRum.length) throw new Error('sin reportes del canal');
       mzCh = { t: Date.now(), data: d };
       return d;
@@ -5893,6 +5907,7 @@
       return Date.UTC(x.getFullYear(), x.getMonth(), x.getDate());
     }
     function mzStale(it) {
+      if (it.oficial) return false;   // la lista oficial de ESPN siempre es la vigente
       const t = new Date(it.t);
       if (isNaN(t.getTime())) return false;
       const post = mzDayKey(t), today = mzDayKey(new Date()), days = (today - post) / 864e5;
@@ -6280,20 +6295,25 @@
       ov.classList.add('open'); document.body.classList.add('mz-eq-open');
       const ab = t[3];
       try {
-        const [tj, sj] = await Promise.all([
-          fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/${ab}`).then((r) => (r.ok ? r.json() : null)),
+        const [stj, sj] = await Promise.all([
+          fetch('https://site.api.espn.com/apis/v2/sports/basketball/nba/standings').then((r) => (r.ok ? r.json() : null)),
           fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/${ab}/statistics`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
         ]);
-        const tm = tj && tj.team; if (!tm) throw new Error('team');
-        const items = (tm.record && tm.record.items) || [], tot = items.find((x) => x.type === 'total') || {}, sv = (n) => { const s = (tot.stats || []).find((x) => x.name === n); return s ? s.value : null; };
-        const recOf = (ty) => (items.find((x) => x.type === ty) || {}).summary || '–';
-        const seed = sv('playoffSeed'), stk = sv('streak'), dif = sv('differential');
-        const rec = `<em>${bxEsc(tot.summary || '')}${seed ? ` · ${seed}º de su conferencia` : ''}</em>`;
+        const abs = t[2].split(' ');
+        let ent = null, conf = '';
+        ((stj && stj.children) || []).forEach((c) => ((c.standings && c.standings.entries) || []).forEach((e) => { if (!ent && abs.includes(e.team.abbreviation)) { ent = e; conf = /east/i.test(c.name) ? 'Este' : 'Oeste'; } }));
+        if (!ent) throw new Error('team');
+        const st = {}; (ent.stats || []).forEach((x) => { st[x.type || x.name] = x; });
+        const sv = (n) => { const x = st[n.toLowerCase()]; return x ? Number(x.value) : null; };
+        const recOf = (ty) => (st[ty] && st[ty].displayValue) || '–';
+        const tm = { id: ent.team.id };
+        const seed = sv('playoffSeed'), stkTxt = (st.streak && st.streak.displayValue) || '–', dif = sv('differential');
+        const rec = `<em>${bxEsc(recOf('total'))}${seed ? ` · ${seed}º del ${conf}` : ''}</em>`;
         const cats = {}; ((sj && sj.results && sj.results.stats && sj.results.stats.categories) || []).forEach((c) => (c.stats || []).forEach((s) => { const key = c.name + ':' + s.abbreviation; if (!(key in cats)) cats[key] = s.displayValue; }));
         const g = (c, a) => cats[c + ':' + a] || '–';
         const pa = sv('avgPointsAgainst');
         const tile = (v, l) => `<div class="eq-t"><b>${bxEsc(v)}</b><small>${l}</small></div>`;
-        const resumen = [tile(recOf('home'), 'Local'), tile(recOf('road'), 'Visita'), tile(stk == null ? '–' : (stk > 0 ? 'G' : 'P') + Math.abs(stk), 'Racha'), tile(dif == null ? '–' : (dif > 0 ? '+' : '') + dif.toFixed(1), 'Diferencia')].join('');
+        const resumen = [tile(recOf('home'), 'Local'), tile(recOf('road'), 'Visita'), tile(stkTxt.replace(/^W/, 'G').replace(/^L/, 'P'), 'Racha'), tile(dif == null ? '–' : (dif > 0 ? '+' : '') + dif.toFixed(1), 'Diferencia')].join('');
         const prom = [tile(g('offensive', 'PTS'), 'Puntos'), tile(pa == null ? '–' : pa.toFixed(1), 'Puntos en contra'), tile(g('general', 'REB'), 'Rebotes'), tile(g('offensive', 'AST'), 'Asistencias'), tile(g('offensive', 'FG%') + '%', 'Tiro de campo'), tile(g('offensive', '3P%') + '%', 'Triples'), tile(g('defensive', 'STL'), 'Robos'), tile(g('defensive', 'BLK'), 'Tapones'), tile(g('offensive', 'TO'), 'Pérdidas')].join('');
         const v = (p, key) => { const x = Number(p.stats && p.stats[key] && p.stats[key].valor); return isNaN(x) ? 0 : x; };
         const jug = Object.values(NBA_INDEX).filter((p, i, a) => { const x = mzTeam(p.equipo || ''); return x && x[0] === t[0] && a.findIndex((q) => q.nombre === p.nombre) === i; }).sort((a, b) => v(b, 'PTS') - v(a, 'PTS')).slice(0, 6);
