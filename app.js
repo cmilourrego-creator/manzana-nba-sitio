@@ -5960,16 +5960,16 @@
         if ((!fuera && !duda) || !it.tm || /traspas/i.test(it.parte || '')) return;
         if (playing && !playing.has(it.tm[0])) return;
         const sp = mzSeasonPlayer(it);
-        const pts = sp && sp.stats && sp.stats.PTS && sp.stats.PTS.valor;
-        if (typeof pts !== 'number' || !(sp.pj > 0)) return;
+        const pts0 = sp && sp.stats && sp.stats.PTS && sp.stats.PTS.valor;
+        const pts = typeof pts0 === 'number' && sp.pj > 0 ? pts0 : 0;   // sin minutos esta temporada: cuenta como baja, pero sin peso en puntos
         const dRep = ny(it.t);
-        if ((sp.juegos || []).some((g) => g.f > dRep)) return;   // jugó después del reporte: ya volvió
+        if (sp && (sp.juegos || []).some((g) => g.f > dRep)) return;   // jugó después del reporte: ya volvió
         const e = eq[it.tm[0]] || (eq[it.tm[0]] = { tm: it.tm, f: 0, d: 0, min: 0, js: [] });
         if (fuera) e.f += pts; else e.d += pts;
-        e.min += sp.min || 0;
-        e.js.push({ n: sp.nombre, pts, fuera, ab: sp.equipo });
+        e.min += (sp && sp.min) || 0;
+        e.js.push({ n: (sp && sp.nombre) || it.jugador, pts, fuera, ab: (sp && sp.equipo) || '' });
       });
-      return Object.values(eq).filter((e) => e.f + e.d >= 1).sort((a, b) => (b.f + b.d) - (a.f + a.d) || b.f - a.f);
+      return Object.values(eq).filter((e) => e.f + e.d >= 1 || e.js.length).sort((a, b) => (b.f + b.d) - (a.f + a.d) || b.f - a.f);
     }
     // Modo de mostrar «Bajas que pesan»: 'partido' (en la cabecera de cada partido / equipo) o 'chip' (filtro propio). En prueba.
     const mzPesoModo = 'partido';   // «Bajas que pesan» va dentro de cada partido (el ranking completo queda para un chip, hoy apagado)
@@ -5982,7 +5982,7 @@
         const tot = e ? e.f + e.d : 0;
         const cls = !e ? 'z' : e.f >= e.d ? 'f' : 'd';
         const quien = e ? e.js.slice().sort((a, b) => b.pts - a.pts).slice(0, 2).map((j) => j.n.split(' ').slice(1).join(' ') || j.n).join(', ') : 'completo';
-        return `<span class="mzw-gp ${cls}">${mzTeamLogo(t, 'mzw-pl')}<b>${bxEsc(mzAb(t))}</b><strong>${e ? '−' + mzF1(tot) + '<small> pts</small>' : 'sin bajas'}</strong><em>${bxEsc(quien)}</em></span>`;
+        return `<span class="mzw-gp ${cls}">${mzTeamLogo(t, 'mzw-pl')}<b>${bxEsc(mzAb(t))}</b><strong>${!e ? 'sin bajas' : tot >= 0.1 ? '−' + mzF1(tot) + '<small> pts</small>' : e.js.length + (e.js.length === 1 ? ' baja' : ' bajas')}</strong><em>${bxEsc(quien)}</em></span>`;
       }).join('')}</div>`;
     }
     function mzBajasPesoHtml(arr, playing) {
