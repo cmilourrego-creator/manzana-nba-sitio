@@ -43,7 +43,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v162">
+  <link rel="preload" as="script" href="app.js?v=v163">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -1028,7 +1028,7 @@
     .mzf-brand b { display: block; font: 400 17px 'Archivo Black', sans-serif; color: #fff; letter-spacing: .01em; }
     .mzf-brand b span { color: #F59E1B; }
     .mzf-brand small { display: block; font-size: 11.5px; font-weight: 600; color: #93A1BC; }
-    .mzf-soc { display: grid; grid-template-columns: 1fr 1fr; gap: var(--mz-gap); max-width: 420px; margin: 0 auto; }
+    .mzf-soc { display: grid; grid-template-columns: 1fr 1fr; gap: var(--mz-gap); width: 100%; max-width: 420px; margin: 0 auto; }
     .mzf-soc a { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: var(--mz-h-sub); padding: 0 10px; border-radius: var(--mz-r-ctl); font-size: 13px; font-weight: 800; color: #fff; text-decoration: none; box-sizing: border-box; }
     .mzf-soc a.x { grid-column: 1 / -1; }
     .mzf-soc a.tg { background: #1A78A8; box-shadow: 0 4px 14px rgba(34,158,217,.3); }
@@ -2047,6 +2047,14 @@ section.bg-slate-950\/90{background:transparent !important;border-color:#1A1D24 
 .sb-d:not(.on){color:#C9D0DC !important;}
 #search-wrap .ph-magnifying-glass{color:#34D399 !important;} #player-search-input{background:#1C212B !important;}
 
+/* Cabecera en celular: sin fila X/Telegram; Telegram como botón cuadrado a la derecha del buscador, misma altura (redes completas quedan al final) */
+@media (max-width: 639px) {
+  #x-btn#x-btn#x-btn { display: none !important; }
+  #search-wrap#search-wrap#search-wrap { order: 1 !important; flex: 0 0 calc(100% - 62px) !important; width: calc(100% - 62px) !important; min-width: 0 !important; max-width: none !important; }
+  #telegram-btn#telegram-btn#telegram-btn { order: 2 !important; flex: 0 0 52px !important; width: 52px !important; max-width: 52px !important; min-width: 52px !important; height: 52px !important; padding: 0 !important; margin: 0 !important; border-radius: var(--mz-r-ctl) !important; justify-content: center; gap: 0 !important; }
+  #telegram-btn#telegram-btn#telegram-btn > span { display: none !important; }
+  #telegram-btn#telegram-btn#telegram-btn svg { width: 22px; height: 22px; }
+}
 </style>
   <!-- Estilos Tailwind compilados (antes se generaban en el navegador con cdn.tailwindcss.com). Regenerar si se agregan clases nuevas: ver README -->
   <link rel="stylesheet" href="tailwind.css?v=91" />
@@ -2725,14 +2733,14 @@ section.bg-slate-950\/90{background:transparent !important;border-color:#1A1D24 
     <div class="mzf-in">
       <div class="mzf-brand"><img src="icon-192.png" alt="" width="40" height="40"><div><b>MANZANA <span>NBA</span></b><small>Estadísticas, percentiles y lesiones de la NBA en español</small></div></div>
       <div class="mzf-soc">
-        <a href="https://t.me/manzana_nba_reportinjury" target="_blank" rel="noopener" class="tg"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.78 15.17l-.4 4.16c.57 0 .82-.25 1.12-.54l2.69-2.57 5.57 4.08c1.02.57 1.74.27 2-.94l3.62-16.97c.33-1.5-.54-2.08-1.53-1.72L1.57 10.9C.1 11.48.12 12.3 1.32 12.67l5.46 1.7 12.67-8c.6-.4 1.14-.18.69.22"/></svg>Canal de Telegram</a>
+        <a href="https://t.me/manzana_nba_reportinjury" target="_blank" rel="noopener" class="tg" title="Canal de Telegram: lesiones y resultados"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.78 15.17l-.4 4.16c.57 0 .82-.25 1.12-.54l2.69-2.57 5.57 4.08c1.02.57 1.74.27 2-.94l3.62-16.97c.33-1.5-.54-2.08-1.53-1.72L1.57 10.9C.1 11.48.12 12.3 1.32 12.67l5.46 1.7 12.67-8c.6-.4 1.14-.18.69.22"/></svg>Canal</a>
         <a href="https://t.me/manzana_nba_comunidad" target="_blank" rel="noopener" class="tgc" title="Comunidad de Telegram: debate y encuestas de la NBA"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.78 15.17l-.4 4.16c.57 0 .82-.25 1.12-.54l2.69-2.57 5.57 4.08c1.02.57 1.74.27 2-.94l3.62-16.97c.33-1.5-.54-2.08-1.53-1.72L1.57 10.9C.1 11.48.12 12.3 1.32 12.67l5.46 1.7 12.67-8c.6-.4 1.14-.18.69.22"/></svg>Comunidad</a>
         <a href="https://x.com/manzanaNBA" target="_blank" rel="noopener" class="x"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 2H22l-7.4 8.5L23 22h-6.8l-5.3-6.9L4.8 22H1.7l7.9-9.1L1 2h7l4.8 6.3L18.9 2zm-1.2 18h1.9L7.4 3.9H5.4L17.7 20z"/></svg>@manzanaNBA</a>
       </div>
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v162</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v163</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -2961,7 +2969,7 @@ section.bg-slate-950\/90{background:transparent !important;border-color:#1A1D24 
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v162"></script>
+  <script src="app.js?v=v163"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
