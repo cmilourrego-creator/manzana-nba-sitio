@@ -4001,7 +4001,7 @@
         const vistos = new Set(filas.map((f) => nbaNorm(f.n)));
         const extra = (espn || []).filter((e) => !vistos.has(nbaNorm(e.displayName))).slice(0, 5);
         (espn || []).forEach((e) => { const f = filas.find((x) => nbaNorm(x.n) === nbaNorm(e.displayName)); if (f) { f.id = f.id || e.id; f.pos = f.pos || e.pos; } });
-        if (!filas.length && !extra.length) {
+        if (!filas.length && !extra.length && !mzBuscarEquipos(q).length) {
           dropdown.innerHTML = final
             ? `<div class="mzsh-vacio">No encontramos jugadores para «${esc(q)}». Revisa el nombre o prueba solo con el apellido.</div>`
             : `<div class="mzsh-vacio"><i class="ph ph-spinner animate-spin"></i> Buscando «${esc(q)}»…</div>`;
@@ -4018,7 +4018,9 @@
           return `<div class="mzsh-w"><button type="button" class="mzsh-r mzsh-q" data-k="${k}">${img ? `<img src="${esc(img)}" alt="" onerror="this.style.visibility='hidden'">` : `<i class="mzsh-av">${esc((f.n.match(/\b\w/g) || []).slice(0, 2).join(''))}</i>`}<span><b>${esc(f.n)}</b><small>${esc(sub)}${nums ? `<em>${nums}</em>` : ''}</small></span>${ls ? `<s class="mzsh-les ${ls[1]}" title="Reporte del canal">${esc(ls[0])}</s>` : ''}</button>${pre ? `<button type="button" class="mzsh-pre" data-pre="${k}" title="Datos guardados de este jugador">Guardado</button>` : ''}</div>`;
         };
         const todos = [...filas, ...extra.map((e) => ({ n: e.displayName, tm: e.tm, p: NBA_INDEX[nbaNorm(e.displayName)] || null, id: e.id, pos: e.pos, typo: false }))];
-        let h = filas.length ? `<div class="mzsh-t">${exacto ? 'Jugadores' : '¿Quisiste decir…?'}</div>` + filas.map((f, k) => fila(f, k)).join('') : '';
+        const eqs = mzBuscarEquipos(q);
+        const eqH = eqs.length ? '<div class="mzsh-t">Equipos</div>' + eqs.map((t) => `<div class="mzsh-w"><button type="button" class="mzsh-r mzsh-eq" data-eq="${esc(t[0])}"><img class="lg" src="${esc(mzLgUrl(t[3], 80))}" alt=""><span><b>${esc(mzEqNombre(t))}</b><small>Estadísticas del equipo</small></span></button></div>`).join('') : '';
+        let h = eqH + (filas.length ? `<div class="mzsh-t">${exacto ? 'Jugadores' : '¿Quisiste decir…?'}</div>` + filas.map((f, k) => fila(f, k)).join('') : '');
         if (extra.length) h += `<div class="mzsh-t">${filas.length ? 'Más resultados de ESPN' : 'Resultados de ESPN'}</div>` + extra.map((e, k) => fila(todos[filas.length + k], filas.length + k)).join('');
         if (!final) h += '<div class="mzsh-mas"><i class="ph ph-spinner animate-spin"></i> Buscando más en ESPN…</div>';
         dropdown.innerHTML = h; dropdown.classList.remove('hidden'); mzSearchFit();
@@ -4055,6 +4057,7 @@
     }
     async function mzBusqAbrirNombre(n) { const x = await mzEspnFicha(n); if (x && x.id) loadLivePlayerFromESPN(x.id, { id: x.id, displayName: n }); else mzCardLoading('error', n, () => mzBusqAbrirNombre(n)); }
     dropdown.addEventListener('click', (e) => {
+      const eq = e.target.closest('.mzsh-eq'); if (eq) { dropdown.classList.add('hidden'); searchInput.value = ''; searchInput.blur(); mzEquipoAbrir(eq.dataset.eq); return; }
       const pr = e.target.closest('[data-pre]'); if (pr) { mzBusqAbrir(Number(pr.dataset.pre), true); return; }
       const r = e.target.closest('.mzsh-q'); if (!r) return;
       mzBusqAbrir(Number(r.dataset.k), false);
@@ -4145,6 +4148,8 @@
         clearTimeout(searchTimeout);
         const sel = dropdown.querySelector('.mzsh-q.act');
         if (sel && !dropdown.classList.contains('hidden')) { mzBusqAbrir(Number(sel.dataset.k), false); return; }
+        const eq1 = !dropdown.classList.contains('hidden') && dropdown.querySelector('.mzsh-eq');
+        if (eq1 && !dropdown.querySelector('.mzsh-q')) { eq1.click(); return; }
         triggerSearch();
       }
     });
@@ -6254,6 +6259,53 @@
       }).catch(() => { box.innerHTML = '<div class="mz-empty">No pudimos cargar las posiciones ahora.<br><button type="button" class="mz-mini mz-retry" onclick="mzRetryHub()">↻ Reintentar</button></div>'; });
     }
     const mzCalCache = {};
+    /* ---------------- FICHA DE EQUIPO (desde el buscador) ---------------- */
+    const MZ_CIUDAD = { hawks: 'atlanta', celtics: 'boston', nets: 'brooklyn', hornets: 'charlotte', bulls: 'chicago', cavaliers: 'cleveland', mavericks: 'dallas', nuggets: 'denver', pistons: 'detroit', warriors: 'golden state', rockets: 'houston', pacers: 'indiana', clippers: 'los angeles clippers', lakers: 'los angeles lakers', grizzlies: 'memphis', heat: 'miami', bucks: 'milwaukee', timberwolves: 'minnesota', pelicans: 'new orleans', knicks: 'new york', thunder: 'oklahoma city', magic: 'orlando', '76ers': 'philadelphia filadelfia', suns: 'phoenix', blazers: 'portland', kings: 'sacramento', spurs: 'san antonio', raptors: 'toronto', jazz: 'utah', wizards: 'washington' };
+    function mzBuscarEquipos(q) {
+      const qn = nbaNorm(q).trim(); if (qn.length < 2) return [];
+      return MZ_TEAMS.filter((t) => {
+        const ws = [t[0], nbaNorm(t[1]), ...t[2].toLowerCase().split(' '), ...(MZ_CIUDAD[t[0]] || '').split(' ')];
+        const full = (MZ_CIUDAD[t[0]] || '') + ' ' + nbaNorm(t[1]);
+        return ws.some((w) => w && w.startsWith(qn)) || (qn.length >= 4 && full.includes(qn)) || MZ_TEAM_ALIAS[qn] === t[0];
+      }).slice(0, 3);
+    }
+    function mzEqNombre(t) { const c = (MZ_CIUDAD[t[0]] || '').replace(/ (clippers|lakers)$/, '').replace(' filadelfia', ''); return c.replace(/\b\w/g, (m) => m.toUpperCase()).replace('Los Angeles', 'Los Ángeles') + ' ' + t[1]; }
+    async function mzEquipoAbrir(k) {
+      const t = MZ_TEAM_BY[k]; if (!t) return;
+      let ov = document.getElementById('mz-eq');
+      if (!ov) { ov = document.createElement('div'); ov.id = 'mz-eq'; ov.onclick = (e) => { if (e.target === ov) mzEquipoCerrar(); }; document.body.appendChild(ov); }
+      const col = (CX_COL[t[0]] || ['#1F2937'])[0];
+      const head = (rec) => `<div class="eq-hero" style="background:linear-gradient(120deg,${col},${mlMix(col, 40, '#0B0D11')})"><img class="eq-wm" src="${mzLgUrl(t[3], 200)}" alt=""><button type="button" class="eq-x" onclick="mzEquipoCerrar()" aria-label="Cerrar">×</button><img class="eq-lg" src="${mzLgUrl(t[3], 200)}" alt=""><div class="eq-n"><small>${bxEsc(t[2].split(' ')[0])}</small><b>${bxEsc(mzEqNombre(t))}</b>${rec || ''}</div></div>`;
+      ov.innerHTML = `<div class="eq-in">${head('<em>Cargando…</em>')}<div class="eq-body">${mzSk('Cargando estadísticas…', 4)}</div></div>`;
+      ov.classList.add('open'); document.body.classList.add('mz-eq-open');
+      const ab = t[3];
+      try {
+        const [tj, sj] = await Promise.all([
+          fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/${ab}`).then((r) => (r.ok ? r.json() : null)),
+          fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/${ab}/statistics`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        ]);
+        const tm = tj && tj.team; if (!tm) throw new Error('team');
+        const items = (tm.record && tm.record.items) || [], tot = items.find((x) => x.type === 'total') || {}, sv = (n) => { const s = (tot.stats || []).find((x) => x.name === n); return s ? s.value : null; };
+        const recOf = (ty) => (items.find((x) => x.type === ty) || {}).summary || '–';
+        const seed = sv('playoffSeed'), stk = sv('streak'), dif = sv('differential');
+        const rec = `<em>${bxEsc(tot.summary || '')}${seed ? ` · ${seed}º de su conferencia` : ''}</em>`;
+        const cats = {}; ((sj && sj.results && sj.results.stats && sj.results.stats.categories) || []).forEach((c) => (c.stats || []).forEach((s) => { const key = c.name + ':' + s.abbreviation; if (!(key in cats)) cats[key] = s.displayValue; }));
+        const g = (c, a) => cats[c + ':' + a] || '–';
+        const pa = sv('avgPointsAgainst');
+        const tile = (v, l) => `<div class="eq-t"><b>${bxEsc(v)}</b><small>${l}</small></div>`;
+        const resumen = [tile(recOf('home'), 'Local'), tile(recOf('road'), 'Visita'), tile(stk == null ? '–' : (stk > 0 ? 'G' : 'P') + Math.abs(stk), 'Racha'), tile(dif == null ? '–' : (dif > 0 ? '+' : '') + dif.toFixed(1), 'Diferencia')].join('');
+        const prom = [tile(g('offensive', 'PTS'), 'Puntos'), tile(pa == null ? '–' : pa.toFixed(1), 'Puntos en contra'), tile(g('general', 'REB'), 'Rebotes'), tile(g('offensive', 'AST'), 'Asistencias'), tile(g('offensive', 'FG%') + '%', 'Tiro de campo'), tile(g('offensive', '3P%') + '%', 'Triples'), tile(g('defensive', 'STL'), 'Robos'), tile(g('defensive', 'BLK'), 'Tapones'), tile(g('offensive', 'TO'), 'Pérdidas')].join('');
+        const v = (p, key) => { const x = Number(p.stats && p.stats[key] && p.stats[key].valor); return isNaN(x) ? 0 : x; };
+        const jug = Object.values(NBA_INDEX).filter((p, i, a) => { const x = mzTeam(p.equipo || ''); return x && x[0] === t[0] && a.findIndex((q) => q.nombre === p.nombre) === i; }).sort((a, b) => v(b, 'PTS') - v(a, 'PTS')).slice(0, 6);
+        const lid = jug.map((p) => `<button type="button" class="eq-p" onclick="mzEquipoCerrar();mzBusqAbrirNombre('${bxEsc(p.nombre).replace(/'/g, '&#39;')}')"><span><b>${bxEsc(p.nombre)}</b><small>${p.pj} PJ · ${p.min} min</small></span><em><i>${v(p, 'PTS').toFixed(1)}</i><u>PTS</u> ${v(p, 'REB').toFixed(1)}<u>REB</u> ${v(p, 'AST').toFixed(1)}<u>AST</u></em></button>`).join('');
+        ov.querySelector('.eq-in').innerHTML = `${head(rec)}<div class="eq-body"><div class="eq-g4">${resumen}</div><div class="eq-h">Promedios por partido</div><div class="eq-g3">${prom}</div>${lid ? `<div class="eq-h">Jugadores del equipo</div><div class="eq-ps">${lid}</div>` : ''}<div class="eq-h">Calendario</div><div class="mzp-r eq-hid"></div><div class="mzp-cal" hidden></div><p class="mz-hint">Fuente: ESPN y NBA.com. Toca un jugador para ver su tarjeta.</p></div>`;
+        mzToggleCal(tm.id, ov.querySelector('.eq-hid'));
+      } catch (e) {
+        ov.querySelector('.eq-body').innerHTML = '<div class="mz-empty">No pudimos cargar el equipo ahora. Inténtalo de nuevo en un momento.</div>';
+      }
+    }
+    function mzEquipoCerrar() { const ov = document.getElementById('mz-eq'); if (ov) ov.classList.remove('open'); document.body.classList.remove('mz-eq-open'); }
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') mzEquipoCerrar(); });
     async function mzToggleCal(id, row) {
       const panel = row.nextElementSibling;
       if (!panel || !panel.classList.contains('mzp-cal')) return;
