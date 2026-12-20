@@ -1850,7 +1850,7 @@
         if (dateLabel) {
           const dDif = Math.round((new Date(currentScoreboardDate).setHours(12, 0, 0, 0) - new Date().setHours(12, 0, 0, 0)) / 86400000);
           const dPre = dDif === 0 ? 'Hoy · ' : dDif === -1 ? 'Anoche · ' : dDif === 1 ? 'Mañana · ' : '';
-          dateLabel.textContent = `${dPre}${currentScoreboardDate.toLocaleDateString('es-ES', dPre ? { day: 'numeric', month: 'short' } : { weekday: 'short', day: '2-digit', month: 'short' }).replace(/\./g, '')} · ${events.length} ${events.length === 1 ? 'partido' : 'partidos'}`;
+          dateLabel.textContent = `${dPre}${dPre ? '' : currentScoreboardDate.toLocaleDateString('es-ES', { weekday: 'short', day: '2-digit', month: 'short' }).replace(/\./g, '') + ' · '}${events.length} ${events.length === 1 ? 'partido' : 'partidos'}`;
         }
         sbMarkTab();
         document.getElementById('sb-live-dot')?.classList.toggle('on', scoreboardHasLive);
@@ -5293,7 +5293,7 @@
       const f = mzFavGet();
       el.hidden = !f.length;
       const add = document.getElementById('mzfav-add'); if (add) add.hidden = f.length > 0;
-      el.innerHTML = `<button type="button" class="mzfav-h" onclick="mzFavOpen()" aria-label="Mis equipos"><span class="t1">★<em>${f.length}/${MZ_FAV_MAX}</em></span><span class="t2">Mis equipos</span></button>` + f.map((t) => `<button type="button" class="mzfav-c" data-k="${bxEsc(t.k)}" onclick="mzFavGo('${bxEsc(t.k)}')"><img src="https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/${bxEsc(t.lg)}.png&w=80&h=80" width="30" height="30" alt="" onerror="this.style.visibility='hidden'"><span><b>${bxEsc(t.ab)}</b><small>·</small></span></button>`).join('');
+      el.innerHTML = f.map((t) => `<button type="button" class="mzfav-c" data-k="${bxEsc(t.k)}" onclick="mzFavGo('${bxEsc(t.k)}')"><img src="https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/${bxEsc(t.lg)}.png&w=80&h=80" width="30" height="30" alt="" onerror="this.style.visibility='hidden'"><span><b>${bxEsc(t.ab)}</b><small>·</small></span></button>`).join('') + `<button type="button" class="mzfav-h mzfav-ed" onclick="mzFavOpen()" aria-label="Editar mis equipos (${f.length}/${MZ_FAV_MAX})"><span class="t1">★</span><span class="t2">Editar</span></button>`;
       mzFavMore(el);
     }
     // Aviso visual: si hay más equipos a la derecha, la franja se desvanece al borde
@@ -5361,7 +5361,10 @@
         }
         const sm = b.querySelector('small'); if (sm) sm.textContent = txt;
         if (cls) b.classList.add(cls);
+        b.hidden = txt === 'Sin partido';   // solo los favoritos que juegan ese día
       });
+      el.classList.toggle('none', !el.querySelector('.mzfav-c:not([hidden])'));
+      mzFavMore(el);
     }
     function mzFavGo(k) {
       const c = [...document.querySelectorAll('#scoreboard-games-strip .sbc')].find((x) => (x.dataset.tm || '').split(' ').includes(k));

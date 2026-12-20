@@ -43,7 +43,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v163">
+  <link rel="preload" as="script" href="app.js?v=v164">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -813,6 +813,9 @@
     .mzfav-h { position: sticky; left: 0; z-index: 2; flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; min-height: var(--mz-h-main); padding: 4px 11px; border-radius: var(--mz-r-ctl); background: linear-gradient(135deg, #F7D56A, #E3A90B); border: 1px solid #FDE68A; color: #1A1400; cursor: pointer; box-shadow: 8px 0 8px -2px #000; }
     .mzfav-h .t1 { font-size: 14px; font-weight: 800; line-height: 1; color: #1A1400; } .mzfav-h .t1 em { font-style: normal; font-size: 11px; color: #4A3A00; margin-left: 5px; font-weight: 800; }
     .mzfav-h .t2 { font-size: 10.5px; font-weight: 800; color: #1A1400; line-height: 1.1; white-space: nowrap; }
+    .mzfav.none, .mzfav-c[hidden] { display: none !important; }
+    .mzfav-h.mzfav-ed { position: static; flex: 0 0 64px; align-items: center; padding: 4px 8px; }
+    .mzfav-ed .t1 { font-size: 19px; } .mzfav-ed .t2 { font-size: 10.5px; }
     .mzfav.more { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent); }
     .mzfav-e { flex: 0 0 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: var(--mz-h-main); border-radius: 12px; background: #0E0E11; border: 1px dashed #3A3A42; color: #F2C94C; cursor: pointer; }
     .mzfav-e span { font-size: 16px; line-height: 1; } .mzfav-e small { font-size: 10px; font-weight: 700; color: #A3A3AC; }
@@ -2053,7 +2056,9 @@ section.bg-slate-950\/90{background:transparent !important;border-color:#1A1D24 
   #search-wrap#search-wrap#search-wrap { order: 1 !important; flex: 0 0 calc(100% - 62px) !important; width: calc(100% - 62px) !important; min-width: 0 !important; max-width: none !important; }
   #telegram-btn#telegram-btn#telegram-btn { order: 2 !important; flex: 0 0 52px !important; width: 52px !important; max-width: 52px !important; min-width: 52px !important; height: 52px !important; padding: 0 !important; margin: 0 !important; border-radius: var(--mz-r-ctl) !important; justify-content: center; gap: 0 !important; }
   #telegram-btn#telegram-btn#telegram-btn > span { display: none !important; }
-  #telegram-btn#telegram-btn#telegram-btn svg { width: 22px; height: 22px; }
+  #telegram-btn#telegram-btn#telegram-btn { flex-direction: column; gap: 3px !important; background: linear-gradient(160deg, #2AABEE, #1C8ACB) !important; border: 1px solid rgba(255,255,255,.22) !important; color: #fff !important; box-shadow: 0 6px 18px rgba(42,171,238,.35) !important; }
+  #telegram-btn#telegram-btn#telegram-btn svg { width: 21px; height: 21px; color: #fff !important; margin-left: -2px; }
+  #telegram-btn#telegram-btn#telegram-btn::after { content: "Canal"; font-size: 9.5px; font-weight: 800; letter-spacing: .03em; line-height: 1; color: #fff; }
 }
 </style>
   <!-- Estilos Tailwind compilados (antes se generaban en el navegador con cdn.tailwindcss.com). Regenerar si se agregan clases nuevas: ver README -->
@@ -2315,7 +2320,7 @@ section.bg-slate-950\/90{background:transparent !important;border-color:#1A1D24 
           var f = JSON.parse(localStorage.getItem('manzana_favs_v1') || '[]'), el = document.getElementById('mzfav-strip');
           if (!el || !f.length) return;
           document.getElementById('mzfav-add').hidden = true;
-          el.innerHTML = '<button type="button" class="mzfav-h" onclick="mzFavOpen()" aria-label="Mis equipos"><span class="t1">★<em>' + f.length + '/10</em></span><span class="t2">Mis equipos</span></button>' + f.map(function (t) { return '<button type="button" class="mzfav-c" data-k="' + t.k + '"><img src="https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/' + t.lg + '.png&w=80&h=80" width="30" height="30" alt="" onerror="this.style.visibility=\'hidden\'"><span><b>' + t.ab + '</b><small>&middot;</small></span></button>'; }).join('');
+          el.innerHTML = f.map(function (t) { return '<button type="button" class="mzfav-c" data-k="' + t.k + '"><img src="https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/' + t.lg + '.png&w=80&h=80" width="30" height="30" alt="" onerror="this.style.visibility=\'hidden\'"><span><b>' + t.ab + '</b><small>&middot;</small></span></button>'; }).join('') + '<button type="button" class="mzfav-h mzfav-ed" onclick="mzFavOpen()" aria-label="Editar mis equipos"><span class="t1">★</span><span class="t2">Editar</span></button>';
           el.hidden = false;
         } catch (e) {}
       })();
@@ -2740,7 +2745,7 @@ section.bg-slate-950\/90{background:transparent !important;border-color:#1A1D24 
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v163</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v164</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -2969,7 +2974,7 @@ section.bg-slate-950\/90{background:transparent !important;border-color:#1A1D24 
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v163"></script>
+  <script src="app.js?v=v164"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
