@@ -43,7 +43,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v161">
+  <link rel="preload" as="script" href="app.js?v=v162">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -1000,6 +1000,12 @@
     #welcome-panel .wlp .wlp-rk { position: absolute; left: 3px; top: 3px; z-index: 2; min-width: 19px; height: 19px; padding: 0 4px; border-radius: 99px; background: #F2C94C; color: #1a1200; font: 900 10.5px/19px Inter, sans-serif; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,.45); }
     #welcome-panel .wlp .wlp-n em { font-style: normal; font-size: 10px; font-weight: 700; color: rgba(255,255,255,.7); white-space: nowrap; margin-top: 2px; }
     #welcome-panel .wlp .wlp-n em i { font-style: normal; color: #fff; font-weight: 900; }
+    #welcome-panel .wlp .wlp-n em u { text-decoration: none; font-size: 7px; font-weight: 800; color: rgba(255,255,255,.55); margin: 0 2.5px 0 1px; }
+    #welcome-panel .wlp .wlp-n em u:last-child { margin-right: 0; }
+    @media (max-width: 389px) { #welcome-panel .wl-chips button.wlp { gap: 6px; padding: 0 6px 0 7px; } #welcome-panel .wlp .wlp-ph { width: 36px; height: 36px; } #welcome-panel .wlp .wlp-n em { font-size: 9px; } #welcome-panel .wlp .wlp-n em u { font-size: 6.5px; margin: 0 2px 0 .5px; } }
+    #mz-tabbar .tbc { position: relative; }
+    #mz-tabbar .tbc .mz-dot { top: -4px; right: -6px; min-width: 15px; height: 15px; padding: 0 3px; font-size: 9px; line-height: 11px; }
+    @media (max-width: 1023px) { #mz-tabbar { padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important; } }
     body.welcome.wl-closed #welcome-panel.mvp::before { content: 'Carrera al MVP · índice Manzana'; }
     body.welcome:not(.wl-closed) #welcome-panel.mvp .wl-chips::before { content: 'Carrera al MVP · índice Manzana'; grid-column: 1 / -1; margin: 4px 0 2px; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #93A1BC; }
     #welcome-panel.mvp .wl-chips::after { content: 'Puntos / rebotes / asistencias por partido · índice propio con datos de NBA.com'; grid-column: 1 / -1; font-size: 10px; font-weight: 600; color: #6B7689; margin-top: 2px; }
@@ -2726,7 +2732,7 @@ section.bg-slate-950\/90{background:transparent !important;border-color:#1A1D24 
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v161</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v162</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -2955,7 +2961,7 @@ section.bg-slate-950\/90{background:transparent !important;border-color:#1A1D24 
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v161"></script>
+  <script src="app.js?v=v162"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {

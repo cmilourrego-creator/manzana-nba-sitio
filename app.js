@@ -883,7 +883,7 @@
       const tbd = document.getElementById('tb-data-txt');
       if (!tbd || !mzFreshT) return;
       const abs = mzFreshT.toLocaleString('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-      tbd.innerHTML = `ESPN · NBA.com · Actualizado <b>${mzHace(mzFreshT)}</b>`;
+      tbd.innerHTML = `Estadísticas de temporada: <b>${mzHace(mzFreshT)}</b>`;
       tbd.parentElement.title = `Estadísticas de la temporada actualizadas el ${abs}`;
     }
     setInterval(() => { try { mzFreshPaint(); } catch (e) { /* nada */ } }, 60000);
@@ -922,7 +922,7 @@
         const parts = p.nombre.split(' '), c = ttColor(p.equipo);
         const last = parts.slice(1).join(' ') || p.nombre;
         const fs = last.length > 12 ? 'font-size:12px;white-space:normal;line-height:1.1' : last.length > 9 ? 'font-size:13.5px' : '';
-        return `<button type="button" class="wlp" data-tm="${bxEsc(p.equipo)}" style="--tcx:${mlMix(c, 92, '#121620')};--tcx2:${mlMix(c, 45, '#121620')}" onclick="pickWelcomePlayer('${ids[i]}','${bxEsc(p.nombre).replace(/'/g, '&#39;')}')">${mzWmSm(p.equipo, 'wlp-wm', 160)}<span class="wlp-rk">${i + 1}</span><img class="wlp-ph" src="https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${ids[i]}.png&w=110&h=80" alt="" loading="lazy" onerror="this.onerror=null;this.src='https://a.espncdn.com/i/headshots/nba/players/full/${ids[i]}.png'"><span class="wlp-n"><small>${bxEsc(parts[0])}</small><b style="${fs}">${bxEsc(last)}</b><em title="Puntos / rebotes / asistencias por partido"><i>${f1(p, 'PTS')}</i> / ${f1(p, 'REB')} / ${f1(p, 'AST')}</em></span></button>`;
+        return `<button type="button" class="wlp" data-tm="${bxEsc(p.equipo)}" style="--tcx:${mlMix(c, 92, '#121620')};--tcx2:${mlMix(c, 45, '#121620')}" onclick="pickWelcomePlayer('${ids[i]}','${bxEsc(p.nombre).replace(/'/g, '&#39;')}')">${mzWmSm(p.equipo, 'wlp-wm', 160)}<span class="wlp-rk">${i + 1}</span><img class="wlp-ph" src="https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${ids[i]}.png&w=110&h=80" alt="" loading="lazy" onerror="this.onerror=null;this.src='https://a.espncdn.com/i/headshots/nba/players/full/${ids[i]}.png'"><span class="wlp-n"><small>${bxEsc(parts[0])}</small><b style="${fs}">${bxEsc(last)}</b><em title="Puntos / rebotes / asistencias por partido"><i>${f1(p, 'PTS')}</i><u>PTS</u> ${f1(p, 'REB')}<u>REB</u> ${f1(p, 'AST')}<u>AST</u></em></span></button>`;
       }).join('');
       document.getElementById('welcome-panel')?.classList.add('mvp');
     }
@@ -1848,7 +1848,9 @@
         try { mzFavPaint(events); } catch (e) { /* favoritos: no debe afectar a la jornada */ }
         scoreboardHasLive = events.some((ev) => ev.status?.type?.state === 'in');
         if (dateLabel) {
-          dateLabel.textContent = `${currentScoreboardDate.toLocaleDateString('es-ES', { weekday: 'short', day: '2-digit', month: 'short' }).replace(/\./g, '')} · ${events.length} ${events.length === 1 ? 'partido' : 'partidos'}`;
+          const dDif = Math.round((new Date(currentScoreboardDate).setHours(12, 0, 0, 0) - new Date().setHours(12, 0, 0, 0)) / 86400000);
+          const dPre = dDif === 0 ? 'Hoy · ' : dDif === -1 ? 'Anoche · ' : dDif === 1 ? 'Mañana · ' : '';
+          dateLabel.textContent = `${dPre}${currentScoreboardDate.toLocaleDateString('es-ES', dPre ? { day: 'numeric', month: 'short' } : { weekday: 'short', day: '2-digit', month: 'short' }).replace(/\./g, '')} · ${events.length} ${events.length === 1 ? 'partido' : 'partidos'}`;
         }
         sbMarkTab();
         document.getElementById('sb-live-dot')?.classList.toggle('on', scoreboardHasLive);
