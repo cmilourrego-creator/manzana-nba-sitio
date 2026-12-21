@@ -99,7 +99,7 @@ Reglas:
 | v174 | Un equipo con bajas sin peso en puntos ya no dice «sin bajas · completo»: muestra «1 baja» y el nombre. |
 | v175 | Sin la cinta «Juega tu equipo» en partidos de tus favoritos (queda la ★ junto al nombre). |
 | v176 | La cinta dorada de favoritos se mantiene, sin texto (solo la ★ centrada). |
-| v177 (solo prueba) | Avisos de equipos favoritos, fases 1 y 2: botón «Activar avisos» dentro de «Mis equipos», suscripción web push y envío de la lista de equipos al servicio. `sw.js` ya sabe mostrar avisos. Ver sección 7. |
+| v177 (oficial desde 2026-12-21) | Avisos de equipos favoritos, fases 1 y 2: botón «Activar avisos» dentro de «Mis equipos», suscripción web push y envío de la lista de equipos al servicio. `sw.js` ya sabe mostrar avisos. Ver sección 7. |
 
 Antes de v156 (contexto): v143–v155 trajeron Jornada compacta (luego quitada en v144), enlace directo a jugador `?j=`, Analizador con botones de estadísticas, períodos y filtro Casa/Visita, esqueletos de carga, accesibilidad y buscador tolerante a errores de tipeo. La Fase 6 sumó la vista previa al compartir.
 
@@ -140,7 +140,7 @@ Antes de v156 (contexto): v143–v155 trajeron Jornada compacta (luego quitada e
 
 ---
 
-## 7. Avisos de equipos favoritos (en curso, desde 2026-12-21)
+## 7. Avisos de equipos favoritos (en producción desde 2026-12-21)
 
 Idea del panel («avisos de equipos favoritos cuando la app de Android esté lista»), adelantada por pedido de Camilo. Plan en 5 fases:
 
@@ -160,3 +160,9 @@ Trampas de este tema:
 - En iPhone solo funciona con la página instalada en la pantalla de inicio; en el sitio se muestra esa ayuda.
 - KV: listar por prefijo devuelve 1.000 claves por página; si crece mucho, paginar o pasar a D1.
 - Namespace KV creado en la cuenta de Cloudflare de Camilo con el conector (`manzana-avisos`).
+
+**Estado al cierre del 2026-12-21:** las 5 fases están en `main` y manzanabasket.com sirve la v177. Secretos creados por Camilo: `ENVIO_TOKEN` y `VAPID_PRIVADA` en Cloudflare, `ENVIO_TOKEN` en GitHub. **Prueba real hecha:** Camilo activó avisos desde la copia de Vercel en su Android y le llegó un aviso de prueba enviado con `/api/push/enviar` (título «Prueba de avisos», con el ícono de la app).
+- Hay un dispositivo suscrito (el de Camilo, siguiendo Hornets, Pistons y Rockets). La suscripción tardó cerca de 1 minuto en verse en el listado de KV (consistencia eventual de Cloudflare): al probar, esperar un minuto.
+- **Falta comprobar:** que el secreto `ENVIO_TOKEN` de GitHub esté bien (mirar la pestaña Actions: «Avisos de lesión…» y «Avisos «tu equipo juega pronto»» deben salir en verde; con el token mal fallan con «El servicio rechazó el token»); el primer aviso de lesión y de partido reales; que al tocar el aviso se abra la página; el comportamiento en iPhone (necesita la página instalada).
+- Para mandar una prueba a mano: `POST https://manzanabasket.com/api/push/enviar` con `Authorization: Bearer <ENVIO_TOKEN>` y `{"equipo","titulo","texto","ensayo":true}` (con `ensayo` solo cuenta destinos y no envía).
+- Tareas del panel: anotar este trabajo y cerrar la idea de avisos cuando Camilo confirme (el panel no se puede leer desde el repo).
