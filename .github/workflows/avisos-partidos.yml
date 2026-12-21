@@ -1,10 +1,8 @@
 name: Avisos «tu equipo juega pronto» (notificaciones)
 
 on:
-  schedule:
-    # Cada 10 min: si un partido empieza en menos de 35 min, avisa a quienes siguen a esos equipos en manzanabasket.com.
-    # Si no hay nada que avisar termina en segundos.
-    - cron: '3-59/10 * * * *'
+  # Sin horario: el chequeo automático lo hace el Worker de Cloudflare cada 5 min (worker/cron.js),
+  # porque GitHub ejecutaba estos horarios con horas de atraso. Queda solo el ensayo manual.
   workflow_dispatch:
     inputs:
       ensayo:

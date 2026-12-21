@@ -2,6 +2,7 @@
 // Solo actúa en la portada con ?j= (jugador) o ?cmp= (comparación) y solo para los lectores de vista previa de las redes.
 // Todo lo demás (y cualquier error) pasa directo a los archivos del sitio, igual que antes.
 import { manejarAvisos } from './avisos.js';
+import { revisar } from './cron.js';
 const LECTORES = /facebookexternalhit|facebot|meta-externalagent|twitterbot|whatsapp|telegrambot|slackbot|discordbot|linkedinbot|skypeuripreview|pinterest|redditbot|applebot|embedly|iframely|vkshare|mastodon|bluesky|cardyb|snapchat|threads|instagram|viber|line\/|kakaotalk|signal/i;
 const SITIO = 'https://manzanabasket.com';
 let indiceMem = null, indiceT = 0;
@@ -101,5 +102,9 @@ export default {
       } catch (e) { /* cualquier problema: se sirve la página normal */ }
     }
     return env.ASSETS.fetch(request);
+  },
+  // Reloj de Cloudflare (wrangler.jsonc → triggers.crons): avisos de lesión y de partido
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(revisar(env).catch((e) => env.AVISOS && env.AVISOS.put('cfg:ultimo', JSON.stringify({ t: new Date().toISOString(), errores: ['cron: ' + e.message] }))));
   },
 };

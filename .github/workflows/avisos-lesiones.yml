@@ -1,10 +1,8 @@
 name: Avisos de lesión en el sitio (notificaciones)
 
 on:
-  schedule:
-    # Cada 10 min: busca lesiones nuevas del canal (lesiones.json) y avisa a quienes siguen a ese equipo en manzanabasket.com.
-    # Si no hay nada nuevo termina en segundos. El bot de lesiones de la VM no se toca: aquí solo se lee.
-    - cron: '*/10 * * * *'
+  # Sin horario: el chequeo automático lo hace el Worker de Cloudflare cada 5 min (worker/cron.js),
+  # porque GitHub ejecutaba estos horarios con horas de atraso. Queda solo el ensayo manual.
   workflow_dispatch:
     inputs:
       ensayo:

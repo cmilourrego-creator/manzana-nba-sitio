@@ -2,6 +2,7 @@
 // Fase 2: solo suscribir, actualizar equipos y dar de baja. El envío de avisos viene en la fase 3.
 // Sin cuentas ni datos personales: un dispositivo = su dirección de aviso (endpoint) + lista de equipos.
 import { enviarUno } from './push.js';
+import { revisar } from './cron.js';
 const ORIGENES = ['https://manzanabasket.com', 'https://www.manzanabasket.com', 'https://manzana-nba-sitio.vercel.app'];
 const MAX_CUERPO = 4096, MAX_EQUIPOS = 10;
 // Solo servicios de aviso reales de los navegadores (evita que usen el servicio para llamar a cualquier dirección)
@@ -67,6 +68,14 @@ async function enviar(request, env) {
 export async function manejarAvisos(request, env) {
   const url = new URL(request.url);
   if (url.pathname === '/api/push/enviar') return request.method === 'POST' ? enviar(request, env) : resp({ ok: false, error: 'metodo' }, 405, {});
+  // Diagnóstico con el token: ensayo del chequeo automático (no envía) y resultado de la última vuelta
+  if (url.pathname === '/api/push/revisar' || url.pathname === '/api/push/ultimo') {
+    const tok = (request.headers.get('Authorization') || '').replace(/^Bearer /, '');
+    if (request.method !== 'POST') return resp({ ok: false, error: 'metodo' }, 405, {});
+    if (!env.ENVIO_TOKEN || !tok || !(await iguales(tok, env.ENVIO_TOKEN))) return resp({ ok: false, error: 'token' }, 401, {});
+    if (url.pathname === '/api/push/ultimo') return resp({ ok: true, ultimo: JSON.parse((await env.AVISOS.get('cfg:ultimo')) || 'null') }, 200, {});
+    return resp({ ok: true, ...(await revisar(env, { ensayo: true })) }, 200, {});
+  }
   const origen = request.headers.get('Origin') || '';
   const h = ORIGENES.includes(origen) ? cors(origen) : {};
   if (request.method === 'OPTIONS') return new Response(null, { status: ORIGENES.includes(origen) ? 204 : 403, headers: h });
