@@ -1,0 +1,138 @@
+# ESTADO · Manzana NBA (para una sesión nueva)
+
+Foto al 2026-12-21, versión **v176** del sitio. `main` y `prueba` apuntan al mismo commit (`66cc701`).
+Dueño: Camilo Urrego. Español, corto y claro; trabaja desde el celular (hora de Chile, UTC-3).
+Reglas fijas: `CLAUDE.md` y `.claude/skills/` (`reglas-manzana`, `publicar-sitio`). Este archivo no las reemplaza.
+
+> Lo que NO está en el repo y no pude verificar: el panel de tareas (t101 y demás), la VM, los tokens, la configuración de Cloudflare/Vercel. Va marcado «por confirmar».
+
+---
+
+## 1. Arquitectura
+
+**Sitio** (repo `manzana-nba-sitio`, web https://manzanabasket.com)
+- `index.html` (~3.200 líneas): HTML y CSS. `app.js` (~7.400 líneas): todo el JavaScript. Se carga con `app.js?v=vNNN`.
+- `tailwind.css`: Tailwind v3 ya compilado. Si se agregan clases nuevas hay que regenerarlo (comando en `README.md`) y subir su `?v=`.
+- `sw.js`: service worker (app instalable). HTML y datos propios: red primero; íconos: copia guardada primero; ESPN y GitHub no se tocan. Si la página tarda más de 4 s, muestra la copia guardada.
+- `manifest.json`, íconos, `_headers`, `privacidad.html`, `sitemap.xml`, `robots.txt`, `.well-known/assetlinks.json` (app Android), carpeta `android/` (envoltorio de la app).
+- Sin servidor propio: la página llama directo desde el navegador a ESPN (`site.api.espn.com`, `site.web.api.espn.com`, fotos en `a.espncdn.com`) y lee los datos diarios de GitHub.
+- Guarda en el teléfono (localStorage): favoritos («Mis equipos»), filtros, caché de ids y de fichas de equipo, banner del canal, tarjeta cerrada. Nada de cuentas.
+
+**Datos** (repo aparte `manzana-nba-datos`, rama `main`)
+- `datos_nba.json` (~530 KB): percentiles y promedios de temporada por jugador. `lesiones.json` (~50 KB): lesiones traducidas del canal de Telegram.
+- Los escriben scripts de la VM (traen un commit tipo «datos NBA AAAA-MM-DD»). **No se editan a mano.**
+- La página los lee de `raw.githubusercontent.com/.../manzana-nba-datos/main/`. La copia `datos_nba.json` del sitio es solo respaldo.
+
+**Worker de Cloudflare** (`worker/og.js`, `wrangler.jsonc`, `cf-build.sh`, carpeta `og/`)
+- El sitio se sirve como Cloudflare Worker con archivos estáticos (`dist/`). El worker solo actúa en la portada con `?j=` (jugador) o `?cmp=` (comparación) **y solo para lectores de vista previa** (WhatsApp, X, Telegram, etc.): devuelve la vista previa con imagen y números del jugador. Todo lo demás y cualquier error pasan directo a los archivos.
+- `cf-build.sh` copia los archivos del sitio a `dist/` y genera una imagen por jugador (`og/generar.mjs`, Playwright). Si falla, el sitio se publica igual sin imágenes. Deja el resultado en `dist/og-estado.txt` para diagnosticar.
+- Los números salen de `manzana-nba-datos` (con 30 min de caché); si no responde, se usan los de la compilación.
+- Si se suma un archivo nuevo al sitio, **agregarlo a `cf-build.sh`** o no llega a producción.
+
+**Bots** (`bot/` + `.github/workflows/`, corren desde `main`)
+- X vía Typefully (@manzanaNBA) y canal/grupo de Telegram. Detalle completo en `bot/README.md`.
+- `tweet-previa.yml`: cada 15 min; crea el hilo 30 min antes del primer partido (bajas clave + proyecciones).
+- `tweet-resultados.yml`: cada 20 min de noche; publica al terminar la jornada (resultados + un destacado por partido) con respaldo en la mañana.
+- `telegram-semanal.yml`: encuesta rotativa los lunes. `telegram-traspasos.yml`: avisa traspasos cada 30 min.
+- Todos revisan antes si el post del día ya existe, para no repetir. Un secreto faltante = el bot publica solo en X.
+- **Bot traductor de lesiones**: vive en la VM, no en este repo. Alimenta `lesiones.json`. No tocarlo sin respaldo.
+
+---
+
+## 2. Cómo se publica
+
+Tres escalones, siempre en este orden (detalle en la skill `publicar-sitio`):
+
+1. **Rama de trabajo** (`claude/...`): se hace y prueba el cambio. No publica nada.
+2. **«Publica prueba»** = subir a la rama `prueba` → Vercel (`manzana-nba-sitio.vercel.app`). No toca manzanabasket.com. Es para que Camilo lo vea en su teléfono.
+3. **«Publica oficial»** = subir a `main` → manzanabasket.com (Cloudflare). Solo con su **sí explícito** tras verlo en prueba. Una captura o respuesta ambigua no cuenta.
+
+Reglas:
+- `prueba` va igual o por delante de `main`. Pasar a `main` es avance rápido (`git merge-base --is-ancestor origin/main origin/prueba`). **Nunca force-push.**
+- Trabajar sobre `origin/main` (la `main` local suele estar vieja).
+- Cada cambio visible sube la versión en 4 lugares que deben coincidir: `VERSION` en `sw.js`, `<span id="app-ver">` en `index.html` y las dos referencias `app.js?v=` (preload y script). Comprobar con `grep -o 'v[0-9]\{3\}' sw.js index.html | sort | uniq -c`.
+- Probar antes con Playwright (sin errores de consola, sin saltos de diseño, en móvil). No gastar despliegues en publicaciones fallidas.
+- Cambios solo de bots, `.md` o `.github` no cambian el sitio: Netlify los ignora (`netlify.toml`). Netlify hoy solo redirige a manzanabasket.com.
+- Un commit de documentación como este va con `[skip ci]`.
+- Los bots corren desde `main`: lo que está solo en `prueba` no les afecta.
+- Al terminar una tarea, anotarla en el panel (skill `reglas-manzana`).
+
+---
+
+## 3. Decisiones tomadas y por qué
+
+- **Cero apuestas**: nada de picks, Over/Under ni cuotas en el sitio ni en X/Instagram. Los picks solo van en la comunidad de Telegram.
+- **Textos de tweets**: personales, no van en la página pública.
+- **Marca**: «Manzana NBA», firma @manzanaNBA; fondo negro, tarjeta oscura, percentiles rojo/naranja/amarillo/verde. Sin escudos de equipos ni logos oficiales NBA en imágenes para redes.
+- **Sin servidor propio**: la página consulta ESPN y GitHub directo. Más simple y barato, pero depende de que ESPN responda (de ahí los límites de tiempo y reintentos).
+- **Netlify → Cloudflare**: el sitio oficial es Cloudflare; Netlify solo redirige. Se evita gastar créditos de despliegue.
+- **Worker solo para vista previa**: los enlaces `?j=`/`?cmp=` necesitan metaetiquetas por jugador, que un sitio estático no puede dar. Así el resto no se arriesga.
+- **Rama `prueba` = producción de Vercel**: permite ver en el teléfono real sin tocar lo oficial.
+- **Rendimiento móvil primero**: sin fuentes ni librerías pesadas (PageSpeed móvil ~82).
+- **Datos del día vía GitHub**, no del repo del sitio, para actualizar sin publicar el sitio.
+- **Favoritos solo en el teléfono** (localStorage): sin cuentas ni datos personales.
+- **Clima de diseño reciente**: tarjetas nítidas con más contraste (v158/v159); botones de redes parejos y Telegram con marco de 4 colores (v168); sin leyenda de colores en la ficha de equipo, el color de cada cuadro basta (v173).
+
+---
+
+## 4. Versiones recientes (v156 a v176)
+
+| Versión | Qué hizo |
+|---|---|
+| v156 | Comparador de hasta 3 jugadores con enlace para compartir (`?cmp=`). |
+| v157 | Vista previa con los números del día y nombres con mayúsculas reales («LeBron», «DeMar», «Jokić»). El worker y la compilación leen de `manzana-nba-datos`. |
+| v158 | Estilo de tarjetas nítidas (capas, borde fino, brillo y sombra; textos secundarios más legibles). |
+| v159 | Tarjetas con más contraste (recuadros más claros, borde y sombra más marcados). |
+| v160 | El partido ya no se queda en «Abriendo partido…» si ESPN no responde: límite 9 s, un reintento, aviso a los 5 s y botón Reintentar. |
+| v161 | Pérdidas de balón (PÉRD) en el Analizador; partidos sin el dato quedan fuera del cálculo. |
+| v162 | «Anoche/Hoy» en la fecha de la jornada, pie «Estadísticas de temporada», etiquetas PTS/REB/AST en Carrera al MVP, menú inferior con más aire. |
+| v163 | En celular, X y Telegram salen de la cabecera; queda un botón cuadrado de Telegram junto al buscador y las redes completas al final. |
+| v164 | «Mis equipos» muestra solo los favoritos que juegan ese día, con ★ Editar; botón azul de Telegram «Canal»; título «Hoy · N partidos». |
+| v165 | El botón de Telegram vuelve al estilo de v163; se mantiene lo demás de v164. |
+| v166 / v167 | Pruebas del botón de Telegram azul con «Canal» y luego marco naranja (solo en prueba). |
+| v168 | Marco con los 4 colores del logo en el botón de Telegram; Mis equipos solo con los que juegan ese día. |
+| v169 | Buscador de jugadores y equipos (sin botón Buscar) y ficha de equipo: récord, promedios, jugadores y calendario. |
+| v170 | Ficha de equipo con datos de posiciones (arregla «No pudimos cargar el equipo») y lesiones completadas con la lista oficial de ESPN. |
+| v171 | Ficha de equipo con colores (verde bueno, rojo malo) y explicación de Local/Visita, Racha y Diferencia. |
+| v172 | Explicación dentro de cada cuadro de la ficha (parejo) y leyenda de colores centrada. |
+| v173 | Se quita la leyenda de colores. |
+| v174 | Un equipo con bajas sin peso en puntos ya no dice «sin bajas · completo»: muestra «1 baja» y el nombre. |
+| v175 | Sin la cinta «Juega tu equipo» en partidos de tus favoritos (queda la ★ junto al nombre). |
+| v176 | La cinta dorada de favoritos se mantiene, sin texto (solo la ★ centrada). |
+
+Antes de v156 (contexto): v143–v155 trajeron Jornada compacta (luego quitada en v144), enlace directo a jugador `?j=`, Analizador con botones de estadísticas, períodos y filtro Casa/Visita, esqueletos de carga, accesibilidad y buscador tolerante a errores de tipeo. La Fase 6 sumó la vista previa al compartir.
+
+---
+
+## 5. Trampas y errores ya encontrados
+
+- **Versiones desparejas**: olvidar uno de los 4 lugares de versión deja celulares con código viejo o el service worker sin renovar.
+- **Service worker**: si algo «no se actualiza», casi siempre es caché. Subir `VERSION` obliga a todos a tomar la nueva.
+- **Cloudflare no corría `cf-build.sh`**: el comando de compilación configurado no era ese, y las imágenes no se generaban. Solución: `build.command` dentro de `wrangler.jsonc` (así lo ejecuta el propio deploy). No quitarlo.
+- **Vista previa con datos viejos**: antes usaba la copia vieja del repo; ahora toma `manzana-nba-datos` (v157).
+- **ESPN lento o caído**: sin límite de tiempo la pantalla quedaba cargando para siempre (v160). Toda llamada nueva a ESPN necesita límite, reintento y botón Reintentar.
+- **Ficha de equipo «No pudimos cargar»**: faltaban datos de posiciones (v170). La lista de lesiones de ESPN se usa para completar la del canal.
+- **Texto «sin bajas · completo» engañoso** con bajas sin peso en puntos (v174).
+- **Botón de Telegram**: varias idas y vueltas de diseño (v163 a v168). Antes de volver a tocarlo, ver esos commits.
+- **Favoritos**: la cinta con texto «Juega tu equipo» se quitó en v175 y se volvió a poner sin texto en v176. No repetir el ciclo: queda solo la ★ dorada centrada.
+- **Sandbox**: manzanabasket.com no se alcanza desde aquí; probar en local (`python3 -m http.server`) o en Vercel. ESPN sí se puede usar para pruebas con datos reales.
+- **Nunca** claves ni tokens en el código o el chat (van en `.env` / secretos de GitHub). El token de la VM no se muestra nunca.
+- **Bot de lesiones**: no tocar sin respaldo.
+- `bot/`: probar siempre con `--solo-imagen` o modo `borrador` antes de publicar; con `TELEGRAM_PRUEBA` definido todo va al chat de prueba.
+
+---
+
+## 6. Tareas programadas y pendientes
+
+**Programadas (automáticas, en GitHub Actions; horas UTC en el cron, Chile = UTC-3)**
+- Previa: cada 15 min entre 14:00 y 04:59 UTC.
+- Resultados: cada 20 min entre 01:00 y 09:59 UTC, más respaldo 12:07, 13:07 y 14:07 UTC.
+- Encuesta semanal de Telegram: lunes 16:13 UTC (13:13 Chile).
+- Traspasos: minutos 11 y 41 de cada hora.
+
+**Pendientes**
+- **t101: por confirmar.** No aparece en el repo ni en los commits; vive en el panel de tareas (artefacto «admin», colecciones `tareas`, `gastos`, `metricas`; el slug está en el repo privado de los bots). Una sesión nueva debe leerlo con `db_get` (`tareas/t101`) antes de actuar, y preguntarle a Camilo si hay duda. Lo mismo vale para cualquier otro `tNN`.
+- Tarjetas de «Destacados»: la foto PNG del jugador la manda Camilo; datos de ESPN y NBA.com (skill `manzana-nba-destacado`).
+- Antes de monetizar: revisar el uso de logos/fotos de ESPN/NBA y las fuentes de datos.
+- Emojis animados de Telegram Premium: no por ahora.
+- Última línea de trabajo (v173 a v176): pulido de la ficha de equipo y de la cinta de favoritos. Si Camilo no dice otra cosa, el sitio está estable en v176.
