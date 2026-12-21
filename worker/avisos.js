@@ -1,6 +1,7 @@
 // Avisos de equipos favoritos (web push): guarda en KV qué dispositivo sigue a qué equipos.
 // Fase 2: solo suscribir, actualizar equipos y dar de baja. El envío de avisos viene en la fase 3.
 // Sin cuentas ni datos personales: un dispositivo = su dirección de aviso (endpoint) + lista de equipos.
+import { enviarUno } from './push.js';
 const ORIGENES = ['https://manzanabasket.com', 'https://www.manzanabasket.com', 'https://manzana-nba-sitio.vercel.app'];
 const MAX_CUERPO = 4096, MAX_EQUIPOS = 10;
 // Solo servicios de aviso reales de los navegadores (evita que usen el servicio para llamar a cualquier dirección)
@@ -30,8 +31,40 @@ function equiposValidos(a) {
   return out.every((k) => /^[a-z0-9-]{2,30}$/.test(k)) ? out : null;
 }
 
+const POR_PAGINA = 20;   // 1 lista + hasta 20 envíos + hasta 20 borrados: bajo el límite de 50 llamadas por solicitud
+async function iguales(a, b) {
+  const h = async (x) => new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(x)));
+  const [x, y] = await Promise.all([h(a), h(b)]); let d = 0; for (let i = 0; i < x.length; i++) d |= x[i] ^ y[i]; return d === 0;
+}
+const enc = new TextEncoder();
+
+// Lo llama el bot de lesiones (GitHub Actions) con el token secreto. Envía una página de dispositivos que siguen al equipo.
+async function enviar(request, env) {
+  const j = (o, st) => resp(o, st, {});
+  const tok = (request.headers.get('Authorization') || '').replace(/^Bearer /, '');
+  if (!env.ENVIO_TOKEN || !env.VAPID_PRIVADA || !env.AVISOS) return j({ ok: false, error: 'sin-configurar' }, 503);
+  if (!tok || !(await iguales(tok, env.ENVIO_TOKEN))) return j({ ok: false, error: 'token' }, 401);
+  let d; try { d = JSON.parse(await request.text()); } catch (_) { return j({ ok: false, error: 'json' }, 400); }
+  if (!d || !/^[a-z0-9-]{2,30}$/.test(d.equipo || '') || !d.titulo || !d.texto) return j({ ok: false, error: 'datos' }, 400);
+  const payload = { titulo: String(d.titulo).slice(0, 80), texto: String(d.texto).slice(0, 200), url: '/', tag: String(d.tag || '').slice(0, 60) || undefined };
+  const lista = await env.AVISOS.list({ prefix: 's:', limit: POR_PAGINA, cursor: d.cursor || undefined });
+  const meta = lista.keys.filter((k) => k.metadata && Array.isArray(k.metadata.eq) && k.metadata.eq.includes(d.equipo));
+  const r = { ok: true, revisados: lista.keys.length, enviados: 0, muertos: 0, fallos: 0, siguiente: lista.list_complete ? null : lista.cursor };
+  if (d.ensayo) { r.destinos = meta.length; return j(r, 200); }
+  await Promise.all(meta.map(async (k) => {
+    let v; try { v = JSON.parse(await env.AVISOS.get(k.name)); } catch (_) { v = null; }
+    if (!v || !v.sub) return;
+    const x = await enviarUno(env, v.sub, payload, env.__fetch || fetch);
+    if (x === 'ok') r.enviados++;
+    else if (x === 'muerta') { r.muertos++; await env.AVISOS.delete(k.name); }   // el aparato ya no recibe: se borra (lo promete la política de privacidad)
+    else r.fallos++;
+  }));
+  return j(r, 200);
+}
+
 export async function manejarAvisos(request, env) {
   const url = new URL(request.url);
+  if (url.pathname === '/api/push/enviar') return request.method === 'POST' ? enviar(request, env) : resp({ ok: false, error: 'metodo' }, 405, {});
   const origen = request.headers.get('Origin') || '';
   const h = ORIGENES.includes(origen) ? cors(origen) : {};
   if (request.method === 'OPTIONS') return new Response(null, { status: ORIGENES.includes(origen) ? 204 : 403, headers: h });
