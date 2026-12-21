@@ -9,6 +9,8 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "run_worker_first": ["/"]
-  }
+    "run_worker_first": ["/", "/api/push/*"]
+  },
+  // Avisos de equipos favoritos: dispositivos y equipos que sigue cada uno (sin cuentas ni datos personales)
+  "kv_namespaces": [{ "binding": "AVISOS", "id": "48d0119fcf544ac992816a726b319ebf" }]
 }

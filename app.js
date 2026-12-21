@@ -5266,6 +5266,75 @@
     const MZ_FAV_KEY = 'manzana_favs_v1', MZ_FAV_MAX = 10;
     function mzFavGet() { try { const f = JSON.parse(localStorage.getItem(MZ_FAV_KEY) || '[]'); return Array.isArray(f) ? f.filter((t) => t && t.k) : []; } catch (e) { return []; } }
     function mzFavSet(f) { try { localStorage.setItem(MZ_FAV_KEY, JSON.stringify(f)); } catch (e) { /* modo privado: no se guarda */ } }
+    /* ---------------- AVISOS DE TUS EQUIPOS (notificaciones web, fase 2: suscribir y guardar equipos) ---------------- */
+    const MZ_VAPID = 'BM0Yy0HbzaP8ooDvphew1-pG2eCXVu8cdaUd6aZ43XsK8DRblx_enbJLmo6VNmpcQZa-0zD-asDT2I-DG5HmtE8';
+    const MZ_PUSH_API = /(^|\.)manzanabasket\.com$/.test(location.hostname) ? '' : 'https://manzanabasket.com';   // la copia de prueba usa el servicio oficial
+    let mzPushMsg = '', mzPushBusy = false, mzPushT = 0;
+    function mzPushOk() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+    function mzPushPost(ruta, cuerpo) {
+      return fetch(MZ_PUSH_API + '/api/push/' + ruta, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo), signal: AbortSignal.timeout(9000) })
+        .then((r) => r.ok, () => false);
+    }
+    async function mzPushSub() {
+      if (!mzPushOk()) return null;
+      try { const reg = await navigator.serviceWorker.getRegistration(); return reg ? await reg.pushManager.getSubscription() : null; } catch (e) { return null; }
+    }
+    async function mzPushSync(sub) {
+      const j = sub.toJSON();
+      return mzPushPost('suscribir', { sub: { endpoint: j.endpoint, keys: j.keys }, equipos: mzFavGet().map((t) => t.k) });
+    }
+    // Al cambiar tus equipos, el servicio se entera (con una pausa por si tocas varios seguidos)
+    function mzPushSyncSoon() {
+      if (!mzPushOk() || Notification.permission !== 'granted') return;
+      clearTimeout(mzPushT);
+      mzPushT = setTimeout(async () => { const sub = await mzPushSub(); if (sub) mzPushSync(sub); }, 1200);
+    }
+    function mzPushHtml() {
+      setTimeout(mzPushPaint, 0);
+      return '<div class="mzpush" id="mzpush"></div>';
+    }
+    async function mzPushPaint() {
+      const el = document.getElementById('mzpush'); if (!el) return;
+      let h;
+      if (!mzPushOk()) {
+        const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+        h = ios ? '<p>🔔 Avisos de tus equipos: en iPhone, instala la página en la pantalla de inicio (Compartir → Agregar a inicio) y vuelve a abrir esta ventana.</p>' : '<p>🔔 Este navegador no permite avisos. Prueba con Chrome en Android.</p>';
+      } else if (Notification.permission === 'denied') {
+        h = '<p>🔔 Los avisos están bloqueados en este navegador. Actívalos en los permisos del sitio y vuelve a intentar.</p>';
+      } else {
+        const sub = Notification.permission === 'granted' ? await mzPushSub() : null;
+        h = sub
+          ? '<b>🔔 Avisos activados</b><p>Quedan guardados tus equipos para avisarte. Se pueden quitar cuando quieras.</p><button type="button" class="mzpush-b off" onclick="mzPushOff()">Desactivar avisos</button>'
+          : '<b>🔔 Avisos de tus equipos</b><p>Activa los avisos para recibir en este teléfono lo que pase con tus equipos. Solo se guarda tu lista de equipos, sin cuenta ni datos personales.</p><button type="button" class="mzpush-b" onclick="mzPushOn()">Activar avisos</button>';
+      }
+      if (mzPushMsg) h += '<p class="mzpush-m">' + bxEsc(mzPushMsg) + '</p>';
+      el.innerHTML = h;
+      el.querySelectorAll('button').forEach((b) => { b.disabled = mzPushBusy; });
+    }
+    function mzPushU8(b64) { const p = '='.repeat((4 - b64.length % 4) % 4), r = atob((b64 + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, (c) => c.charCodeAt(0)); }
+    async function mzPushOn() {
+      if (mzPushBusy || !mzPushOk()) return;
+      if (!mzFavGet().length) { mzPushMsg = 'Primero elige al menos un equipo abajo.'; mzPushPaint(); return; }
+      mzPushBusy = true; mzPushMsg = ''; mzPushPaint();
+      try {
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') { mzPushMsg = perm === 'denied' ? 'No diste permiso, así que no se activaron.' : ''; return; }
+        const reg = await navigator.serviceWorker.ready;
+        const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: mzPushU8(MZ_VAPID) });
+        if (!(await mzPushSync(sub))) { mzPushMsg = 'No se pudieron guardar tus equipos. Intenta de nuevo en un rato.'; try { await sub.unsubscribe(); } catch (e) { /* ya estaba */ } }
+      } catch (e) { mzPushMsg = 'No se pudieron activar los avisos en este navegador.'; }
+      finally { mzPushBusy = false; mzPushPaint(); }
+    }
+    async function mzPushOff() {
+      if (mzPushBusy) return;
+      mzPushBusy = true; mzPushMsg = ''; mzPushPaint();
+      try {
+        const sub = await mzPushSub();
+        if (sub) { await mzPushPost('baja', { endpoint: sub.endpoint }); await sub.unsubscribe(); }
+        mzPushMsg = 'Avisos desactivados.';
+      } catch (e) { mzPushMsg = 'No se pudieron desactivar. Intenta de nuevo.'; }
+      finally { mzPushBusy = false; mzPushPaint(); }
+    }
     function mzFavOpen() {
       let p = document.getElementById('mzfp');
       if (!p) {
@@ -5280,6 +5349,7 @@
       const on = new Set(mzFavGet().map((t) => t.k));
       p.innerHTML = `<div class="mzfp-s" role="dialog" aria-label="Mis equipos"><div class="mzfp-h"><h3>★ Mis equipos</h3><button type="button" class="mzfp-x" onclick="mzFavClose()" aria-label="Cerrar">✕</button></div>
         <p class="mzfp-p">Elige hasta ${MZ_FAV_MAX} equipos. Aparecen arriba en Inicio con su próximo partido. Se guardan solo en este teléfono, sin cuenta.</p>
+        ${mzPushHtml()}
         ${mzFvpGet().length ? `<div class="mzfp-sec" style="margin-top:0">Jugadores que sigues</div><div class="mzfp-pl">${mzFvpGet().map((x, i) => `<button type="button" onclick="mzFvpDel(${i})">${bxEsc(x.n)} <i>✕</i></button>`).join('')}</div><div class="mzfp-sec">Equipos</div>` : ''}<div class="mzfp-g">${MZ_TEAMS.map((t) => `<button type="button" class="mzfp-t${on.has(t[0]) ? ' on' : ''}" onclick="mzFavToggle('${t[0]}')"><img class="ml-tl" style="width:34px;height:34px" src="https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/${t[3]}.png&w=80&h=80" alt="" loading="lazy"><b>${t[2].split(' ')[0]}</b><small>${bxEsc(t[1])}</small></button>`).join('')}</div></div>`;
     }
     function mzFvpDel(i) { const f = mzFvpGet(); f.splice(i, 1); mzFvpSet(f); mzFavDraw(document.getElementById('mzfp')); mzFollowSync(); if (mzCh) mzDrawChSoon(); mzFavHubRefresh(); }
@@ -5291,7 +5361,7 @@
         const t = MZ_TEAM_BY[k]; if (!t) return;
         f.push({ k: t[0], ab: t[2].split(' ')[0], lg: t[3] });
       }
-      mzFavSet(f); mzFavDraw(document.getElementById('mzfp')); mzFavRender(); mzFavPaint(lastScoreboardEvents || []); mzFavHubRefresh();
+      mzFavSet(f); mzPushSyncSoon(); mzFavDraw(document.getElementById('mzfp')); mzFavRender(); mzFavPaint(lastScoreboardEvents || []); mzFavHubRefresh();
     }
     function mzFavRender() {
       const el = document.getElementById('mzfav-strip'); if (!el) return;

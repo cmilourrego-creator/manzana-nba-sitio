@@ -8,7 +8,7 @@
  *  - Con señal lenta: si la página no llega en 4 segundos, se muestra la copia guardada (y se actualiza sola en segundo plano).
  * Para forzar que todos los celulares tomen una versión nueva, sube el número de VERSION.
  */
-const VERSION = 'v176';
+const VERSION = 'v177';
 const CORE = 'manzana-core-' + VERSION;
 const LIBS = 'manzana-libs-' + VERSION;
 const CORE_FILES = ['./', 'app.js', 'tailwind.css', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
@@ -125,4 +125,23 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   // Todo lo demás (ESPN, GitHub raw, imágenes de equipos...): directo a la red, sin guardar.
+});
+
+// Avisos (web push). El servicio manda un JSON {titulo, texto, url}; si falta algo se muestra un aviso genérico
+// (el navegador exige mostrar siempre una notificación).
+self.addEventListener('push', (event) => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch (e) { /* sin datos */ }
+  event.waitUntil(self.registration.showNotification(d.titulo || 'Manzana NBA', {
+    body: d.texto || 'Hay novedades de tus equipos.',
+    icon: 'icon-192.png', badge: 'icon-192.png', tag: d.tag || 'manzana', data: { url: d.url || './' },
+  }));
+});
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = new URL((event.notification.data && event.notification.data.url) || './', self.location.href).href;
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
+    const c = cs.find((x) => x.url.startsWith(self.location.origin));
+    return c ? c.focus().then(() => ('navigate' in c ? c.navigate(url) : null)) : self.clients.openWindow(url);
+  }));
 });

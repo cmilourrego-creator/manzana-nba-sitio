@@ -99,6 +99,7 @@ Reglas:
 | v174 | Un equipo con bajas sin peso en puntos ya no dice «sin bajas · completo»: muestra «1 baja» y el nombre. |
 | v175 | Sin la cinta «Juega tu equipo» en partidos de tus favoritos (queda la ★ junto al nombre). |
 | v176 | La cinta dorada de favoritos se mantiene, sin texto (solo la ★ centrada). |
+| v177 (solo prueba) | Avisos de equipos favoritos, fases 1 y 2: botón «Activar avisos» dentro de «Mis equipos», suscripción web push y envío de la lista de equipos al servicio. `sw.js` ya sabe mostrar avisos. Ver sección 7. |
 
 Antes de v156 (contexto): v143–v155 trajeron Jornada compacta (luego quitada en v144), enlace directo a jugador `?j=`, Analizador con botones de estadísticas, períodos y filtro Casa/Visita, esqueletos de carga, accesibilidad y buscador tolerante a errores de tipeo. La Fase 6 sumó la vista previa al compartir.
 
@@ -136,3 +137,22 @@ Antes de v156 (contexto): v143–v155 trajeron Jornada compacta (luego quitada e
 - Antes de monetizar: revisar el uso de logos/fotos de ESPN/NBA y las fuentes de datos.
 - Emojis animados de Telegram Premium: no por ahora.
 - Última línea de trabajo (v173 a v176): pulido de la ficha de equipo y de la cinta de favoritos. Si Camilo no dice otra cosa, el sitio está estable en v176.
+
+---
+
+## 7. Avisos de equipos favoritos (en curso, desde 2026-12-21)
+
+Idea del panel («avisos de equipos favoritos cuando la app de Android esté lista»), adelantada por pedido de Camilo. Plan en 5 fases:
+
+1. **Sitio** (hecha, v177 en prueba): `app.js` bloque «AVISOS DE TUS EQUIPOS» (cerca de `mzFavOpen`). Pide permiso, se suscribe con la llave pública VAPID y manda `{sub, equipos}` al servicio. Cada cambio de favoritos se re-sincroniza (pausa de 1,2 s). `sw.js` tiene los manejadores `push` y `notificationclick`.
+2. **Servicio** (hecha, código listo, **aún no está en manzanabasket.com**): `worker/avisos.js`, enrutado desde `worker/og.js` en `/api/push/suscribir` y `/api/push/baja`. Guarda en Cloudflare KV `manzana-avisos` (binding `AVISOS`, id en `wrangler.jsonc`): clave `s:<sha256 del endpoint>`, valor con la suscripción y los equipos, y los equipos también en la metadata para listar por equipo. Valida origen (manzanabasket.com y la copia de Vercel), endpoints solo de servicios push reales, máx. 10 equipos y 4 KB.
+3. **Avisos de lesión** (pendiente): el bot de lesiones (VM, con respaldo antes) avisa al servicio; falta el envío (cifrado web push con la llave privada VAPID).
+4. **Aviso 30 min antes del partido** (pendiente): tarea que revise la agenda de ESPN.
+5. **Política de privacidad** (pendiente): hay que sumar que se guarda la dirección de aviso del dispositivo y sus equipos. **No pasar a oficial sin esto.**
+
+Trampas de este tema:
+- **La rama `prueba` (Vercel) no ejecuta el Worker.** La copia de prueba llama a `https://manzanabasket.com/api/push/...`, que solo existe cuando `main` lleve el Worker. Hasta entonces el botón mostrará «No se pudieron guardar tus equipos». El Worker nuevo es aditivo (no cambia nada del sitio actual), pero pasa a oficial solo con el sí de Camilo y con la fase 5 resuelta.
+- **Llave privada VAPID:** se generó en la sesión y quedó solo en el scratchpad de esa sesión (se pierde). Antes de la fase 3 hay que decidir: generar otra pareja y cambiar `MZ_VAPID` en `app.js` (los dispositivos suscritos con la llave vieja deben volver a activar), y guardar la privada **solo** como secreto de Cloudflare. Nunca en el repo ni en el chat.
+- En iPhone solo funciona con la página instalada en la pantalla de inicio; en el sitio se muestra esa ayuda.
+- KV: listar por prefijo devuelve 1.000 claves por página; si crece mucho, paginar o pasar a D1.
+- Namespace KV creado en la cuenta de Cloudflare de Camilo con el conector (`manzana-avisos`).
