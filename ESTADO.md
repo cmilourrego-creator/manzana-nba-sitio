@@ -102,7 +102,7 @@ Reglas:
 | v177 (oficial desde 2026-12-21) | Avisos de equipos favoritos, fases 1 y 2: botón «Activar avisos» dentro de «Mis equipos», suscripción web push y envío de la lista de equipos al servicio. `sw.js` ya sabe mostrar avisos. Ver sección 7. |
 | v178 | Botón «🔔 Avisos» visible en la pantalla Mis equipos; abre el panel de avisos y se pone verde con «Avisos activos» cuando están activados en ese teléfono. |
 | v179 | Avisos y Editar pasan a una fila propia, dos botones iguales; Avisos sin activar lleva el marco de los 4 colores del logo (como el botón de Telegram). |
-| v180 (prueba) | La hora del aviso de partido sale en la hora de cada teléfono: el aviso lleva `inicio` (UTC) y `sw.js` (`cuerpoAviso`) cambia «(21:00 Chile)» por «(H:MM tu hora)». Si falta `inicio` o falla, queda la hora de Chile. Para que funcione de punta a punta hay que pasar también el Worker y el script a oficial. |
+| v180 | La hora del aviso de partido sale solo en la hora de cada teléfono: el aviso lleva `inicio` (UTC), el texto ya no trae la hora de Chile y `sw.js` (`cuerpoAviso`) agrega «(H:MM tu hora)». Un aviso sin `inicio` (o un teléfono con service worker viejo) no muestra hora. |
 
 Antes de v156 (contexto): v143–v155 trajeron Jornada compacta (luego quitada en v144), enlace directo a jugador `?j=`, Analizador con botones de estadísticas, períodos y filtro Casa/Visita, esqueletos de carga, accesibilidad y buscador tolerante a errores de tipeo. La Fase 6 sumó la vista previa al compartir.
 
