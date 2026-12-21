@@ -43,7 +43,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v178">
+  <link rel="preload" as="script" href="app.js?v=v179">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -1477,8 +1477,12 @@
     .mzf-h { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
     .mzf-h b { font-family: 'Bebas Neue', var(--font-display); font-size: 20px; font-weight: 400; letter-spacing: .06em; color: #fff; }
     .mzf-h b em { font-style: normal; font-family: system-ui, sans-serif; font-size: 11px; font-weight: 800; color: #8E8E96; letter-spacing: 0; margin-left: 8px; }
-    .mzf-bt { display: inline-flex; gap: 6px; }
-    .mzf-bell.on { border-color: rgba(52,211,153,.6); color: #34D399; }
+    /* Avisos y Editar: dos botones iguales (mismo ancho y alto) en su propia fila */
+    .mzf-bt { flex: 1 0 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .mzf-bt .mzf-ed { height: 40px; padding: 0 8px; font-size: 13px; display: flex; align-items: center; justify-content: center; white-space: nowrap; box-sizing: border-box; }
+    /* Avisos sin activar: marco con los 4 colores del logo, para que se note */
+    .mzf-bt .mzf-bell { color: #fff; border: 2px solid transparent; background: linear-gradient(#16161B, #16161B) padding-box, linear-gradient(90deg, #E5484D 0 25%, #F59E1B 25% 50%, #F2C94C 50% 75%, #2FB86B 75%) border-box; }
+    .mzf-bt .mzf-bell.on { border: 1px solid rgba(52,211,153,.6); background: #0F2B1F; color: #34D399; }
     .mzf-ed { border: 1px solid rgba(242,201,76,.5); background: #16161B; color: #F2C94C; font-weight: 800; font-size: 12px; border-radius: 10px; padding: 7px 12px; cursor: pointer; }
     .mzf-g { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 0; }
     .mzf-g span { width: 20%; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
@@ -2799,7 +2803,7 @@ body.mz-eq-open #mz-tabbar { display: none !important; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v178</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v179</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3028,7 +3032,7 @@ body.mz-eq-open #mz-tabbar { display: none !important; }
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v178"></script>
+  <script src="app.js?v=v179"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
