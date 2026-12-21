@@ -5319,11 +5319,11 @@
         c.classList.toggle('fv', mine.length > 0);
         // Cinta «Juega tu equipo» arriba de la tarjeta
         let h = c.querySelector(':scope > .sbc-fvh');
-        if (false && mine.length && !c.classList.contains('sbc-sk')) {   // sin cinta: la ★ junto al nombre basta
+        if (mine.length && !c.classList.contains('sbc-sk')) {   // cinta dorada sin texto (solo la ★)
           const nm = mine.map((k) => (MZ_TEAM_BY[k] || [])[1] || '').filter(Boolean);
           const txt = (nm.length > 1 ? 'Tus equipos · ' + nm.join(' y ') : 'Juega tu equipo · ' + nm[0]);
           if (!h) { h = document.createElement('div'); h.className = 'sbc-fvh'; c.prepend(h); }
-          if (h.dataset.t !== txt) { h.dataset.t = txt; h.innerHTML = `<i>★</i><span>${bxEsc(txt)}</span>`; }
+          if (h.dataset.t !== txt) { h.dataset.t = txt; h.innerHTML = '<i>★</i>'; h.title = txt; }
         } else if (h) h.remove();
         c.querySelectorAll('.sbc-t').forEach((t) => { const b = t.querySelector('b'), tm = b && mzTeam(b.textContent); t.classList.toggle('fvt', !!(tm && keys.has(tm[0]))); });
       });

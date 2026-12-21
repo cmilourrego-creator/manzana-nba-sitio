@@ -43,7 +43,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v175">
+  <link rel="preload" as="script" href="app.js?v=v176">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -924,6 +924,7 @@
     /* Partidos de tus equipos: cinta dorada arriba, borde dorado y escudo con anillo */
     .sbc.fv, .sbc.tc.fv { border: 2px solid #F2C94C; box-shadow: 0 0 0 3px rgba(242,201,76,.16), 0 10px 24px rgba(242,201,76,.14); }
     .sbc-fvh { display: flex; align-items: center; gap: 7px; margin: -12px -14px 10px; padding: 7px 14px; background: linear-gradient(90deg, #F2C94C, #F59E1B); color: #1A1100; font-size: 11.5px; font-weight: 900; letter-spacing: .07em; text-transform: uppercase; position: relative; z-index: 1; }
+    .sbc-fvh { justify-content: center; }
     .sbc-fvh i { font-style: normal; font-size: 13px; }
     .sbc.tc .sbc-t.fvt img { box-shadow: 0 0 0 2.5px #F2C94C, 0 0 14px rgba(242,201,76,.45); }
     .sbc.flash { animation: mzflash 1.4s ease-out; }
@@ -2789,7 +2790,7 @@ body.mz-eq-open #mz-tabbar { display: none !important; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v175</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v176</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3018,7 +3019,7 @@ body.mz-eq-open #mz-tabbar { display: none !important; }
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v175"></script>
+  <script src="app.js?v=v176"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
