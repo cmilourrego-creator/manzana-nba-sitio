@@ -5344,7 +5344,7 @@
       }
       mzFavDraw(p); p.hidden = false;
     }
-    function mzFavClose() { const p = document.getElementById('mzfp'); if (p) p.hidden = true; }
+    function mzFavClose() { const p = document.getElementById('mzfp'); if (p) p.hidden = true; if (typeof mzBellPaint === 'function') mzBellPaint(); }
     function mzFavDraw(p) {
       const on = new Set(mzFavGet().map((t) => t.k));
       p.innerHTML = `<div class="mzfp-s" role="dialog" aria-label="Mis equipos"><div class="mzfp-h"><h3>★ Mis equipos</h3><button type="button" class="mzfp-x" onclick="mzFavClose()" aria-label="Cerrar">✕</button></div>
@@ -6944,6 +6944,12 @@
     let mzFavView = 'pos';
     const MZ_FV = [['pos', 'Posiciones'], ['inj', 'Bajas'], ['hot', 'Calientes y fríos']];
     function mzSetFavView(v) { mzFavView = v; mzRenderFav(document.getElementById('mz-body')); }
+    // Botón 🔔 de «Mis equipos»: se marca en verde cuando los avisos están activados en este teléfono
+    async function mzBellPaint() {
+      const b = document.getElementById('mzf-bell'); if (!b) return;
+      const on = mzPushOk() && Notification.permission === 'granted' && !!(await mzPushSub());
+      b.classList.toggle('on', on); b.textContent = on ? '🔔 Avisos activos' : '🔔 Avisos';
+    }
     function mzFavHubRefresh() { if (mzTab === 'fav' && document.getElementById('mz-overlay')?.classList.contains('open')) mzRenderFav(document.getElementById('mz-body')); }
     function mzRenderFav(body) {
       if (!body) return;
@@ -6957,8 +6963,9 @@
       }
       const logos = teams.map((t) => `<span>${mlLogo(t.ab, 30)}<em>${bxEsc(t.ab)}</em></span>`).join('');
       const pchips = pls.length ? `<div class="mzf-pl"><small>Jugadores que sigues</small>${pls.map((x) => `<button type="button" onclick="mzLoadByName('${bxEsc(x.n).replace(/&#39;/g, '')}')">${bxEsc(x.n)}</button>`).join('')}</div>` : '';
-      body.innerHTML = `<div class="mz-card mzf-top"><div class="mzf-h"><b>Tus equipos<em>${teams.length}/${MZ_FAV_MAX}</em></b><button type="button" class="mzf-ed" onclick="mzFavOpen()">✎ Editar</button></div>${teams.length ? `<div class="mzf-g">${logos}</div>` : '<p class="mz-hint" style="margin:0">Aún no sigues equipos. Toca «Editar» para elegirlos.</p>'}${pchips}</div>
+      body.innerHTML = `<div class="mz-card mzf-top"><div class="mzf-h"><b>Tus equipos<em>${teams.length}/${MZ_FAV_MAX}</em></b><span class="mzf-bt"><button type="button" class="mzf-ed mzf-bell" id="mzf-bell" onclick="mzFavOpen()" aria-label="Avisos de tus equipos">🔔 Avisos</button><button type="button" class="mzf-ed" onclick="mzFavOpen()">✎ Editar</button></span></div>${teams.length ? `<div class="mzf-g">${logos}</div>` : '<p class="mz-hint" style="margin:0">Aún no sigues equipos. Toca «Editar» para elegirlos.</p>'}${pchips}</div>
         <div class="mz-seg mzp-seg mzp-seg3">${MZ_FV.map(([k, l]) => `<button type="button" class="${k === mzFavView ? 'on' : ''}" onclick="mzSetFavView('${k}')">${l}</button>`).join('')}</div><div id="mzf-view"></div>`;
+      mzBellPaint();
       const box = document.getElementById('mzf-view');
       if (mzFavView === 'inj') mzFavInj(box); else if (mzFavView === 'hot') mzFavHot(box); else mzFavPos(box);
     }

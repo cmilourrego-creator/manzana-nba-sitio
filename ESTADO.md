@@ -100,6 +100,7 @@ Reglas:
 | v175 | Sin la cinta «Juega tu equipo» en partidos de tus favoritos (queda la ★ junto al nombre). |
 | v176 | La cinta dorada de favoritos se mantiene, sin texto (solo la ★ centrada). |
 | v177 (oficial desde 2026-12-21) | Avisos de equipos favoritos, fases 1 y 2: botón «Activar avisos» dentro de «Mis equipos», suscripción web push y envío de la lista de equipos al servicio. `sw.js` ya sabe mostrar avisos. Ver sección 7. |
+| v178 (prueba) | Botón «🔔 Avisos» visible en la pantalla Mis equipos, junto a «Editar»; abre el panel de avisos y se pone verde con «Avisos activos» cuando están activados en ese teléfono. |
 
 Antes de v156 (contexto): v143–v155 trajeron Jornada compacta (luego quitada en v144), enlace directo a jugador `?j=`, Analizador con botones de estadísticas, períodos y filtro Casa/Visita, esqueletos de carga, accesibilidad y buscador tolerante a errores de tipeo. La Fase 6 sumó la vista previa al compartir.
 
