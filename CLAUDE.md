@@ -13,6 +13,7 @@ Dueño: Camilo Urrego. Responder en español, corto y claro. Trabaja mucho desde
 - Tarjetas de destacados: datos de ESPN y NBA.com; la foto PNG del jugador la manda Camilo.
 
 ## Reglas de trabajo
+0. Antes de empezar, lee ESTADO.md. Al terminar cada tarea, actualízalo.
 1. Simular y probar todo antes de entregar o publicar. No gastar créditos de despliegue en publicaciones fallidas.
 2. Pedidos concretos: leer solo los archivos necesarios, no el repo completo.
 3. Nunca escribir claves ni tokens en el código ni en el chat (van en .env).
