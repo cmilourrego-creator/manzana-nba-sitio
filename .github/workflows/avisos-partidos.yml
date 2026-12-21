@@ -1,0 +1,43 @@
+name: Avisos «tu equipo juega pronto» (notificaciones)
+
+on:
+  schedule:
+    # Cada 10 min: si un partido empieza en menos de 35 min, avisa a quienes siguen a esos equipos en manzanabasket.com.
+    # Si no hay nada que avisar termina en segundos.
+    - cron: '3-59/10 * * * *'
+  workflow_dispatch:
+    inputs:
+      ensayo:
+        description: 'Ensayo: solo muestra qué avisaría, no envía nada'
+        type: boolean
+        default: true
+
+concurrency:
+  group: avisos-partidos
+  cancel-in-progress: false
+
+jobs:
+  avisos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ENVIO_TOKEN: ${{ secrets.ENVIO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Recuperar registro de avisos
+        uses: actions/cache/restore@v4
+        with:
+          path: estado
+          key: avisos-partidos-${{ github.run_id }}
+          restore-keys: avisos-partidos-
+      - name: Avisar partidos que empiezan pronto
+        run: node bot/avisos-partidos.js ${{ inputs.ensayo && '--solo-ver' || '' }}
+      - name: Guardar registro de avisos
+        if: always() && !inputs.ensayo
+        uses: actions/cache/save@v4
+        with:
+          path: estado
+          key: avisos-partidos-${{ github.run_id }}
