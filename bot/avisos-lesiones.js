@@ -17,6 +17,8 @@ const POR_NOMBRE = {};
 Object.entries(APODOS).forEach(([k, n]) => { POR_NOMBRE[c.norm(n)] = k; });
 POR_NOMBRE.sixers = '76ers'; POR_NOMBRE.mavs = 'mavericks'; POR_NOMBRE.wolves = 'timberwolves'; POR_NOMBRE.cavs = 'cavaliers';
 // Estados que avisan (no «probable», que casi siempre juega)
+// El traductor del canal a veces deja «de vuelta» por «back» (espalda): se corrige solo en el texto del aviso
+const PARTES = { 'de vuelta': 'espalda' };
 const TEXTO_ESTADO = { baja: 'es baja', dudoso: 'es duda', cuestionable: 'es duda', regreso: 'vuelve a jugar' };
 
 function equipoDe(it, porJugador) {
@@ -53,7 +55,7 @@ function equipoDe(it, porJugador) {
   for (const it of lista) {
     const eq = equipoDe(it, porJugador);
     if (!eq) { console.log(`Sin equipo para ${it.jugador}: no se avisa.`); continue; }
-    const parte = it.estado !== 'regreso' && it.parte ? ` (${it.parte})` : '';
+    const parte = it.estado !== 'regreso' && it.parte ? ` (${PARTES[it.parte] || it.parte})` : '';
     const dia = it.dia ? ` · ${it.dia}` : '';
     avisos.push({ it, aviso: { equipo: eq, titulo: `🍎 ${APODOS[eq]} · lesión`, texto: `${it.jugador} ${TEXTO_ESTADO[it.estado]}${parte}${dia}`, tag: 'les-' + c.norm(it.jugador).replace(/ /g, '-') } });
   }
