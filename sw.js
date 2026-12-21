@@ -8,7 +8,7 @@
  *  - Con señal lenta: si la página no llega en 4 segundos, se muestra la copia guardada (y se actualiza sola en segundo plano).
  * Para forzar que todos los celulares tomen una versión nueva, sube el número de VERSION.
  */
-const VERSION = 'v179';
+const VERSION = 'v180';
 const CORE = 'manzana-core-' + VERSION;
 const LIBS = 'manzana-libs-' + VERSION;
 const CORE_FILES = ['./', 'app.js', 'tailwind.css', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
@@ -129,11 +129,23 @@ self.addEventListener('fetch', (event) => {
 
 // Avisos (web push). El servicio manda un JSON {titulo, texto, url}; si falta algo se muestra un aviso genérico
 // (el navegador exige mostrar siempre una notificación).
+// Si el aviso trae la hora de inicio (UTC), se cambia «(21:00 Chile)» por la hora del teléfono; si algo falla queda el texto tal cual.
+function cuerpoAviso(d) {
+  let t = d.texto || 'Hay novedades de tus equipos.';
+  try {
+    const ms = d.inicio ? Date.parse(d.inicio) : NaN;
+    if (!isNaN(ms)) {
+      const h = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(new Date(ms));
+      t = t.replace(/\s*\(\d{1,2}:\d{2} Chile\)\s*$/, '') + ` (${h} tu hora)`;
+    }
+  } catch (e) { /* se deja el texto original */ }
+  return t;
+}
 self.addEventListener('push', (event) => {
   let d = {};
   try { d = event.data ? event.data.json() : {}; } catch (e) { /* sin datos */ }
   event.waitUntil(self.registration.showNotification(d.titulo || 'Manzana NBA', {
-    body: d.texto || 'Hay novedades de tus equipos.',
+    body: cuerpoAviso(d),
     icon: 'icon-192.png', badge: 'icon-192.png', tag: d.tag || 'manzana', data: { url: d.url || './' },
   }));
 });

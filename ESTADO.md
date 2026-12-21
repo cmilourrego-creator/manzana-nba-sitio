@@ -101,7 +101,8 @@ Reglas:
 | v176 | La cinta dorada de favoritos se mantiene, sin texto (solo la ★ centrada). |
 | v177 (oficial desde 2026-12-21) | Avisos de equipos favoritos, fases 1 y 2: botón «Activar avisos» dentro de «Mis equipos», suscripción web push y envío de la lista de equipos al servicio. `sw.js` ya sabe mostrar avisos. Ver sección 7. |
 | v178 | Botón «🔔 Avisos» visible en la pantalla Mis equipos; abre el panel de avisos y se pone verde con «Avisos activos» cuando están activados en ese teléfono. |
-| v179 (prueba) | Avisos y Editar pasan a una fila propia, dos botones iguales (mismo ancho y alto); Avisos sin activar lleva el marco de los 4 colores del logo (como el botón de Telegram) para que se note. |
+| v179 | Avisos y Editar pasan a una fila propia, dos botones iguales; Avisos sin activar lleva el marco de los 4 colores del logo (como el botón de Telegram). |
+| v180 (prueba) | La hora del aviso de partido sale en la hora de cada teléfono: el aviso lleva `inicio` (UTC) y `sw.js` (`cuerpoAviso`) cambia «(21:00 Chile)» por «(H:MM tu hora)». Si falta `inicio` o falla, queda la hora de Chile. Para que funcione de punta a punta hay que pasar también el Worker y el script a oficial. |
 
 Antes de v156 (contexto): v143–v155 trajeron Jornada compacta (luego quitada en v144), enlace directo a jugador `?j=`, Analizador con botones de estadísticas, períodos y filtro Casa/Visita, esqueletos de carga, accesibilidad y buscador tolerante a errores de tipeo. La Fase 6 sumó la vista previa al compartir.
 
@@ -168,3 +169,4 @@ Trampas de este tema:
 - **Falta comprobar:** que el secreto `ENVIO_TOKEN` de GitHub esté bien (mirar la pestaña Actions: «Avisos de lesión…» y «Avisos «tu equipo juega pronto»» deben salir en verde; con el token mal fallan con «El servicio rechazó el token»); el primer aviso de lesión y de partido reales. **Ya probado:** al tocar el aviso abre la página (Android) y el iPhone con la página instalada recibe el aviso (2026-12-21). Falta confirmar `ENVIO_TOKEN` de GitHub con un aviso real.
 - Para mandar una prueba a mano: `POST https://manzanabasket.com/api/push/enviar` con `Authorization: Bearer <ENVIO_TOKEN>` y `{"equipo","titulo","texto","ensayo":true}` (con `ensayo` solo cuenta destinos y no envía).
 - Tareas del panel: anotar este trabajo y cerrar la idea de avisos cuando Camilo confirme (el panel no se puede leer desde el repo).
+- Hora local en avisos de partido (v180): `bot/avisos-partidos.js` manda `inicio`, `worker/avisos.js` lo valida (ISO UTC) y `sw.js` lo muestra en la zona del teléfono. Los avisos de lesión dicen el día («domingo», «lunes») según el canal (hora de Chile/EE. UU.): para otras zonas el día puede correrse; pendiente si confunde.

@@ -46,7 +46,9 @@ async function enviar(request, env) {
   if (!tok || !(await iguales(tok, env.ENVIO_TOKEN))) return j({ ok: false, error: 'token' }, 401);
   let d; try { d = JSON.parse(await request.text()); } catch (_) { return j({ ok: false, error: 'json' }, 400); }
   if (!d || !/^[a-z0-9-]{2,30}$/.test(d.equipo || '') || !d.titulo || !d.texto) return j({ ok: false, error: 'datos' }, 400);
-  const payload = { titulo: String(d.titulo).slice(0, 80), texto: String(d.texto).slice(0, 200), url: '/', tag: String(d.tag || '').slice(0, 60) || undefined };
+  // Hora de inicio (ISO en UTC): el teléfono la muestra en la hora de su país
+  const inicio = typeof d.inicio === 'string' && /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(d.inicio) && !isNaN(Date.parse(d.inicio)) ? d.inicio : undefined;
+  const payload = { titulo: String(d.titulo).slice(0, 80), texto: String(d.texto).slice(0, 200), url: '/', tag: String(d.tag || '').slice(0, 60) || undefined, inicio };
   const lista = await env.AVISOS.list({ prefix: 's:', limit: POR_PAGINA, cursor: d.cursor || undefined });
   const meta = lista.keys.filter((k) => k.metadata && Array.isArray(k.metadata.eq) && k.metadata.eq.includes(d.equipo));
   const r = { ok: true, revisados: lista.keys.length, enviados: 0, muertos: 0, fallos: 0, siguiente: lista.list_complete ? null : lista.cursor };
