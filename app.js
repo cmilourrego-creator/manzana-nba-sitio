@@ -5028,7 +5028,10 @@
     }
     function mzTbHome() {
       const open = document.getElementById('mz-overlay')?.classList.contains('open');
-      if (open) closeManzanaHub(); else window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (open) { closeManzanaHub(); return; }
+      // v198: con una tarjeta abierta arriba, Inicio devuelve la jornada (la tarjeta queda más abajo, no se borra)
+      if (document.body.classList.contains('mz-pf')) { try { mzPlayerFirst(false); } catch (e) { /* solo reordena */ } }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
     function setManzanaTab(t) {
       mzTab = t;
