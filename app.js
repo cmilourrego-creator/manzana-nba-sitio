@@ -1941,6 +1941,7 @@
             <div class="sbc-f"><span>${foot}</span><b>${hasScore ? 'Boxscore' : 'Cara a cara'}</b></div>`;
 
           card.dataset.ev = ev.id; card.dataset.live = isInProgress ? '1' : '';
+          if (!isInProgress && !isCompleted) { card.dataset.vtA = away.team?.abbreviation || ''; card.dataset.vtH = home.team?.abbreviation || ''; }
           card.addEventListener('pointerdown', () => bxPrefetch(ev.id, [away.team?.abbreviation, home.team?.abbreviation, ev.status?.type?.state]), { passive: true });
           card.addEventListener('click', () => openGameBoxscoreModal(ev.id, false, [away.team?.abbreviation, home.team?.abbreviation, ev.status?.type?.state]));
           card._mz = { done: isCompleted, a: Number(awayScore), h: Number(homeScore), det: String(statusType.shortDetail || statusType.detail || ''),
@@ -1948,6 +1949,7 @@
           strip.appendChild(card);
         });
         mzStarGame(strip);
+        try { mzVotoInicio(strip); } catch (e) { /* votos: no debe afectar a la jornada */ }
         strip.scrollLeft = prevStripScroll;
       } catch (err) {
         console.warn('Error fetching NBA Scoreboard:', err);
@@ -2738,6 +2740,31 @@
       } catch (e) { /* sin servicio: la tarjeta queda con los botones sin votos */ }
     }
     function mzVotoCambiar(ev) { if (mzVt[ev]) { mzVt[ev].cambiar = true; mzVotoPintar(ev); } }
+    // v193: % de apoyo en las tarjetas de Inicio (solo partidos por empezar). Reemplaza «Previa del partido»: misma altura, sin saltos
+    const MZ_VT_MIN = 3;
+    function mzVotoInicioPintar(strip) {
+      (strip || document).querySelectorAll('.sbc[data-vt-a]').forEach((card) => {
+        const x = mzVt[card.dataset.ev], sp = card.querySelector('.sbc-f > span');
+        if (!sp) return;
+        const n = x ? (x.a || 0) + (x.h || 0) : 0;
+        if (n < MZ_VT_MIN) { if (sp.dataset.vt) { sp.textContent = 'Previa del partido'; delete sp.dataset.vt; } return; }
+        const pa = Math.round((x.a || 0) * 100 / n), ph = 100 - pa;
+        sp.innerHTML = pa === ph ? `Hinchas divididos <em>50-50</em>` : `El <em>${Math.max(pa, ph)}%</em> apoya a ${bxEsc(pa > ph ? card.dataset.vtA : card.dataset.vtH)}`;
+        sp.dataset.vt = '1';
+        sp.title = `${n} votos de hinchas`;
+      });
+    }
+    async function mzVotoInicio(strip) {
+      mzVotoInicioPintar(strip);   // al tiro con lo que haya en memoria (el marcador se repinta cada 30 s)
+      const ids = [...strip.querySelectorAll('.sbc[data-vt-a]')].map((c) => c.dataset.ev).filter((id) => /^\d{6,12}$/.test(id) && !(mzVt[id] && Date.now() - mzVt[id].t < 60000)).slice(0, 20);
+      if (!ids.length) return;
+      try {
+        const r = await mzVtPost('ver', { partidos: ids, disp: mzDisp() });
+        if (!r || !r.ok || !r.votos) return;
+        ids.forEach((id) => { const x = r.votos[id]; if (x) mzVt[id] = { a: x.a || 0, h: x.h || 0, mio: x.mio || null, t: Date.now(), cambiar: mzVt[id] ? mzVt[id].cambiar : false }; });
+        mzVotoInicioPintar(strip);
+      } catch (e) { /* sin votos: queda «Previa del partido» */ }
+    }
     async function mzVotar(ev, k) {
       const el = document.querySelector(`.vt[data-vt="${ev}"]`); if (!el) return;
       const disp = mzDisp(); if (!disp) return;
@@ -2754,6 +2781,7 @@
         else if (!r || !r.ok) mzVt[ev] = prev;
       } catch (e) { mzVt[ev] = prev; }
       mzVotoPintar(ev);
+      try { mzVotoInicioPintar(document.getElementById('scoreboard-games-strip')); } catch (e) { /* nada */ }
     }
     window.mzVotar = mzVotar; window.mzVotoCambiar = mzVotoCambiar;
 
