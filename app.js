@@ -2862,11 +2862,13 @@
       const side = (comp, t, isLead, home) => {
         const rec = bxRec(comp);
         const nm = bxShort(comp.team?.shortDisplayName || comp.team?.name || t.name);
-        return `<div class="bx-sd${home ? ' home' : ''}${isLead ? ' lead' : ''}"><div class="bx-sg">${bxLogo(t.team?.abbreviation ? t.team : comp.team, t.color, 28)}<div class="bx-sn"><b>${bxEsc(nm)}</b><span>${rec ? bxEsc(rec) : '&nbsp;'}</span></div></div><span class="bx-ss">${bxEsc(comp.score ?? 0)}</span></div>`;
+        return `<div class="bx-sd${home ? ' home' : ''}${isLead ? ' lead' : ''}"><div class="bx-sg">${bxLogo(t.team?.abbreviation ? t.team : comp.team, t.color, 40)}<div class="bx-sn"><b>${bxEsc(nm)}</b><span>${rec ? bxEsc(rec) : '&nbsp;'}</span></div></div><span class="bx-ss">${bxEsc(comp.score ?? 0)}</span></div>`;
       };
       const st2 = bxStatus2(c.statusDetail);
       const tie = awS === hmS;
-      const tcOf = (ab, fb) => { const t = mzTeam(ab || ''); return (t && CX_COL[t[0]]) ? CX_COL[t[0]][0] : (fb || '#0F0F0F'); };
+      // v197: si el color principal es casi negro (Nets, Spurs), el brillo usa el segundo color del equipo
+      const oscuro = (c) => { const x = String(c || '').replace('#', ''); if (x.length !== 6) return false; const [r, g, b] = [0, 2, 4].map((i) => parseInt(x.slice(i, i + 2), 16)); return 0.2126 * r + 0.7152 * g + 0.0722 * b < 40; };
+      const tcOf = (ab, fb) => { const t = mzTeam(ab || ''); const cc = t && CX_COL[t[0]]; if (!cc) return fb || '#0F0F0F'; return oscuro(cc[0]) && cc[1] ? mlMix(cc[1], 70, '#0B0B0B') : cc[0]; };
       const lgOf = (ab) => { const t = mzTeam(ab || ''); return t ? `url(${mzLgUrl(t[3], 320)})` : 'none'; };
       const awAb = aw.team?.abbreviation || tAw.abbr, hmAb = hm.team?.abbreviation || tHm.abbr;
       const awC = tcOf(awAb, tAw.color), hmC = tcOf(hmAb, tHm.color);

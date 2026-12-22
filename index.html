@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v196">
+  <link rel="preload" as="script" href="app.js?v=v197">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -2318,6 +2318,20 @@ small.mz-sb .mz-ago { font-style: normal; margin-left: 8px; opacity: .7; white-s
 #welcome-panel.mvp .wlp .wlp-n em .st:first-child i { color: #F2C94C; }
 #welcome-panel.mvp .wlp .wlp-n em .st u { font-size: 8px; margin: 2px 0 0; letter-spacing: .06em; }
 #welcome-panel.mvp .wlp .wlp-wm { width: 84px; height: 84px; right: 120px; }
+/* ===== v197: cabecera del boxscore como la previa: logos grandes, nombres en Bebas y marcador grande ===== */
+#boxscore-modal-body .bx-sb1 { padding: 12px 10px; border-radius: 18px; gap: 4px; }
+#boxscore-modal-body .bx-sb1::before, #boxscore-modal-body .bx-sb1::after { width: 110px; height: 110px; }
+#boxscore-modal-body .bx-sb1 .bx-sd { gap: 4px; }
+#boxscore-modal-body .bx-sb1 .bx-sg { flex-direction: column; align-items: center; gap: 5px; text-align: center; min-width: 0; }
+#boxscore-modal-body .bx-sb1 .bx-sd.home .bx-sg { flex-direction: column; text-align: center; }
+#boxscore-modal-body .bx-sb1 .bx-sn { text-align: center; }
+#boxscore-modal-body .bx-sb1 .bx-sn b { font: 400 17px/1 'Bebas Neue', sans-serif; letter-spacing: .03em; text-transform: uppercase; }
+#boxscore-modal-body .bx-sb1 .bx-sn span { font-size: 10.5px; margin-top: 2px; }
+#boxscore-modal-body .bx-sb1 .bx-ss { font: 400 44px/1 'Bebas Neue', sans-serif; letter-spacing: .01em; color: rgba(255,255,255,.55); }
+#boxscore-modal-body .bx-sb1 .bx-sd.lead .bx-ss { color: #FFFFFF; }
+#boxscore-modal-body .bx-sb1 .bx-sm { border: 0; padding: 0 2px; }
+#boxscore-modal-body .bx-sb1 .bx-sm b { display: inline-block; padding: 4px 9px; border-radius: 99px; background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.18); font-size: 10.5px; letter-spacing: .06em; }
+#boxscore-modal-body .bx-sb1 .bx-sm span { margin-top: 5px; font-size: 10.5px; color: rgba(255,255,255,.7); }
 /* Menos movimiento para quien lo pide en su teléfono */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
@@ -3013,7 +3027,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
-      <p class="mzf-ver"><span id="app-ver">v196</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v197</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3245,7 +3259,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v196"></script>
+  <script src="app.js?v=v197"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
