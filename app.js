@@ -5615,14 +5615,26 @@
       'LeBron James', 'Brandon Ingram'].map((n) => nbaNorm(n));
     // Aviso «🚨 X, baja»: se pinta al instante con el último aviso guardado (si sigue vigente, menos de 3 h)
     // para que la página no salte unos segundos después de abrirla; luego se actualiza con los datos nuevos.
-    function mzAlertaPaint(alerta) {
+    // tarde = llegó con los datos nuevos, con la página ya pintada: no se mete en la página (empujaría los partidos)
+    // sino que aparece flotando sobre la barra de abajo unos segundos; la próxima visita ya sale en su lugar.
+    function mzAlertaPaint(alerta, tarde) {
       const al = document.getElementById('mz-alerta');
       if (!al) return;
       if (alerta && alerta.nombre && Date.now() - alerta.t < 3 * 36e5) {
         const ap = alerta.nombre.split(' ').slice(1).join(' ') || alerta.nombre;
-        al.innerHTML = `<span>🚨</span><span><b>${bxEsc(ap)}</b>, ${alerta.e === 'baja' ? 'baja' : 'al vestuario'}</span><small>${bxEsc(mzAgo(new Date(alerta.t).toISOString()))}</small>`;
+        const html = `<span>🚨</span><span><b>${bxEsc(ap)}</b>, ${alerta.e === 'baja' ? 'baja' : 'al vestuario'}</span><small>${bxEsc(mzAgo(new Date(alerta.t).toISOString()))}</small>`;
+        if (!al.hidden) { al.innerHTML = html; return; }   // ya estaba en la página: mismo alto, solo cambia el texto
+        if (tarde) {
+          const fl = document.getElementById('mz-alerta-fl') || Object.assign(document.createElement('button'), { type: 'button', id: 'mz-alerta-fl', onclick: () => { fl.classList.remove('on'); openManzanaHub('inj'); } });
+          if (!fl.isConnected) { fl.setAttribute('aria-live', 'polite'); document.body.appendChild(fl); }
+          fl.innerHTML = html;
+          requestAnimationFrame(() => fl.classList.add('on'));
+          clearTimeout(fl._t); fl._t = setTimeout(() => fl.classList.remove('on'), 9000);
+          return;
+        }
+        al.innerHTML = html;
         al.hidden = false;
-      } else { al.hidden = true; }
+      } else if (!tarde) { al.hidden = true; }   // con la página abierta no se quita (subiría todo); se va en la próxima visita
     }
     (function () {
       const go = () => { try { const a = JSON.parse(localStorage.getItem('mz_alerta') || 'null'); if (a) mzAlertaPaint(a); } catch (e) { /* sin copia */ } };
@@ -5744,7 +5756,7 @@
         let alerta = null;
         Object.keys(ult).forEach((k) => { const x = ult[k]; if ((x.e === 'baja' || x.e === 'vestuario') && Date.now() - x.t < 3 * 36e5 && (!alerta || x.t > alerta.t)) alerta = Object.assign({ n: x.nombre }, x); });
         try { localStorage.setItem('mz_alerta', JSON.stringify(alerta ? { nombre: alerta.nombre, e: alerta.e, t: alerta.t } : null)); } catch (e) { /* sin almacenamiento */ }
-        mzAlertaPaint(alerta);
+        mzAlertaPaint(alerta, true);
         document.querySelectorAll('.mzb-chip, #mz-tabbar .tbc').forEach((c) => {
           const b = c.closest('button.inj, button[data-tb="inj"]');
           if (!b) return;
@@ -7078,8 +7090,11 @@
     }
 
     // Destacado en vivo: el mejor anotador de los partidos que se estan jugando (dato del marcador, sin llamadas extra)
+    // La franja va dentro de la lista, como primera fila: se pinta junto con los partidos y no los empuja (sin salto)
+    let mzLtEl = null;
     function mzLiveTop() {
-      const bt = document.getElementById('mz-livetop'), st = document.getElementById('scoreboard-games-strip'); if (!bt || !st) return;
+      const bt = mzLtEl || (mzLtEl = document.getElementById('mz-livetop')), st = document.getElementById('scoreboard-games-strip'); if (!bt || !st) return;
+      if (st.firstChild !== bt && st.querySelector('.sbc')) st.prepend(bt);
       let best = null;
       st.querySelectorAll('.sbc[data-live="1"]').forEach((c) => { const m = c._mz; if (m && m.who && m.pts >= 20 && (!best || m.pts > best.m.pts)) best = { c, m }; });
       if (!best) { bt.hidden = true; return; }
