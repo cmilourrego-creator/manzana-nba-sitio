@@ -5197,7 +5197,7 @@
       const res = `${h.won ? 'ganó' : 'perdió'} ${h.myScore}-${h.opScore} ${h.won ? 'a' : 'con'} ${opAbbr}${/OT/i.test(h.detail) ? ' (T.E.)' : ''}`;
       const [fn, ln] = mlSplit(p.fullName), tm = mzTeam(t.abbr || '');
       return `
-        <div class="mz-card mzd${mzdExtra(p) ? ' x4' : ''}" style="${ttBg(t.abbr)}">
+        <div class="mz-card mzd${mzdExtra(p) ? ' x4' : ''}" style="${mzTc(t.abbr)}">
           ${tm ? `<img class="mzd-wm" src="${mzLgUrl(bxEsc(tm[3]), 300)}" loading="lazy" alt="" onerror="this.remove()">` : ''}
           <div class="mzd-top">
             <div class="mzd-ph"><span>${bxEsc(bxInitials(p.fullName))}</span>${p.photo ? `<img src="${bxEsc(p.photo)}" alt="" loading="lazy" onload="if(this.previousElementSibling)this.previousElementSibling.remove()" onerror="this.remove()">` : ''}</div>
@@ -5367,7 +5367,7 @@
           return `<div class="mz-ir"><span class="mz-st ${st[1]}">${bxEsc(st[0])}</span><b>${bxEsc(i.name)}</b>${subTx || ago ? `<small class="mz-sb">${bxEsc(subTx)}${ago ? `<i class="mz-ago">${bxEsc(ago)}</i>` : ''}</small>` : ''}</div>`;
         }).join('');
         const title = t.tm ? t.tm[1] : t.name;
-        const hc = t.tm ? ` mzx-tc" style="${ttBg(t.tm[2].split(' ')[0])}` : '';
+        const hc = t.tm ? ` mzx-tc" style="${mzTc(t.tm[2].split(' ')[0])}` : '';
         return `<div class="mz-card"><div class="mz-th${hc}">${t.tm ? `<img class="mzx-wm" src="${mzLgUrl(bxEsc(t.tm[3]), 200)}" loading="lazy" alt="" onerror="this.remove()">` : ''}${mzTeamLogo(t.tm, '')}<b>${bxEsc(title)}</b><span class="mz-qt">${list.length}</span><button type="button" class="mz-mini" onclick="mzCopyInj(${idx},this)" aria-label="Copiar lesionados de ${bxEsc(title)}">Copiar</button></div>${rows}</div>`;
       }).join('');
     }
@@ -6300,7 +6300,7 @@
       const via = raw.some((n) => /@\S+/.test(n));
       const names = raw.map(mzQnClean).filter(Boolean);
       const col = ((l.tm && CX_COL[l.tm[0]]) || ['#222222'])[0];
-      const hdr = `background:linear-gradient(90deg,${col} 0%,${mlMix(col, 40, '#0E0E11')} 100%)`;
+      const hdr = `--tcx:${col}`;   // v194: el brillo lo pone el CSS
       return `<a class="mz-card mz-qn" href="${MZ_CH_LINK}/${bxEsc(l.id)}" target="_blank" rel="noopener">
         <div class="mz-th mzx-tc" style="${hdr}"><img class="mzx-wm" src="${mzLgUrl(bxEsc(l.tm[3]), 200)}" loading="lazy" alt="" onerror="this.remove()">${mzTeamLogo(l.tm, '')}<b>${bxEsc(l.tm[1])}</b><span class="mz-qt">${tag}${l.dia ? ' · ' + bxEsc(mzDia(l.dia)) : ''} · ${bxEsc(mzAgo(l.t))}</span></div>
         <div class="mz-q5v" data-tm="${bxEsc(l.tm[2].split(' ')[0])}">${names.map((n) => `<div class="mz-qr" data-n="${bxEsc(n)}"><span class="mz-qph">${bxEsc(n.slice(0, 2).toUpperCase())}</span><em class="mz-qpos">–</em><b>${bxEsc(n)}</b></div>`).join('')}</div>
@@ -6427,10 +6427,10 @@
       } else {
         const list = players.filter((p) => mzChFilterOk(p, mzChFilter)).sort(sortIt);
         const col = (t) => ((t && CX_COL[t[0]]) || ['#222222'])[0];
-        const tcBg = (ta, tb) => (ta ? `background:linear-gradient(90deg,${col(ta)} 0%,${mlMix(col(ta), 55, '#0E0E11')} 50%,${tb ? col(tb) : mlMix(col(ta), 30, '#0E0E11')} 100%)` : '');
+        const tcBg = (ta, tb) => (ta ? `--tcx:${col(ta)}${tb ? `;--tcy:${col(tb)}` : ''}` : '');   // v194: el brillo lo pone el CSS
         const wm = (t) => (t ? `<img class="mzx-wm" src="${mzLgUrl(bxEsc(t[3]), 200)}" loading="lazy" alt="" onerror="this.remove()">` : '');
         const verPeso = mzPesoModo === 'partido' && ['all', 'baja', 'dudoso'].includes(mzChFilter);
-        const group = (title, logos, arr, ta, tb) => (arr.length ? `<div class="mz-card"><div class="mz-th${ta ? ' mzx-tc' : ''}" style="${tcBg(ta, tb)}">${ta && !tb ? wm(ta) : ''}${logos}<b>${bxEsc(title)}</b>${verPeso && ta && !tb && pesoBy[ta[0]] ? `<span class="mzw-hb${pesoBy[ta[0]].d > pesoBy[ta[0]].f ? ' d' : ''}">−${mzF1(pesoBy[ta[0]].f + pesoBy[ta[0]].d)} pts</span>` : ''}<span class="mz-qt">${arr.length}</span></div>${verPeso && ta && tb ? mzPesoStrip(pesoBy, [ta, tb]) : ''}${arr.map(mzChCard).join('')}</div>` : '');
+        const group = (title, logos, arr, ta, tb) => (arr.length ? `<div class="mz-card"><div class="mz-th${ta ? ' mzx-tc' : ''}${tb ? ' two' : ''}" style="${tcBg(ta, tb)}">${ta && !tb ? wm(ta) : ''}${logos}<b>${bxEsc(title)}</b>${verPeso && ta && !tb && pesoBy[ta[0]] ? `<span class="mzw-hb${pesoBy[ta[0]].d > pesoBy[ta[0]].f ? ' d' : ''}">−${mzF1(pesoBy[ta[0]].f + pesoBy[ta[0]].d)} pts</span>` : ''}<span class="mz-qt">${arr.length}</span></div>${verPeso && ta && tb ? mzPesoStrip(pesoBy, [ta, tb]) : ''}${arr.map(mzChCard).join('')}</div>` : '');
         const used = new Set();
         if (byGames) {
           games.forEach((g) => {
@@ -6671,7 +6671,7 @@
         if (!rows.length) { box.innerHTML = '<div class="mz-empty">Aún no hay datos de la temporada. Vuelve en un momento.</div>'; return; }
         const ab = mlCat(mzLeaderKey)?.u || (unit === '%' ? '%' : meta[1].toUpperCase());
         box.innerHTML = rows.map((r, i) => { const [fn, ln] = mlSplit(r.p.nombre); return `
-          <div class="mzt" style="${ttBg(r.p.equipo)}" onclick="mzLoadByName('${bxEsc(r.p.nombre).replace(/&#39;/g, '')}')">
+          <div class="mzt" style="${mzTc(r.p.equipo)}" onclick="mzLoadByName('${bxEsc(r.p.nombre).replace(/&#39;/g, '')}')">
             ${ttWm(r.p.equipo, 'mzt-wm')}
             <span class="mzt-rk">${i + 1}</span>
             <div class="mzt-ph" data-hs="${bxEsc(r.p.nombre)}" data-tm="${bxEsc(r.p.equipo)}">${mlLogo(r.p.equipo, 34)}</div>
@@ -7097,6 +7097,8 @@
       const t = mzTeam(abbr || '');
       return ((t && CX_COL[t[0]]) || ['#222222'])[0];
     }
+    // v194: tarjetas del sitio en negro con brillo del color del equipo (las imágenes para redes siguen con ttBg)
+    const mzTc = (abbr) => `--tcx:${ttColor(abbr)}`;
     const ttBg = (abbr) => { const c = ttColor(abbr); return `background:linear-gradient(90deg,${c} 0%,${mlMix(c, 62, '#050505')} 100%)`; };
     // Marca de agua decorativa en tamaño reducido (no sirve para capturas: no pide CORS)
     function mzWmSm(abbr, cls, w) {
