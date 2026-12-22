@@ -104,6 +104,7 @@ Reglas:
 | v179 | Avisos y Editar pasan a una fila propia, dos botones iguales; Avisos sin activar lleva el marco de los 4 colores del logo (como el botón de Telegram). |
 | v180 | La hora del aviso de partido sale solo en la hora de cada teléfono: el aviso lleva `inicio` (UTC), el texto ya no trae la hora de Chile y `sw.js` (`cuerpoAviso`) agrega solo la hora «(H:MM)». Un aviso sin `inicio` (o un teléfono con service worker viejo) no muestra hora. |
 | v181 (prueba) | El aviso de partido muestra solo la hora local, sin la palabra «tu hora»: «Knicks en Cavaliers · empieza en 30 min (9:00 PM)». |
+| v182 (prueba, 2026-12-22) | **Negro HD.** Boxscore de equipo rediseñado: filas negras, 8 columnas iguales (PTS/REB/AST quedan sobre PÉRD/FP/+/-), pestaña activa blanca, sin degradados ni logos de equipo de fondo; glosario al final (siglas, colores de tiro por TC/3P/TL, faltas, dorado) con enlace «¿Qué significa cada sigla? ↓». En toda la página los fondos oscuros azulados pasan a negros neutros (script que solo cambia grises azulados oscuros; no toca colores de equipos ni verdes/rojos/ámbar). Las tarjetas con color de equipo (partidos, líderes) se mantienen. Sin errores, CLS 0. |
 
 Antes de v156 (contexto): v143–v155 trajeron Jornada compacta (luego quitada en v144), enlace directo a jugador `?j=`, Analizador con botones de estadísticas, períodos y filtro Casa/Visita, esqueletos de carga, accesibilidad y buscador tolerante a errores de tipeo. La Fase 6 sumó la vista previa al compartir.
 
