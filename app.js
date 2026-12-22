@@ -514,15 +514,40 @@
       const isFirst = !!(main.compareDocumentPosition(sec) & Node.DOCUMENT_POSITION_FOLLOWING);
       if (on && !isFirst) sec.before(main); else if (!on && isFirst) sec.after(main);
       document.body.classList.toggle('mz-pf', !!on);
+      try { mzCardTools(); } catch (e) { /* solo reordena botones */ }
       if (on) {
         const ci = document.getElementById('card-inj'), card = ci && !ci.hidden ? ci : document.getElementById('stat-card-capture'), r = card && card.getBoundingClientRect();
         if (r && (r.top < 0 || r.top > innerHeight * 0.6)) setTimeout(() => card.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
       }
     }
+    // v199: en el celular, cuando la jornada está arriba, los botones de la tarjeta (Destacado, Descargar, Percentil,
+    // Logo, Editar, Enlace, Revisados recientemente) bajan junto con la tarjeta. Son los mismos elementos: solo cambian de lugar.
+    const mzCtMq = window.matchMedia ? window.matchMedia('(max-width: 639px)') : null;
+    let mzCtHome = null;   // dónde estaban en la cabecera, para devolverlos
+    function mzCardTools() {
+      const u = document.getElementById('util-btns'), r = document.getElementById('header-bottom-row'), main = document.querySelector('body > main');
+      if (!u || !r || !main) return;
+      if (!mzCtHome) mzCtHome = { u: [u.parentNode, u.nextSibling], r: [r.parentNode, r.nextSibling] };
+      const abajo = !!(mzCtMq && mzCtMq.matches) && !document.body.classList.contains('mz-pf') && !document.body.classList.contains('welcome');
+      let box = document.getElementById('mz-card-tools');
+      if (abajo) {
+        if (!box) { box = document.createElement('div'); box.id = 'mz-card-tools'; main.prepend(box); }
+        if (u.parentNode !== box) { box.append(u, r); }
+      } else if (u.parentNode !== mzCtHome.u[0]) {
+        mzCtHome.u[0].insertBefore(u, mzCtHome.u[1] && mzCtHome.u[1].parentNode === mzCtHome.u[0] ? mzCtHome.u[1] : null);
+        mzCtHome.r[0].insertBefore(r, mzCtHome.r[1] && mzCtHome.r[1].parentNode === mzCtHome.r[0] ? mzCtHome.r[1] : null);
+        if (box) box.remove();
+      }
+    }
+    if (mzCtMq) { try { mzCtMq.addEventListener('change', () => { try { mzCardTools(); } catch (e) { /* nada */ } }); } catch (e) { /* navegador viejo */ } }
+    // cualquier cambio de estado (tarjeta arriba, bienvenida) vuelve a ubicar los botones
+    try { let mzCtPend = false; new MutationObserver(() => { if (mzCtPend) return; mzCtPend = true; requestAnimationFrame(() => { mzCtPend = false; try { mzCardTools(); } catch (e) { /* nada */ } }); }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch (e) { /* sin observador: quedan en la cabecera */ }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { try { mzCardTools(); } catch (e) { /* nada */ } }); else { try { mzCardTools(); } catch (e) { /* nada */ } }
     // Cierra la tarjeta del jugador y vuelve al inicio. Queda guardado: al abrir de nuevo no reaparece sola.
     function mzCloseCard() {
       try { mzPlayerFirst(false); } catch (e) { /* no afecta al cierre */ }
       document.body.classList.add('welcome');
+      try { mzCardTools(); } catch (e) { /* idem */ }
       try { localStorage.setItem('manzana_card_closed', '1'); } catch (e) { /* sin almacenamiento */ }
       try { if (location.search) history.replaceState(history.state, '', location.pathname); } catch (e) { /* idem */ }
       window.scrollTo({ top: 0, behavior: 'smooth' });
