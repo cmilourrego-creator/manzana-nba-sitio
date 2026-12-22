@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v187">
+  <link rel="preload" as="script" href="app.js?v=v188">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -2237,6 +2237,32 @@ body.mz-eq-open #mz-tabbar { display: none !important; }
 .vt .vt-ft b { color: #EDEDED; }
 .vt .vt-cb { border: 0; background: none; padding: 0; color: #F3F3F3; font: inherit; font-weight: 700; text-decoration: underline; text-decoration-color: #4A4A4A; text-underline-offset: 3px; cursor: pointer; }
 .bx.pv > .vt { margin: 12px 0; }
+/* ===== v188: boxscore más legible. El fondo sigue negro; tarjetas un poco más claras, etiquetas y ceros con más contraste ===== */
+#boxscore-modal-body .bx-sb1, #boxscore-modal-body .bx-tabs { background: #181818; border-color: #2E2E2E; }
+#boxscore-modal-body .bx-pc, #boxscore-modal-body .bx-pc.on, #boxscore-modal-body .bx-pc.open, #boxscore-modal-body .bx-pc.on.open,
+#boxscore-modal-body .bx-tcard, #boxscore-modal-body .bx-dnp, #boxscore-modal-body .bx-rc, #boxscore-modal-body .rs-card, .bx-gl { background: #181818; border-color: #2E2E2E; }
+#boxscore-modal-body .bx-pc.open { border-color: #4A4A4A; }
+#boxscore-modal-body .bx-pc .bx-ex { background: #0E0E0E; border-top-color: #262626; }
+#boxscore-modal-body .bx-pc .bx-sx, #boxscore-modal-body .bx-pc .bx-sx.open { border-top-color: #2A2A2A; }
+#boxscore-modal-body .bx-sub small, #boxscore-modal-body .bx-pc .bx-sub small { color: #C6C6C6; font-size: 12px; }
+#boxscore-modal-body .bx-k .kl, #boxscore-modal-body .bx-pc .bx-sx .l, #boxscore-modal-body .bx-sx .l { color: #BEBEBE; font-size: 10.5px; letter-spacing: .04em; }
+#boxscore-modal-body .bx-sx b { font-size: 15px; color: #FFFFFF; }
+#boxscore-modal-body .bx-k b.bx-z, #boxscore-modal-body .bx-sx b.bx-z { color: #727272 !important; }
+#boxscore-modal-body .bx-glk { color: #C4C4C4; }
+#boxscore-modal-body .rs-h em, .bx-glh em, .bx-gln { color: #A8A8A8; }
+.bx-gli { border-top-color: #222; }
+.bx-gli span, .bx-glt, .bx-glc { color: #DADADA; }
+.bx-gls { color: #B0B0B0; }
+/* Tabla */
+#boxscore-modal-body .bx-tb { font-size: 13px; }
+#boxscore-modal-body .bx-tb td { border-bottom-color: #222; color: #F0F0F0; }
+#boxscore-modal-body .bx-tb th { background: #181818; color: #B5B5B5; }
+#boxscore-modal-body .bx-tb th:first-child { background: #181818; }
+#boxscore-modal-body .bx-tb td:first-child { background: #1C1C1C; border-right-color: #2A2A2A; }
+#boxscore-modal-body .bx-tb tbody tr:nth-child(even) td { background: #101010; }
+#boxscore-modal-body .bx-tb tbody tr:nth-child(even) td:first-child { background: #222222; }
+#boxscore-modal-body .bx-tnm small { color: #ADADAD; }
+#boxscore-modal-body .bx-tb .bx-z { color: #727272 !important; }
 /* Menos movimiento para quien lo pide en su teléfono */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
@@ -2932,7 +2958,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v187</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v188</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3164,7 +3190,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v187"></script>
+  <script src="app.js?v=v188"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
