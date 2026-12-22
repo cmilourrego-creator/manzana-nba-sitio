@@ -921,10 +921,10 @@
       box.innerHTML = top.map((p, i) => {
         const parts = p.nombre.split(' '), c = ttColor(p.equipo);
         const last = parts.slice(1).join(' ') || p.nombre;
-        const fs = last.length > 12 ? 'font-size:12px;white-space:normal;line-height:1.1' : last.length > 9 ? 'font-size:13.5px' : '';
-        return `<button type="button" class="wlp" data-tm="${bxEsc(p.equipo)}" style="--tcx:${mlMix(c, 92, '#101010')};--tcx2:${mlMix(c, 45, '#101010')}" onclick="pickWelcomePlayer('${ids[i]}','${bxEsc(p.nombre).replace(/'/g, '&#39;')}')">${mzWmSm(p.equipo, 'wlp-wm', 160)}<span class="wlp-rk">${i + 1}</span><img class="wlp-ph" src="https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${ids[i]}.png&w=110&h=80" alt="" loading="lazy" onerror="this.onerror=null;this.src='https://a.espncdn.com/i/headshots/nba/players/full/${ids[i]}.png'"><span class="wlp-n"><small>${bxEsc(parts[0])}</small><b style="${fs}">${bxEsc(last)}</b><em title="Puntos / rebotes / asistencias por partido"><i>${f1(p, 'PTS')}</i><u>PTS</u> ${f1(p, 'REB')}<u>REB</u> ${f1(p, 'AST')}<u>AST</u></em></span></button>`;
+        return `<button type="button" class="wlp" data-tm="${bxEsc(p.equipo)}" style="--tcx:${mlMix(c, 92, '#101010')};--tcx2:${mlMix(c, 45, '#101010')}" onclick="pickWelcomePlayer('${ids[i]}','${bxEsc(p.nombre).replace(/'/g, '&#39;')}')">${mzWmSm(p.equipo, 'wlp-wm', 160)}<span class="wlp-rk">${i + 1}</span><img class="wlp-ph" src="https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${ids[i]}.png&w=110&h=80" alt="" loading="lazy" onerror="this.onerror=null;this.src='https://a.espncdn.com/i/headshots/nba/players/full/${ids[i]}.png'"><span class="wlp-n"><small>${bxEsc(parts[0])}</small><b>${bxEsc(last)}</b><em title="Puntos / rebotes / asistencias por partido">${['PTS', 'REB', 'AST'].map((k) => `<span class="st"><i>${f1(p, k)}</i><u>${k}</u></span>`).join('')}</em></span></button>`;
       }).join('');
       document.getElementById('welcome-panel')?.classList.add('mvp');
+      try { mzFitNames(); } catch (e) { /* solo ajusta el tamaño de los nombres */ }
     }
     const nbaDataReady = fetchNbaData()
       .then((d) => {

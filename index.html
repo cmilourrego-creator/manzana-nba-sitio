@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v195">
+  <link rel="preload" as="script" href="app.js?v=v196">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -2304,6 +2304,20 @@ small.mz-sb .mz-ago { font-style: normal; margin-left: 8px; opacity: .7; white-s
 .mzx-wm2 { opacity: .08 !important; }
 #welcome-panel .wl-chips button.wlp { background: #0B0B0B; background: radial-gradient(circle at 100% 50%, color-mix(in srgb, var(--tcx, #333) 55%, transparent) 0, transparent 70%), #0B0B0B; border-color: #262626; }
 #welcome-panel .wlp .wlp-wm { opacity: .08; }
+/* ===== v196: Carrera al MVP en filas como Líderes (ranking, foto recortada, nombre en Bebas y estadísticas grandes a la derecha). Los populares de respaldo no cambian ===== */
+#welcome-panel.mvp .wl-chips { grid-template-columns: 1fr; gap: 6px; }
+#welcome-panel.mvp .wl-chips button.wlp { height: 64px; padding: 0 12px 0 34px; gap: 8px; align-items: flex-end; border-radius: 12px; }
+#welcome-panel.mvp .wlp .wlp-rk { left: 8px; top: 50%; transform: translateY(-50%); }
+#welcome-panel.mvp .wlp .wlp-ph { width: 66px; height: auto; aspect-ratio: 110 / 80; border-radius: 0; box-shadow: none; background: none; object-fit: cover; object-position: center bottom; align-self: flex-end; }
+#welcome-panel.mvp .wlp .wlp-n { align-self: center; min-width: 0; flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 10px; align-items: center; }
+#welcome-panel.mvp .wlp .wlp-n small { grid-column: 1; grid-row: 1; font-size: 9.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+#welcome-panel.mvp .wlp .wlp-n b { grid-column: 1; grid-row: 2; font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 24px; line-height: .95; letter-spacing: .01em; text-transform: uppercase; }
+#welcome-panel.mvp .wlp .wlp-n em { grid-column: 2; grid-row: 1 / 3; display: flex; gap: 12px; margin: 0; }
+#welcome-panel.mvp .wlp .wlp-n em .st { display: flex; flex-direction: column; align-items: center; line-height: 1; }
+#welcome-panel.mvp .wlp .wlp-n em .st i { font: 400 17px 'Bebas Neue', sans-serif; letter-spacing: .02em; color: #fff; }
+#welcome-panel.mvp .wlp .wlp-n em .st:first-child i { color: #F2C94C; }
+#welcome-panel.mvp .wlp .wlp-n em .st u { font-size: 8px; margin: 2px 0 0; letter-spacing: .06em; }
+#welcome-panel.mvp .wlp .wlp-wm { width: 84px; height: 84px; right: 120px; }
 /* Menos movimiento para quien lo pide en su teléfono */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
@@ -2999,7 +3013,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
-      <p class="mzf-ver"><span id="app-ver">v195</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v196</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3231,7 +3245,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v195"></script>
+  <script src="app.js?v=v196"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
