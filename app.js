@@ -3162,6 +3162,30 @@
     document.getElementById('close-boxscore-btn')?.addEventListener('click', () => {
       document.getElementById('boxscore-modal')?.classList.add('hidden');
     });
+    /* ---------- ENLACE DIRECTO A CADA PARTIDO: manzanabasket.com/?partido=401810123 ----------
+     * Al abrir el boxscore la dirección cambia (después del paso de historial de «atrás») y al cerrarlo vuelve. */
+    function mzPartidoUrl(id) {
+      try {
+        const sp = new URLSearchParams(location.search);
+        if (id) sp.set('partido', id); else if (sp.has('partido')) sp.delete('partido'); else return;
+        const qs = sp.toString(); const u = location.pathname + (qs ? '?' + qs : '');
+        if (u !== location.pathname + location.search) history.replaceState(history.state, '', u);
+      } catch (e) { /* sin historial: no pasa nada */ }
+    }
+    (function () {
+      const m = document.getElementById('boxscore-modal');
+      if (!m) return;
+      new MutationObserver(() => setTimeout(() => mzPartidoUrl(m.classList.contains('hidden') ? '' : String(currentBoxscoreEventId || '').replace(/\D/g, '')), 0))
+        .observe(m, { attributes: true, attributeFilter: ['class'] });
+    })();
+    document.getElementById('share-boxscore-btn')?.addEventListener('click', async () => {
+      const id = String(currentBoxscoreEventId || '').replace(/\D/g, ''); if (!id) return;
+      const u = `${location.origin}${location.pathname}?partido=${id}`;
+      const c = boxscoreCache || {}; const nm = (t) => bxShort(t?.team?.shortDisplayName || t?.team?.displayName || '');
+      const tit = c.away && c.home ? `${nm(c.away)} vs ${nm(c.home)}` : 'Partido NBA';
+      if (navigator.share) { try { await navigator.share({ title: `${tit} · Manzana NBA`, text: `${tit}: boxscore en español en Manzana NBA`, url: u }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+      try { await navigator.clipboard.writeText(u); const b = document.getElementById('share-boxscore-btn'); b.classList.add('ok'); setTimeout(() => b.classList.remove('ok'), 1600); } catch (e) { prompt('Copia este enlace:', u); }
+    });
 
     /*************************************************************************
      * 6B. TIEMPO REAL: ROBOS (STL) Y BLOQUEOS (BLK) + LÍNEA EN VIVO DEL JUGADOR
@@ -4939,6 +4963,17 @@
       });
     })();
 
+
+    (function () {
+      const SEL = '[onclick]:not(button):not(a):not(input):not(select):not(textarea):not(label):not(body):not(.mz-overlay)';
+      const marcar = (root) => { (root.querySelectorAll ? root.querySelectorAll(SEL) : []).forEach((el) => { if (!el.hasAttribute('tabindex')) { el.tabIndex = 0; if (!el.getAttribute('role')) el.setAttribute('role', 'button'); } }); };
+      let pend = false;
+      new MutationObserver(() => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; marcar(document.body); }); }).observe(document.body, { childList: true, subtree: true });
+      marcar(document.body);
+      document.addEventListener('keydown', (e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches(SEL)) { e.preventDefault(); e.target.click(); }
+      });
+    })();
 
     function renderManzanaHub() {
       const nav = document.getElementById('mz-nav');
@@ -7432,6 +7467,10 @@
       } else if (recentPlayersHistory.length > 0 && !cardClosed && (currentCardData.espnId || currentCardData.id)) {
         syncCurrentPlayerPostGameday(currentCardData.espnId || currentCardData.id, true);
       }
+      // Enlace a un partido (?partido=...): abre su boxscore
+      const partidoQ = (new URLSearchParams(location.search).get('partido') || '').replace(/\D/g, '');
+      if (partidoQ) openGameBoxscoreModal(partidoQ);
+      else if (location.search.includes('partido=')) mzPartidoUrl('');
       // Enlace a una comparación (?cmp=...): abre Comparar con esos jugadores
       const cmpQ = new URLSearchParams(location.search).get('cmp');
       if (cmpQ) {
