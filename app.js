@@ -1866,7 +1866,7 @@
             const sp = strip.querySelector('.sb-empty span');
             if (!nx) { sp.textContent = 'Usa Anoche, Hoy o el calendario para ver otra jornada.'; return; }
             const nd = nx.d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
-            sp.outerHTML = `<button type="button" onclick="sbGoDate('${formatYYYYMMDD(nx.d)}')">Ver la próxima jornada: ${bxEsc(nd)} · ${nx.n} ${nx.n === 1 ? 'partido' : 'partidos'} ›</button>`;
+            sp.outerHTML = `<button type="button" onclick="sbGoDate('${formatYYYYMMDD(nx.d)}')">Ver la próxima jornada: ${bxEsc(nd)} · ${nx.n} ${nx.n === 1 ? 'partido' : 'partidos'}</button>`;
           });
           return;
         }
@@ -1938,7 +1938,7 @@
             : (hasScore ? 'Estadísticas del partido' : 'Previa del partido');
           card.innerHTML = `
             <div class="sbc-m">${sbTeam(away, homeWon, 'VIS')}<div class="sbc-c">${center}${badge}</div>${sbTeam(home, awayWon, 'LOC')}</div>
-            <div class="sbc-f"><span>${foot}</span><b>${hasScore ? 'Boxscore' : 'Cara a cara'} ›</b></div>`;
+            <div class="sbc-f"><span>${foot}</span><b>${hasScore ? 'Boxscore' : 'Cara a cara'}</b></div>`;
 
           card.dataset.ev = ev.id; card.dataset.live = isInProgress ? '1' : '';
           card.addEventListener('pointerdown', () => bxPrefetch(ev.id, [away.team?.abbreviation, home.team?.abbreviation, ev.status?.type?.state]), { passive: true });
@@ -2207,7 +2207,7 @@
         const hc = bxHeatPair(pr, kind);
         return `<b${hc ? ` style="color:${hc}"` : (pr[1] ? '' : ' class="bx-z"')}>${pr[0]}/${pr[1]}</b>`;
       };
-      let h = `<div class="bx-sec"><span class="l">BOXSCORE COMPACTO</span><span class="r">Toca una columna para ordenar</span></div><div class="bx-tw"><table class="bx-tb"><thead><tr><th onclick="setBoxscoreSort('')">JUGADOR</th>${th}</tr></thead><tbody>`;
+      let h = `<div class="bx-sec"><span class="l">Boxscore compacto</span><span class="r">Toca una columna para ordenar</span></div><div class="bx-tw"><table class="bx-tb"><thead><tr><th onclick="setBoxscoreSort('')">JUGADOR</th>${th}</tr></thead><tbody>`;
       list.forEach((p) => {
         const open = boxscoreOpenAthlete === p.id && p.id !== '';
         const on = court && court.has(p.id);
@@ -2215,7 +2215,7 @@
           + `<td>${z(p.min)}</td><td class="pts">${z(p.pts)}</td><td>${z(p.reb)}</td><td>${z(p.ast)}</td><td>${pair(p.fg, 'fg')}</td><td>${pair(p.tp, 'tp')}</td><td>${pair(p.ft, 'ft')}</td><td>${z(p.stl)}</td><td>${z(p.blk)}</td><td>${z(p.tov)}</td><td><b${bxPfCls(p.pf)}>${p.pf}</b></td><td><b>${bxFmtPm(p.pm)}</b></td></tr>`;
       });
       const op = list.find((x) => x.id !== '' && x.id === boxscoreOpenAthlete);
-      const btn = op ? `<button type="button" class="bx-btn" onclick="selectPlayerFromBoxscore('${bxEsc(op.id)}', '${bxEsc(op.fullName).replace(/&#39;/g, '')}')">Crear tarjeta de ${bxEsc(op.name)} <i>→</i></button>` : '';
+      const btn = op ? `<button type="button" class="bx-btn" onclick="selectPlayerFromBoxscore('${bxEsc(op.id)}', '${bxEsc(op.fullName).replace(/&#39;/g, '')}')">Crear tarjeta de ${bxEsc(op.name)}</button>` : '';
       return h + '</tbody></table></div>' + btn;
     }
     function bxRec(comp) {
@@ -2228,9 +2228,9 @@
     /* Estado del partido en español (mismo formato que el boxscore): "8:15 - 4th" -> "Q4 8:15", "End of 3rd" -> "Fin Q3", "Halftime" -> "Descanso" */
     function mzStatusEs(d) {
       const t = String(d || '').trim();
-      let m = t.match(/^(\d+:\d+(?:\.\d)?)\s*-\s*(\d)(?:st|nd|rd|th)(?:\s*quarter)?$/i);
+      let m = t.match(/^(\d+:\d+(?:\.\d)?|\d+\.\d)\s*-\s*(\d)(?:st|nd|rd|th)(?:\s*quarter)?$/i);
       if (m) return `Q${m[2]} ${m[1]}`;
-      m = t.match(/^(\d+:\d+(?:\.\d)?)\s*-\s*(\d)?\s*OT$/i);
+      m = t.match(/^(\d+:\d+(?:\.\d)?|\d+\.\d)\s*-\s*(\d)?\s*OT$/i);
       if (m) return `TE${m[2] && m[2] !== '1' ? m[2] : ''} ${m[1]}`;
       m = t.match(/^End of (\d)(?:st|nd|rd|th)/i);
       if (m) return `Fin Q${m[1]}`;
@@ -2257,9 +2257,9 @@
     }
     function bxStatus(d) {
       const t = String(d || '');
-      let m = t.match(/(\d+:\d+(?:\.\d)?)\s*-\s*(\d)(?:st|nd|rd|th)\s*quarter/i);
+      let m = t.match(/(\d+:\d+(?:\.\d)?|\d+\.\d)\s*-\s*(\d)(?:st|nd|rd|th)\s*quarter/i);
       if (m) return `Q${m[2]} ${m[1]}`;
-      m = t.match(/(\d+:\d+(?:\.\d)?)\s*-\s*(?:(\d)(?:st|nd|rd|th)\s*)?(?:OT|overtime)/i);
+      m = t.match(/(\d+:\d+(?:\.\d)?|\d+\.\d)\s*-\s*(?:(\d)(?:st|nd|rd|th)\s*)?(?:OT|overtime)/i);
       if (m) return `TE ${m[1]}`;
       m = t.match(/end of (\d)(?:st|nd|rd|th) quarter/i);
       if (m) return `FIN ${m[1]}C`;
@@ -2272,9 +2272,9 @@
     // Estado en dos líneas para el marcador: ["FIN 1C", "Q1 · 0:00"], ["Q3", "1:40"], ["FINAL", ""]
     function bxStatus2(d) {
       const t = String(d || '');
-      let m = t.match(/(\d+:\d+(?:\.\d)?)\s*-\s*(\d)(?:st|nd|rd|th)\s*quarter/i);
+      let m = t.match(/(\d+:\d+(?:\.\d)?|\d+\.\d)\s*-\s*(\d)(?:st|nd|rd|th)\s*quarter/i);
       if (m) return [`Q${m[2]}`, m[1]];
-      m = t.match(/(\d+:\d+(?:\.\d)?)\s*-\s*(?:\d(?:st|nd|rd|th)\s*)?(?:OT|overtime)/i);
+      m = t.match(/(\d+:\d+(?:\.\d)?|\d+\.\d)\s*-\s*(?:\d(?:st|nd|rd|th)\s*)?(?:OT|overtime)/i);
       if (m) return ['TE', m[1]];
       m = t.match(/end of (\d)(?:st|nd|rd|th) quarter/i);
       if (m) return [`FIN ${m[1]}C`, `Q${m[1]} · 0:00`];
@@ -2297,12 +2297,12 @@
         return `<div class="bx-tcb"><span>${l}</span><b>${pr[0]}/${pr[1]}</b><small${hc ? ` style="color:${hc}"` : ''}>${pr[1] ? pct.toFixed(1) + '%' : '—'}</small></div>`;
       };
       const q = (v, l) => `<div><b>${bxEsc(v)}</b><span>${l}</span></div>`;
-      return `<div class="bx-tcard"><div class="bx-tch"><span><i style="background:${team.color}"></i>TOTALES · ${bxEsc(String(bxShort(team.team?.shortDisplayName || team.name)).toUpperCase())}</span><span class="r"><span><b>${bxEsc(tv('pts'))}</b><em>PTS</em></span><span><b>${bxEsc(tv('reb'))}</b><em>REB</em></span><span><b>${bxEsc(tv('ast'))}</b><em>AST</em></span></span></div><div class="bx-tsp">${box('TC', t.fg, 'fg')}${box('3P', t.tp, 'tp')}${box('TL', t.ft, 'ft')}</div><div class="bx-t4">${q(tv('stl'), 'ROB')}${q(tv('blk'), 'BLQ')}${q(tv('tov'), 'PÉRD')}${q(tv('pf'), 'FP')}</div></div>`;
+      return `<div class="bx-tcard"><div class="bx-tch"><span><i style="background:${team.color}"></i>Totales de ${bxEsc(String(bxShort(team.team?.shortDisplayName || team.name)))}</span><span class="r"><span><b>${bxEsc(tv('pts'))}</b><em>PTS</em></span><span><b>${bxEsc(tv('reb'))}</b><em>REB</em></span><span><b>${bxEsc(tv('ast'))}</b><em>AST</em></span></span></div><div class="bx-tsp">${box('TC', t.fg, 'fg')}${box('3P', t.tp, 'tp')}${box('TL', t.ft, 'ft')}</div><div class="bx-t4">${q(tv('stl'), 'ROB')}${q(tv('blk'), 'BLQ')}${q(tv('tov'), 'PÉRD')}${q(tv('pf'), 'FP')}</div></div>`;
     }
     function bxDnpHtml(team) {
       const d = team.dnp || [];
       if (!d.length) return '';
-      return `<div class="bx-dnp${boxscoreDnpOpen ? ' open' : ''}"><button type="button" onclick="toggleBoxscoreDnp()"><span>DNP / INACTIVOS<b class="cnt">${d.length}</b></span><i>▾</i></button><div class="bx-dl">${d.map((x) => `<div class="bx-di"><div class="bx-dav">${bxEsc(bxInitials(x.name))}</div><div class="bx-dn"><b>${bxEsc(x.name)}</b>${x.pos ? `<small>${bxEsc(x.pos)}</small>` : ''}</div>${x.reason ? `<em class="${/decisi|descanso/i.test(x.reason) ? '' : 'inj'}">${bxEsc(x.reason)}</em>` : ''}</div>`).join('')}</div></div>`;
+      return `<div class="bx-dnp${boxscoreDnpOpen ? ' open' : ''}"><button type="button" onclick="toggleBoxscoreDnp()"><span>No jugaron<b class="cnt">${d.length}</b></span><i>▾</i></button><div class="bx-dl">${d.map((x) => `<div class="bx-di"><div class="bx-dav">${bxEsc(bxInitials(x.name))}</div><div class="bx-dn"><b>${bxEsc(x.name)}</b>${x.pos ? `<small>${bxEsc(x.pos)}</small>` : ''}</div>${x.reason ? `<em class="${/decisi|descanso/i.test(x.reason) ? '' : 'inj'}">${bxEsc(x.reason)}</em>` : ''}</div>`).join('')}</div></div>`;
     }
     function bxStrip(p, open) {
       const pr = (pair, kind) => {
@@ -2689,7 +2689,7 @@
       const an = bxAnalyze(c.plays);
       const hl = bxHeadline(c, an, final, nmA, nmH);
       let html = '';
-      if (hl) html += `<div class="rs-card"><div class="rs-h"><span>${final ? 'Resumen del partido' : 'Así va el partido'}</span></div><div class="rs-hl">${bxEsc(hl.main)}</div>${hl.sub ? `<div class="rs-sub">${bxEsc(hl.sub)}</div>` : ''}</div>`;
+      if (hl) html += `<div class="rs-card"><div class="rs-hl">${bxEsc(hl.main)}</div>${hl.sub ? `<div class="rs-sub">${bxEsc(hl.sub)}</div>` : ''}</div>`;
       if (boxscoreIsLive && c.wp && c.wp.length) {
         const pH = Math.round((c.wp[c.wp.length - 1].homeWinPercentage || 0) * 100), pA = 100 - pH;
         html += `<div class="rs-card"><div class="rs-h"><span>Probabilidad de ganar</span><em>modelo de ESPN</em></div><div class="rs-wp"><span style="width:${pA}%;background:${colA};color:${bxTextOn(colA)}">${bxEsc(abA)} ${pA}%</span><span style="width:${pH}%;background:${colH};color:${bxTextOn(colH)}">${pH}% ${bxEsc(abH)}</span></div></div>`;
@@ -2700,7 +2700,7 @@
       let best = null; c.teams.forEach((t) => t.players.forEach((q) => { const v = q.pts + q.reb + q.ast; if (!best || v > best.v) best = { v, q, t }; }));
       if (best && best.v > 0) {
         const q = best.q, extra = [q.stl ? `${q.stl} ROB` : '', q.blk ? `${q.blk} TAP` : ''].filter(Boolean).join(' · ');
-        html += `<div class="rs-card"><div class="rs-h"><span>${final ? 'Mejor del partido' : 'Mejor hasta ahora'}</span><em>PTS + REB + AST</em></div><div class="rs-mvp"><div class="av">${q.photo ? `<img src="${bxEsc(q.photo)}" alt="" onerror="this.remove()">` : bxEsc(bxInitials(q.fullName))}</div><div><b>${bxEsc(q.fullName)}</b><span>${q.pts} PTS · ${q.reb} REB · ${q.ast} AST${extra ? ' · ' + extra : ''}</span><br><span style="color:#94a3b8">${bxEsc(best.t.name)}</span></div><button type="button" class="g" onclick="selectPlayerFromBoxscore('${bxEsc(q.id)}','${bxEsc(q.fullName).replace(/&#39;/g, '')}')">Crear tarjeta de ${bxEsc(q.name)} →</button></div></div>`;
+        html += `<div class="rs-card"><div class="rs-h"><span>${final ? 'Mejor del partido' : 'Mejor hasta ahora'}</span><em>PTS + REB + AST</em></div><div class="rs-mvp"><div class="av">${q.photo ? `<img src="${bxEsc(q.photo)}" alt="" onerror="this.remove()">` : bxEsc(bxInitials(q.fullName))}</div><div><b>${bxEsc(q.fullName)}</b><span>${q.pts} PTS · ${q.reb} REB · ${q.ast} AST${extra ? ' · ' + extra : ''}</span><br><span style="color:#94a3b8">${bxEsc(best.t.name)}</span></div><button type="button" class="g" onclick="selectPlayerFromBoxscore('${bxEsc(q.id)}','${bxEsc(q.fullName).replace(/&#39;/g, '')}')">Crear tarjeta de ${bxEsc(q.name)}</button></div></div>`;
       }
       // mapa de tiros
       const tid = String((bxShotTeam ? hm : aw).team?.id || (bxShotTeam ? tH.id : tA.id));
@@ -2722,7 +2722,7 @@
       const dot = (c) => `<i style="background:${c}"></i>`;
       const cuts = [['TC', 55, 45, 35], ['3P', 40, 33, 25], ['TL', 85, 75, 65]];
       const tabla = `<div class="bx-glt"><span></span><span>${dot('#2FB86B')}</span><span>${dot('#F2C94C')}</span><span>${dot('#F59E1B')}</span><span>${dot('#E5484D')}</span>${cuts.map(([k, a, b, d]) => `<b>${k}</b><span>${a}%+</span><span>${b}–${a - 1}%</span><span>${d}–${b - 1}%</span><span>&lt;${d}%</span>`).join('')}</div>`;
-      return `<div class="bx-gl" id="bx-gl"><div class="bx-glh"><span>¿QUÉ SIGNIFICA?</span><em>glosario</em></div>${it.map(([k, v]) => `<div class="bx-gli"><b>${k}</b><span>${v}</span></div>`).join('')}
+      return `<div class="bx-gl" id="bx-gl"><div class="bx-glh"><span>¿Qué significa?</span><em>glosario</em></div>${it.map(([k, v]) => `<div class="bx-gli"><b>${k}</b><span>${v}</span></div>`).join('')}
         <div class="bx-gls">Color de los tiros (desde ${BX_MIN_ATT} intentos)</div>${tabla}
         <div class="bx-gls">Otras marcas</div>
         <div class="bx-glc"><span><b class="bx-pf4">${th}</b> faltas: alerta${per ? ` (${per})` : ''}</span><span><b class="bx-pf5">5</b> faltas: a una de quedar fuera</span><span><b style="color:#F2C94C">★</b> Titular</span><span><b style="color:#F2C94C">30</b> Dorado: 30+ PTS, 12+ REB o 10+ AST</span><span><b style="color:#2FB86B">●</b> En cancha</span><span><b class="bx-z">0</b> Ceros atenuados</span></div>
@@ -2779,12 +2779,12 @@
       let recentHtml = '';
       if (court) {
         const rc = (c.court.recent[team.id || team.abbr] || []).slice(-3).reverse();
-        if (rc.length) recentHtml = `<div class="bx-rc"><b>ÚLTIMOS CAMBIOS</b>${rc.map((r) => `<span><i class="up">▲</i>${bxEsc(r.inn)} <i class="dn">▼</i>${bxEsc(r.out)}</span>`).join('')}</div>`;
+        if (rc.length) recentHtml = `<div class="bx-rc"><b>Últimos cambios</b>${rc.map((r) => `<span><i class="up">▲</i>${bxEsc(r.inn)} <i class="dn">▼</i>${bxEsc(r.out)}</span>`).join('')}</div>`;
       }
       plist.forEach((p, idx) => {
         if ((court || hasStarters) && (idx === 0 || grp(p) !== grp(plist[idx - 1]))) {
           const n = plist.filter((q) => grp(q) === grp(p)).length;
-          rows += `<div class="bx-sec${court && grp(p) ? ' on' : ''}"><span class="l">${court ? (grp(p) ? `<i class="bx-dot"></i>EN CANCHA (${n})` : `BANCA (${n})`) : (p.starter ? `TITULARES (${n})` : `BANCA (${n})`)}</span>${idx === 0 ? `<button type="button" class="r bx-glk" onclick="event.stopPropagation();bxGoGlosario()">¿Qué significa cada sigla? ↓</button>` : ''}</div>`;
+          rows += `<div class="bx-sec${court && grp(p) ? ' on' : ''}"><span class="l">${court ? (grp(p) ? `<i class="bx-dot"></i>En cancha (${n})` : `Banca (${n})`) : (p.starter ? `Titulares (${n})` : `Banca (${n})`)}</span>${idx === 0 ? `<button type="button" class="r bx-glk" onclick="event.stopPropagation();bxGoGlosario()">¿Qué significa cada sigla? ↓</button>` : ''}</div>`;
         }
         const open = boxscoreOpenAthlete === p.id && p.id !== '';
         const badge = p.dd >= 3 ? '<span class="bx-badge td">TRIPLE-DOBLE</span>' : p.dd === 2 ? '<span class="bx-badge dd">DOBLE-DOBLE</span>' : '';
@@ -2800,7 +2800,7 @@
           </div>${bxStrip(p, open)}${open ? `
           <div class="bx-ex">
             <div class="bx-sp">${bxSplit('Tiros de campo', p.fg, 'fg')}${bxSplit('Triples', p.tp, 'tp')}${bxSplit('Libres', p.ft, 'ft')}</div>
-            <button type="button" class="bx-btn" onclick="event.stopPropagation(); selectPlayerFromBoxscore('${bxEsc(p.id)}', '${safeName}')">Crear tarjeta de ${bxEsc(p.name)} <i>→</i></button>
+            <button type="button" class="bx-btn" onclick="event.stopPropagation(); selectPlayerFromBoxscore('${bxEsc(p.id)}', '${safeName}')">Crear tarjeta de ${bxEsc(p.name)}</button>
           </div>` : ''}</div>`;
       });
       if (!rows) rows = `<div class="py-6 text-center text-slate-400">Sin jugadores con minutos todavía.</div>`;
@@ -3402,7 +3402,7 @@
     async function searchNBAPlayersLive(query) {
       const cleanQ = normalizeText(query);
       if (cleanQ.length < 2) return [];
-      setStatus('Buscando jugador...', true);
+      setStatus('Buscando jugador…', true);
 
       // 1. Instant local matches from PRESET_PLAYERS
       const localMatches = PRESET_PLAYERS.filter((p) =>
@@ -3651,7 +3651,7 @@
       await nbaDataReady; // espera datos_nba.json (+/-, percentiles) antes de armar la tarjeta
       const syncIcon = document.getElementById('sync-btn-icon');
       if (syncIcon) syncIcon.classList.add('animate-spin');
-      setGameLogSyncBadge('Sincronizando últimos partidos jugados...', false);
+      setGameLogSyncBadge('Sincronizando últimos partidos jugados…', false);
 
       try {
         const cb = Date.now();
@@ -3770,7 +3770,7 @@
       try { mzCardLoading('on', fallbackItem?.displayName); } catch (e) { /* el esqueleto no debe frenar la carga */ }
       await nbaDataReady; // espera datos_nba.json (+/-, percentiles) antes de armar la tarjeta
       setStatus('Consultando ESPN API (Bio + Overview + Splits + GameLog)...', true);
-      setGameLogSyncBadge('Descargando temporada en vivo...', false);
+      setGameLogSyncBadge('Descargando temporada en vivo…', false);
 
       try {
         const cb = Date.now();
@@ -4529,7 +4529,7 @@
     document.getElementById('download-png-btn').addEventListener('click', async () => {
       const btn = document.getElementById('download-png-btn');
       const originalHtml = btn.innerHTML;
-      btn.innerHTML = `<i class="ph ph-spinner animate-spin text-sm"></i><span>Exportando...</span>`;
+      btn.innerHTML = `<i class="ph ph-spinner animate-spin text-sm"></i><span>Exportando…</span>`;
       btn.disabled = true;
       try {
         const dataUrl = await mzCardPngUrl();
@@ -4748,7 +4748,7 @@
 
       $('hl-download').addEventListener('click', async () => {
         const btn = $('hl-download'); const old = btn.textContent;
-        btn.textContent = 'Exportando...'; btn.disabled = true;
+        btn.textContent = 'Exportando…'; btn.disabled = true;
         const scaleEl = $('hl-scale'); const prev = scaleEl.style.transform;
         try {
           if (!$('hl-capture') || $('hl-capture').style.display === 'none') throw new Error('sin partido');
@@ -5049,7 +5049,7 @@
           ${mzdLine(p)}
           <div class="mz-flags">${flags}</div>
           <div class="mz-actions">
-            <button type="button" class="g" onclick="mzMakeCard(${i})">Crear tarjeta →</button>
+            <button type="button" class="g" onclick="mzMakeCard(${i})">Crear tarjeta</button>
           </div>
         </div>`;
     }
@@ -5132,7 +5132,7 @@
         mzDrawInj();
       } catch (e) {
         console.warn('Lesionados:', e);
-        if (mzTab === 'inj' && box()) box().innerHTML = `${mzInjToggle()}<div class="mz-empty">No pude cargar el parte de ESPN en este momento.<br><button type="button" class="mz-mini" onclick="mzInjRefresh()">↻ Reintentar</button><br><a class="mz-link" href="${MZ_CH_LINK}" target="_blank" rel="noopener">Mira el canal de Telegram con los reportes en vivo →</a></div>`;
+        if (mzTab === 'inj' && box()) box().innerHTML = `${mzInjToggle()}<div class="mz-empty">No pude cargar el parte de ESPN en este momento.<br><button type="button" class="mz-mini" onclick="mzInjRefresh()">↻ Reintentar</button><br><a class="mz-link" href="${MZ_CH_LINK}" target="_blank" rel="noopener">Mira el canal de Telegram con los reportes en vivo</a></div>`;
       }
     }
     function mzInjRefresh() {
@@ -5249,7 +5249,7 @@
         <input type="search" class="mz-search" placeholder="Buscar jugador o equipo…" value="${bxEsc(mzInjQ)}" oninput="mzInjSearch(this.value)" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
         <p class="mz-hint">${all.length} jugadores en el parte de ESPN${onlyToday ? ' (equipos con partido hoy)' : ''} · actualizado ${bxEsc(upd)} <button type="button" class="mz-mini" onclick="mzInjRefresh()">↻ Actualizar</button></p>
         <div id="mz-inj-list">${mzInjListHTML()}</div>
-        <a class="mz-btn" href="${MZ_CH_LINK}" target="_blank" rel="noopener">Seguir los reportes en Telegram →</a>`;
+        <a class="mz-btn" href="${MZ_CH_LINK}" target="_blank" rel="noopener">Seguir los reportes en Telegram</a>`;
     }
 
 
@@ -5687,7 +5687,7 @@
       const linea = it.parte ? mzCap(it.parte) : (it.detalle ? mzCap(it.detalle) : 'Reporte del canal');
       const sub = mzCap([dia, 'reporte ' + mzAgo(it.t)].filter(Boolean).join(' · '));
       el.className = st[1] === 'r' ? '' : st[1];
-      el.innerHTML = `<span class="ci-st">${bxEsc(st[0])}</span><span class="ci-tx"><b>${bxEsc(linea)}</b><small>${bxEsc(sub)}</small></span><i class="ci-go">Lesiones ›</i>`;
+      el.innerHTML = `<span class="ci-st">${bxEsc(st[0])}</span><span class="ci-tx"><b>${bxEsc(linea)}</b><small>${bxEsc(sub)}</small></span><i class="ci-go">Lesiones</i>`;
       el.setAttribute('aria-label', `${st[0]}: ${linea}. Ver lesiones`);
       el.hidden = false;
     }
@@ -6282,7 +6282,7 @@
         if (oldList.length) body += `<details class="mz-old"><summary>Reportes anteriores (${oldList.length}) · ya pasó el día</summary>${oldList.map(mzChCard).join('')}</details>`;
       }
       box.innerHTML = mzInjToggle() + banner + `<div class="mz-chips">${chips}</div>` + (mzChFilter === 'rum' ? '' : seg + mzInjInfo(players.length, gen, MZ_ST_LEG + fresh)) + body +
-        `<a class="mz-btn" href="${MZ_CH_LINK}" target="_blank" rel="noopener">Seguir los reportes en Telegram →</a>`;
+        `<a class="mz-btn" href="${MZ_CH_LINK}" target="_blank" rel="noopener">Seguir los reportes en Telegram</a>`;
       mlFillPhotos(box);
       mzQnFill(box);
       const chOn = box.querySelector('.mz-chips .on'); if (chOn) chOn.parentNode.scrollLeft = Math.max(0, chOn.offsetLeft - 60);
@@ -7020,7 +7020,7 @@
           const ord = (x) => (MZ_CH_ST[x.estado] || [0, 0, 9])[2];
           const list = mzChBuild(d).players.filter((p) => !p.old && mzMine(p)).sort((a, b) => (ord(a) - ord(b)) || (a.t < b.t ? 1 : -1));
           box.innerHTML = (list.length ? `<div class="mz-list">${list.map(mzChCard).join('')}</div>${MZ_ST_LEG}` : '<div class="mz-empty">Ahora mismo no hay reportes de lesión de tus equipos ni de los jugadores que sigues. 🙌</div>')
-            + '<button type="button" class="mzf-all" onclick="mzChFilter = \'mine\'; try { localStorage.setItem(\'mz_ch_filter\', \'mine\'); } catch (e) {} setManzanaTab(\'inj\')">Ver todas las lesiones de la liga ›</button>';
+            + '<button type="button" class="mzf-all" onclick="mzChFilter = \'mine\'; try { localStorage.setItem(\'mz_ch_filter\', \'mine\'); } catch (e) {} setManzanaTab(\'inj\')">Ver todas las lesiones de la liga</button>';
           mlFillPhotos(box);
         } catch (e) {
           if (document.getElementById('mzf-view')) box.innerHTML = '<div class="mz-empty">No pudimos cargar las lesiones ahora.<br><button type="button" class="mz-mini mz-retry" onclick="mzRetryHub()">↻ Reintentar</button></div>';
@@ -7049,7 +7049,7 @@
       st.querySelectorAll('.sbc[data-live="1"]').forEach((c) => { const m = c._mz; if (m && m.who && m.pts >= 20 && (!best || m.pts > best.m.pts)) best = { c, m }; });
       if (!best) { bt.hidden = true; return; }
       const ab = [...best.c.querySelectorAll('.sbc-t b')].map((b) => b.textContent).join(' - ');
-      bt.innerHTML = `<span class="dot"></span><span class="t"><b>${bxEsc(best.m.who)}</b> <em>${best.m.pts} PTS</em> <i>· ${bxEsc(ab)}</i></span><i>EN VIVO ›</i>`;
+      bt.innerHTML = `<span class="dot"></span><span class="t"><b>${bxEsc(best.m.who)}</b> <em>${best.m.pts} PTS</em> <i>· ${bxEsc(ab)}</i></span><i>EN VIVO</i>`;
       bt.onclick = () => openGameBoxscoreModal(best.c.dataset.ev, false, [...best.c.querySelectorAll('.sbc-t b')].map((b) => b.textContent));
       bt.hidden = false;
     }

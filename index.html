@@ -11,6 +11,7 @@
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Manzana NBA","url":"https://manzanabasket.com/","inLanguage":"es","sameAs":["https://x.com/manzanaNBA","https://t.me/manzana_nba_reportinjury"]}</script>
   <meta name="description" content="Manzana NBA: tarjetas de percentiles NBA, game log, lesiones, boxscore en vivo y análisis de rendimiento, en español." />
   <meta name="theme-color" content="#000000" />
+  <meta name="color-scheme" content="dark" />
   <!-- App instalable (PWA) -->
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
@@ -43,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v182">
+  <link rel="preload" as="script" href="app.js?v=v183">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -2126,7 +2127,7 @@ body.mz-eq-open #mz-tabbar { display: none !important; }
 #boxscore-modal-body .bx-tabs { background: #0A0A0A; border-color: #1E1E1E; }
 #boxscore-modal-body .bx-tabs button.on:not(.pl):not(.rsm) { background: #F3F5F9; color: #000; box-shadow: none; }
 #boxscore-modal-body .bx-tabs button.pl.on, #boxscore-modal-body .bx-tabs button.rsm.on { background: #F3F5F9; color: #000; box-shadow: none; }
-#boxscore-modal-body .bx-sec { color: #6F6F6F; }
+#boxscore-modal-body .bx-sec { color: #8A8A8A; }
 #boxscore-modal-body .bx-sec.on { color: #2FB86B; }
 #boxscore-modal-body .bx-glk { background: none; border: 0; padding: 0; font: 600 11px Inter, system-ui, sans-serif; color: #8A8A8A; cursor: pointer; letter-spacing: 0; }
 #boxscore-modal-body .bx-pc, #boxscore-modal-body .bx-pc.on, #boxscore-modal-body .bx-pc.open, #boxscore-modal-body .bx-pc.on.open { background: #0A0A0A; border: 1px solid #1E1E1E; border-radius: 16px; }
@@ -2147,7 +2148,7 @@ body.mz-eq-open #mz-tabbar { display: none !important; }
 #boxscore-modal-body .bx-k .pts b { color: #F59E1B; }
 #boxscore-modal-body .bx-k .gold b { color: #F2C94C; text-shadow: 0 0 12px rgba(242,201,76,.4); }
 #boxscore-modal-body .bx-k b.bx-z, #boxscore-modal-body .bx-sx b.bx-z { color: #3C3C3C; }
-#boxscore-modal-body .bx-k .kl, #boxscore-modal-body .bx-pc .bx-sx .l, #boxscore-modal-body .bx-sx .l { font-size: 9.5px; font-weight: 700; letter-spacing: .07em; color: #6F6F6F; margin-top: 4px; }
+#boxscore-modal-body .bx-k .kl, #boxscore-modal-body .bx-pc .bx-sx .l, #boxscore-modal-body .bx-sx .l { font-size: 9.5px; font-weight: 700; letter-spacing: .07em; color: #8A8A8A; margin-top: 4px; }
 #boxscore-modal-body .bx-pc .bx-sx, #boxscore-modal-body .bx-pc .bx-sx.open { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0; margin: 0 10px; padding: 9px 0 11px; border-top: 1px solid #1A1A1A; background: none; box-shadow: none; }
 #boxscore-modal-body .bx-sx div:nth-child(4), #boxscore-modal-body .bx-sx div:nth-child(8) { border-left: 0; }
 #boxscore-modal-body .bx-sx b { font-size: 13.5px; font-weight: 800; color: #F3F5F9; }
@@ -2158,17 +2159,35 @@ body.mz-eq-open #mz-tabbar { display: none !important; }
 .bx-gl { margin-top: 12px; padding: 14px; background: #0A0A0A; border: 1px solid #1E1E1E; border-radius: 16px; scroll-margin-top: 140px; }
 .bx-glh { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
 .bx-glh span { font-size: 11px; font-weight: 800; letter-spacing: .09em; color: #C9CED8; }
-.bx-glh em { font-style: normal; font-size: 11px; color: #6F6F6F; }
+.bx-glh em { font-style: normal; font-size: 11px; color: #8A8A8A; }
 .bx-gli { display: grid; grid-template-columns: 52px 1fr; align-items: baseline; padding: 7px 0; border-top: 1px solid #141414; }
 .bx-gli b { font-size: 13px; font-weight: 800; color: #F59E1B; }
 .bx-gli span { font-size: 13px; color: #C9CED8; }
-.bx-gls { margin-top: 14px; font-size: 10.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #6F6F6F; }
+.bx-gls { margin-top: 14px; font-size: 10.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #8A8A8A; }
 .bx-glt { display: grid; grid-template-columns: 40px repeat(4, minmax(0, 1fr)); gap: 6px 0; margin-top: 8px; text-align: center; font-size: 12px; font-weight: 600; color: #C9CED8; }
 .bx-glt b { text-align: left; color: #F3F5F9; font-weight: 800; }
 .bx-glt i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
 .bx-glc { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin-top: 8px; font-size: 12px; color: #C9CED8; }
 .bx-glc b { font-weight: 800; margin-right: 4px; }
 .bx-gln { margin-top: 12px; font-size: 12px; color: #8A8A8A; }
+
+/* ===== v183: rótulos en tipo oración, contraste y foco visible ===== */
+:root { color-scheme: dark; }
+:focus-visible:not(input):not(textarea):not(select) { outline: 2px solid #F59E1B; outline-offset: 2px; }
+.rs-h, .sb-date, .mzsh-t, .mzp-sep, .bx-gls, .mzl-more { text-transform: none; letter-spacing: 0; }
+.rs-h { font-size: 14px; font-weight: 700; color: #EDEDED; align-items: baseline; }
+.rs-h em { font-size: 12px; font-weight: 600; color: #8A8A8A; letter-spacing: 0; }
+.sb-date { font-size: 13px; font-weight: 700; }
+.mzsh-t { font-size: 12px; font-weight: 700; color: #A0A0A0; }
+.mzp-sep { font-size: 11.5px; font-weight: 700; color: #A0A0A0; }
+.mzl-more { font-size: 13px; font-weight: 700; }
+.bx-rc b { font-size: 12.5px; font-weight: 700; letter-spacing: 0; color: #EDEDED; }
+#boxscore-modal-body .bx-sec, #boxscore-modal-body .bx-sec .l { font-size: 13.5px; font-weight: 700; letter-spacing: 0; text-transform: none; color: #EDEDED; }
+#boxscore-modal-body .bx-sec.on, #boxscore-modal-body .bx-sec.on .l { color: #2FB86B; }
+#boxscore-modal-body .bx-tch > span:first-child { font-size: 13.5px; font-weight: 700; letter-spacing: 0; color: #EDEDED; }
+#boxscore-modal-body .bx-dnp button > span { font-size: 13.5px; font-weight: 700; letter-spacing: 0; text-transform: none; color: #EDEDED; }
+.bx-glh span { font-size: 14px; font-weight: 700; letter-spacing: 0; color: #EDEDED; }
+.bx-gls { font-size: 12px; font-weight: 700; color: #A0A0A0; }
 </style>
   <!-- Estilos Tailwind compilados (antes se generaban en el navegador con cdn.tailwindcss.com). Regenerar si se agregan clases nuevas: ver README -->
   <link rel="stylesheet" href="tailwind.css?v=91" />
@@ -2190,7 +2209,7 @@ body.mz-eq-open #mz-tabbar { display: none !important; }
           <div class="shrink-0" style="width:44px;height:44px"><svg width="44" height="44" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" role="img"><path d="M20.27 17.56A44 44 0 0 1 79.73 17.56" fill="none" stroke="#E5484D" stroke-width="7" stroke-linecap="butt"/><path d="M82.44 20.27A44 44 0 0 1 82.44 79.73" fill="none" stroke="#F59E1B" stroke-width="7" stroke-linecap="butt"/><path d="M79.73 82.44A44 44 0 0 1 20.27 82.44" fill="none" stroke="#F2C94C" stroke-width="7" stroke-linecap="butt"/><path d="M17.56 79.73A44 44 0 0 1 17.56 20.27" fill="none" stroke="#2FB86B" stroke-width="7" stroke-linecap="butt"/><g transform="translate(15.00 13.60) scale(0.7)"><defs><clipPath id="mkb44"><path d="M50 28C42 21 22 20 14 42C6 64 20 92 36 94C43 95 47 91 50 91C53 91 57 95 64 94C80 92 94 64 86 42C78 20 58 21 50 28Z"/></clipPath></defs><g clip-path="url(#mkb44)"><g transform="rotate(-16 50 60)"><rect x="-30" y="-40" width="160" height="80" fill="#E5484D"/><rect x="-30" y="40" width="160" height="17" fill="#F59E1B"/><rect x="-30" y="57" width="160" height="17" fill="#F2C94C"/><rect x="-30" y="74" width="160" height="66" fill="#2FB86B"/></g></g><path d="M53 23C53 12 61 5 74 5C74 16 66 23 53 23Z" fill="#2FB86B"/><path d="M17 60H35L41 48L49 74L57 38L63 60H83" fill="none" stroke="#0D0D0D" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 60H35L41 48L49 74L57 38L63 60H83" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></g></svg></div>
           <div>
             <div class="flex items-center gap-2">
-              <h1 class="mz-wordmark font-black tracking-tight uppercase">Manzana <span>NBA</span></h1>
+              <h1 class="mz-wordmark font-black tracking-tight uppercase" translate="no">Manzana <span>NBA</span></h1>
             </div>
             <p class="mz-tagline"><b>Percentiles</b> · <b>Partidos</b> · <b>Análisis</b> · <b>Lesiones</b></p>
           </div>
@@ -2420,7 +2439,7 @@ body.mz-eq-open #mz-tabbar { display: none !important; }
       </nav>
       <button type="button" id="mz-alerta" hidden onclick="openManzanaHub('inj')"></button>
       <!-- Jornada: título, pestañas Anoche / Hoy / Mañana / calendario -->
-      <button id="mzfav-add" type="button" class="mzfav-add" onclick="mzFavOpen()"><span class="st">★</span><span class="tx"><b>Elige tus equipos favoritos</b><small>Mira su próximo partido aquí arriba</small></span><span class="go">Elegir ›</span></button>
+      <button id="mzfav-add" type="button" class="mzfav-add" onclick="mzFavOpen()"><span class="st">★</span><span class="tx"><b>Elige tus equipos favoritos</b><small>Mira su próximo partido aquí arriba</small></span><span class="go">Elegir</span></button>
       <div id="mzfav-strip" class="mzfav" hidden></div>
       <script>
       /* Mis equipos: se pinta al instante desde el teléfono (sin esperar a ESPN) para no mover la página */
@@ -2460,7 +2479,7 @@ body.mz-eq-open #mz-tabbar { display: none !important; }
       </div>
       <!-- La liga hoy: posiciones, calientes y fríos a la vista en Inicio -->
       <div id="mz-liga" class="mzl" hidden>
-        <div class="mzl-h"><b><i></i>LA LIGA HOY</b><button type="button" class="mzl-more" onclick="mzLigaOpen()">Ver completa ›</button></div>
+        <div class="mzl-h"><b><i></i>LA LIGA HOY</b><button type="button" class="mzl-more" onclick="mzLigaOpen()">Ver completa</button></div>
         <div class="mz-seg mzp-seg mzp-seg4" id="mzl-seg"><button type="button" class="on" onclick="mzLigaSet('pos')">Posiciones</button><button type="button" onclick="mzLigaSet('top')">Top noche</button><button type="button" onclick="mzLigaSet('hot')">Calientes</button><button type="button" onclick="mzLigaSet('cold')">Fríos</button></div>
         <div id="mzl-body" class="mzl-body"><div class="mz-sk" role="status"><span class="mz-sr">Cargando…</span><div class="mz-sk-r"><i></i><span><b></b><em></em></span></div><div class="mz-sk-r"><i></i><span><b></b><em></em></span></div><div class="mz-sk-r"><i></i><span><b></b><em></em></span></div></div></div>
       </div>
@@ -2779,7 +2798,7 @@ body.mz-eq-open #mz-tabbar { display: none !important; }
                 </h3>
                 <span id="gamelog-sync-pill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
                   <i class="ph-fill ph-check-circle"></i>
-                  <span id="gamelog-sync-text">Sincronizando con ESPN...</span>
+                  <span id="gamelog-sync-text">Sincronizando con ESPN…</span>
                 </span>
               </div>
               <p class="text-[11px] text-slate-400 mt-0.5">Se actualiza automáticamente al finalizar cada jornada de la NBA · Haz clic en un partido para editar</p>
@@ -2854,7 +2873,7 @@ body.mz-eq-open #mz-tabbar { display: none !important; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v182</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v183</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3083,7 +3102,7 @@ body.mz-eq-open #mz-tabbar { display: none !important; }
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v182"></script>
+  <script src="app.js?v=v183"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
