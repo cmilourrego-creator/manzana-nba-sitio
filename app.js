@@ -1312,10 +1312,10 @@
         const awayGames = games.filter((g) => !g.isHome && String(g.opp || '').toLowerCase().startsWith('@'));
 
         let rowsHtml = '';
-        rowsHtml += buildSplitRow(games.length > 5 ? 'Últimos 5 Partidos' : `Temporada (${games.length} PJ)`, l5Games, 'bg-emerald-500/5');
-        if (games.length > 5) rowsHtml += buildSplitRow(games.length >= 10 ? 'Últimos 10 Partidos' : `Temporada (${games.length} PJ)`, l10Games);
-        rowsHtml += buildSplitRow('En Casa (Local)', homeGames);
-        rowsHtml += buildSplitRow('En Ruta (Visitante)', awayGames);
+        rowsHtml += buildSplitRow(games.length > 5 ? 'Últimos 5 partidos' : `Temporada (${games.length} PJ)`, l5Games, 'bg-emerald-500/5');
+        if (games.length > 5) rowsHtml += buildSplitRow(games.length >= 10 ? 'Últimos 10 partidos' : `Temporada (${games.length} PJ)`, l10Games);
+        rowsHtml += buildSplitRow('En casa', homeGames);
+        rowsHtml += buildSplitRow('De visita', awayGames);
 
         splitsTbody.innerHTML = rowsHtml || `<tr><td colspan="12" class="text-center text-slate-500 py-3">Sin datos de splits disponibles</td></tr>`;
       }
