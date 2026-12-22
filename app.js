@@ -2677,6 +2677,86 @@
       const cl = n(A.leadChanges) ?? n(H.leadChanges);
       return `<div class="rs-card"><div class="rs-h"><span>Claves del partido</span><em>${final ? 'final' : 'en vivo'}</em></div>${clave}<div class="ck-hd"><b style="color:${colA}">${bxEsc(abA)}</b><b style="color:${colH}">${bxEsc(abH)}</b></div>${filas.map(bar).join('')}${cl != null ? `<div class="ck-ft">${cl === 0 ? 'Nunca cambió el líder' : `${cl} ${cl === 1 ? 'cambio' : 'cambios'} de líder`}</div>` : ''}</div>`;
     }
+    /* ---------- «¿A quién apoyas?» (v187): apoyo de los hinchas, no es pronóstico ni apuesta ----------
+     * Un voto por dispositivo y partido (código al azar guardado en el navegador, sin datos personales);
+     * se puede cambiar hasta que termina el partido. El resultado se ve después de votar. Servidor: worker/votos.js */
+    const MZ_VT_API = (/(^|\.)manzanabasket\.com$/.test(location.hostname) ? '' : 'https://manzanabasket.com') + '/api/votos/';
+    const mzVt = {};   // partido -> { a, h, mio, t, cambiar }
+    function mzDisp() {
+      try {
+        let d = localStorage.getItem('mz_disp');
+        if (!d || !/^[A-Za-z0-9_-]{16,40}$/.test(d)) { const b = crypto.getRandomValues(new Uint8Array(16)); d = btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); localStorage.setItem('mz_disp', d); }
+        return d;
+      } catch (e) { return null; }
+    }
+    function mzVtPost(ruta, cuerpo) {
+      return fetch(MZ_VT_API + ruta, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo), signal: AbortSignal.timeout(8000) }).then((r) => r.json());
+    }
+    const mzVtCol = (c) => (/^#[0-9a-f]{3,8}$/i.test(String(c || '')) ? c : '#5A5A5A');
+    // Tarjeta: se pinta al instante con lo que haya en memoria y se completa al llegar los votos
+    function mzVotoCard(ev, fecha, fin, abA, abH, nmA, nmH, colA, colH) {
+      ev = String(ev || '').replace(/\D/g, ''); if (!ev) return '';
+      const v = mzVt[ev];
+      if (fin && v && !(v.a + v.h)) return '';   // terminado y sin votos: no se muestra
+      colA = mzVtCol(colA); colH = mzVtCol(colH);
+      const rgb = (c) => { let x = c.replace('#', ''); if (x.length === 3) x = x.split('').map((y) => y + y).join(''); return [0, 2, 4].map((i) => parseInt(x.slice(i, i + 2), 16)); };
+      const [r1, g1, b1] = rgb(colA), [r2, g2, b2] = rgb(colH);
+      if (Math.hypot(r1 - r2, g1 - g2, b1 - b2) < 110) colH = '#E8E8E8';   // dos equipos del mismo color: el local va en blanco
+      const html = `<div class="rs-card vt" data-vt="${ev}" data-f="${bxEsc(fecha || '')}" data-fin="${fin ? 1 : 0}" data-ab="${bxEsc(abA)}|${bxEsc(abH)}" data-nm="${bxEsc(nmA)}|${bxEsc(nmH)}" style="--va:${colA};--vh:${colH};--vat:${bxTextOn(colA)};--vht:${bxTextOn(colH)}">${mzVotoInner(ev, fin, abA, abH, nmA, nmH)}</div>`;
+      if (!v || Date.now() - v.t > 30000) setTimeout(() => mzVotoCargar(ev), 0);
+      return html;
+    }
+    function mzVotoInner(ev, fin, abA, abH, nmA, nmH) {
+      const v = mzVt[ev], tot = v ? v.a + v.h : 0;
+      const hd = `<div class="rs-h"><span>${fin ? 'Así apoyaron los hinchas' : '¿A quién apoyas?'}</span><em>${fin ? 'votación cerrada' : 'apoyo de los hinchas'}</em></div>`;
+      const n = (x) => x.toLocaleString('es-CL');
+      const votos = (x) => `${n(x)} ${x === 1 ? 'voto' : 'votos'}`;
+      if (!v) return `${hd}<div class="vt-bt vt-sk"><button type="button" disabled>${bxEsc(nmA)}</button><button type="button" disabled>${bxEsc(nmH)}</button></div><div class="vt-ft">&nbsp;</div>`;
+      if (!fin && (!v.mio || v.cambiar)) {
+        const b = (k, nm, ab) => `<button type="button" class="${k}${v.mio === k ? ' on' : ''}" onclick="mzVotar('${ev}','${k}')" aria-label="Apoyo a ${bxEsc(nm)}">${bxEsc(nm)}</button>`;
+        return `${hd}<div class="vt-bt">${b('a', nmA, abA)}${b('h', nmH, abH)}</div><div class="vt-ft">${tot ? `${n(tot)} ${tot === 1 ? 'hincha ya votó' : 'hinchas ya votaron'} · vota para ver cómo va` : 'Sé el primero en votar'}</div>`;
+      }
+      const pA = tot ? Math.round((v.a / tot) * 100) : 50, pH = 100 - pA;
+      const mio = v.mio === 'a' ? nmA : v.mio === 'h' ? nmH : '';
+      return `${hd}<div class="vt-bar"><span style="width:${Math.min(Math.max(pA, 24), 76)}%" class="a">${bxEsc(abA)} ${pA}%</span><span class="h">${pH}% ${bxEsc(abH)}</span></div><div class="vt-ft">${votos(tot)}${mio ? ` · tu apoyo: <b>${bxEsc(mio)}</b>` : ''}${!fin && v.mio ? ` · <button type="button" class="vt-cb" onclick="mzVotoCambiar('${ev}')">Cambiar</button>` : ''}</div>`;
+    }
+    function mzVotoPintar(ev) {
+      document.querySelectorAll(`.vt[data-vt="${ev}"]`).forEach((el) => {
+        const [abA, abH] = el.dataset.ab.split('|'), [nmA, nmH] = el.dataset.nm.split('|'), fin = el.dataset.fin === '1';
+        const v = mzVt[ev];
+        if (fin && v && !(v.a + v.h)) { el.remove(); return; }
+        el.innerHTML = mzVotoInner(ev, fin, abA, abH, nmA, nmH);
+      });
+    }
+    async function mzVotoCargar(ev) {
+      try {
+        const r = await mzVtPost('ver', { partidos: [ev], disp: mzDisp() });
+        const x = r && r.ok && r.votos && r.votos[ev];
+        if (!x) return;
+        mzVt[ev] = { a: x.a || 0, h: x.h || 0, mio: x.mio || null, t: Date.now(), cambiar: mzVt[ev] ? mzVt[ev].cambiar : false };
+        mzVotoPintar(ev);
+      } catch (e) { /* sin servicio: la tarjeta queda con los botones sin votos */ }
+    }
+    function mzVotoCambiar(ev) { if (mzVt[ev]) { mzVt[ev].cambiar = true; mzVotoPintar(ev); } }
+    async function mzVotar(ev, k) {
+      const el = document.querySelector(`.vt[data-vt="${ev}"]`); if (!el) return;
+      const disp = mzDisp(); if (!disp) return;
+      const v = mzVt[ev] || { a: 0, h: 0, mio: null };
+      // Se muestra al tiro (el servidor confirma enseguida)
+      const prev = { ...v };
+      if (v.mio !== k) { if (v.mio) v[v.mio] = Math.max(0, v[v.mio] - 1); v[k] = (v[k] || 0) + 1; v.mio = k; }
+      v.cambiar = false; v.t = Date.now(); mzVt[ev] = v; mzVotoPintar(ev);
+      try {
+        const r = await mzVtPost('votar', { partido: ev, equipo: k, disp, fecha: el.dataset.f });
+        const x = r && r.votos && r.votos[ev];
+        if (x) mzVt[ev] = { a: x.a || 0, h: x.h || 0, mio: x.mio || null, t: Date.now(), cambiar: false };
+        if (r && r.error === 'terminado') document.querySelectorAll(`.vt[data-vt="${ev}"]`).forEach((e) => (e.dataset.fin = '1'));
+        else if (!r || !r.ok) mzVt[ev] = prev;
+      } catch (e) { mzVt[ev] = prev; }
+      mzVotoPintar(ev);
+    }
+    window.mzVotar = mzVotar; window.mzVotoCambiar = mzVotoCambiar;
+
     function bxRenderResumen(c) {
       const aw = c.away, hm = c.home;
       const tById = (comp, i) => c.teams.find((t) => t.id && t.id === String(comp.team?.id || '')) || c.teams[i] || c.teams[0];
@@ -2690,6 +2770,7 @@
       const hl = bxHeadline(c, an, final, nmA, nmH);
       let html = '';
       if (hl) html += `<div class="rs-card"><div class="rs-hl">${bxEsc(hl.main)}</div>${hl.sub ? `<div class="rs-sub">${bxEsc(hl.sub)}</div>` : ''}</div>`;
+      html += mzVotoCard(currentBoxscoreEventId, c.fecha, final, abA, abH, nmA, nmH, colA, colH);
       if (boxscoreIsLive && c.wp && c.wp.length) {
         const pH = Math.round((c.wp[c.wp.length - 1].homeWinPercentage || 0) * 100), pA = 100 - pH;
         html += `<div class="rs-card"><div class="rs-h"><span>Probabilidad de ganar</span><em>modelo de ESPN</em></div><div class="rs-wp"><span style="width:${pA}%;background:${colA};color:${bxTextOn(colA)}">${bxEsc(abA)} ${pA}%</span><span style="width:${pH}%;background:${colH};color:${bxTextOn(colH)}">${pH}% ${bxEsc(abH)}</span></div></div>`;
@@ -3026,7 +3107,7 @@
       const gDate = data.header?.competitions?.[0]?.date;
       const remHtml = gDate && new Date(gDate).getTime() > Date.now() ? `<button type="button" class="pv-rem" onclick="mzRemind('${bxEsc(String(eventId))}')">🔔 Recordarme 20 min antes <i>se agrega a tu calendario</i></button>` : '';
       mzRemData[String(eventId)] = { d: gDate, a: away.team?.shortDisplayName || away.team?.abbreviation || '', h: home.team?.shortDisplayName || home.team?.abbreviation || '' };
-      body.innerHTML = `<div class="bx pv">${head}${remHtml}${ssHtml}${restHtml}${tblHtml}${l5Html}${duelSk}${injHtml}<p class="pv-nt c">Solo estadísticas · sin cuotas ni líneas de apuesta</p></div>`;
+      body.innerHTML = `<div class="bx pv">${head}${mzVotoCard(eventId, data.header?.competitions?.[0]?.date, false, A, H, bxShort(away.team?.shortDisplayName || away.team?.name || A), bxShort(home.team?.shortDisplayName || home.team?.name || H), bxMix(cA, '#ffffff', 0.25), bxMix(cH, '#ffffff', 0.25))}${remHtml}${ssHtml}${restHtml}${tblHtml}${l5Html}${duelSk}${injHtml}<p class="pv-nt c">Solo estadísticas · sin cuotas ni líneas de apuesta</p></div>`;
       let duel = '';
       try { const [la, lh] = await Promise.all([lastStarters(A, ra), lastStarters(H, rh)]); duel = duelOf(la, lh); } catch (e) { duel = ''; }
       if (currentBoxscoreEventId !== eventId) return;
@@ -3137,7 +3218,7 @@
         }
 
         const bxTeams = buildBoxscoreTeams(boxPlayers);
-        boxscoreCache = { away, home, statusDetail, period: Number(headerComp.status?.period) || 0, teams: bxTeams, ts: bxTeamStats(data), court: boxscoreIsLive ? bxComputeCourt(bxTeams, data.plays) : null, plays: data.plays || [], wp: data.winprobability || [] };
+        boxscoreCache = { away, home, statusDetail, fecha: headerComp.date || '', period: Number(headerComp.status?.period) || 0, teams: bxTeams, ts: bxTeamStats(data), court: boxscoreIsLive ? bxComputeCourt(bxTeams, data.plays) : null, plays: data.plays || [], wp: data.winprobability || [] };
         if (!silent && !bxOpened.has(eventId) && (data.plays || []).length) boxscoreTeamIdx = 3;
         bxOpened.add(eventId);
         renderBoxscoreView();
