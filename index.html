@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v188">
+  <link rel="preload" as="script" href="app.js?v=v189">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -2263,6 +2263,14 @@ body.mz-eq-open #mz-tabbar { display: none !important; }
 #boxscore-modal-body .bx-tb tbody tr:nth-child(even) td:first-child { background: #222222; }
 #boxscore-modal-body .bx-tnm small { color: #ADADAD; }
 #boxscore-modal-body .bx-tb .bx-z { color: #727272 !important; }
+/* ===== v189: etiquetas chicas en tipo oración (las de diseño quedan: nombres en Bebas, marca, chips, estados y encabezados de tabla) ===== */
+.mza-lbl { font-size: 12.5px; font-weight: 700; letter-spacing: 0; text-transform: none; color: #D6D6D6; }
+.mza-t span { font-size: 11px; font-weight: 700; letter-spacing: 0; text-transform: none; }
+.mzb-ra small { font-size: 11.5px; font-weight: 700; letter-spacing: 0; text-transform: none; }
+.pv-ss b { font-size: 13px; font-weight: 800; letter-spacing: 0; text-transform: none; }
+.pv-tr span { font-size: 12px; font-weight: 700; letter-spacing: 0; text-transform: none; color: #B5B5B5; }
+.pv-rs small { font-size: 11.5px; letter-spacing: 0; text-transform: none; color: #B0B0B0; }
+.ck-k span { font-size: 12px; font-weight: 800; letter-spacing: 0; text-transform: none; }
 /* Menos movimiento para quien lo pide en su teléfono */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
@@ -2436,7 +2444,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       <!-- Bottom Row: Recently Viewed Players History & View Switcher -->
       <div id="header-bottom-row" class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-800/80">
         <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 flex-1 min-w-[200px]" id="recent-players-container">
-          <span id="recent-label-badge" class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1 shrink-0 flex items-center gap-1">
+          <span id="recent-label-badge" class="text-xs font-bold text-slate-400 mr-1 shrink-0 flex items-center gap-1">
             <i class="ph-bold ph-clock-counter-clockwise text-emerald-400 text-xs"></i> Revisados recientemente:
           </span>
           <!-- Dynamically populated -->
@@ -2771,7 +2779,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
                 <i class="ph-bold ph-trend-up text-lg"></i>
               </div>
               <div>
-                <h2 class="text-sm font-black uppercase tracking-wide text-white">Analizador de Rendimiento</h2>
+                <h2 class="text-base font-black text-white">Analizador de rendimiento</h2>
                 <p class="text-[11px] text-slate-400">Mira en cuántos de sus últimos partidos un jugador superó una marca en la estadística que elijas</p>
               </div>
             </div>
@@ -2840,7 +2848,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
         <!-- 2. SPLITS & AVERAGES SUMMARY (L5 vs L10 vs TEMPORADA) -->
         <div class="bg-slate-900/95 border border-slate-800 rounded-2xl p-4 shadow-xl">
           <div class="flex items-center justify-between mb-3">
-            <h3 class="text-xs font-black uppercase tracking-wider text-white flex items-center gap-1.5">
+            <h3 class="text-sm font-black text-white flex items-center gap-1.5">
               <i class="ph-fill ph-lightning text-amber-400 text-sm"></i>
               Promedios: recientes, casa y visita
             </h3>
@@ -2877,7 +2885,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
               <div class="flex flex-wrap items-center gap-2">
-                <h3 class="text-xs font-black uppercase tracking-wider text-white flex items-center gap-1.5">
+                <h3 class="text-sm font-black text-white flex items-center gap-1.5">
                   <i class="ph-bold ph-calendar-check text-emerald-400 text-sm"></i>
                   Historial de partidos
                 </h3>
@@ -2958,7 +2966,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo · no es asesoría de apuestas · +18</p>
-      <p class="mzf-ver"><span id="app-ver">v188</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v189</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3190,7 +3198,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v188"></script>
+  <script src="app.js?v=v189"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
