@@ -2,6 +2,7 @@
 // Solo actúa en la portada con ?j= (jugador) o ?cmp= (comparación) y solo para los lectores de vista previa de las redes.
 // Todo lo demás (y cualquier error) pasa directo a los archivos del sitio, igual que antes.
 import { manejarAvisos } from './avisos.js';
+import { manejarVotos } from './votos.js';
 import { revisar } from './cron.js';
 const LECTORES = /facebookexternalhit|facebot|meta-externalagent|twitterbot|whatsapp|telegrambot|slackbot|discordbot|linkedinbot|skypeuripreview|pinterest|redditbot|applebot|embedly|iframely|vkshare|mastodon|bluesky|cardyb|snapchat|threads|instagram|viber|line\/|kakaotalk|signal/i;
 const SITIO = 'https://manzanabasket.com';
@@ -84,6 +85,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const ua = request.headers.get('user-agent') || '';
+    if (url.pathname.startsWith('/api/votos/')) { try { return await manejarVotos(request, env); } catch (e) { return new Response('{"ok":false}', { status: 500, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': request.headers.get('Origin') || '*' } }); } }
     if (url.pathname.startsWith('/api/push/')) { try { return await manejarAvisos(request, env); } catch (e) { return new Response('{"ok":false}', { status: 500, headers: { 'Content-Type': 'application/json' } }); } }
     if (request.method === 'GET' && url.pathname === '/' && (url.searchParams.has('j') || url.searchParams.has('cmp')) && LECTORES.test(ua)) {
       try {
