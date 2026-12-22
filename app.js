@@ -1849,8 +1849,8 @@
         scoreboardHasLive = events.some((ev) => ev.status?.type?.state === 'in');
         if (dateLabel) {
           const dDif = Math.round((new Date(currentScoreboardDate).setHours(12, 0, 0, 0) - new Date().setHours(12, 0, 0, 0)) / 86400000);
-          const dPre = dDif === 0 ? 'Hoy · ' : dDif === -1 ? 'Anoche · ' : dDif === 1 ? 'Mañana · ' : '';
-          dateLabel.textContent = `${dPre}${dPre ? '' : currentScoreboardDate.toLocaleDateString('es-ES', { weekday: 'short', day: '2-digit', month: 'short' }).replace(/\./g, '') + ' · '}${events.length} ${events.length === 1 ? 'partido' : 'partidos'}`;
+          const cuando = dDif === 0 ? 'hoy' : dDif === -1 ? 'anoche' : dDif === 1 ? 'mañana' : 'el ' + currentScoreboardDate.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '').replace(',', '');
+          dateLabel.textContent = `${events.length} ${events.length === 1 ? 'partido' : 'partidos'} ${cuando}`;
         }
         sbMarkTab();
         document.getElementById('sb-live-dot')?.classList.toggle('on', scoreboardHasLive);
@@ -2441,7 +2441,7 @@
         const ast = (txt.match(/\(([^()]+?) assists\)/i) || [])[1];
         let who = pid, sec = '', team = tid, title = '', sub = '';
         const tags = [];
-        const linea = (id) => { const s0 = st[id] || { pts: 0, fgm: 0, fga: 0 }; return `${s0.pts}&nbsp;pts${s0.fga ? ` · ${s0.fgm}/${s0.fga}&nbsp;en&nbsp;tiros` : ''}`; };
+        const linea = (id) => { const s0 = st[id] || { pts: 0, fgm: 0, fga: 0 }; return `${s0.pts}&nbsp;pts${s0.fga ? `, ${s0.fgm}/${s0.fga}&nbsp;en&nbsp;tiros` : ''}`; };
         const nom = (id, alt) => bxEsc(shortN(names[id]?.full || alt || ''));
         // Hito: cruza 30, 40, 50 o 60 puntos con esta jugada
         const ptsNow = st[pid]?.pts || 0, before = ptsNow - val;
@@ -2451,7 +2451,7 @@
           if (!clutch && !hito) return;
           const fx = (typ.match(/(\d+) of (\d+)/) || []);
           title = `Tiro libre${fx[1] ? ` ${fx[1]} de ${fx[2]}` : ''}`;
-          sub = `${nom(pid, txt.split(' makes')[0])} · <em>${ptsNow} pts</em>`;
+          sub = `${nom(pid, txt.split(' makes')[0])}: <em>${ptsNow} pts</em>`;
           if (hito) tags.push(['cl', `🏆 Llega a ${hito} pts`]);
           if (leadTag) tags.push(['ld', leadTag]);
           if (clutch) tags.push(['cl', 'Momento decisivo']);
@@ -2459,7 +2459,7 @@
         } else if (kind === 'fg') {
           title = bxShotEs(typ, txt, val);
           const s0 = st[pid] || { t3: 0 };
-          sub = `${nom(pid, txt.split(' makes')[0])} · <em>${linea(pid)}${s0.t3 ? ` · ${s0.t3}&nbsp;triple${s0.t3 > 1 ? 's' : ''}` : ''}</em>`;
+          sub = `${nom(pid, txt.split(' makes')[0])}: <em>${linea(pid)}${s0.t3 ? `, ${s0.t3}&nbsp;triple${s0.t3 > 1 ? 's' : ''}` : ''}</em>`;
           if (ast) { sub += `<br><em>Asistencia de ${bxEsc(shortN(ast))}</em>`; sec = pid2 || idDe(ast); }
           if (hito) tags.push(['cl', `🏆 Llega a ${hito} pts`]);
           if ((streak[pid] || 0) >= 4) tags.push(['hot', `🔥 ${streak[pid]} canastas seguidas`]);
@@ -2491,14 +2491,14 @@
             const fx = (typ.match(/(\d+) of (\d+)/) || []);
             title = `Falla tiro libre${fx[1] ? ` ${fx[1]} de ${fx[2]}` : ''}`;
           } else title = `Falla ${lc(bxShotEs(typ, txt, v).replace(/<span class="x3">(.*?)<\/span>/, '$1'))}`;
-          sub = `${nom(pid, txt.split(' misses')[0])} · <em>${linea(pid)}</em>`;
+          sub = `${nom(pid, txt.split(' misses')[0])}: <em>${linea(pid)}</em>`;
           if (para) tags.push(['ld', para]);
           if (clutch) tags.push(['cl', 'Momento decisivo']);
           dest = clutch && !!para;
         } else {
           st[pid].tov++;
           title = (TOV.find(([re]) => re.test(typ + ' ' + txt)) || [0, 'Pérdida de balón'])[1];
-          sub = `${nom(pid, '')} · <em>${st[pid].tov} pérdida${st[pid].tov > 1 ? 's' : ''} en el partido</em>`;
+          sub = `${nom(pid, '')}: <em>${st[pid].tov} pérdida${st[pid].tov > 1 ? 's' : ''} en el partido</em>`;
           if (clutch) tags.push(['cl', 'Momento decisivo']);
           dest = clutch;
         }
@@ -2597,8 +2597,8 @@
       }
       const bits = [];
       if (an.changes >= 3) bits.push(`${an.changes} cambios de ventaja`);
-      if (an.best.p >= 10) bits.push(`mejor racha: ${nm(an.best.t)} ${an.best.p}-0 en ${bxOrd(an.best.per)}`);
-      sub = bits.join(' · ');
+      if (an.best.p >= 10) bits.push(`mejor racha: ${an.best.p}-0 de ${nm(an.best.t)} en ${an.best.per <= 4 ? 'el ' : ''}${bxOrd(an.best.per)}`);
+      sub = bits.map((b) => b.charAt(0).toUpperCase() + b.slice(1)).join('. ') + (bits.length ? '.' : '');
       return { main, sub };
     }
     function bxChart(an, colA, colH, abA, abH) {
@@ -2876,7 +2876,7 @@
         rows += `<div class="bx-pc${onCt ? ' on' : ''}${open ? ' open' : ''}">
           <div class="bx-r bx-full${open ? ' open' : ''}" onclick="toggleBoxscoreAthlete('${bxEsc(p.id)}')">
             <div class="bx-av${onCt ? ' on' : ''}"><div class="in"><span>${bxEsc(bxInitials(p.fullName))}</span>${p.photo ? `<img src="${bxEsc(p.photo)}" alt="" loading="lazy" onload="this.style.opacity=1;if(this.previousElementSibling)this.previousElementSibling.style.opacity=0" onerror="this.remove()">` : ''}</div></div>
-            <div class="bx-nm"><b><span style="overflow:hidden;text-overflow:ellipsis">${bxEsc(p.name)}</span>${p.starter ? '<i class="bx-star">★</i>' : ''}</b><div class="bx-sub"><small>${bxEsc(p.pos)}${p.pos ? ' · ' : ''}${p.min} min</small>${showFp ? `<i class="bx-fp${p.pf >= 5 ? ' hi' : ''}">${p.pf} FP</i>` : ''}${badge}</div></div>
+            <div class="bx-nm"><b><span style="overflow:hidden;text-overflow:ellipsis">${bxEsc(p.name)}</span>${p.starter ? '<i class="bx-star">★</i>' : ''}</b><div class="bx-sub"><small>${p.pos ? `<i class="bx-ps">${bxEsc(p.pos)}</i>` : ''}${p.min} min</small>${showFp ? `<i class="bx-fp${p.pf >= 5 ? ' hi' : ''}">${p.pf} FP</i>` : ''}${badge}</div></div>
             <div class="bx-k"><div class="pts${eliteP}"><b${bxZ(p.pts)}>${p.pts}</b><span class="kl">PTS</span></div><div class="${eliteR}"><b${bxZ(p.reb)}>${p.reb}</b><span class="kl">REB</span></div><div class="${eliteA}"><b${bxZ(p.ast)}>${p.ast}</b><span class="kl">AST</span></div></div>
           </div>${bxStrip(p, open)}${open ? `
           <div class="bx-ex">
@@ -3107,7 +3107,7 @@
       const gDate = data.header?.competitions?.[0]?.date;
       const remHtml = gDate && new Date(gDate).getTime() > Date.now() ? `<button type="button" class="pv-rem" onclick="mzRemind('${bxEsc(String(eventId))}')">🔔 Recordarme 20 min antes <i>se agrega a tu calendario</i></button>` : '';
       mzRemData[String(eventId)] = { d: gDate, a: away.team?.shortDisplayName || away.team?.abbreviation || '', h: home.team?.shortDisplayName || home.team?.abbreviation || '' };
-      body.innerHTML = `<div class="bx pv">${head}${mzVotoCard(eventId, data.header?.competitions?.[0]?.date, false, A, H, bxShort(away.team?.shortDisplayName || away.team?.name || A), bxShort(home.team?.shortDisplayName || home.team?.name || H), bxMix(cA, '#ffffff', 0.25), bxMix(cH, '#ffffff', 0.25))}${remHtml}${ssHtml}${restHtml}${tblHtml}${l5Html}${duelSk}${injHtml}<p class="pv-nt c">Solo estadísticas · sin cuotas ni líneas de apuesta</p></div>`;
+      body.innerHTML = `<div class="bx pv">${head}${mzVotoCard(eventId, data.header?.competitions?.[0]?.date, false, A, H, bxShort(away.team?.shortDisplayName || away.team?.name || A), bxShort(home.team?.shortDisplayName || home.team?.name || H), bxMix(cA, '#ffffff', 0.25), bxMix(cH, '#ffffff', 0.25))}${remHtml}${ssHtml}${restHtml}${tblHtml}${l5Html}${duelSk}${injHtml}<p class="pv-nt c">Solo estadísticas, sin cuotas ni líneas de apuesta</p></div>`;
       let duel = '';
       try { const [la, lh] = await Promise.all([lastStarters(A, ra), lastStarters(H, rh)]); duel = duelOf(la, lh); } catch (e) { duel = ''; }
       if (currentBoxscoreEventId !== eventId) return;
@@ -5152,14 +5152,14 @@
       const style = `--tc:${t.color};--tc2:${bxMix(t.color, '#000000', 0.45)};--tca:${bxRgba(t.color, 0.2)}`;
       const flags = h.flags.map(([l, c]) => `<span class="mz-flag ${c}">${l}</span>`).join('');
       const opAbbr = h.opp.team?.abbreviation || '';
-      const res = `${h.won ? 'Ganó' : 'Perdió'} ${h.won ? h.myScore + '-' + h.opScore : h.myScore + '-' + h.opScore} vs ${opAbbr}${/OT/i.test(h.detail) ? ' (T.E.)' : ''}`;
+      const res = `${h.won ? 'ganó' : 'perdió'} ${h.myScore}-${h.opScore} ${h.won ? 'a' : 'con'} ${opAbbr}${/OT/i.test(h.detail) ? ' (T.E.)' : ''}`;
       const [fn, ln] = mlSplit(p.fullName), tm = mzTeam(t.abbr || '');
       return `
         <div class="mz-card mzd${mzdExtra(p) ? ' x4' : ''}" style="${ttBg(t.abbr)}">
           ${tm ? `<img class="mzd-wm" src="${mzLgUrl(bxEsc(tm[3]), 300)}" loading="lazy" alt="" onerror="this.remove()">` : ''}
           <div class="mzd-top">
             <div class="mzd-ph"><span>${bxEsc(bxInitials(p.fullName))}</span>${p.photo ? `<img src="${bxEsc(p.photo)}" alt="" loading="lazy" onload="if(this.previousElementSibling)this.previousElementSibling.remove()" onerror="this.remove()">` : ''}</div>
-            <div class="mzd-nm"><small>${bxEsc(fn)}</small><b style="font-size:${(ln || fn).length > 12 ? 20 : (ln || fn).length > 9 ? 23 : 28}px">${bxEsc(ln || fn)}</b><em>${tm ? mzTeamLogo(tm, '') : ''}${bxEsc(t.abbr)} · ${bxEsc(res)}</em></div>
+            <div class="mzd-nm"><small>${bxEsc(fn)}</small><b style="font-size:${(ln || fn).length > 12 ? 20 : (ln || fn).length > 9 ? 23 : 28}px">${bxEsc(ln || fn)}</b><em>${tm ? mzTeamLogo(tm, '') : ''}<span class="mz-ab">${bxEsc(t.abbr)}</span>${bxEsc(res)}</em></div>
             <div class="mzd-st"><div><b>${p.pts}</b><span>PTS</span></div><div><b>${p.reb}</b><span>REB</span></div><div><b>${p.ast}</b><span>AST</span></div>${mzdExtra(p)}</div>
           </div>
           ${mzdLine(p)}
@@ -5321,8 +5321,8 @@
           let ret = '';
           const d = i.ret ? new Date(i.ret) : null;
           if (d && !isNaN(d.getTime())) ret = `regreso estimado ${d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', timeZone: 'UTC' })}`;
-          const sub = [mzInjPartEs(i), ret, i.date ? mzAgo(i.date) : ''].filter(Boolean).join(' · ');
-          return `<div class="mz-ir"><span class="mz-st ${st[1]}">${bxEsc(st[0])}</span><b>${bxEsc(i.name)}</b>${sub ? `<small>${bxEsc(sub)}</small>` : ''}</div>`;
+          const subTx = [mzInjPartEs(i), ret].filter(Boolean).join(', '), ago = i.date ? mzAgo(i.date) : '';
+          return `<div class="mz-ir"><span class="mz-st ${st[1]}">${bxEsc(st[0])}</span><b>${bxEsc(i.name)}</b>${subTx || ago ? `<small class="mz-sb">${bxEsc(subTx)}${ago ? `<i class="mz-ago">${bxEsc(ago)}</i>` : ''}</small>` : ''}</div>`;
         }).join('');
         const title = t.tm ? t.tm[1] : t.name;
         const hc = t.tm ? ` mzx-tc" style="${ttBg(t.tm[2].split(' ')[0])}` : '';
@@ -5636,7 +5636,7 @@
       vestuario: ['Al vestuario', 'o', 4], seguimiento: ['Seguimiento', 'y', 5], aviso: ['Aviso', 'y', 6], probable: ['Probable', 'g', 7], disponible: ['Disponible', 'g', 7], regreso: ['Regresó', 'g', 8] };
     // Resumen de una línea; la explicación de los estados y el detalle quedan plegados
     function mzInjInfo(n, gen, more) {
-      return `<details class="mz-info"><summary><span><b>${n}</b> ${n === 1 ? 'jugador vigente' : 'jugadores vigentes'}${gen ? ' · último reporte ' + bxEsc(gen) : ''}</span><i>¿Qué significa?</i></summary>${more}</details>`;
+      return `<details class="mz-info"><summary><span><b>${n}</b> ${n === 1 ? 'jugador vigente' : 'jugadores vigentes'}${gen ? ', último reporte ' + bxEsc(gen) : ''}</span><i>¿Qué significa?</i></summary>${more}</details>`;
     }
     const MZ_ST_LEG = '<p class="mz-hint" style="margin-top:-4px">Dudoso: ~25 % de jugar · En duda: ~50 % · Probable: ~75 %</p>';
     const MZ_CH_FILTERS = [['all', 'Todos'], ['baja', 'Bajas'], ['dudoso', 'Dudosos'], ['cuest', 'En duda'], ['aviso', 'Avisos'], ['quin', 'Quintetos']];
@@ -6226,14 +6226,15 @@
     }
     function mzChCard(it) {
       const st = MZ_CH_ST[it.estado] || MZ_CH_ST.aviso;
-      const sub = [it.tm ? mzAb(it.tm) : '', it.parte ? mzCap(it.parte) : '', it.dia ? 'para ' + mzDia(it.dia).replace(/^el hoy$/,'hoy') : '', mzAgo(it.t)].filter(Boolean).join(' · ');
+      const subTx = [it.parte ? mzCap(it.parte) : '', it.dia ? 'para ' + mzDia(it.dia).replace(/^el hoy$/,'hoy') : ''].filter(Boolean).join(', ');
+      const sub = `${it.tm ? `<span class="mz-ab">${bxEsc(mzAb(it.tm))}</span>` : ''}${bxEsc(subTx)}<i class="mz-ago">${bxEsc(mzAgo(it.t))}</i>`;
       const extra = it.detalle && (it.tipo === 'aviso' || (it.estado !== 'baja' && it.estado !== 'dudoso')) ? `<em>${bxEsc(mzCap(it.detalle))}</em>` : '';
       const antes = it.antes && MZ_CH_ST[it.antes] && it.estado === 'regreso' ? `<span class="mz-was">antes: ${bxEsc(MZ_CH_ST[it.antes][0])}</span>` : '';
       const nv = it.tm && mzTxNuevo(it.jugador);
       const nuevo = nv && nv.tm[0] === it.tm[0] ? `<span class="mz-nw">🔁 Nuevo en ${bxEsc(it.tm[1])} · llegó ${bxEsc(mzTxDia(nv.f))}</span>` : '';
       return `<a class="mz-ic" href="${MZ_CH_LINK}/${bxEsc(it.id)}" target="_blank" rel="noopener">
         <span class="mz-icw"><span class="mz-icph" data-hs="${bxEsc(it.jugador)}"${it.tm ? ` data-tm="${bxEsc(it.tm[2].split(' ')[0])}"` : ''}>${mzTeamLogo(it.tm)}</span>${it.tm ? mzTeamLogo(it.tm, 'mz-icb') : ''}</span>
-        <span class="mz-icm"><b>${mzFvpHas(it.jugador) ? '<span class="mz-fv">★</span>' : ''}${bxEsc(it.jugador)}</b><small>${bxEsc(sub)}</small>${extra}${antes}${nuevo}</span>
+        <span class="mz-icm"><b>${mzFvpHas(it.jugador) ? '<span class="mz-fv">★</span>' : ''}${bxEsc(it.jugador)}</b><small class="mz-sb">${sub}</small>${extra}${antes}${nuevo}</span>
         <span class="mz-st ${st[1]}">${bxEsc(st[0])}</span></a>`;
     }
     // Quintetos: lista vertical con foto, posición y nombre completo (plantilla de ESPN)
@@ -6632,7 +6633,7 @@
             ${ttWm(r.p.equipo, 'mzt-wm')}
             <span class="mzt-rk">${i + 1}</span>
             <div class="mzt-ph" data-hs="${bxEsc(r.p.nombre)}" data-tm="${bxEsc(r.p.equipo)}">${mlLogo(r.p.equipo, 34)}</div>
-            <div class="mzt-nm"><small>${bxEsc(fn)}</small><b>${bxEsc(ln)}</b><em>${mlLogo(r.p.equipo, 13)}${bxEsc(r.p.equipo || '')} · ${r.p.pj} PJ</em></div>
+            <div class="mzt-nm"><small>${bxEsc(fn)}</small><b>${bxEsc(ln)}</b><em>${mlLogo(r.p.equipo, 13)}<span class="mz-ab">${bxEsc(r.p.equipo || '')}</span><span class="mz-mt">${r.p.pj} PJ</span></em></div>
             <span class="mzt-v">${unit === '%' ? r.s.valor.toFixed(1) + '%' : (r.s.valor > 0 && mzLeaderKey === 'PLUS_MINUS' ? '+' : '') + r.s.valor.toFixed(1)}<small>${bxEsc(ab)}</small></span>
           </div>`; }).join('') + `<p class="mz-hint">Promedios por partido de jugadores con minutos y partidos suficientes. Toca un jugador para abrir su tarjeta.</p>` + mlActions();
         mlFillPhotos(box);
