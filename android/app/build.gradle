@@ -6,8 +6,8 @@ android {
     applicationId 'com.manzanabasket.app'
     minSdk 21
     targetSdk 35
-    versionCode 1
-    versionName '1.0'
+    versionCode 2
+    versionName '1.1'
     manifestPlaceholders = [hostName: 'manzanabasket.com', defaultUrl: 'https://manzanabasket.com/?utm_source=app']
   }
   buildTypes { release { minifyEnabled false } }
