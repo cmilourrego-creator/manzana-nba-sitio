@@ -7416,8 +7416,7 @@
     }
     function mzxHead(p, side) {
       const t = mzTeam(p.equipo || ''), c = ((t && CX_COL[t[0]]) || ['#222222'])[0], [f, l] = mzSplitName(p.nombre);
-      const bg = side === 'a' ? `linear-gradient(90deg,${c},${mlMix(c, 45, '#0E0E11')})` : `linear-gradient(270deg,${c},${mlMix(c, 45, '#0E0E11')})`;
-      return `<div class="mzx-p ${side}" style="background:${bg}">${t ? `<img class="mzx-wm2" src="${mzLgUrl(bxEsc(t[3]), 200)}" loading="lazy" alt="" onerror="this.remove()">` : ''}
+      return `<div class="mzx-p ${side}" style="--tcx:${c}">${t ? `<img class="mzx-wm2" src="${mzLgUrl(bxEsc(t[3]), 200)}" loading="lazy" alt="" onerror="this.remove()">` : ''}
           <div class="mzx-ph" data-hs="${bxEsc(p.nombre)}" data-tm="${bxEsc(p.equipo)}">${mlLogo(p.equipo, 40)}</div>
           <div class="mzx-n"><small>${bxEsc(f)}</small><b class="${String(l || f).length > 9 ? 'lg' : ''}">${bxEsc(l || f)}</b><em>${bxEsc(p.equipo || '')} · ${p.pj} PJ · ${p.min} min</em></div></div>`;
     }
@@ -7429,7 +7428,7 @@
     // Cabecera vertical para la vista de tres
     function mzxHead3(p, col, lidera) {
       const t = mzTeam(p.equipo || ''), c = ((t && CX_COL[t[0]]) || ['#222222'])[0], [f, l] = mzSplitName(p.nombre);
-      return `<div class="mzx-q" style="background:linear-gradient(180deg,${c},${mlMix(c, 40, '#0E0E11')});--c:${col}">${t ? `<img class="mzx-wm2" src="${mzLgUrl(bxEsc(t[3]), 200)}" loading="lazy" alt="" onerror="this.remove()">` : ''}
+      return `<div class="mzx-q" style="--tcx:${c};--c:${col}">${t ? `<img class="mzx-wm2" src="${mzLgUrl(bxEsc(t[3]), 200)}" loading="lazy" alt="" onerror="this.remove()">` : ''}
           <div class="mzx-ph" data-hs="${bxEsc(p.nombre)}" data-tm="${bxEsc(p.equipo)}">${mlLogo(p.equipo, 36)}</div>
           <div class="mzx-n"><small>${bxEsc(f)}</small><b class="${mzx3Tam(l || f)}">${bxEsc(l || f)}</b><em>${bxEsc(p.equipo || '')} · ${p.pj} PJ</em></div>
           <span class="mzx-ld">Lidera <b>${lidera}</b></span></div>`;

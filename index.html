@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v194">
+  <link rel="preload" as="script" href="app.js?v=v195">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -2295,6 +2295,15 @@ small.mz-sb .mz-ago { font-style: normal; margin-left: 8px; opacity: .7; white-s
 .mz-card.mzd, .mzt { border: 1px solid #262626; }
 .mz-th.mzx-tc.two { background: #0B0B0B; background: radial-gradient(circle at 0% 50%, color-mix(in srgb, var(--tcx, #333) 48%, transparent) 0, transparent 45%), radial-gradient(circle at 100% 50%, color-mix(in srgb, var(--tcy, #333) 48%, transparent) 0, transparent 45%), #0B0B0B; }
 .mzd-wm, .mzt-wm, .mzx-wm { opacity: .08 !important; }
+/* v195: lo mismo en la cabecera del boxscore y la previa, el comparador y la bienvenida */
+#boxscore-modal-body .bx-sb1, .pv-hd { background: #0B0B0B; background: radial-gradient(circle at 0% 50%, color-mix(in srgb, var(--awc, #333) 42%, transparent) 0, transparent 46%), radial-gradient(circle at 100% 50%, color-mix(in srgb, var(--hmc, #333) 42%, transparent) 0, transparent 46%), #0B0B0B; border: 1px solid #262626; }
+#boxscore-modal-body .bx-sb1::before, #boxscore-modal-body .bx-sb1::after, .pv-hd::before, .pv-hd::after { opacity: .09; }
+.mzx-p { background: #0B0B0B; background: radial-gradient(circle at 0% 60%, color-mix(in srgb, var(--tcx, #333) 50%, transparent) 0, transparent 62%), #0B0B0B; border: 1px solid #262626; }
+.mzx-p.b { background: #0B0B0B; background: radial-gradient(circle at 100% 60%, color-mix(in srgb, var(--tcx, #333) 50%, transparent) 0, transparent 62%), #0B0B0B; }
+.mzx-q { background: #0B0B0B; background: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--tcx, #333) 50%, transparent) 0, transparent 70%), #0B0B0B; }
+.mzx-wm2 { opacity: .08 !important; }
+#welcome-panel .wl-chips button.wlp { background: #0B0B0B; background: radial-gradient(circle at 100% 50%, color-mix(in srgb, var(--tcx, #333) 55%, transparent) 0, transparent 70%), #0B0B0B; border-color: #262626; }
+#welcome-panel .wlp .wlp-wm { opacity: .08; }
 /* Menos movimiento para quien lo pide en su teléfono */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
@@ -2990,7 +2999,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
-      <p class="mzf-ver"><span id="app-ver">v194</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v195</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3222,7 +3231,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v194"></script>
+  <script src="app.js?v=v195"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
