@@ -2843,6 +2843,12 @@
       const awAb = aw.team?.abbreviation || tAw.abbr, hmAb = hm.team?.abbreviation || tHm.abbr;
       const awC = tcOf(awAb, tAw.color), hmC = tcOf(hmAb, tHm.color);
       const sbStyle = `--awc:${awC};--awc2:${mlMix(awC, 45, '#0E0E0E')};--hmc:${hmC};--hmc2:${mlMix(hmC, 45, '#0E0E0E')};--awl:${lgOf(awAb)};--hml:${lgOf(hmAb)}`;
+      // v192: lector de pantalla. Avisa el marcador solo cuando cambia en un partido en vivo (no al abrir)
+      try {
+        const k = `${currentBoxscoreEventId}:${awS}-${hmS}`, prev = window.__mzSrK || '';
+        if (!final && (awS || hmS) && prev.split(':')[0] === String(currentBoxscoreEventId) && prev !== k) mzSr(`${awAb} ${awS}, ${hmAb} ${hmS}. ${st2[0] || ''} ${st2[1] || ''}`.trim());
+        window.__mzSrK = k;
+      } catch (e) { /* solo accesibilidad */ }
       const scoreHtml = `<div class="bx-sb1" style="${sbStyle}">${side(aw, tAw, tie || lead(awS, hmS), false)}<div class="bx-sm"><b>${bxEsc(st2[0])}</b><span>${bxEsc(st2[1]) || '&nbsp;'}</span></div>${side(hm, tHm, tie || lead(hmS, awS), true)}</div>`;
 
       const tabs = c.teams.map((t, i) => {
@@ -5045,12 +5051,20 @@
     })();
 
 
+    function mzSr(txt) {
+      let el = document.getElementById('mz-sr');
+      if (!el) { el = document.createElement('div'); el.id = 'mz-sr'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); el.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap'; document.body.appendChild(el); }
+      el.textContent = txt;
+    }
     (function () {
       const SEL = '[onclick]:not(button):not(a):not(input):not(select):not(textarea):not(label):not(body):not(.mz-overlay)';
       const marcar = (root) => { (root.querySelectorAll ? root.querySelectorAll(SEL) : []).forEach((el) => { if (!el.hasAttribute('tabindex')) { el.tabIndex = 0; if (!el.getAttribute('role')) el.setAttribute('role', 'button'); } }); };
+      // v192: que el traductor del navegador no cambie los nombres de jugadores y equipos
+      const NOM = '.bx-nm b, .mzd-nm > small, .mzd-nm > b, .mzt-nm > small, .mzt-nm > b, .mz-icm > b, .mz-ir > b, .mc-name, .pv-pl, .mzx-n, .ml-hn, .tt-nm, .bx-sn b, .sbc-t, #recent-players-container button';
+      const marcarNom = (root) => { (root.querySelectorAll ? root.querySelectorAll(NOM) : []).forEach((el) => { if (!el.hasAttribute('translate')) el.setAttribute('translate', 'no'); }); };
       let pend = false;
-      new MutationObserver(() => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; marcar(document.body); }); }).observe(document.body, { childList: true, subtree: true });
-      marcar(document.body);
+      new MutationObserver(() => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; marcar(document.body); marcarNom(document.body); }); }).observe(document.body, { childList: true, subtree: true });
+      marcar(document.body); marcarNom(document.body);
       document.addEventListener('keydown', (e) => {
         if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches(SEL)) { e.preventDefault(); e.target.click(); }
       });
