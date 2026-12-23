@@ -4179,7 +4179,7 @@
       const loc = mzBuscarLocal(q);
       // Lesiones del canal (si ya están en memoria se usan al tiro; si no, se pintan cuando lleguen)
       let les = {};
-      const lesMap = (d) => { const m = {}; try { mzChBuild(d).players.forEach((x) => { if (!x.old && MZ_CH_ST[x.estado]) m[nbaNorm(x.jugador)] = x; }); } catch (e) { /* sin reportes */ } return m; };
+      const lesMap = (d) => { const m = {}; try { mzChBuild(d).players.forEach((x) => { if (!x.old && MZ_CH_ST[x.estado]) m[mzJugKey(x.jugador)] = x; }); } catch (e) { /* sin reportes */ } return m; };
       if (mzCh && mzCh.data) les = lesMap(mzCh.data);
       const filas = loc.map((x) => ({ n: x.p.nombre, tm: x.p.equipo, p: x.p, typo: x.typo, id: null, pos: '' }));
       const pinta = (espn, final) => {
@@ -4198,7 +4198,7 @@
           const st = f.p?.stats || {}, v = (key) => { const x = Number(st[key]?.valor); return isNaN(x) ? null : x.toFixed(1); };
           const nums = f.p && v('PTS') !== null ? `${v('PTS')} PTS · ${v('REB')} REB · ${v('AST')} AST` : '';
           const sub = [f.tm, MZ_POS_ES[f.pos] || f.pos].filter(Boolean).join(' · ');
-          const l = les[nbaNorm(f.n)], ls = l ? MZ_CH_ST[l.estado] : null;
+          const l = les[mzJugKey(f.n)], ls = l ? MZ_CH_ST[l.estado] : null;
           const img = f.id ? `https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${f.id}.png&w=96&h=70` : '';
           const pre = f.id && PRESET_PLAYERS.find((x) => String(x.id) === String(f.id));
           return `<div class="mzsh-w"><button type="button" class="mzsh-r mzsh-q" data-k="${k}">${img ? `<img src="${esc(img)}" alt="" onerror="this.style.visibility='hidden'">` : `<i class="mzsh-av">${esc((f.n.match(/\b\w/g) || []).slice(0, 2).join(''))}</i>`}<span><b>${esc(f.n)}</b><small>${esc(sub)}${nums ? `<em>${nums}</em>` : ''}</small></span>${ls ? `<s class="mzsh-les ${ls[1]}" title="Reporte del canal">${esc(ls[0])}</s>` : ''}</button>${pre ? `<button type="button" class="mzsh-pre" data-pre="${k}" title="Datos guardados de este jugador">Guardado</button>` : ''}</div>`;
@@ -5947,7 +5947,7 @@
       if (!k) { el.hidden = true; return; }
       let d; try { d = await mzFetchCh(); } catch (e) { if (tok === mzCardInjTok) el.hidden = true; return; }
       if (tok !== mzCardInjTok) return;
-      const it = mzChBuild(d).players.find((p) => nbaNorm(p.jugador) === k);
+      const it = mzChBuild(d).players.find((p) => mzJugKey(p.jugador) === mzJugKey(k));
       const verde = it && ['regreso', 'disponible', 'probable'].includes(it.estado);
       if (!it || it.old || (verde && Date.now() - new Date(it.t).getTime() > 24 * 36e5)) { el.hidden = true; return; }
       const st = MZ_CH_ST[it.estado] || MZ_CH_ST.aviso;
@@ -5968,7 +5968,7 @@
           if (!it || it.tipo !== 'jugador' || !it.jugador) return;
           const t = new Date(it.t).getTime();
           if (!(t >= desde)) return;
-          const k = nbaNorm(it.jugador);
+          const k = mzJugKey(it.jugador);
           if (!MZ_FIGURAS.some((f) => k === f || k.startsWith(f + ' '))) return;
           if (!ult[k] || t > ult[k].t) ult[k] = { t, e: it.estado, nombre: String(it.jugador) };
         });
@@ -6279,6 +6279,8 @@
       return target < today;
     }
     const MZ_ALIAS_JUG = { 'deuce mcbride': 'Miles McBride', 'moe wagner': 'Moritz Wagner' };
+    // Clave de un jugador en los reportes: sin Jr., Sr., II, III, IV («Jimmy Butler» del canal y «Jimmy Butler III» de ESPN son el mismo)
+    function mzJugKey(n) { return nbaNorm(n).replace(/ (?:jr|sr|ii|iii|iv|v)$/, ''); }
     function mzChBuild(d) {
       const players = {}, lineups = {};
       const items = [...d.items].sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : (a.id || 0) - (b.id || 0)));
@@ -6289,7 +6291,7 @@
           const tm = mzTeam(it.equipo);
           if (tm && Date.now() - new Date(it.t).getTime() < 24 * 36e5) lineups[tm[0]] = { ...it, tm }; // quintetos de hace más de 24 h ya no sirven
         } else if (it.jugador) {
-          const key = nbaNorm(it.jugador);
+          const key = mzJugKey(it.jugador);
           const prev = players[key];
           players[key] = { ...it, tm: mzPlayerTeam(it), antes: prev && prev.estado !== it.estado ? prev.estado : (prev && prev.antes) || '' };
           players[key].old = mzStale(players[key]);
