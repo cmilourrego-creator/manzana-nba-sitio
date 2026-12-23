@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v208">
+  <link rel="preload" as="script" href="app.js?v=v209">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -2377,6 +2377,12 @@ small.mz-sb .mz-ago { font-style: normal; margin-left: 8px; opacity: .7; white-s
     .sbc-dot { display: inline-block; width: 6px; height: 6px; margin: 0 5px 1px 0; border-radius: 50%; background: #FB7185; vertical-align: middle; animation: mzDot 1.4s ease-in-out infinite; }
     @keyframes mzDot { 50% { opacity: .35; } }
     @media (prefers-reduced-motion: reduce) { .sbc-dot { animation: none; } }
+    /* v209: franja fina de tus equipos (solo la ★, la mitad de alto) */
+    .sbc-fvh { margin: -12px -14px 8px; padding: 2px 14px; }
+    .sbc-fvh i { font-size: 10px; line-height: 14px; }
+    /* en vivo: la franja va pegada al borde y el lugar del sello queda debajo de ella */
+    .sbc.tc.live > .sbc-fvh { margin-top: -34px; margin-bottom: 32px; }
+    .sbc.tc.live.fv > .sbc-hot { top: 24px; }
     /* Menos movimiento para quien lo pide en su teléfono */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
@@ -3100,7 +3106,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
-      <p class="mzf-ver"><span id="app-ver">v208</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v209</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3332,7 +3338,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v208"></script>
+  <script src="app.js?v=v209"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
