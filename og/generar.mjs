@@ -47,9 +47,11 @@ function tarjeta(j) {
   let col = hex(j.color, '#1F2937');
   if (lum(col) < 28) col = hex(j.alt, '#2A2A30');   // equipos negros: se usa el color alterno para que se note
   const meta = [j.equipoNombre, j.camiseta ? '#' + j.camiseta : '', POS[j.pos] || ''].filter(Boolean).join(' · ');
-  return h('div', { width: 1200, height: 630, display: 'flex', position: 'relative', background: '#050506', fontFamily: 'Inter', overflow: 'hidden' },
-    h('div', { position: 'absolute', right: 0, top: 0, width: 760, height: 630, display: 'flex', backgroundImage: `linear-gradient(90deg, #050506 0%, ${col}99 42%, ${col} 100%)` }),
-    j.logo ? img(j.logo, { position: 'absolute', right: -70, top: 20, width: 470, height: 470, opacity: 0.16 }) : null,
+  // Fondo negro con un brillo suave del color del equipo detrás del jugador (como las tarjetas de la página, opción C);
+  // escudo chico y suave en la esquina
+  return h('div', { width: 1200, height: 630, display: 'flex', position: 'relative', background: '#0B0B0B', fontFamily: 'Inter', overflow: 'hidden' },
+    h('div', { position: 'absolute', left: 0, top: 0, width: 1200, height: 630, display: 'flex', backgroundImage: `radial-gradient(circle at 78% 42%, ${col}7A 0%, transparent 62%)` }),
+    j.logo ? img(j.logo, { position: 'absolute', right: 36, top: 36, width: 220, height: 220, opacity: 0.10 }) : null,
     j.foto ? img(j.foto, { position: 'absolute', right: -10, bottom: 0, width: 740, height: 540 }) : null,
     h('div', { position: 'absolute', left: 0, top: 0, width: 1200, height: 8, display: 'flex' },
       ...['#E5484D', '#F59E1B', '#F2C94C', '#2FB86B'].map((c) => h('div', { flex: 1, height: 8, background: c }))),
