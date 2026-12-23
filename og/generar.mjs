@@ -43,6 +43,7 @@ function img(src, style) { return { type: 'img', props: { src, style } }; }
 
 function tarjeta(j) {
   const partes = j.nombre.trim().split(/\s+/), nom = partes[0], ape = partes.slice(1).join(' ') || partes[0];
+  const tildeArriba = /[\u0300-\u0304\u0306-\u030c]/.test(ape.toUpperCase().normalize('NFD'));   // Č, Ó, Ë...: más aire sobre el apellido
   const largo = ape.length, tam = largo <= 7 ? 168 : largo <= 9 ? 146 : largo <= 12 ? 118 : largo <= 15 ? 96 : 80;
   let col = hex(j.color, '#1F2937');
   if (lum(col) < 28) col = hex(j.alt, '#2A2A30');   // equipos negros: se usa el color alterno para que se note
@@ -60,7 +61,7 @@ function tarjeta(j) {
       h('div', { fontFamily: 'Archivo', fontSize: 30, color: '#F3F5F9', letterSpacing: 1 }, 'MANZANA NBA')),
     h('div', { position: 'absolute', left: 64, top: 168, width: 600, display: 'flex', flexDirection: 'column' },
       h('div', { fontSize: 38, fontWeight: 800, color: '#F59E1B', letterSpacing: 6, textTransform: 'uppercase' }, nom),
-      h('div', { fontFamily: 'Bebas', fontSize: tam, lineHeight: 0.92, color: '#FFFFFF', textTransform: 'uppercase', marginTop: 6 }, ape),
+      h('div', { fontFamily: 'Bebas', fontSize: tam, lineHeight: 0.92, color: '#FFFFFF', textTransform: 'uppercase', marginTop: tildeArriba ? 6 + Math.round(tam * 0.14) : 6 }, ape),
       h('div', { fontSize: 26, fontWeight: 600, color: '#A7B0C0', marginTop: 14 }, meta)),
     h('div', { position: 'absolute', left: 64, bottom: 48, display: 'flex', flexDirection: 'column', alignItems: 'flex-start' },
       h('div', { display: 'flex', fontSize: 23, fontWeight: 800, color: '#2B1A00', background: '#F59E1B', borderRadius: 999, padding: '10px 22px' }, 'Percentiles · últimos partidos · análisis'),
@@ -76,12 +77,14 @@ const t0 = Date.now();
 const datos = JSON.parse(fs.readFileSync(DATOS, 'utf8'));
 const porNombre = {};
 (datos.jugadores || []).forEach((p) => { porNombre[norm(p.nombre)] = p; });
+// ESPN escribe los nombres sin tildes (Doncic); los datos del sitio los tienen bien (Dončić): se usan esos si coinciden
+const nombreConTilde = (n) => porNombre[norm(n)]?.nombre || n;
 const equipos = ((await get(`${API}/teams`))?.sports?.[0]?.leagues?.[0]?.teams || []).map((x) => x.team);
 if (!equipos.length) throw new Error('ESPN no respondió la lista de equipos: ' + ultimoError);
 const lista = [];
 for (const t of equipos) {
   const r = await get(`${API}/teams/${t.id}/roster`);
-  (r?.athletes || []).forEach((a) => lista.push({ id: a.id, nombre: a.displayName || a.fullName, pos: a.position?.abbreviation, camiseta: a.jersey, equipoNombre: t.displayName, abbr: t.abbreviation, color: t.color, alt: t.alternateColor, logoUrl: t.logos?.[0]?.href }));
+  (r?.athletes || []).forEach((a) => lista.push({ id: a.id, nombre: nombreConTilde(a.displayName || a.fullName), pos: a.position?.abbreviation, camiseta: a.jersey, equipoNombre: t.displayName, equipoCorto: t.shortDisplayName || t.name || t.abbreviation, abbr: t.abbreviation, color: t.color, alt: t.alternateColor, logoUrl: t.logos?.[0]?.href }));
 }
 const sel = SOLO ? lista.filter((x) => SOLO.split(',').includes(x.id)) : lista;
 fs.mkdirSync(path.join(OUT, 'og', 'j'), { recursive: true });
@@ -126,7 +129,7 @@ try {
 } catch (e) { console.warn('sin imagen de comparación', e.message); }
 // Índice para el worker: datos por id de ESPN (enlaces ?j=) y por nombre (enlaces ?cmp=)
 const fila = (p) => p && { pts: p.stats?.PTS?.valor, reb: p.stats?.REB?.valor, ast: p.stats?.AST?.valor, pj: p.pj };
-lista.forEach((j) => { indice.j[j.id] = { n: j.nombre, e: j.abbr, img: fs.existsSync(path.join(OUT, 'og', 'j', `${j.id}.jpg`)) ? 1 : 0, ...fila(porNombre[norm(j.nombre)]) }; });
+lista.forEach((j) => { indice.j[j.id] = { n: j.nombre, e: j.equipoCorto || j.abbr, img: fs.existsSync(path.join(OUT, 'og', 'j', `${j.id}.jpg`)) ? 1 : 0, ...fila(porNombre[norm(j.nombre)]) }; });
 (datos.jugadores || []).forEach((p) => { indice.s[slug(p.nombre)] = { n: p.nombre, e: p.equipo, ...fila(p) }; });
 fs.writeFileSync(path.join(OUT, 'og', 'datos.json'), JSON.stringify(indice));
 console.log(`OG: ${hechas} imágenes, ${fallas} fallas, ${lista.length} jugadores en planteles, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
