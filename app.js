@@ -1827,6 +1827,9 @@
       if (!best) return;
       best.c.classList.add('star');
       best.c.insertAdjacentHTML('afterbegin', '<div class="sbc-why"><b>⭐ PARTIDO DE LA NOCHE</b><span>' + bxEsc(best.why) + '</span></div>');
+      // v208: si el motivo ya nombra al jugador («I. Quickley anotó 40»), no se repite abajo
+      const who = best.c._mz.who;
+      if (who && best.why.includes(who)) { const f = best.c.querySelector('.sbc-f > span'); if (f) f.textContent = 'Estadísticas del partido'; }
       strip.prepend(best.c);
     }
 
