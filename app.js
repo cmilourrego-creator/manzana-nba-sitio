@@ -1855,7 +1855,16 @@
         let data = null;
         const prev = window.__sbLast; window.__sbLast = null;
         if (!customYYYYMMDD && prev && prev.ymd === ymd && Date.now() - prev.t < 15000) data = prev.data;
-        else { const res = await fetch(url); data = res.ok ? await res.json() : null; }
+        else {
+          // v207: un pedido colgado (mala señal) se corta: 8 s en las actualizaciones automáticas, 15 s al abrir o cambiar de día
+          const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+          const tmo = ctl ? setTimeout(() => ctl.abort(), auto ? 8000 : 15000) : null;
+          try {
+            const res = await fetch(url, ctl ? { signal: ctl.signal } : undefined);
+            if (auto && !res.ok) throw new Error('ESPN respondió ' + res.status);   // falla pasajera: se reintenta en la próxima vuelta
+            data = res.ok ? await res.json() : null;
+          } finally { if (tmo) clearTimeout(tmo); }
+        }
 
         // If selected date has 0 games and user just opened the app, fallback to default active NBA scoreboard day
         if ((!data?.events || data.events.length === 0) && !customYYYYMMDD && ymd === formatYYYYMMDD(new Date())) {
@@ -1875,6 +1884,8 @@
         }
 
         const events = data?.events || [];
+        // v207: si una actualización automática llega vacía pero ya hay partidos en pantalla, es una falla de ESPN: se dejan los que hay
+        if (auto && !events.length && strip.querySelector('.sbc[data-ev]')) return;
         if (!customYYYYMMDD && !desdeCopia && events.length) { try { localStorage.setItem('mz_sb_c', JSON.stringify({ ymd, t: Date.now(), data })); } catch (e) { /* sin espacio: no pasa nada */ } }
         lastScoreboardEvents = events;
         try { mzFavPaint(events); } catch (e) { /* favoritos: no debe afectar a la jornada */ }
@@ -1998,6 +2009,8 @@
         strip.scrollLeft = prevStripScroll;
       } catch (err) {
         console.warn('Error fetching NBA Scoreboard:', err);
+        // v207: en una actualización automática no se borran los marcadores que ya están: se reintenta en la próxima vuelta (10 s)
+        if (auto && strip.querySelector('.sbc[data-ev]')) return;
         strip.innerHTML = `<div class="flex items-center gap-3 text-xs text-slate-400 py-2"><span>No pudimos cargar los resultados en este momento.</span><button type="button" onclick="fetchNBAScoreboard()" class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-emerald-300 font-bold">Reintentar</button></div>`;
       } finally {
         if (spinIcon) spinIcon.classList.remove('animate-spin');
