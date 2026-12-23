@@ -1830,7 +1830,14 @@
       strip.prepend(best.c);
     }
 
-    async function fetchNBAScoreboard(customYYYYMMDD = null, desdeCopia = false) {
+    // v206: firma de lo que se ve en cada tarjeta (estado, reloj, marcador, máximo anotador).
+    // Si la actualización automática trae lo mismo, no se rehacen las tarjetas (menos batería, no se pierde un toque).
+    let mzSbFirma = '';
+    function mzSbFirmaDe(ymd, events) {
+      return ymd + '|' + events.map((ev) => { const st = ev.status || {}, cs = (ev.competitions && ev.competitions[0] && ev.competitions[0].competitors) || [];
+        return [ev.id, st.type && st.type.state, st.type && st.type.shortDetail, st.displayClock, st.period].concat(cs.map((c) => c.score + ':' + ((c.leaders || []).map((l) => (l.leaders && l.leaders[0] && l.leaders[0].displayValue) || '').join(',')))).join('~'); }).join('#');
+    }
+    async function fetchNBAScoreboard(customYYYYMMDD = null, desdeCopia = false, auto = false) {
       const strip = document.getElementById('scoreboard-games-strip');
       const spinIcon = document.getElementById('scoreboard-spin-icon');
       const dateLabel = document.getElementById('scoreboard-date-label');
@@ -1896,6 +1903,12 @@
           return;
         }
 
+        const firma = mzSbFirmaDe(ymd, events);
+        if (auto && firma === mzSbFirma && strip.querySelector('.sbc[data-ev]')) return;   // v206: nada cambió
+        mzSbFirma = firma;
+        // v206: marcadores de antes, para el destello del equipo que anotó
+        const antes = {};
+        strip.querySelectorAll('.sbc[data-ev]').forEach((c) => { if (c._mz) antes[c.dataset.ev] = c._mz; });
         const prevStripScroll = strip.scrollLeft;
         strip.innerHTML = '';
         events.forEach((ev) => {
@@ -1971,6 +1984,13 @@
           card.addEventListener('click', () => openGameBoxscoreModal(ev.id, false, [away.team?.abbreviation, home.team?.abbreviation, ev.status?.type?.state]));
           card._mz = { done: isCompleted, a: Number(awayScore), h: Number(homeScore), det: String(statusType.shortDetail || statusType.detail || ''),
                        pts: sbBest ? Number(sbBest.value) : 0, who: sbBest?.athlete?.shortName || '' };
+          // v206: destello en el marcador del equipo que anotó desde la última actualización
+          const an = antes[ev.id];
+          if (an && isInProgress) {
+            const sp = card.querySelectorAll('.sbc-s > span');
+            if (sp[0] && card._mz.a > an.a) sp[0].classList.add('mz-anota');
+            if (sp[1] && card._mz.h > an.h) sp[1].classList.add('mz-anota');
+          }
           strip.appendChild(card);
         });
         mzStarGame(strip);
@@ -3534,22 +3554,44 @@
       refreshLivePlayerLine();
     }
 
+    // v206: marcadores más rápidos. Revisa cada 5 s qué toca pedir:
+    //  - jornada: cada 10 s si hay partidos en vivo y los marcadores están a la vista (ESPN renueva cada ~10 s);
+    //    cada 30 s si la persona está en otra parte de la página; cada 30 s también cuando un partido está por empezar.
+    //  - boxscore abierto y en vivo: cada 15 s (pesa más: trae el play-by-play).
+    //  - línea en vivo del jugador: igual que antes (30 s con partido, 2 min sin partido).
+    //  - al volver a la página (desde WhatsApp, X…), se pide todo al instante.
+    let mzSbT = 0, mzBxT = 0, mzLpT = 0, mzSbVis = true, mzSbOcup = false, mzBxId = null;
+    function mzSbPorEmpezar() {
+      const ahora = Date.now();
+      return (lastScoreboardEvents || []).some((ev) => ev.status?.type?.state === 'pre' && Date.parse(ev.date) <= ahora + 60000 && Date.parse(ev.date) > ahora - 3 * 36e5);
+    }
+    function mzLiveTick(alVolver) {
+      if (document.visibilityState !== 'visible') return;
+      const ahora = Date.now();
+      const modal = document.getElementById('boxscore-modal');
+      const bxAbierto = !!(modal && !modal.classList.contains('hidden'));
+      const hubAbierto = !!document.getElementById('mz-overlay')?.classList.contains('open');
+      if (alVolver ? liveLastFound : ahora - mzLpT >= (liveLastFound ? 30000 : 120000)) { mzLpT = ahora; refreshLivePlayerLine(); }
+      const cada = scoreboardHasLive ? (mzSbVis && !bxAbierto && !hubAbierto ? 10000 : 30000) : (mzSbPorEmpezar() ? 30000 : 0);
+      if (!mzSbOcup && (alVolver ? (scoreboardHasLive || mzSbPorEmpezar() || ahora - mzSbT > 120000) : (cada && ahora - mzSbT >= cada))) {
+        mzSbT = ahora; mzSbOcup = true;
+        Promise.resolve(fetchNBAScoreboard(null, false, true)).catch(() => {}).finally(() => { mzSbOcup = false; });
+      }
+      if (bxAbierto && currentBoxscoreEventId !== mzBxId) { mzBxId = currentBoxscoreEventId; mzBxT = ahora; return; }   // recién abierto: ya trae datos frescos
+      if (!bxAbierto) mzBxId = null;
+      if (bxAbierto && boxscoreIsLive && currentBoxscoreEventId && (alVolver || ahora - mzBxT >= 15000)) {
+        mzBxT = ahora; openGameBoxscoreModal(currentBoxscoreEventId, true);
+      }
+    }
     function startLiveAutoRefresh() {
       if (liveAutoTimer) clearInterval(liveAutoTimer);
-      liveAutoTimer = setInterval(() => {
-        if (document.visibilityState !== 'visible') return;
-        liveTickCounter++;
-
-        // Sin partidos en vivo se consulta cada ~2 min; con partidos en vivo, cada 30 s
-        if (liveLastFound || liveTickCounter % 4 === 0) refreshLivePlayerLine();
-
-        if (scoreboardHasLive) fetchNBAScoreboard();
-
-        const modal = document.getElementById('boxscore-modal');
-        if (modal && !modal.classList.contains('hidden') && boxscoreIsLive && currentBoxscoreEventId) {
-          openGameBoxscoreModal(currentBoxscoreEventId, true);
-        }
-      }, 30000);
+      mzSbT = mzBxT = mzLpT = Date.now();
+      try {
+        const st = document.getElementById('scoreboard-games-strip');
+        if (st && 'IntersectionObserver' in window) new IntersectionObserver((es) => { mzSbVis = es[es.length - 1].isIntersecting; }).observe(st);
+      } catch (e) { /* sin IntersectionObserver: se toma como visible */ }
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - mzSbT > 4000) mzLiveTick(true); });
+      liveAutoTimer = setInterval(() => mzLiveTick(false), 5000);
     }
 
     /*************************************************************************
