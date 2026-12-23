@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v202">
+  <link rel="preload" as="script" href="app.js?v=v203">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -2643,6 +2643,20 @@ select option { background: #0A0A0A; color: #F3F3F3; }
           document.getElementById('mzfav-add').hidden = true;
           el.innerHTML = f.map(function (t) { return '<button type="button" class="mzfav-c" data-k="' + t.k + '"><img src="https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/' + t.lg + '.png&w=80&h=80" width="30" height="30" alt="" onerror="this.style.visibility=\'hidden\'"><span><b>' + t.ab + '</b><small>&middot;</small></span></button>'; }).join('') + '<button type="button" class="mzfav-h mzfav-ed" onclick="mzFavOpen()" aria-label="Editar mis equipos"><span class="t1">★</span><span class="t2">Editar</span></button>';
           el.hidden = false;
+          /* v202: con la jornada guardada en el teléfono (la misma que se pinta al instante, máx. 6 h) se muestran
+             solo los equipos que juegan; si no juega ninguno, la cinta no aparece (antes aparecía y se iba: saltaba la página) */
+          var c = JSON.parse(localStorage.getItem('mz_sb_c') || 'null'), d = new Date(), y = new Date(d.getTime() - 864e5);
+          var ymd = function (x) { return '' + x.getFullYear() + ('0' + (x.getMonth() + 1)).slice(-2) + ('0' + x.getDate()).slice(-2); };
+          if (c && c.data && c.data.events && (c.ymd === ymd(d) || c.ymd === ymd(y)) && Date.now() - c.t < 6 * 3600e3) {
+            var juegan = {};
+            c.data.events.forEach(function (ev) { ((ev.competitions && ev.competitions[0] && ev.competitions[0].competitors) || []).forEach(function (x) { var tm = x.team || {}; juegan[String(tm.abbreviation || '').toUpperCase()] = 1; juegan[String(tm.name || '').toLowerCase()] = 1; }); });
+            var alguno = false;
+            [].forEach.call(el.querySelectorAll('.mzfav-c'), function (b, i) {
+              var t = f[i] || {}, k = String(t.k || ''), si = juegan[String(t.ab || '').toUpperCase()] || juegan[k] || (k === 'blazers' && juegan['trail blazers']);
+              if (si) alguno = true; else b.hidden = true;
+            });
+            if (!alguno) el.classList.add('none');
+          }
         } catch (e) {}
       })();
       </script>
@@ -3066,7 +3080,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
-      <p class="mzf-ver"><span id="app-ver">v202</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v203</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3298,7 +3312,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v202"></script>
+  <script src="app.js?v=v203"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {

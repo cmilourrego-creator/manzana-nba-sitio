@@ -5707,9 +5707,16 @@
         if (cls) b.classList.add(cls);
         b.hidden = txt === 'Sin partido';   // solo los favoritos que juegan ese día
       });
-      el.classList.toggle('none', !el.querySelector('.mzfav-c:not([hidden])'));
+      // v202: la cinta solo cambia de alto (aparecer o irse) si la persona tocó algo (otro día, sus equipos).
+      // Si llega sola con los datos nuevos, no se mueve la página: si ya estaba a la vista y ahora no juega ninguno,
+      // quedan los equipos con «Sin partido»; si estaba oculta, sigue oculta. La próxima apertura ya sale bien.
+      const ninguno = !el.querySelector('.mzfav-c:not([hidden])');
+      if (Date.now() - mzUserT < 2500) el.classList.toggle('none', ninguno);
+      else if (ninguno && !el.classList.contains('none')) el.querySelectorAll('.mzfav-c').forEach((b) => { b.hidden = false; });
       mzFavMore(el);
     }
+    var mzUserT = 0;   // var: se puede leer aunque la cinta se pinte antes de llegar a esta línea
+    ['pointerdown', 'keydown'].forEach((t) => document.addEventListener(t, () => { mzUserT = Date.now(); }, { capture: true, passive: true }));
     function mzFavGo(k) {
       const c = [...document.querySelectorAll('#scoreboard-games-strip .sbc')].find((x) => (x.dataset.tm || '').split(' ').includes(k));
       if (!c) return;
