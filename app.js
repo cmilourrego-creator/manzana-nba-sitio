@@ -1995,13 +1995,13 @@
             <div class="sbc-m">${sbTeam(away, homeWon, 'VIS')}<div class="sbc-c">${center}${badge}</div>${sbTeam(home, awayWon, 'LOC')}</div>
             <div class="sbc-f"><span>${foot}</span><b>${hasScore ? 'Boxscore' : 'Cara a cara'}</b></div>`;
 
-          // v208: final cerrado (4.º cuarto o alargue, 5 min o menos, diferencia de 5 o menos)
+          // v208: final cerrado (4.º cuarto o tiempo extra, 5 min o menos, diferencia de 5 o menos)
           if (isInProgress) {
             const per = Number(ev.status?.period) || 0, clk = String(ev.status?.displayClock || '');
             const seg = clk.includes(':') ? Number(clk.split(':')[0]) * 60 + Number(clk.split(':')[1]) : Number(clk);
             if (per >= 4 && seg <= 300 && Math.abs(Number(awayScore) - Number(homeScore)) <= 5) {
               card.classList.add('hot');
-              card.insertAdjacentHTML('afterbegin', `<span class="sbc-hot">🔥 ${per > 4 ? 'Alargue' : 'Final cerrado'}</span>`);
+              card.insertAdjacentHTML('afterbegin', `<span class="sbc-hot">🔥 ${per > 4 ? 'Tiempo extra' : 'Final cerrado'}</span>`);
             }
           }
           card.dataset.ev = ev.id; card.dataset.live = isInProgress ? '1' : '';
