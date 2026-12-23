@@ -1893,7 +1893,12 @@
         if (dateLabel) {
           const dDif = Math.round((new Date(currentScoreboardDate).setHours(12, 0, 0, 0) - new Date().setHours(12, 0, 0, 0)) / 86400000);
           const cuando = dDif === 0 ? 'hoy' : dDif === -1 ? 'anoche' : dDif === 1 ? 'mañana' : 'el ' + currentScoreboardDate.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '').replace(',', '');
-          dateLabel.textContent = `${events.length} ${events.length === 1 ? 'partido' : 'partidos'} ${cuando}`;
+          // v208: con la jornada andando, cuántos van en vivo, terminados y por jugar
+          const nEst = (st) => events.filter((ev) => ev.status?.type?.state === st).length;
+          const nIn = nEst('in'), nPost = nEst('post'), nPre = nEst('pre');
+          dateLabel.textContent = nIn || (nPost && nPre)
+            ? [nIn ? `${nIn} en vivo` : '', nPost ? `${nPost} ${nPost === 1 ? 'final' : 'finales'}` : '', nPre ? `${nPre} por jugar` : ''].filter(Boolean).join(' · ')
+            : `${events.length} ${events.length === 1 ? 'partido' : 'partidos'} ${cuando}`;
         }
         sbMarkTab();
         document.getElementById('sb-live-dot')?.classList.toggle('on', scoreboardHasLive);
@@ -1989,6 +1994,15 @@
             <div class="sbc-m">${sbTeam(away, homeWon, 'VIS')}<div class="sbc-c">${center}${badge}</div>${sbTeam(home, awayWon, 'LOC')}</div>
             <div class="sbc-f"><span>${foot}</span><b>${hasScore ? 'Boxscore' : 'Cara a cara'}</b></div>`;
 
+          // v208: final cerrado (4.º cuarto o alargue, 5 min o menos, diferencia de 5 o menos)
+          if (isInProgress) {
+            const per = Number(ev.status?.period) || 0, clk = String(ev.status?.displayClock || '');
+            const seg = clk.includes(':') ? Number(clk.split(':')[0]) * 60 + Number(clk.split(':')[1]) : Number(clk);
+            if (per >= 4 && seg <= 300 && Math.abs(Number(awayScore) - Number(homeScore)) <= 5) {
+              card.classList.add('hot');
+              card.insertAdjacentHTML('afterbegin', `<span class="sbc-hot">🔥 ${per > 4 ? 'Alargue' : 'Final cerrado'}</span>`);
+            }
+          }
           card.dataset.ev = ev.id; card.dataset.live = isInProgress ? '1' : '';
           if (!isInProgress && !isCompleted) { card.dataset.vtA = away.team?.abbreviation || ''; card.dataset.vtH = home.team?.abbreviation || ''; }
           card.addEventListener('pointerdown', () => bxPrefetch(ev.id, [away.team?.abbreviation, home.team?.abbreviation, ev.status?.type?.state]), { passive: true });
