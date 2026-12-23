@@ -1982,7 +1982,8 @@
             : `<div class="sbc-h">${bxEsc(preParts[preParts.length - 1])}</div>`;
           const sbTv = (isCompleted ? '' : ((ev.competitions?.[0]?.broadcasts || []).find((b) => b.market === 'national')?.names?.[0] || ''));
           const tvTxt = sbTv ? ` · <span class="sbc-tv">${bxEsc(sbTv)}</span>` : '';
-          const badge = isInProgress ? `<em class="sbc-st in">EN VIVO · ${bxEsc(statusShort)}${tvTxt}</em>`
+          // v208: punto rojo de «en vivo»; con canal de TV se omite la palabra EN VIVO para que quepa en una línea
+          const badge = isInProgress ? `<em class="sbc-st in"><i class="sbc-dot" aria-hidden="true"></i>${sbTv ? '' : 'EN VIVO · '}${bxEsc(statusShort)}${tvTxt}</em>`
             : isCompleted ? '<em class="sbc-st">FINAL</em>'
             : `<em class="sbc-st pre">${bxEsc(preParts.length > 1 ? preParts[0].toUpperCase() : 'PROGRAMADO')}${tvTxt}</em>`;
           const sbL = sbBest || ((isCompleted || isInProgress) ? topLeader : null);
