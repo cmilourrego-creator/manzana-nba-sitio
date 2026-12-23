@@ -3,15 +3,16 @@
  * SIN mostrar datos viejos cuando hay conexión.
  *  - Página (HTML) y datos propios: SIEMPRE red primero; la copia guardada solo se usa sin conexión.
  *  - Íconos, imágenes propias y manifest: copia guardada primero (ahorra datos y créditos de Netlify).
+ *  - app.js?v=vNNN: copia guardada de esa misma versión primero (el enlace cambia con cada versión).
  *  - ESPN, GitHub (datos en vivo) y cualquier otro dominio de datos: no se tocan (van directo a la red).
  *  - Librerías externas (Tailwind, fuentes, iconos...): copia guardada + actualización en segundo plano.
  *  - Con señal lenta: si la página no llega en 4 segundos, se muestra la copia guardada (y se actualiza sola en segundo plano).
  * Para forzar que todos los celulares tomen una versión nueva, sube el número de VERSION.
  */
-const VERSION = 'v199';
+const VERSION = 'v200';
 const CORE = 'manzana-core-' + VERSION;
 const LIBS = 'manzana-libs-' + VERSION;
-const CORE_FILES = ['./', 'app.js', 'tailwind.css', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const CORE_FILES = ['./', 'app.js', 'app.js?v=' + VERSION, 'tailwind.css', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 const LIB_HOSTS = ['cdn.tailwindcss.com', 'cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', (event) => {
@@ -83,6 +84,17 @@ async function cacheFirst(req) {
 }
 const STATIC_RE = /\.(?:png|jpe?g|webp|svg|ico)$/i;
 
+// Archivos con la versión en el enlace (app.js?v=v199): mientras la versión sea la misma, el contenido no cambia,
+// así que se usa la copia del teléfono sin preguntar a la red (abre más rápido). Al publicar una versión nueva,
+// el enlace cambia (?v=v200) y se descarga de nuevo. La copia se busca con el enlace exacto, versión incluida.
+const CON_VERSION_RE = /[?&]v=v\d+(?:&|$)/;
+async function conVersion(req) {
+  const cache = await caches.open(CORE);
+  const hit = await cache.match(req);
+  if (hit) return hit;
+  return networkFirst(req, CORE);
+}
+
 async function staleWhileRevalidate(req) {   // devuelve {res, net}; quien llama espera a 'net' con waitUntil
   const cache = await caches.open(LIBS);
   const hit = await cache.match(req);
@@ -109,6 +121,11 @@ self.addEventListener('fetch', (event) => {
     // Íconos e imágenes propias y manifest: copia guardada primero
     if (STATIC_RE.test(url.pathname) || url.pathname.endsWith('/manifest.json')) {
       event.respondWith(cacheFirst(req));
+      return;
+    }
+    // app.js?v=...: copia guardada de esa misma versión primero
+    if (CON_VERSION_RE.test(url.search)) {
+      event.respondWith(conVersion(req));
       return;
     }
     // Datos propios (datos_nba.json, lesiones.json...): red primero

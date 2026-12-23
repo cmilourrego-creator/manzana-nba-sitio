@@ -1,0 +1,21 @@
+# Revisa la versión del sitio en cada subida a prueba o main que cambie archivos de la página.
+# Si cambió algo y la versión no subió (o no coincide en los 4 lugares), sale en rojo.
+name: Revisar versión del sitio
+on:
+  push:
+    branches: [prueba, main]
+    paths: [index.html, app.js, sw.js, tailwind.css, privacidad.html, manifest.json, scripts/revisar-version.sh]
+permissions:
+  contents: read
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Versión
+        env:
+          ANTES: ${{ github.event.before }}
+        run: bash scripts/revisar-version.sh "$ANTES"

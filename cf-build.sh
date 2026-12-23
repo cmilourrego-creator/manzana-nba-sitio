@@ -3,6 +3,8 @@
 # Configuración en Cloudflare: comando de compilación «bash cf-build.sh», carpeta de salida «dist».
 # wrangler.jsonc agrega worker/og.js, que solo cambia la vista previa al compartir enlaces ?j= y ?cmp=.
 set -e
+# Si la versión no coincide en sw.js e index.html, no se publica (evita teléfonos con una mezcla de versiones)
+bash scripts/revisar-version.sh
 rm -rf dist
 mkdir -p dist/.well-known
 cp index.html app.js privacidad.html robots.txt sitemap.xml tailwind.css sw.js manifest.json datos_nba.json _headers \
