@@ -5543,6 +5543,62 @@
       } catch (e) { mzPushMsg = 'No se pudieron desactivar. Intenta de nuevo.'; }
       finally { mzPushBusy = false; mzPushPaint(); }
     }
+    // v202: invitar a activar los avisos: franja en Inicio (#mzpush-ask, se muestra desde index.html) y ventana
+    // al terminar de elegir equipos. Una sola vez: si activa o dice «Ahora no»/✕, no vuelve a salir (mz_push_ask).
+    const MZ_ASK_KEY = 'mz_push_ask';
+    function mzAskPuede() {
+      try { if (localStorage.getItem(MZ_ASK_KEY)) return false; } catch (e) { return false; }
+      return mzPushOk() && Notification.permission === 'default' && mzFavGet().length > 0;
+    }
+    function mzAskNombres() { const f = mzFavGet(); return f.length <= 2 ? f.map((t) => (MZ_TEAM_BY[t.k] && MZ_TEAM_BY[t.k][1]) || t.ab).join(' y ') : `tus ${f.length} equipos`; }
+    function mzAskDone(v) {
+      try { localStorage.setItem(MZ_ASK_KEY, v); } catch (e) { /* modo privado */ }
+      const a = document.getElementById('mzpush-ask'); if (a) a.hidden = true;
+      const s = document.getElementById('mzask'); if (s) s.hidden = true;
+    }
+    // Actualiza la franja de Inicio (al cambiar equipos o permisos)
+    function mzAskPintar() {
+      const a = document.getElementById('mzpush-ask'); if (!a) return;
+      const ok = mzAskPuede();
+      if (ok) { const t = document.getElementById('mzpa-t'); if (t) t.textContent = 'Avisos de ' + mzAskNombres(); }
+      a.hidden = !ok;
+    }
+    // Activa con la misma función del botón de Mis equipos. msg: dónde mostrar un error (opcional)
+    async function mzAskActivar(btn, msg) {
+      if (mzPushBusy) return false;
+      const txt = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = 'Activando…'; }
+      const pr = mzPushOn();   // se llama sin esperar antes: el permiso del navegador necesita venir del toque
+      await pr;
+      const ok = Notification.permission === 'granted' && !!(await mzPushSub());
+      if (ok) { mzAskDone('ok'); try { mzBellPaint(); } catch (e) { /* nada */ } return true; }
+      if (Notification.permission === 'denied') mzAskDone('no');
+      if (btn) { btn.disabled = false; btn.textContent = txt; }
+      if (msg && mzPushMsg) msg.textContent = mzPushMsg;
+      return false;
+    }
+    function mzAskVentana() {
+      let o = document.getElementById('mzask');
+      if (!o) {
+        o = document.createElement('div'); o.id = 'mzask'; o.className = 'mzask'; o.hidden = true;
+        o.addEventListener('click', (e) => { if (e.target === o) mzAskDone('no'); });
+        o.addEventListener('keydown', (e) => { if (e.key === 'Escape') mzAskDone('no'); });
+        document.body.appendChild(o);
+      }
+      const n = mzAskNombres();
+      o.innerHTML = `<div class="mzask-s" role="dialog" aria-modal="true" aria-labelledby="mzask-h">
+        <div class="mzask-f" aria-hidden="true"><i style="background:#E5484D"></i><i style="background:#F59E1B"></i><i style="background:#F2C94C"></i><i style="background:#2FB86B"></i></div>
+        <div class="ic" aria-hidden="true">🔔</div>
+        <h3 id="mzask-h">¿Te avisamos cuando jueguen?</h3>
+        <p>${bxEsc(n.charAt(0).toUpperCase() + n.slice(1))}: un aviso 30 min antes de cada partido y si hay novedades de lesiones. Sin cuenta, se quitan cuando quieras.</p>
+        <button type="button" class="si">Activar avisos</button>
+        <button type="button" class="no">Ahora no</button>
+        <p class="m" aria-live="polite"></p></div>`;
+      o.querySelector('.si').onclick = (e) => { mzAskActivar(e.currentTarget, o.querySelector('.m')); };
+      o.querySelector('.no').onclick = () => mzAskDone('no');
+      o.hidden = false;
+      setTimeout(() => { try { o.querySelector('.si').focus(); } catch (e) { /* nada */ } }, 50);
+    }
     function mzFavOpen() {
       let p = document.getElementById('mzfp');
       if (!p) {
@@ -5552,7 +5608,12 @@
       }
       mzFavDraw(p); p.hidden = false;
     }
-    function mzFavClose() { const p = document.getElementById('mzfp'); if (p) p.hidden = true; if (typeof mzBellPaint === 'function') mzBellPaint(); }
+    function mzFavClose() {
+      const p = document.getElementById('mzfp'), abierta = p && !p.hidden; if (p) p.hidden = true;
+      if (typeof mzBellPaint === 'function') mzBellPaint();
+      mzAskPintar();
+      if (abierta && mzAskPuede()) setTimeout(mzAskVentana, 250);   // v202: al terminar de elegir equipos
+    }
     function mzFavDraw(p) {
       const on = new Set(mzFavGet().map((t) => t.k));
       p.innerHTML = `<div class="mzfp-s" role="dialog" aria-label="Mis equipos"><div class="mzfp-h"><h3>★ Mis equipos</h3><button type="button" class="mzfp-x" onclick="mzFavClose()" aria-label="Cerrar">✕</button></div>

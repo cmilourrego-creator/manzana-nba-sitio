@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v201">
+  <link rel="preload" as="script" href="app.js?v=v202">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -2335,6 +2335,28 @@ small.mz-sb .mz-ago { font-style: normal; margin-left: 8px; opacity: .7; white-s
 /* ===== v199: botones de la tarjeta junto a la tarjeta (celular, con la jornada arriba) ===== */
 #mz-card-tools { margin: 0 0 12px; padding: 10px; border: 1px solid #262626; border-radius: 16px; background: #0B0B0B; }
 #mz-card-tools #header-bottom-row { margin-top: 8px; border-top: 0; padding-top: 0; }
+/* ===== v202: invitación a activar los avisos (franja en Inicio y ventana al elegir equipos) ===== */
+.mzpa { display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--mz-h-main, 52px); padding: 6px 6px 6px 12px; border-radius: var(--mz-r-ctl, 14px); border: 1.5px solid transparent; background: linear-gradient(#141414, #141414) padding-box, linear-gradient(90deg, #E5484D, #F59E1B, #F2C94C, #2FB86B) border-box; color: #F3F5F9; box-sizing: border-box; }
+.mzpa[hidden] { display: none; }
+.mzpa .st { flex: none; font-size: 22px; line-height: 1; }
+.mzpa .tx { flex: 1; min-width: 0; line-height: 1.15; }
+.mzpa .tx b { display: block; font-size: 14px; font-weight: 800; color: #F3F5F9; }
+.mzpa .tx small { display: block; font-size: 12px; font-weight: 600; color: #B4BCCB; }
+.mzpa .go { flex: none; min-height: 36px; padding: 6px 12px; border: 0; border-radius: 10px; background: #F3F3F3; color: #000; font-size: 13px; font-weight: 800; cursor: pointer; }
+.mzpa .go:disabled { opacity: .6; }
+.mzpa .x { flex: none; width: 36px; height: 36px; border: 0; background: none; color: #8A93A3; font-size: 15px; cursor: pointer; border-radius: 10px; }
+.mzask { position: fixed; inset: 0; z-index: 9990; background: rgba(0,0,0,.62); display: flex; align-items: flex-end; justify-content: center; }
+.mzask[hidden] { display: none; }
+.mzask-s { width: 100%; max-width: 520px; background: #111; border: 1px solid #2A2A2A; border-bottom: 0; border-radius: 24px 24px 0 0; padding: 20px 20px calc(24px + env(safe-area-inset-bottom)); color: #F3F5F9; box-sizing: border-box; }
+.mzask-f { display: flex; gap: 4px; margin-bottom: 18px; }
+.mzask-f i { flex: 1; height: 5px; border-radius: 3px; }
+.mzask-s .ic { font-size: 34px; line-height: 1; }
+.mzask-s h3 { font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 30px; line-height: 1.05; margin: 10px 0 6px; }
+.mzask-s p { color: #B4BCCB; font-size: 15px; line-height: 1.45; margin: 0 0 18px; }
+.mzask-s .si { display: block; width: 100%; height: 52px; border: 0; border-radius: 14px; background: #F59E1B; color: #0B0B0B; font-size: 16px; font-weight: 800; cursor: pointer; }
+.mzask-s .si:disabled { opacity: .6; }
+.mzask-s .no { display: block; width: 100%; height: 46px; margin-top: 6px; border: 0; border-radius: 14px; background: none; color: #B4BCCB; font-size: 15px; font-weight: 700; cursor: pointer; }
+.mzask-s .m { color: #F2C94C; font-size: 14px; margin: 10px 0 0; min-height: 0; }
 /* Menos movimiento para quien lo pide en su teléfono */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
@@ -2595,6 +2617,20 @@ select option { background: #0A0A0A; color: #F3F3F3; }
         <button type="button" onclick="mzQuick('hot')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9z"/></svg><b>Calientes</b><small>en racha</small></button>
       </nav>
       <button type="button" id="mz-alerta" hidden onclick="openManzanaHub('inj')"></button>
+      <!-- v202: invitación a activar los avisos (solo con equipos elegidos y avisos sin activar; una vez) -->
+      <div id="mzpush-ask" class="mzpa" hidden><span class="st" aria-hidden="true">🔔</span><span class="tx"><b id="mzpa-t">Avisos de tus equipos</b><small>30 min antes y si hay lesiones</small></span><button type="button" class="go" onclick="mzAskActivar(this)">Activar</button><button type="button" class="x" onclick="mzAskDone('no')" aria-label="No mostrar más">✕</button></div>
+      <script>
+      /* Se decide al instante (sin esperar a nada) para que la página no se mueva después */
+      (function () {
+        try {
+          var f = JSON.parse(localStorage.getItem('manzana_favs_v1') || '[]'), el = document.getElementById('mzpush-ask');
+          if (!el || !f.length || localStorage.getItem('mz_push_ask')) return;
+          if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window) || Notification.permission !== 'default') return;
+          document.getElementById('mzpa-t').textContent = 'Avisos de ' + (f.length <= 2 ? f.map(function (x) { var k = String(x.k || ''); return k === 'blazers' ? 'Trail Blazers' : k.charAt(0).toUpperCase() + k.slice(1); }).join(' y ') : 'tus ' + f.length + ' equipos');
+          el.hidden = false;
+        } catch (e) {}
+      })();
+      </script>
       <!-- Jornada: título, pestañas Anoche / Hoy / Mañana / calendario -->
       <button id="mzfav-add" type="button" class="mzfav-add" onclick="mzFavOpen()"><span class="st">★</span><span class="tx"><b>Elige tus equipos favoritos</b><small>Mira su próximo partido aquí arriba</small></span><span class="go">Elegir</span></button>
       <div id="mzfav-strip" class="mzfav" hidden></div>
@@ -3030,7 +3066,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
-      <p class="mzf-ver"><span id="app-ver">v201</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v202</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3262,7 +3298,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v201"></script>
+  <script src="app.js?v=v202"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
