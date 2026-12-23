@@ -4179,7 +4179,7 @@
       const loc = mzBuscarLocal(q);
       // Lesiones del canal (si ya están en memoria se usan al tiro; si no, se pintan cuando lleguen)
       let les = {};
-      const lesMap = (d) => { const m = {}; try { mzChBuild(d).players.forEach((x) => { if (!x.old && MZ_CH_ST[x.estado]) m[mzJugKey(x.jugador)] = x; }); } catch (e) { /* sin reportes */ } return m; };
+      const lesMap = (d) => { const m = {}; try { mzChBuild(d).players.forEach((x) => { if (!x.old && MZ_CH_ST[x.estado]) { m[mzJugKey(x.jugador)] = x; if (x.nomOf) m[mzJugKey(x.nomOf)] = x; } }); } catch (e) { /* sin reportes */ } return m; };
       if (mzCh && mzCh.data) les = lesMap(mzCh.data);
       const filas = loc.map((x) => ({ n: x.p.nombre, tm: x.p.equipo, p: x.p, typo: x.typo, id: null, pos: '' }));
       const pinta = (espn, final) => {
@@ -5947,7 +5947,7 @@
       if (!k) { el.hidden = true; return; }
       let d; try { d = await mzFetchCh(); } catch (e) { if (tok === mzCardInjTok) el.hidden = true; return; }
       if (tok !== mzCardInjTok) return;
-      const it = mzChBuild(d).players.find((p) => mzJugKey(p.jugador) === mzJugKey(k));
+      const it = mzChBuild(d).players.find((p) => mzJugKey(p.jugador) === mzJugKey(k) || (p.nomOf && mzJugKey(p.nomOf) === mzJugKey(k)));
       const verde = it && ['regreso', 'disponible', 'probable'].includes(it.estado);
       if (!it || it.old || (verde && Date.now() - new Date(it.t).getTime() > 24 * 36e5)) { el.hidden = true; return; }
       const st = MZ_CH_ST[it.estado] || MZ_CH_ST.aviso;
@@ -6280,7 +6280,24 @@
     }
     const MZ_ALIAS_JUG = { 'deuce mcbride': 'Miles McBride', 'moe wagner': 'Moritz Wagner' };
     // Clave de un jugador en los reportes: sin Jr., Sr., II, III, IV («Jimmy Butler» del canal y «Jimmy Butler III» de ESPN son el mismo)
-    function mzJugKey(n) { return nbaNorm(n).replace(/ (?:jr|sr|ii|iii|iv|v)$/, ''); }
+    // v205: también sin puntos ni apóstrofos («P.J.» = «PJ»)
+    function mzJugKey(n) { return nbaNorm(String(n || '').replace(/[.'\u2019]/g, '')).replace(/ (?:jr|sr|ii|iii|iv|v)$/, ''); }
+    // Mismo apellido y el nombre con una sola letra distinta («Derek» / «Dereck» Lively): el canal a veces lo escribe mal.
+    // Solo se usa junto con el equipo, para no juntar a dos jugadores distintos.
+    function mzJugParecido(a, b) {
+      if (a === b) return true;
+      const A = a.split(' '), B = b.split(' ');
+      if (A.length < 2 || B.length < 2 || A.slice(1).join(' ') !== B.slice(1).join(' ')) return false;
+      const x = A[0], y = B[0];
+      if (x[0] !== y[0] || Math.min(x.length, y.length) < 4 || Math.abs(x.length - y.length) > 1) return false;
+      let i = 0, j = 0, dif = 0;
+      while (i < x.length && j < y.length) {
+        if (x[i] === y[j]) { i++; j++; continue; }
+        if (++dif > 1) return false;
+        if (x.length > y.length) i++; else if (y.length > x.length) j++; else { i++; j++; }
+      }
+      return dif + (x.length - i) + (y.length - j) <= 1;
+    }
     function mzChBuild(d) {
       const players = {}, lineups = {};
       const items = [...d.items].sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : (a.id || 0) - (b.id || 0)));
@@ -6291,9 +6308,13 @@
           const tm = mzTeam(it.equipo);
           if (tm && Date.now() - new Date(it.t).getTime() < 24 * 36e5) lineups[tm[0]] = { ...it, tm }; // quintetos de hace más de 24 h ya no sirven
         } else if (it.jugador) {
-          const key = mzJugKey(it.jugador);
+          const tm = mzPlayerTeam(it);
+          let key = mzJugKey(it.jugador);
+          if (!players[key] && tm) key = Object.keys(players).find((k) => players[k].tm && players[k].tm[0] === tm[0] && mzJugParecido(k, key)) || key;
           const prev = players[key];
-          players[key] = { ...it, tm: mzPlayerTeam(it), antes: prev && prev.estado !== it.estado ? prev.estado : (prev && prev.antes) || '' };
+          // con dos grafías, se muestra la de ESPN (la oficial)
+          const nombre = it.oficial || !prev ? it.jugador : (prev.nomOf || prev.jugador);
+          players[key] = { ...it, parte: it.parte || (prev && prev.parte) || '', jugador: nombre, nomOf: it.oficial ? it.jugador : (prev && prev.nomOf) || '', tm, antes: prev && prev.estado !== it.estado ? prev.estado : (prev && prev.antes) || '' };
           players[key].old = mzStale(players[key]);
         }
       });
