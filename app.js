@@ -3330,7 +3330,7 @@
         }
 
         const bxTeams = buildBoxscoreTeams(boxPlayers);
-        boxscoreCache = { away, home, statusDetail, fecha: headerComp.date || '', period: Number(headerComp.status?.period) || 0, teams: bxTeams, ts: bxTeamStats(data), court: boxscoreIsLive ? bxComputeCourt(bxTeams, data.plays) : null, plays: data.plays || [], wp: data.winprobability || [] };
+        boxscoreCache = { id: String(eventId), fin: headerComp.status?.type?.state === 'post', away, home, statusDetail, fecha: headerComp.date || '', period: Number(headerComp.status?.period) || 0, teams: bxTeams, ts: bxTeamStats(data), court: boxscoreIsLive ? bxComputeCourt(bxTeams, data.plays) : null, plays: data.plays || [], wp: data.winprobability || [] };
         if (!silent && !bxOpened.has(eventId) && (data.plays || []).length) boxscoreTeamIdx = 3;
         bxOpened.add(eventId);
         renderBoxscoreView();
@@ -3373,8 +3373,9 @@
     })();
     document.getElementById('share-boxscore-btn')?.addEventListener('click', async () => {
       const id = String(currentBoxscoreEventId || '').replace(/\D/g, ''); if (!id) return;
-      const u = `${location.origin}${location.pathname}?partido=${id}`;
-      const c = boxscoreCache || {}; const nm = (t) => bxShort(t?.team?.shortDisplayName || t?.team?.displayName || '');
+      const c = boxscoreCache || {};
+      // Terminado: enlace con «&f=1» para que WhatsApp no repita la vista previa guardada antes del partido
+      const u = `${location.origin}${location.pathname}?partido=${id}${c.id === id && c.fin ? '&f=1' : ''}`; const nm = (t) => bxShort(t?.team?.shortDisplayName || t?.team?.displayName || '');
       const tit = c.away && c.home ? `${nm(c.away)} vs ${nm(c.home)}` : 'Partido NBA';
       if (navigator.share) { try { await navigator.share({ title: `${tit} · Manzana NBA`, text: `${tit}: boxscore en español en Manzana NBA`, url: u }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
       try { await navigator.clipboard.writeText(u); const b = document.getElementById('share-boxscore-btn'); b.classList.add('ok'); setTimeout(() => b.classList.remove('ok'), 1600); } catch (e) { prompt('Copia este enlace:', u); }

@@ -1,0 +1,33 @@
+name: Imágenes de partidos para compartir
+
+on:
+  schedule:
+    # Cada 20 min: previa de los partidos de las próximas 30 h y marcador final apenas termina cada partido.
+    # El chequeo es corto y sin instalar nada; solo si falta alguna imagen se instala el generador.
+    - cron: '4,24,44 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: og-partidos
+  cancel-in-progress: false
+
+jobs:
+  imagenes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ENVIO_TOKEN: ${{ secrets.ENVIO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: ¿Falta alguna imagen?
+        id: chk
+        run: node og/partidos.mjs --chequear
+      - name: Instalar el generador
+        if: steps.chk.outputs.toca == 'si'
+        run: cd og && npm ci --no-audit --no-fund --loglevel=error
+      - name: Generar y subir las imágenes
+        if: steps.chk.outputs.toca == 'si'
+        run: node og/partidos.mjs

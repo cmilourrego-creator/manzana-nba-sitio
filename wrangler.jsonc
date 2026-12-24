@@ -1,6 +1,6 @@
 {
   // Sitio manzanabasket.com en Cloudflare Workers: archivos de dist/ más un programa pequeño (worker/og.js)
-  // que solo cambia la vista previa al compartir enlaces de jugadores (?j=) y comparaciones (?cmp=).
+  // que solo cambia la vista previa al compartir enlaces de jugadores (?j=), comparaciones (?cmp=) y partidos (?partido=).
   "name": "manzana-nba",
   "main": "worker/og.js",
   "compatibility_date": "2026-12-01",
@@ -9,7 +9,7 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "run_worker_first": ["/", "/api/push/*", "/api/votos/*"]
+    "run_worker_first": ["/", "/api/push/*", "/api/votos/*", "/api/og/*", "/og/p/*"]
   },
   // Chequeo de avisos cada 5 min (worker/cron.js): lesiones nuevas y partidos que empiezan pronto
   "triggers": { "crons": ["*/5 * * * *"] },

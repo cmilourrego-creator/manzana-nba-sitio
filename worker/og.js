@@ -1,9 +1,10 @@
 // Vista previa al compartir enlaces de manzanabasket.com en redes (WhatsApp, X, Facebook, Telegram…)
-// Solo actúa en la portada con ?j= (jugador) o ?cmp= (comparación) y solo para los lectores de vista previa de las redes.
+// Solo actúa en la portada con ?j= (jugador), ?cmp= (comparación) o ?partido= (partido, worker/ogpartido.js) y solo para los lectores de vista previa de las redes.
 // Todo lo demás (y cualquier error) pasa directo a los archivos del sitio, igual que antes.
 import { manejarAvisos } from './avisos.js';
 import { manejarVotos } from './votos.js';
 import { revisar } from './cron.js';
+import { manejarOgPartido, datosPartido } from './ogpartido.js';
 const LECTORES = /facebookexternalhit|facebot|meta-externalagent|twitterbot|whatsapp|telegrambot|slackbot|discordbot|linkedinbot|skypeuripreview|pinterest|redditbot|applebot|embedly|iframely|vkshare|mastodon|bluesky|cardyb|snapchat|threads|instagram|viber|line\/|kakaotalk|signal/i;
 const SITIO = 'https://manzanabasket.com';
 let indiceMem = null, indiceT = 0;
@@ -87,10 +88,11 @@ export default {
     const ua = request.headers.get('user-agent') || '';
     if (url.pathname.startsWith('/api/votos/')) { try { return await manejarVotos(request, env); } catch (e) { return new Response('{"ok":false}', { status: 500, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': request.headers.get('Origin') || '*' } }); } }
     if (url.pathname.startsWith('/api/push/')) { try { return await manejarAvisos(request, env); } catch (e) { return new Response('{"ok":false}', { status: 500, headers: { 'Content-Type': 'application/json' } }); } }
-    if (request.method === 'GET' && url.pathname === '/' && (url.searchParams.has('j') || url.searchParams.has('cmp')) && LECTORES.test(ua)) {
+    if (url.pathname.startsWith('/og/p/') || url.pathname.startsWith('/api/og/')) { try { return await manejarOgPartido(request, env, url); } catch (e) { return new Response('{"ok":false}', { status: 500, headers: { 'Content-Type': 'application/json' } }); } }
+    if (request.method === 'GET' && url.pathname === '/' && (url.searchParams.has('j') || url.searchParams.has('cmp') || url.searchParams.has('partido')) && LECTORES.test(ua)) {
       try {
-        const idx = await indiceConVivos(env, url.origin);
-        const d = url.searchParams.has('cmp') ? datosComparacion(idx, url) : datosJugador(idx, url);
+        const d = url.searchParams.has('partido') ? await datosPartido(env, url)
+          : url.searchParams.has('cmp') ? datosComparacion(await indiceConVivos(env, url.origin), url) : datosJugador(await indiceConVivos(env, url.origin), url);
         if (d) {
           const base = await env.ASSETS.fetch(new Request(url.origin + '/'));
           const hd = new Headers(base.headers); hd.delete('content-length'); hd.delete('etag');
