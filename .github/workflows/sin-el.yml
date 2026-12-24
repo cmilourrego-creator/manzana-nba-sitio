@@ -1,0 +1,25 @@
+name: Sin él (Lesiones)
+
+on:
+  schedule:
+    # Cada mañana, cuando ya terminaron los partidos de la noche (10:23 y respaldo 15:23 hora Chile)
+    - cron: '23 13,18 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: sin-el
+  cancel-in-progress: false
+
+jobs:
+  calcular:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ENVIO_TOKEN: ${{ secrets.ENVIO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Calcular y subir «Sin él»
+        run: node bot/sin-el.mjs
