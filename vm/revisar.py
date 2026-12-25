@@ -14,7 +14,7 @@ PRUEBA = "https://manzana-nba-sitio.vercel.app"
 RAW = "https://raw.githubusercontent.com/cmilourrego-creator"
 ESPN = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba"
 ET, CHILE = ZoneInfo("America/New_York"), ZoneInfo("America/Santiago")
-SERVICIOS = [("nbabot", "traductor"), ("nbabot_cmd", "comandos"), ("manzana-despertador", "despertador")]
+SERVICIOS = [("nbabot", "traductor"), ("nbabot_cmd", "comandos")]   # despertador y orquestador: apagados a propósito (gastaban créditos)
 UA = {"User-Agent": "Mozilla/5.0 (ManzanaNBA revisar)"}
 _ULTIMO = [0.0, ""]
 

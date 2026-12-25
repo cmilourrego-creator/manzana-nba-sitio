@@ -54,10 +54,10 @@ curl -s https://raw.githubusercontent.com/cmilourrego-creator/manzana-nba-sitio/
 cp -p "$(ls -t ~/bot/main.py.antes-cabeza-* | head -1)" ~/bot/main.py && sudo systemctl restart nbabot && sleep 10 && systemctl is-active nbabot
 ```
 
-## 2026-12-25 · /revisar en el bot de comandos — PROPUESTO, aún no aplicado
+## 2026-12-25 · /revisar en el bot de comandos — aplicado el 2026-12-25 15:44 (VM)
 - `revisar.py` (va a `~/bot/revisar.py`) + `parche_revisar.py` (agrega el comando a `~/bot/bot_comandos.py`, marca `# REVISAR v1`).
 - Solo responde al dueño en el chat privado (REVISAR_ID en `.env`, o ALERTA_CHAT de `.env.alertas`). A los demás no les contesta.
-- Revisa: versión del sitio, ESPN, servicios nbabot/nbabot_cmd/manzana-despertador, lesiones (cron y atraso vs ESPN), datos del día, imágenes de ayer, disco.
+- Revisa: versión del sitio, ESPN, servicios nbabot y nbabot_cmd (despertador y orquestador apagados a propósito), lesiones (cron y atraso vs ESPN), datos del día, imágenes de ayer, disco.
 
 ### Aplicar
 ```bash
