@@ -641,6 +641,17 @@
     ];
     function getLevel(pct) { return LEVELS.find((l) => pct < l.max) || LEVELS[3]; }
     // Accesos rápidos de Inicio
+    // v211: «Crear» del aviso de Inicio: abre el buscador listo para elegir jugador (con Populares)
+    function mzTarjeta() {
+      const inp = document.getElementById('player-search-input');
+      if (!inp) return;
+      inp.placeholder = 'Elige un jugador';
+      // Sin animación: al desplazarse, la página cierra la lista de Populares (y el mismo toque también),
+      // así que primero se sube y después se enfoca
+      const r = inp.getBoundingClientRect();
+      if (r.top < 0 || r.bottom > window.innerHeight) inp.scrollIntoView({ block: 'center' });
+      setTimeout(() => { inp.focus(); inp.dispatchEvent(new Event('focus')); }, 150);
+    }
     function mzQuick(k) {
       if (k === 'anl') {
         const anl = document.getElementById('apply-pick-to-card-btn')?.closest('.rounded-2xl');
