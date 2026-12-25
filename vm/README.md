@@ -69,7 +69,19 @@ cd ~/bot && U=https://raw.githubusercontent.com/cmilourrego-creator/manzana-nba-
 cp -p "$(ls -t ~/bot/bot_comandos.py.antes-revisar-* | head -1)" ~/bot/bot_comandos.py && sudo systemctl restart nbabot_cmd && sleep 10 && systemctl is-active nbabot_cmd
 ```
 
-## 2026-12-25 · Filtro de avisos raros — EN SIMULACIÓN, aún no aplicado
-- `filtro_raros.py` (iría a `~/bot/filtro_raros.py`): reglas sin IA que marcan parte rara entre paréntesis, palabras en inglés, emoji que no calza con el estado y traducción no disponible.
-- Probado con 220 reportes reales (72 h): marca 2 (0,9 %), los dos errores reales: «(Achilles)» y «(de vuelta)».
-- Falta conectarlo en `main.py` (etapa 1: avisar con sonido; etapa 2: retener hasta 15 min). Necesita ver `main.py` completo.
+## 2026-12-25 · Filtro de avisos raros, etapa 1 — PROPUESTO, aún no aplicado
+- `filtro_raros.py` (va a `~/bot/filtro_raros.py`): reglas sin IA. Marca parte rara entre paréntesis, palabras en inglés, emoji que no calza y traducción no disponible.
+- `parche_filtro.py` cambia `~/bot/main.py` (marca `# FILTRO_RAROS v1`): la copia que llega al chat privado **suena** y dice el motivo cuando el reporte se ve raro.
+  El canal no cambia. En reportes de varias partes avisa solo de la parte rara. Además agrega «(Achilles)» → «(tendón de Aquiles)» (`ARREGLO_PARTES v3`).
+- Probado: 220 reportes reales (72 h) → 2 marcados, los dos errores reales. Simulación completa del traductor en `simulaciones/filtro-raros/sim.py`.
+- Apagar sin desinstalar: `FILTRO_RAROS=0` en `~/bot/.env` y reiniciar nbabot.
+
+### Aplicar
+```bash
+cd ~/bot && U=https://raw.githubusercontent.com/cmilourrego-creator/manzana-nba-sitio/claude/eager-babbage-l0ozw9/vm && curl -s "$U/filtro_raros.py?x=$(date +%s)" -o filtro_raros.py && curl -s "$U/parche_filtro.py?x=$(date +%s)" -o ~/parche_filtro.py && python3 ~/parche_filtro.py ~/bot/main.py && sudo systemctl restart nbabot && sleep 10 && systemctl is-active nbabot
+```
+
+### Volver atrás
+```bash
+cp -p "$(ls -t ~/bot/main.py.antes-filtro-* | head -1)" ~/bot/main.py && sudo systemctl restart nbabot && sleep 10 && systemctl is-active nbabot
+```

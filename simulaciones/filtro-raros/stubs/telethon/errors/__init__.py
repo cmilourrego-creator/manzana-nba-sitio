@@ -1,0 +1,2 @@
+class MessageNotModifiedError(Exception):
+    pass

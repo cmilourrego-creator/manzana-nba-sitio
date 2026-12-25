@@ -21,6 +21,8 @@ esguince esguinces distension contusion contusiones fractura fracturas desgarro 
 molestia molestias dolor dolores lesion lesiones cirugia operacion recuperacion rehabilitacion reacondicionamiento acondicionamiento
 conmocion cerebral protocolo hernia deportiva gestion manejo mantenimiento carga control enfermedad enfermo gripe virus resfriado
 estomacal gastrointestinal migrana deshidratacion personal personales motivos razones asuntos familiar familiares nacimiento hijo
+espinilla empeine metatarso hueso huesos nervio cartilago sinovitis fascitis edema ampolla corte laceracion herida
+apendicitis neumonia covid cuarentena
 descanso suspension suspendido suspensión liga desarrollo asignacion asignado g league dos vias contrato via twoway nba gleague
 de del en el la los las y por con sin e a al o u un una
 """.split())
