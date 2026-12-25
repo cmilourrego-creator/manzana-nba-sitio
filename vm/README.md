@@ -100,3 +100,16 @@ cd ~/bot && curl -s "https://raw.githubusercontent.com/cmilourrego-creator/manza
 ```bash
 cp -p "$(ls -t ~/bot/bot_comandos.py.antes-jugador-* | head -1)" ~/bot/bot_comandos.py && sudo systemctl restart nbabot_cmd && sleep 10 && systemctl is-active nbabot_cmd
 ```
+
+## Filtro de avisos raros v1.1 (2026-12-25): alineaciones
+Los avisos de ALINEACIONES llevan el día entre paréntesis «(viernes)» y el filtro v1 los marcaba como «parte rara». La v1.1 no revisa la parte en alineaciones/titulares/quintetos y acepta días («(viernes)», «(hoy)») como paréntesis normal. Probado: 64 avisos de alineaciones reales → 0 marcados (antes 64); 216 reportes de lesiones → los mismos 2 errores reales (Achilles, de vuelta). Solo cambia `~/bot/filtro_raros.py` (main.py no se toca).
+
+Poner (deja respaldo y vuelve atrás solo si algo falla):
+```
+cd ~/bot && B=filtro_raros.py.antes-v11-$(date +%Y%m%d-%H%M) && cp -p filtro_raros.py $B && curl -s "https://raw.githubusercontent.com/cmilourrego-creator/manzana-nba-sitio/claude/eager-babbage-l0ozw9/vm/filtro_raros.py?x=$(date +%s)" -o filtro_raros.py && grep -q _ALINEACION filtro_raros.py && python3 -m py_compile filtro_raros.py && python3 filtro_raros.py "✅ Alineación titular de los Spurs (viernes): Harper" && sudo systemctl restart nbabot && sleep 10 && systemctl is-active nbabot || { cp -p $B filtro_raros.py; sudo systemctl restart nbabot; echo "FALLÓ: dejé el filtro anterior"; }
+```
+Volver atrás:
+```
+cd ~/bot && cp -p "$(ls -t filtro_raros.py.antes-v11-* | head -1)" filtro_raros.py && sudo systemctl restart nbabot && sleep 10 && systemctl is-active nbabot
+```
+

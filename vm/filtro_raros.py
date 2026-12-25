@@ -34,7 +34,11 @@ _INGLES = re.compile(r"\b(?:out|questionable|doubtful|available|probable to play
 _EMOJI_ESTADO = {"🚫": ("BAJA",), "❓": ("DUDOSO", "DUDOSA", "CUESTIONABLE", "DECISIÓN"), "🟡": ("PROBABLE",), "✅": ("DISPONIBLE", "NO FIGURA", "REGRES")}
 _ESTADOS = ("BAJA", "DUDOSO", "DUDOSA", "CUESTIONABLE", "PROBABLE", "DISPONIBLE")
 _PARENTESIS = re.compile(r"\(([^()]{1,60})\)")
-_NO_ES_PARTE = re.compile(r"^(?:parte m[eé]dico|informe de lesiones|v[ií]a .*|seg[uú]n .*|\d+.*|[A-Z]{2,4})$", re.I)
+_NO_ES_PARTE = re.compile(r"^(?:parte m[eé]dico|informe de lesiones|v[ií]a .*|seg[uú]n .*|\d+.*|[A-Z]{2,4}"
+                          r"|(?:el |este |pr[oó]ximo )?(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)(?: .*)?"
+                          r"|hoy|ma[nñ]ana|anoche|esta noche|pasado ma[nñ]ana)$", re.I)
+# v1.1: los avisos de alineaciones/quintetos llevan el día entre paréntesis «(viernes)»: no es una parte del cuerpo
+_ALINEACION = re.compile(r"alineaci[oó]n|alineaciones|titulares|quinteto|abridores", re.I)
 
 
 def _plano(x):
@@ -68,7 +72,7 @@ def motivos(texto):
         # Los del final («(parte médico)», «(rebajado)», «(actualizado)») son notas, no partes.
         guion = re.search(r"\s[-–]\s", l)
         cab = l[:guion.start()] if guion else l
-        for p in _PARENTESIS.findall(cab)[:1]:
+        for p in ([] if _ALINEACION.search(texto) else _PARENTESIS.findall(cab)[:1]):
             r = parte_rara(p)
             if r and (p.strip().lower() in ("de vuelta", "atrás", "atras") or len(r.split()) <= 3):
                 out.append(f"parte rara «({p.strip()})»")
