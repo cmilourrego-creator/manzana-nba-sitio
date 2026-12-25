@@ -1,0 +1,75 @@
+diff --git a/index.html b/index.html
+index f24b005..edd6f36 100644
+--- a/index.html
++++ b/index.html
+@@ -44,7 +44,7 @@
+   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
+   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
+-  <link rel="preload" as="script" href="app.js?v=v217">
++  <link rel="preload" as="script" href="app.js?v=v218">
+   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
+   <script>
+     window.__sbEarly = (function () {
+@@ -350,7 +350,7 @@
+     #card-sk .csk-h b { height: 13px; width: 34%; border-radius: 6px; } #card-sk .csk-h em { height: 26px; width: 72%; border-radius: 8px; } #card-sk .csk-h u { height: 14px; width: 88%; border-radius: 7px; }
+     #card-sk .csk-g { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: 104px; gap: 8px; }
+     #card-sk .csk-g i { border-radius: 12px; }
+-    body.mz-cargando #util-btns { opacity: .5; pointer-events: none; }
++    body.mz-cargando #util-btns, body.mz-link #util-btns { opacity: .5; pointer-events: none; }
+     #card-sk .csk-f { display: flex; justify-content: space-between; } #card-sk .csk-f b { height: 22px; width: 38%; border-radius: 6px; } #card-sk .csk-f em { height: 12px; width: 24%; border-radius: 6px; align-self: center; }
+     #card-sk.err { justify-content: center; align-items: center; }
+     #card-sk:not(.err) { animation: mzSkIn .18s ease-out both; } @keyframes mzSkIn { from { opacity: 0; } to { opacity: 1; } }
+@@ -361,9 +361,10 @@
+     #card-sk .csk-err div { display: flex; gap: 8px; margin-top: 8px; }
+     #card-sk .csk-err button { min-height: 44px; padding: 0 18px; border-radius: 12px; font-size: 14px; font-weight: 800; cursor: pointer; border: 1px solid #242424; background: #0F0F0F; color: #E4E4E7; }
+     #card-sk .csk-err button.csk-retry { background: var(--mz-or, #F59E1B); border-color: var(--mz-or, #F59E1B); color: var(--mz-or-ink, #1A1100); }
+-    body.mz-cargando #card-scale-target, body.mz-cargando #card-inj, body.mz-cargando #card-close-row { visibility: hidden; }
++    body.mz-cargando #card-scale-target, body.mz-cargando #card-inj, body.mz-cargando #card-close-row,
++    body.mz-link #card-scale-target, body.mz-link #card-inj, body.mz-link #card-close-row { visibility: hidden; }   /* v218: también antes de que llegue app.js */
+     body.mz-cargando #workspace-grid > :not(#workspace-card-col) { opacity: .35; pointer-events: none; filter: saturate(.3); transition: opacity .2s; }
+-    body.mz-cargando #card-outer-wrapper { min-height: 420px; }
++    body.mz-cargando #card-outer-wrapper, body.mz-link #card-outer-wrapper { min-height: 420px; }
+     @media (prefers-reduced-motion: reduce) { .mz-sk-r i, .mz-sk-r b, .mz-sk-r em, #card-sk i, #card-sk b, #card-sk em, #card-sk u { animation: none; } }
+     .mz-retry { margin-top: 10px; min-height: 36px; padding: 6px 16px !important; font-size: 12.5px !important; }
+     td.mz-na { cursor: help; text-decoration: underline dotted rgba(161,161,170,.5); text-underline-offset: 3px; }
+@@ -2912,7 +2913,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
+         <!-- Responsive Scale Wrapper (Preserves exact 560px layout proportions on mobile & desktop) -->
+         <div id="card-outer-wrapper" class="w-full flex justify-center items-start overflow-visible">
+           <!-- Esqueleto / error de carga de la tarjeta (lo maneja mzCardLoading) -->
+-          <div id="card-sk" hidden></div>
++          <div id="card-sk" hidden><span class="mz-sr">Cargando jugador…</span><div class="csk-h"><i class="csk-av"></i><span><b></b><em></em><u></u></span></div><div class="csk-g"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="csk-f"><b></b><em></em></div></div>
+           <div id="card-scale-target" class="card-scale-container">
+             
+             <!-- =========================================================== -->
+@@ -3177,7 +3178,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
+       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
+       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
+       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
+-      <p class="mzf-ver"><span id="app-ver">v217</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
++      <p class="mzf-ver"><span id="app-ver">v218</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+     </div>
+   </footer>
+ 
+@@ -3409,7 +3410,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
+   <!-- ===================================================================== -->
+   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
+   <!-- ===================================================================== -->
+-  <script src="app.js?v=v217"></script>
++  <script src="app.js?v=v218"></script>
+   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
+   <script>
+     (function () {
+diff --git a/sw.js b/sw.js
+index 55ff1e3..d1b7f51 100644
+--- a/sw.js
++++ b/sw.js
+@@ -9,7 +9,7 @@
+  *  - Con señal lenta: si la página no llega en 4 segundos, se muestra la copia guardada (y se actualiza sola en segundo plano).
+  * Para forzar que todos los celulares tomen una versión nueva, sube el número de VERSION.
+  */
+-const VERSION = 'v217';
++const VERSION = 'v218';
+ const CORE = 'manzana-core-' + VERSION;
+ const LIBS = 'manzana-libs-' + VERSION;
+ const CORE_FILES = ['./', 'app.js', 'app.js?v=' + VERSION, 'tailwind.css', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
