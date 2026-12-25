@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v214">
+  <link rel="preload" as="script" href="app.js?v=v215">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -2427,6 +2427,18 @@ small.mz-sb .mz-ago { font-style: normal; margin-left: 8px; opacity: .7; white-s
     .mzdg .pz.y { background: #F2C94C; }
     .mzdg .pz.g { background: #2FB86B; }
     .mzctx .nt { margin: 8px 0 0; font-size: 10.5px; line-height: 1.35; color: #7C8494; }
+    /* v215: barra «próximo partido» arriba de la ficha y fila «vs próximo rival» en Promedios */
+    .mznx { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 560px; height: 46px; margin: 0 0 10px; padding: 0 8px 0 12px; border-radius: 14px; background: #0E0E11; border: 1px solid #2A2A30; color: #F4F7FB; font-family: inherit; text-align: left; cursor: pointer; }
+    .mznx[hidden] { display: none; }
+    body.welcome #mznx { display: none; }
+    .mznx:focus-visible { outline: 2px solid #F59E1B; outline-offset: 2px; }
+    .mznx .m { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 900; white-space: nowrap; }
+    .mznx .m img { flex: none; width: 22px; height: 22px; }
+    .mznx .m small { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13px; font-weight: 700; color: #A7B0C0; }
+    .mznx .go { flex: none; padding: 5px 12px; border-radius: 99px; background: #F59E1B; color: #1A1100; font-size: 12px; font-weight: 800; }
+    .mznx.sk .go { visibility: hidden; }
+    tr.mzvs td { background: rgba(245,158,27,.08); }
+    tr.mzvs td:first-child { color: #F59E1B !important; }
     /* Menos movimiento para quien lo pide en su teléfono */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
@@ -2883,6 +2895,8 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       <!-- ================================================================= -->
       <div id="workspace-card-col" class="xl:col-span-6 flex flex-col items-center">
         <!-- Estado de lesión del jugador según los reportes del canal. Fuera de la tarjeta: no aparece en el PNG -->
+        <!-- v215: próximo partido del jugador (fuera de la tarjeta: no sale en el PNG). Lo llena mzCtxRender -->
+        <button type="button" id="mznx" class="mznx sk" aria-label="Próximo partido"><span class="m"><small>Próximo partido…</small></span><span class="go">Previa</span></button>
         <button type="button" id="card-inj" hidden onclick="openManzanaHub('inj')"></button>
         <!-- Botón X: cierra la tarjeta y vuelve al inicio. Está fuera de la tarjeta, no aparece en el PNG -->
         <div id="card-close-row"><button type="button" id="card-cmp-btn" onclick="mzCmpFromCard()" aria-label="Comparar con otro jugador" title="Comparar con otro jugador"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg></button><button type="button" id="card-follow-btn" onclick="mzFollowToggle()" aria-pressed="false" aria-label="Seguir jugador" title="Seguir jugador"><span class="s">☆</span><span class="t">Seguir</span></button><button type="button" id="card-close-btn" aria-label="Cerrar tarjeta del jugador" onclick="mzCloseCard()">×</button></div>
@@ -3154,7 +3168,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
-      <p class="mzf-ver"><span id="app-ver">v214</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v215</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3386,7 +3400,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v214"></script>
+  <script src="app.js?v=v215"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
