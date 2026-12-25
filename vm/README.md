@@ -68,3 +68,8 @@ cd ~/bot && U=https://raw.githubusercontent.com/cmilourrego-creator/manzana-nba-
 ```bash
 cp -p "$(ls -t ~/bot/bot_comandos.py.antes-revisar-* | head -1)" ~/bot/bot_comandos.py && sudo systemctl restart nbabot_cmd && sleep 10 && systemctl is-active nbabot_cmd
 ```
+
+## 2026-12-25 · Filtro de avisos raros — EN SIMULACIÓN, aún no aplicado
+- `filtro_raros.py` (iría a `~/bot/filtro_raros.py`): reglas sin IA que marcan parte rara entre paréntesis, palabras en inglés, emoji que no calza con el estado y traducción no disponible.
+- Probado con 220 reportes reales (72 h): marca 2 (0,9 %), los dos errores reales: «(Achilles)» y «(de vuelta)».
+- Falta conectarlo en `main.py` (etapa 1: avisar con sonido; etapa 2: retener hasta 15 min). Necesita ver `main.py` completo.
