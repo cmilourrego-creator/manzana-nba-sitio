@@ -1049,6 +1049,103 @@
       }
       return '';
     }
+    // v214: «Minutos» (últimos 5 contra la temporada) y «Cómo defiende el rival a su posición» (defpos.json, ver bot/)
+    // Solo estadística: lo que el rival permite cada 48 minutos a esa posición, con su puesto de 30. Sin líneas ni cuotas.
+    let mzDefPos = null, mzDefPosP = null;
+    const mzSchedCache = {};
+    function mzDefPosLoad() {
+      if (mzDefPos) return Promise.resolve(mzDefPos);
+      if (!mzDefPosP) {
+        const get = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+        mzDefPosP = get('https://manzanabasket.com/api/defpos.json')
+          .then((d) => (d && d.equipos ? d : get('defpos.json')))
+          .then((d) => { mzDefPos = d && d.equipos ? d : null; if (!mzDefPos) mzDefPosP = null; return mzDefPos; });
+      }
+      return mzDefPosP;
+    }
+    // Próximo partido del equipo (hoy o el siguiente), desde el calendario de ESPN; se guarda por equipo 30 min
+    function mzNextGame(ab) {
+      const c = mzSchedCache[ab];
+      if (c && Date.now() - c.t < 18e5) return c.p;
+      const p = fetch(`${MZ_API}/teams/${ab.toLowerCase()}/schedule`).then((r) => (r.ok ? r.json() : null)).then((d) => {
+        const now = Date.now() - 3 * 36e5;   // un partido en curso todavía cuenta
+        const ev = (d?.events || []).filter((e) => !e.competitions?.[0]?.status?.type?.completed && Date.parse(e.date) > now).sort((x, y) => Date.parse(x.date) - Date.parse(y.date))[0];
+        if (!ev) return null;
+        const cs = ev.competitions[0].competitors || [];
+        const me = cs.find((x) => String(x.team?.abbreviation || '').toUpperCase() === ab);
+        const op = cs.find((x) => x !== me);
+        return me && op ? { op: String(op.team.abbreviation).toUpperCase(), home: me.homeAway === 'home', date: ev.date } : null;
+      }).catch(() => { delete mzSchedCache[ab]; return null; });
+      mzSchedCache[ab] = { t: Date.now(), p };
+      return p;
+    }
+    function mzPosGrupo(pos) {
+      const p = String(pos || '').toUpperCase();
+      if (/^(PG|SG|G)/.test(p)) return 'G';
+      if (/^(SF|PF|F)/.test(p)) return 'F';
+      if (/^C/.test(p)) return 'C';
+      return '';
+    }
+    function mzCuando(iso) {
+      const d = new Date(iso), hoy = new Date(), man = new Date(Date.now() + 864e5);
+      const dia = (x) => x.toLocaleDateString('es-CL', { year: 'numeric', month: 'numeric', day: 'numeric' });
+      const h = d.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false });
+      if (dia(d) === dia(hoy)) return `hoy ${h}`;
+      if (dia(d) === dia(man)) return `mañana ${h}`;
+      return `${d.toLocaleDateString('es-CL', { weekday: 'short', day: 'numeric', month: 'short' }).replace('.', '')} ${h}`;
+    }
+    let mzCtxTok = 0, mzCtxId = '', mzCtxT0 = 0, mzCtxTimer = 0;
+    async function mzCtxRender() {
+      const box = document.getElementById('mzctx');
+      if (!box) return;
+      const tok = ++mzCtxTok, id = String(currentCardData?.id || '');
+      if (id !== mzCtxId) { mzCtxId = id; mzCtxT0 = Date.now(); }
+      const f = (x) => x.toFixed(1).replace('.', ',');
+      // 1. Minutos: partidos jugados (con minutos), del más antiguo al último
+      const jug = ensureRecentGamesArray().filter((g) => Number(g.min) > 0);
+      const ord = jug.slice().sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0)).map((g) => Number(g.min));
+      let minHtml = '';
+      if (ord.length >= 3) {
+        const avg = (a) => a.reduce((s2, x) => s2 + x, 0) / a.length;
+        const l5 = ord.slice(-5), a5 = avg(l5), aT = avg(ord), df = a5 - aT;
+        const tr = Math.abs(df) < 1 ? ['eq', '= estable'] : df > 0 ? ['up', `▲ +${f(df)} min`] : ['dn', `▼ −${f(-df)} min`];
+        const l10 = ord.slice(-10), mx = Math.max(40, ...l10);
+        const bars = l10.map((x, i) => `<i class="${i >= l10.length - 5 ? 'l5' : ''}" style="height:${Math.round((x / mx) * 100)}%"><em>${Math.round(x)}</em></i>`).join('');
+        minHtml = `<div class="sec"><div class="lb"><b>Minutos</b><small>últimos ${l10.length} partidos</small></div>
+          <div class="mzm"><div class="n"><b>${f(a5)}</b><span>últimos ${l5.length}</span></div><div class="n t"><b>${f(aT)}</b><span>temporada</span></div><span class="tr ${tr[0]}">${tr[1]}</span></div>
+          <div class="mzbars" aria-hidden="true">${bars}</div><div class="mzbars-lg"><span>más antiguo</span><b>■ últimos ${l5.length}</b><span>último</span></div></div>`;
+      }
+      // Mientras llegan los datos, el espacio queda reservado (sk) para que la página no salte; a los 8 s se suelta
+      const paint = (defHtml, listo) => {
+        if (tok !== mzCtxTok) return;
+        const html = minHtml + (defHtml || '');
+        const espera = !listo && Date.now() - mzCtxT0 < 8000;
+        box.classList.toggle('sk', espera);
+        if (!html && !espera) { box.hidden = true; box.innerHTML = ''; return; }
+        box.innerHTML = html || '<span class="mz-sr">Cargando minutos y rival…</span>';
+        box.hidden = false;
+      };
+      clearTimeout(mzCtxTimer);
+      mzCtxTimer = setTimeout(() => { if (tok === mzCtxTok && box.classList.contains('sk')) paint(box.dataset.def || '', true); }, 8100 - (Date.now() - mzCtxT0));
+      box.dataset.def = '';
+      // 2. Defensa del próximo rival contra su posición
+      const ab = propTeamAbbr(), grp = mzPosGrupo(currentCardData?.pos);
+      if (!ab || !grp || document.body.classList.contains('welcome')) { paint('', true); return; }
+      paint('', false);
+      const [dp, ng] = await Promise.all([mzDefPosLoad(), mzNextGame(ab)]);
+      if (tok !== mzCtxTok || String(currentCardData?.id || '') !== id) return;
+      const t = dp && ng && dp.equipos[ng.op] && dp.equipos[ng.op][grp], lg = dp && dp.liga && dp.liga[grp];
+      if (!t || !lg) { paint('', ord.length >= 3); return; }
+      const POS = { G: 'bases y escoltas', F: 'aleros', C: 'pívots' }[grp];
+      const cls = (r) => (r <= 8 ? 'r' : r <= 15 ? 'o' : r <= 23 ? 'y' : 'g');
+      const tile = (k, nm) => (t[k] ? `<div><b>${f(t[k][0])}</b><span>${nm}</span><span class="lg">liga ${f(lg[k])}</span><span class="pz ${cls(t[k][1])}">${t[k][1]}.º de 30</span></div>` : '');
+      const op = bxEsc(ng.op);
+      const defHtml = `<div class="sec"><div class="lb"><b>Cómo defiende ${op} a los ${POS}</b></div><p class="cu">${ng.home ? 'vs' : '@'} ${op} · ${bxEsc(mzCuando(ng.date))} · cada 48 minutos</p>
+        <div class="mzdg">${tile('pts', 'puntos')}${tile('reb', 'rebotes')}${tile('ast', 'asistencias')}${tile('tp', 'triples')}${tile('stl', 'robos')}${tile('blk', 'tapones')}</div>
+        <p class="nt">Lo que permite a los ${POS} rivales esta temporada. 1.º = el que menos permite: rojo, le cuesta más; verde, le resulta más fácil.</p></div>`;
+      box.dataset.def = defHtml;
+      paint(defHtml, ord.length >= 3);
+    }
     function propRateClass(pct) { return pct >= 60 ? 'text-emerald-400' : pct <= 40 ? 'text-rose-400' : 'text-amber-400'; }
 
     function getPropMetricValue(game, metricKey) {
@@ -1167,6 +1264,7 @@
     })();
 
     function renderGameLogSuite() {
+      try { mzCtxRender(); } catch (e) { /* solo agrega la sección de minutos y rival */ }
       const games = ensureRecentGamesArray();
       const propSelect = document.getElementById('prop-stat-select');
       const propLineInput = document.getElementById('prop-line-input');
@@ -3800,7 +3898,8 @@
         const idxStl = idxOf(['STL', 'steals']);
         const idxTov = idxOf(['TO', 'TOV', 'turnovers']);
 
-        const seasonTypes = gamelogData.seasonTypes || [];
+        // v214: la pretemporada no cuenta como temporada (antes sumaba 3 partidos de más en «Temporada»)
+        const seasonTypes = (gamelogData.seasonTypes || []).filter((st) => !/preseason|pretemporada/i.test(String(st.displayName || '')));
         seasonTypes.forEach((st) => {
           (st.categories || []).forEach((cat) => {
             (cat.events || []).forEach((evRow) => {
