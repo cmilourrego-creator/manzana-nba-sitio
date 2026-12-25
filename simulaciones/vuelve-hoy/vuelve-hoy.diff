@@ -1,0 +1,59 @@
+diff --git a/app.js b/app.js
+index e6d93f6..17da8f7 100644
+--- a/app.js
++++ b/app.js
+@@ -5858,7 +5858,7 @@
+     }
+     const MZ_CH_ST = {
+       baja: ['Baja', 'r', 0], dudoso: ['Dudoso', 'o', 1], gtd: ['Último momento', 'o', 2], cuestionable: ['En duda', 'y', 3],
+-      vestuario: ['Al vestuario', 'o', 4], seguimiento: ['Seguimiento', 'y', 5], aviso: ['Aviso', 'y', 6], probable: ['Probable', 'g', 7], disponible: ['Disponible', 'g', 7], regreso: ['Regresó', 'g', 8] };
++      vuelve2: ['¿Vuelve hoy?', 'y', 3], vuelve: ['Vuelve hoy', 'g', 7], vestuario: ['Al vestuario', 'o', 4], seguimiento: ['Seguimiento', 'y', 5], aviso: ['Aviso', 'y', 6], probable: ['Probable', 'g', 7], disponible: ['Disponible', 'g', 7], regreso: ['Regresó', 'g', 8] };
+     // Resumen de una línea; la explicación de los estados y el detalle quedan plegados
+     function mzInjInfo(n, gen, more) {
+       return `<details class="mz-info"><summary><span><b>${n}</b> ${n === 1 ? 'jugador vigente' : 'jugadores vigentes'}${gen ? ', último reporte ' + bxEsc(gen) : ''}</span><i>¿Qué significa?</i></summary>${more}</details>`;
+@@ -5901,11 +5901,24 @@
+         const ej = await Promise.race([get('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries'), new Promise((r) => setTimeout(() => r(null), 5000))]);
+         const PARTE = { knee: 'rodilla', ankle: 'tobillo', hamstring: 'isquiotibiales', foot: 'pie', calf: 'pantorrilla', back: 'espalda', achilles: 'tendón de Aquiles', illness: 'enfermedad', shoulder: 'hombro', toe: 'dedo del pie', groin: 'ingle', pelvis: 'pelvis', head: 'cabeza', hand: 'mano', heel: 'talón', finger: 'dedo', thumb: 'pulgar', abdomen: 'abdomen', elbow: 'codo', face: 'cara', personal: 'personal', wrist: 'muñeca', leg: 'pierna', oblique: 'oblicuo', hip: 'cadera', 'not injury related': 'motivo no médico', quadriceps: 'cuádriceps', concussion: 'conmoción', rest: 'descanso' };
+         const est = (i) => { const st = String(i.status || ''), c = String(i.shortComment || ''); if (/^out/i.test(st)) return 'baja'; if (/doubtful/i.test(st + c)) return 'dudoso'; if (/probable/i.test(st + c)) return 'probable'; return 'cuestionable'; };
++        // «Vuelve hoy»: ESPN lo sigue marcando «Out», pero su regreso estimado es hoy y su nota dice que está
++        // probable / en duda para el partido de hoy («probable for Friday's game»). Si la nota no lo dice, queda como Baja.
++        const hoyET = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
++        const diaET = new Date().toLocaleDateString('en-US', { weekday: 'long', timeZone: 'America/New_York' }).toLowerCase();
++        const vuelve = (i) => {
++          if (!/^out/i.test(String(i.status || ''))) return '';
++          const r = String((i.details && i.details.returnDate) || '');
++          if (!r || new Date(r).toLocaleDateString('en-CA', { timeZone: 'UTC' }) !== hoyET) return '';
++          const m = String(i.shortComment || '').toLowerCase().match(/\b(probable|questionable|doubtful) for (\w+)'s game/);
++          if (!m || m[2] !== diaET) return '';
++          return m[1] === 'probable' ? 'vuelve' : 'vuelve2';
++        };
++        const VDET = { vuelve: 'Regreso previsto hoy: ESPN lo da como probable para el partido.', vuelve2: 'Regreso previsto hoy: ESPN lo da en duda para el partido.' };
+         const ex = [];
+         ((ej && ej.injuries) || []).forEach((tm) => (tm.injuries || []).forEach((i, n) => {
+           const nom = i.athlete && i.athlete.displayName; if (!nom || !i.date) return;
+           const ty = String((i.details && i.details.type) || '').toLowerCase();
+-          ex.push({ id: 'e' + (i.id || n), t: i.date.length === 17 ? i.date.replace('Z', ':00Z') : i.date, tipo: 'jugador', jugador: nom, parte: PARTE[ty] || '', estado: est(i), dia: '', detalle: 'Reporte oficial (ESPN).', equipo: tm.displayName || '', k: 'e' + (i.id || n), oficial: true });
++          ex.push({ id: 'e' + (i.id || n), t: i.date.length === 17 ? i.date.replace('Z', ':00Z') : i.date, tipo: 'jugador', jugador: nom, parte: PARTE[ty] || '', estado: vuelve(i) || est(i), dia: '', detalle: VDET[vuelve(i)] || 'Reporte oficial (ESPN).', equipo: tm.displayName || '', k: 'e' + (i.id || n), oficial: true });
+         }));
+         if (ex.length) d = Object.assign({}, d, { items: d.items.concat(ex) });
+       } catch (e) { /* sin lista oficial: queda solo el canal */ }
+@@ -6409,8 +6422,8 @@
+       if (f === 'all') return true;
+       if (f === 'baja') return it.estado === 'baja';
+       if (f === 'dudoso') return it.estado === 'dudoso';
+-      if (f === 'cuest') return it.estado === 'cuestionable' || it.estado === 'gtd';
+-      if (f === 'aviso') return !['baja', 'dudoso', 'cuestionable', 'gtd'].includes(it.estado);
++      if (f === 'cuest') return it.estado === 'cuestionable' || it.estado === 'gtd' || it.estado === 'vuelve2';
++      if (f === 'aviso') return !['baja', 'dudoso', 'cuestionable', 'gtd', 'vuelve2'].includes(it.estado);
+       if (f === 'mine') return mzMine(it);
+       return true;
+     }
+@@ -6422,7 +6435,7 @@
+       const ny = (t) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(t));
+       const eq = {};
+       players.forEach((it) => {
+-        const fuera = it.estado === 'baja', duda = ['dudoso', 'cuestionable', 'gtd'].includes(it.estado);
++        const fuera = it.estado === 'baja', duda = ['dudoso', 'cuestionable', 'gtd', 'vuelve2'].includes(it.estado);
+         if ((!fuera && !duda) || !it.tm || /traspas/i.test(it.parte || '')) return;
+         if (playing && !playing.has(it.tm[0])) return;
+         const sp = mzSeasonPlayer(it);
