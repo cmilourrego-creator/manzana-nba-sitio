@@ -113,3 +113,22 @@ Volver atrás:
 cd ~/bot && cp -p "$(ls -t filtro_raros.py.antes-v11-* | head -1)" filtro_raros.py && sudo systemctl restart nbabot && sleep 10 && systemctl is-active nbabot
 ```
 
+## Despertador de las imágenes de partidos (2026-12-25) — `og_despertar.sh`
+GitHub se salta los horarios del workflow «Imágenes de partidos para compartir» en días de mucho uso (Navidad: 4 corridas en 21 h en vez de ~60), así que el marcador final no salía. La VM le pide la corrida cada 20 min entre 12:00 y 06:00 de Chile. Si no falta ninguna imagen, la corrida termina en segundos sin hacer nada.
+Probado contra un GitHub falso: clave buena → «OK: corrida pedida»; clave mala → «ERROR 401»; sin archivo → «ERROR: falta…»; GitHub caído → «ERROR: sin conexión»; 12:00 UTC → no pide nada. La clave nunca sale en pantalla ni en el registro.
+
+1) Crear la clave (en el teléfono, github.com): foto de perfil → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token. Nombre `manzana-og`, vence en 1 año, Repository access: Only select repositories → `manzana-nba-sitio`, Permissions → Repository → Actions: Read and write. Generate y copiar.
+
+2) Instalar (pide la clave sin mostrarla; deja respaldo del crontab):
+```
+cd ~/bot && curl -s "https://raw.githubusercontent.com/cmilourrego-creator/manzana-nba-sitio/claude/eager-babbage-l0ozw9/vm/og_despertar.sh?x=$(date +%s)" -o og_despertar.sh && chmod +x og_despertar.sh && grep -q OG_HORA og_despertar.sh && read -s -p "Pega la clave de GitHub y Enter: " T && echo && printf 'OG_TOKEN=%s\n' "$T" > .env.og && chmod 600 .env.og && unset T && OG_SIEMPRE=1 ./og_despertar.sh; tail -1 og_despertar.log && crontab -l > ~/crontab.antes-og-$(date +%Y%m%d-%H%M) && (crontab -l | grep -v og_despertar; echo '2,22,42 * * * * $HOME/bot/og_despertar.sh') | crontab - && crontab -l | grep og_despertar
+```
+Debe mostrar «OK: corrida pedida» y la línea de cron. Si dice ERROR, el cron igual queda puesto pero no hace daño: revisar la clave.
+
+Ver cómo va: `tail -5 ~/bot/og_despertar.log`
+
+Quitar:
+```
+(crontab -l | grep -v og_despertar) | crontab - && crontab -l | grep -c og_despertar
+```
+
