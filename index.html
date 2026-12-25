@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v213">
+  <link rel="preload" as="script" href="app.js?v=v214">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -2392,6 +2392,41 @@ small.mz-sb .mz-ago { font-style: normal; margin-left: 8px; opacity: .7; white-s
     .mztj-add b { display: block; font-size: 13.5px; font-weight: 800; }
     .mztj-add small { display: block; font-size: 11.5px; color: #A7B0C0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .mztj-add .go { flex: none; font-size: 12px; font-weight: 800; padding: 6px 12px; border-radius: 99px; background: #F59E1B; color: #1A1100; }
+    /* v214: «Minutos» y «Cómo defiende el rival» en la ficha del jugador */
+    .mzctx { padding: 14px; border-radius: 18px; background: #0E0E11; border: 1px solid #23232A; color: #F4F7FB; }
+    .mzctx[hidden] { display: none; }
+    .mzctx .sec + .sec { margin-top: 12px; padding-top: 12px; border-top: 1px solid #1E1E24; }
+    .mzctx .lb { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; font-size: 13px; font-weight: 800; }
+    .mzctx .lb small { flex: none; font-size: 11.5px; font-weight: 600; color: #A7B0C0; text-align: right; }
+    .mzctx .lb b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; }
+    .mzctx .cu { margin: -4px 0 8px; font-size: 11.5px; color: #A7B0C0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mzctx.sk { min-height: 506px; }
+    @media (max-width: 379px) { .mzctx.sk { min-height: 520px; } }
+    .mzm { display: flex; align-items: flex-end; gap: 14px; }
+    .mzm .n b { display: block; font-size: 24px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+    .mzm .n span { font-size: 11px; color: #A7B0C0; }
+    .mzm .n.t b { color: #A7B0C0; }
+    .mzm .tr { margin-left: auto; font-size: 12.5px; font-weight: 800; padding: 4px 10px; border-radius: 99px; white-space: nowrap; }
+    .mzm .tr.up { background: rgba(47,184,107,.15); color: #4ADE80; }
+    .mzm .tr.dn { background: rgba(229,72,77,.15); color: #F87171; }
+    .mzm .tr.eq { background: #1C1C22; color: #D4D8E0; }
+    .mzbars { display: flex; align-items: flex-end; gap: 5px; height: 46px; margin-top: 24px; }
+    .mzbars i { flex: 1; position: relative; min-height: 4px; border-radius: 5px 5px 2px 2px; background: #2A2A33; font-style: normal; }
+    .mzbars i.l5 { background: #F59E1B; }
+    .mzbars i em { position: absolute; top: -15px; left: -2px; right: -2px; text-align: center; font-size: 10px; font-style: normal; font-weight: 700; color: #D4D8E0; }
+    .mzbars-lg { display: flex; justify-content: space-between; margin-top: 6px; font-size: 10.5px; color: #7C8494; }
+    .mzbars-lg b { color: #F59E1B; font-weight: 700; }
+    .mzdg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .mzdg > div { padding: 8px; border-radius: 12px; background: #141419; border: 1px solid #23232A; }
+    .mzdg b { display: block; font-size: 18px; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .mzdg span { display: block; font-size: 10.5px; color: #A7B0C0; }
+    .mzdg .lg { margin-top: 2px; font-size: 10px; color: #7C8494; }
+    .mzdg .pz { display: inline-block; margin-top: 6px; padding: 2px 7px; border-radius: 99px; font-size: 10.5px; font-weight: 800; color: #0B0B0B; white-space: nowrap; }
+    .mzdg .pz.r { background: #E5484D; color: #fff; }
+    .mzdg .pz.o { background: #F59E1B; }
+    .mzdg .pz.y { background: #F2C94C; }
+    .mzdg .pz.g { background: #2FB86B; }
+    .mzctx .nt { margin: 8px 0 0; font-size: 10.5px; line-height: 1.35; color: #7C8494; }
     /* Menos movimiento para quien lo pide en su teléfono */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
@@ -2921,7 +2956,9 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       <!-- RIGHT COLUMN: GAME LOG, SPLITS Y ANALIZADOR DE RENDIMIENTO-->
       <!-- ================================================================= -->
       <div id="workspace-gamelog-col" class="xl:col-span-6 flex flex-col gap-4 w-full">
-        
+        <!-- v214: minutos recientes y cómo defiende el rival a su posición (lo llena mzCtxRender en app.js) -->
+        <section id="mzctx" class="mzctx" hidden aria-label="Minutos y rival"></section>
+
         <!-- 1. ANALIZADOR DE RENDIMIENTO -->
         <div class="bg-slate-900/95 border border-slate-800 rounded-2xl p-4 shadow-xl">
           <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
@@ -3117,7 +3154,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
-      <p class="mzf-ver"><span id="app-ver">v213</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v214</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3349,7 +3386,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v213"></script>
+  <script src="app.js?v=v214"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
