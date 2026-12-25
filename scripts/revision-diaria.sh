@@ -1,0 +1,58 @@
+#!/bin/bash
+# Revisión diaria de Manzana NBA (la corre Claude con una tarea programada). Pocas líneas: ✅ bien, ⚠️ revisar.
+# No necesita claves; si existe el token de avisos en el scratchpad, también revisa los avisos.
+R=cmilourrego-creator; M=https://manzanabasket.com; ESPN=https://site.api.espn.com/apis/site/v2/sports/basketball/nba
+ok() { echo "✅ $*"; }; mal() { echo "⚠️ $*"; }
+# 1) Sitio: versión en línea = versión de main
+VL=$(curl -s -m 20 "$M/?x=$RANDOM" | grep -o 'app-ver">v[0-9]*' | cut -d'>' -f2)
+VM=$(gh api "repos/$R/manzana-nba-sitio/contents/sw.js?ref=main" --jq .content 2>/dev/null | base64 -d 2>/dev/null | grep -o "VERSION = 'v[0-9]*" | grep -o "v[0-9]*")
+[ -n "$VL" ] && [ "$VL" = "$VM" ] && ok "sitio $VL" || mal "sitio: en línea ${VL:-SIN RESPUESTA}, main ${VM:-?}"
+# 2) ESPN
+D=$(TZ=America/New_York date +%Y%m%d)
+curl -s -m 20 "$ESPN/scoreboard?dates=$D" | python3 -c "
+import sys,json
+try:
+  st=[e['status']['type']['state'] for e in json.load(sys.stdin)['events']]
+  print('✅ ESPN hoy: %d partidos (%d en vivo, %d finales, %d por jugar)'%(len(st),st.count('in'),st.count('post'),st.count('pre')))
+except Exception as e: print('⚠️ ESPN no responde:', e)"
+# 3) Bots de GitHub: fallos en 24 h
+DESDE=$(date -u -d '-24 hours' +%Y-%m-%dT%H:%M:%SZ)
+F=$(gh api "repos/$R/manzana-nba-sitio/actions/runs?per_page=100&created=>$DESDE" --jq '[.workflow_runs[]|select(.conclusion=="failure" or .conclusion=="timed_out")|.name]|group_by(.)|map(.[0]+" ×"+(length|tostring))|join(", ")' 2>/dev/null)
+[ -z "$F" ] && ok "bots de GitHub sin fallos (24 h)" || mal "bots con fallos (24 h): $F"
+# 4) VM: lesiones.json fresco (lo arma la VM cada 10 min) y datos del día
+curl -s -m 20 "https://raw.githubusercontent.com/$R/manzana-nba-datos/main/lesiones.json?x=$RANDOM" | python3 -c "
+import sys,json,datetime
+try:
+  g=json.load(sys.stdin)['generado']; m=(datetime.datetime.now(datetime.timezone.utc)-datetime.datetime.fromisoformat(g.replace('Z','+00:00'))).total_seconds()/60
+  print(('✅' if m<360 else '⚠️'), 'VM lesiones.json: último cambio hace %d min'%m + ('' if m<360 else ' (más de 6 h sin reportes: revisar la VM y el bot traductor)'))
+except Exception as e: print('⚠️ lesiones.json no se pudo leer:', e)"
+gh api "repos/$R/manzana-nba-datos/commits?per_page=1" --jq '.[0].commit.message' 2>/dev/null | python3 -c "
+import sys,datetime
+m=sys.stdin.read().strip(); hoy=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-3))).strftime('%Y-%m-%d')
+print(('✅' if hoy in m else '⚠️'), 'VM datos del día:', m or 'sin dato', '' if hoy in m else '(no hay datos de hoy; corren a las 9:00 de la VM)')"
+# 5) Avisos (worker de Cloudflare)
+T=/tmp/claude-0/s/248823189911/scratchpad/envio-token.txt
+if [ -f $T ]; then curl -s -m 20 -X POST -H "Authorization: Bearer $(cat $T)" "$M/api/push/ultimo" | python3 -c "
+import sys,json
+try:
+  u=json.load(sys.stdin).get('ultimo') or {}; e=u.get('errores') or []
+  print(('✅' if not e else '⚠️'), 'avisos: revisión', u.get('t','?')[:16], '· errores', len(e), ('· '+'; '.join(map(str,e)))[:160] if e else '')
+except Exception as x: print('⚠️ avisos: no responde', x)"; fi
+# 6) Imágenes de partidos: finales de ayer con imagen
+DA=$(TZ=America/New_York date -d '-1 day' +%Y%m%d)
+IDS=$(curl -s -m 20 "$ESPN/scoreboard?dates=$DA" | python3 -c "import sys,json; print(','.join(e['id'] for e in json.load(sys.stdin)['events'] if e['status']['type'].get('completed')))" 2>/dev/null)
+if [ -n "$IDS" ]; then curl -s -m 20 "$M/api/og/estado?ids=$IDS" | python3 -c "
+import sys,json
+n=len('$IDS'.split(','))
+try: h=json.load(sys.stdin).get('hay',{}); f=sum(1 for v in h.values() if v=='final'); print(('✅' if f==n else '⚠️'), 'imágenes de partidos de ayer: %d de %d'%(f,n))
+except Exception as e: print('⚠️ imágenes de partidos: no responde', e)"; else ok "imágenes de partidos: ayer no hubo partidos"; fi
+# 7) «Sin él» (desde el 26 dic)
+curl -s -m 20 "$M/api/sinel.json" | python3 -c "
+import sys,json,datetime
+try:
+  d=json.load(sys.stdin)
+  if not d.get('j'): print('· «Sin él» aún no publicado'); raise SystemExit
+  h=(datetime.datetime.now(datetime.timezone.utc)-datetime.datetime.fromisoformat(d['generado'].replace('Z','+00:00'))).total_seconds()/3600
+  print(('✅' if h<30 else '⚠️'), '«Sin él»: %d jugadores, hace %d h'%(len(d['j']),h))
+except SystemExit: pass
+except Exception: print('· «Sin él» aún no publicado')"
