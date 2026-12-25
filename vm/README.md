@@ -10,6 +10,13 @@ Nunca poner claves ni tokens en esta carpeta (el repo es público).
 - `orqbot.service` → `~/bot/orquestador/orquestador_bot.py`: orquestador (Camilo no lo usa).
 - cron: `actualizar_datos.sh` (9:00), `actualizar_lesiones.sh` (cada 10 min, arma lesiones.json), `vigilante.py` (cada 2 min).
 
+## Cómo llega Lesiones a la web (visto el 2026-12-25)
+- `~/bot/actualizar_lesiones.sh` (cron cada 10 min) corre `actualizar_lesiones.py`: lee la **vista pública del canal** (t.me/s/manzana_nba_reportinjury),
+  rearma desde cero las últimas 72 h y sube `lesiones.json` al repo de datos (un solo commit, `--amend` + `--force`).
+- Por eso **Borrar / Corregir del traductor se reflejan solos en la web** en la siguiente vuelta (≤10 min + caché de GitHub).
+- La «parte» del cuerpo es lo que va entre paréntesis en el texto del canal (por eso «(director)» llegaba a la web).
+- Corrección y borrado viven en `~/bot/main.py` (botones ✏️/🗑, `/corregir`, `/borrar`, borrado automático si la fuente borra en ≤60 min).
+
 ## 2026-12-25 · «back» se traducía «de vuelta» (debe ser «espalda»)
 - Archivo: `~/bot/main.py`, función `corregir_traduccion`, una línea nueva marcada `# ARREGLO_PARTES v1`
   justo antes de `out.append(re.sub(r"\(informe de lesiones\)", "(parte médico)", l))`.
