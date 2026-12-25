@@ -53,3 +53,18 @@ curl -s https://raw.githubusercontent.com/cmilourrego-creator/manzana-nba-sitio/
 ```bash
 cp -p "$(ls -t ~/bot/main.py.antes-cabeza-* | head -1)" ~/bot/main.py && sudo systemctl restart nbabot && sleep 10 && systemctl is-active nbabot
 ```
+
+## 2026-12-25 · /revisar en el bot de comandos — PROPUESTO, aún no aplicado
+- `revisar.py` (va a `~/bot/revisar.py`) + `parche_revisar.py` (agrega el comando a `~/bot/bot_comandos.py`, marca `# REVISAR v1`).
+- Solo responde al dueño en el chat privado (REVISAR_ID en `.env`, o ALERTA_CHAT de `.env.alertas`). A los demás no les contesta.
+- Revisa: versión del sitio, ESPN, servicios nbabot/nbabot_cmd/manzana-despertador, lesiones (cron y atraso vs ESPN), datos del día, imágenes de ayer, disco.
+
+### Aplicar
+```bash
+cd ~/bot && U=https://raw.githubusercontent.com/cmilourrego-creator/manzana-nba-sitio/claude/eager-babbage-l0ozw9/vm && curl -s $U/revisar.py -o revisar.py && curl -s $U/parche_revisar.py -o ~/parche_revisar.py && P=$(systemctl show -p ExecStart --value nbabot_cmd | grep -o '/[^ ;]*python[0-9.]*' | head -1) && ${P:-python3} revisar.py && python3 ~/parche_revisar.py ~/bot/bot_comandos.py && sudo systemctl restart nbabot_cmd && sleep 10 && systemctl is-active nbabot_cmd
+```
+
+### Volver atrás
+```bash
+cp -p "$(ls -t ~/bot/bot_comandos.py.antes-revisar-* | head -1)" ~/bot/bot_comandos.py && sudo systemctl restart nbabot_cmd && sleep 10 && systemctl is-active nbabot_cmd
+```

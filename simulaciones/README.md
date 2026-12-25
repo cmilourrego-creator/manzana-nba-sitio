@@ -7,3 +7,4 @@ Scripts de Playwright para mostrar a Camilo cambios antes de hacerlos. Se corren
 - `vuelve-hoy/`: estado «Vuelve hoy» en Lesiones (ya en v212).
 - `rival-proximo/`: paso 3 (fila «vs próximo rival» en Promedios) y 4 (barra del próximo partido arriba de la ficha, con «Previa»).
 - `partes/`: partes del cuerpo mal traducidas en Lesiones («director» → cabeza, etc.). `v216.diff` = cambio de la página (sin publicar).
+- `revisar/`: comando /revisar del bot de comandos (Telegram simulado con telethon falso: `sim_tg.py <carpeta con bot_comandos.py y revisar.py>`).
