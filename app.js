@@ -1074,7 +1074,7 @@
         const cs = ev.competitions[0].competitors || [];
         const me = cs.find((x) => String(x.team?.abbreviation || '').toUpperCase() === ab);
         const op = cs.find((x) => x !== me);
-        return me && op ? { op: String(op.team.abbreviation).toUpperCase(), home: me.homeAway === 'home', date: ev.date } : null;
+        return me && op ? { id: String(ev.id), op: String(op.team.abbreviation).toUpperCase(), home: me.homeAway === 'home', date: ev.date } : null;
       }).catch(() => { delete mzSchedCache[ab]; return null; });
       mzSchedCache[ab] = { t: Date.now(), p };
       return p;
@@ -1095,6 +1095,30 @@
       return `${d.toLocaleDateString('es-CL', { weekday: 'short', day: 'numeric', month: 'short' }).replace('.', '')} ${h}`;
     }
     let mzCtxTok = 0, mzCtxId = '', mzCtxT0 = 0, mzCtxTimer = 0;
+    let mzBuildSplitRow = null;
+    // v215: barra del próximo partido (arriba de la ficha) y fila «vs próximo rival» en Promedios
+    function mzNxPaint(ng, ab) {
+      const nx = document.getElementById('mznx');
+      if (!nx) return;
+      if (!ng) { nx.hidden = true; nx.classList.remove('sk'); nx.innerHTML = ''; return; }
+      const lg = (a) => `https://a.espncdn.com/i/teamlogos/nba/500/${bxEsc(a.toLowerCase())}.png`;
+      nx.classList.remove('sk');
+      nx.innerHTML = `<span class="m"><img src="${lg(ab)}" alt="${bxEsc(ab)}" width="22" height="22">${ng.home ? 'vs' : '@'}<img src="${lg(ng.op)}" alt="" width="22" height="22">${bxEsc(ng.op)}<small>· ${bxEsc(mzCuando(ng.date))}</small></span><span class="go">Previa</span>`;
+      nx.setAttribute('aria-label', `Próximo partido: ${ng.home ? 'vs' : '@'} ${ng.op}, ${mzCuando(ng.date)}. Abrir la previa`);
+      nx.onclick = () => { try { openGameBoxscoreModal(ng.id); } catch (e) { /* nada */ } };
+      nx.hidden = false;
+    }
+    function mzVsRow(ng) {
+      const tb = document.getElementById('splits-summary-tbody');
+      if (!tb) return;
+      tb.querySelector('tr.mzvs')?.remove();
+      if (!ng || !mzBuildSplitRow) return;
+      const gs = ensureRecentGamesArray().filter((g) => propOppAbbr(g) === ng.op);
+      const op = bxEsc(ng.op);
+      const html = gs.length ? mzBuildSplitRow(`vs ${op} · próximo rival`, gs, 'mzvs')
+        : `<tr class="mzvs"><td class="font-bold text-white">vs ${op}</td><td class="text-slate-400">0</td><td colspan="10" class="text-slate-500">Primer partido contra ${op} esta temporada</td></tr>`;
+      tb.insertAdjacentHTML('beforeend', html);
+    }
     async function mzCtxRender() {
       const box = document.getElementById('mzctx');
       if (!box) return;
@@ -1130,9 +1154,16 @@
       box.dataset.def = '';
       // 2. Defensa del próximo rival contra su posición
       const ab = propTeamAbbr(), grp = mzPosGrupo(currentCardData?.pos);
-      if (!ab || !grp || document.body.classList.contains('welcome')) { paint('', true); return; }
+      const nx = document.getElementById('mznx');
+      if (!ab) { if (nx) nx.hidden = true; paint('', true); return; }
+      if (document.body.classList.contains('welcome')) { paint('', true); return; }   // en Inicio la barra la oculta el CSS
+      // La barra del próximo partido se reserva al instante (mismo alto) para que la tarjeta no baje después
+      if (nx && nx.dataset.id !== id && !nx.classList.contains('sk')) { nx.dataset.id = id; nx.classList.add('sk'); nx.innerHTML = '<span class="m"><small>Próximo partido…</small></span><span class="go">Previa</span>'; nx.hidden = false; }
+      const ngP = mzNextGame(ab);
+      ngP.then((ng) => { if (String(currentCardData?.id || '') !== id) return; mzNxPaint(ng, ab); mzVsRow(ng); });
+      if (!grp) { paint('', true); return; }
       paint('', false);
-      const [dp, ng] = await Promise.all([mzDefPosLoad(), mzNextGame(ab)]);
+      const [dp, ng] = await Promise.all([mzDefPosLoad(), ngP]);
       if (tok !== mzCtxTok || String(currentCardData?.id || '') !== id) return;
       const t = dp && ng && dp.equipos[ng.op] && dp.equipos[ng.op][grp], lg = dp && dp.liga && dp.liga[grp];
       if (!t || !lg) { paint('', ord.length >= 3); return; }
@@ -1450,6 +1481,7 @@
         if (games.length > 5) rowsHtml += buildSplitRow(games.length >= 10 ? 'Últimos 10 partidos' : `Temporada (${games.length} PJ)`, l10Games);
         rowsHtml += buildSplitRow('En casa', homeGames);
         rowsHtml += buildSplitRow('De visita', awayGames);
+        mzBuildSplitRow = buildSplitRow;
 
         splitsTbody.innerHTML = rowsHtml || `<tr><td colspan="12" class="text-center text-slate-500 py-3">Sin datos de splits disponibles</td></tr>`;
       }
