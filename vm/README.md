@@ -31,3 +31,17 @@ python3 ~/parche_espalda2.py ~/bot/main.py && sudo systemctl restart nbabot && s
 ```bash
 systemctl is-active nbabot; sudo journalctl -u nbabot -n 20 --no-pager -o cat | cut -c1-140
 ```
+
+## 2026-12-25 · «head» se traducía «director» o «jefe» (debe ser «cabeza») — PROPUESTO, aún no aplicado
+- Script: `parche_cabeza.py` (esta carpeta). Cambia la línea `# ARREGLO_PARTES v1` por la v2 (agrega «(director)/(jefe)» → «(cabeza)», mantiene lo de la v1).
+- Probado en una copia: «Moody (director)» → «Moody (cabeza)»; «director técnico» sin paréntesis no se toca.
+
+### Aplicar (lo baja de este repo, hace respaldo y reinicia el bot)
+```bash
+curl -s https://raw.githubusercontent.com/cmilourrego-creator/manzana-nba-sitio/claude/eager-babbage-l0ozw9/vm/parche_cabeza.py -o ~/parche_cabeza.py && python3 ~/parche_cabeza.py ~/bot/main.py && sudo systemctl restart nbabot && sleep 10 && systemctl is-active nbabot
+```
+
+### Volver atrás
+```bash
+cp -p "$(ls -t ~/bot/main.py.antes-cabeza-* | head -1)" ~/bot/main.py && sudo systemctl restart nbabot && sleep 10 && systemctl is-active nbabot
+```
