@@ -69,7 +69,7 @@ cd ~/bot && U=https://raw.githubusercontent.com/cmilourrego-creator/manzana-nba-
 cp -p "$(ls -t ~/bot/bot_comandos.py.antes-revisar-* | head -1)" ~/bot/bot_comandos.py && sudo systemctl restart nbabot_cmd && sleep 10 && systemctl is-active nbabot_cmd
 ```
 
-## 2026-12-25 · Filtro de avisos raros, etapa 1 — PROPUESTO, aún no aplicado
+## 2026-12-25 · Filtro de avisos raros, etapa 1 — aplicado el 2026-12-25 16:02 UTC (VM), respaldo `~/bot/main.py.antes-filtro-20261225-1602`
 - `filtro_raros.py` (va a `~/bot/filtro_raros.py`): reglas sin IA. Marca parte rara entre paréntesis, palabras en inglés, emoji que no calza y traducción no disponible.
 - `parche_filtro.py` cambia `~/bot/main.py` (marca `# FILTRO_RAROS v1`): la copia que llega al chat privado **suena** y dice el motivo cuando el reporte se ve raro.
   El canal no cambia. En reportes de varias partes avisa solo de la parte rara. Además agrega «(Achilles)» → «(tendón de Aquiles)» (`ARREGLO_PARTES v3`).
