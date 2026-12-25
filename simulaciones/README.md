@@ -5,3 +5,4 @@ Scripts de Playwright para mostrar a Camilo cambios antes de hacerlos. Se corren
 - `tarjeta/`: botón «Tarjeta», opciones A (barra) y C (aviso en Inicio).
 - `minutos-defensa/`: tendencia de minutos y «Cómo defiende el rival a su posición» en la ficha del jugador (bajar.mjs + calcular.mjs arman defpos.json, ~9 KB).
 - `vuelve-hoy/`: estado «Vuelve hoy» en Lesiones (ya en v212).
+- `rival-proximo/`: paso 3 (fila «vs próximo rival» en Promedios) y 4 (barra del próximo partido arriba de la ficha, con «Previa»).
