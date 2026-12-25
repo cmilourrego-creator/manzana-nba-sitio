@@ -1,0 +1,76 @@
+diff --git a/index.html b/index.html
+index f24b005..d0ad250 100644
+--- a/index.html
++++ b/index.html
+@@ -44,7 +44,7 @@
+   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
+   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
+-  <link rel="preload" as="script" href="app.js?v=v217">
++  <link rel="preload" as="script" href="app.js?v=v218">
+   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
+   <script>
+     window.__sbEarly = (function () {
+@@ -790,6 +790,14 @@
+     /* ---- Pantalla principal: jornada en pestañas + tarjetas grandes ---- */
+     .sb-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+     .sb-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
++    /* v218: tema de fecha especial (html[data-tema]); todo en posición fija o dentro de la fila: no mueve la página */
++    .mz-logo-h { position: relative; }
++    .mz-tema-gorro, .mz-tema-cono { display: none; position: absolute; pointer-events: none; z-index: 1; }
++    html[data-tema="navidad"] .mz-tema-gorro { display: block; left: -4px; top: -10px; transform: rotate(-14deg); filter: drop-shadow(0 2px 2px rgba(0,0,0,.5)); }
++    html[data-tema="anonuevo"] .mz-tema-cono { display: block; left: 2px; top: -12px; transform: rotate(-16deg); filter: drop-shadow(0 2px 2px rgba(0,0,0,.5)); }
++    html[data-tema] .sb-title::after { flex: none; font-size: 10.5px; font-weight: 800; line-height: 1; padding: 4px 8px; border-radius: 99px; white-space: nowrap; }
++    html[data-tema="navidad"] .sb-title::after { content: "Navidad"; color: #FFB4B6; background: rgba(229,72,77,.16); border: 1px solid rgba(229,72,77,.45); }
++    html[data-tema="anonuevo"] .sb-title::after { content: "Año Nuevo"; color: #F7D774; background: rgba(242,201,76,.14); border: 1px solid rgba(242,201,76,.45); }
+     .sb-title b { font: 400 14px 'Archivo Black', sans-serif; letter-spacing: .02em; text-transform: uppercase; color: #fff; white-space: nowrap; }
+     .sb-date { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: #34D399; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+     .sb-dot { width: 8px; height: 8px; border-radius: 50%; background: #475569; flex: none; }
+@@ -2463,6 +2471,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
+ </head>
+ <body class="min-h-screen flex flex-col selection:bg-emerald-500 selection:text-white">
+   <a class="mz-skip" href="#mz-main">Saltar al contenido</a>
++<script>/* v218: tema de fecha especial (se prende y apaga solo). Fecha de la jornada = Nueva York 4 h atrás */(function(){try{var q=(location.search.match(/[?&]tema=(\w+)/)||[])[1],t='';if(q){t=q==='no'?'':q}else{var d=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',month:'2-digit',day:'2-digit'}).format(new Date(Date.now()-4*36e5));if(d==='12-25')t='navidad';else if(d==='12-31'||d==='01-01')t='anonuevo'}if(t==='navidad'||t==='anonuevo')document.documentElement.setAttribute('data-tema',t)}catch(e){}})();</script>
+ <script>/* Pantalla de bienvenida decidida antes de pintar: evita que la página salte al cargar */(function(){var w=1;try{var r=localStorage.getItem('manzana_nba_recent_players_v2');if(r&&localStorage.getItem('manzana_card_closed')!=='1'){var p=JSON.parse(r);if(Array.isArray(p)&&p.length>0&&p[0].stats)w=0}}catch(e){}var L=/[?&]j=\d{3,10}/.test(location.search);document.documentElement.setAttribute('data-mzw',w);if(L)document.body.classList.add('mz-link','mz-pf');else if(w)document.body.classList.add('welcome')})();</script>
+ 
+   <!-- ===================================================================== -->
+@@ -2476,7 +2485,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
+         
+         <!-- Brand Logo: MANZANA NBA -->
+         <div class="flex items-center gap-2.5">
+-          <div class="shrink-0" style="width:44px;height:44px"><svg width="44" height="44" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" role="img"><path d="M20.27 17.56A44 44 0 0 1 79.73 17.56" fill="none" stroke="#E5484D" stroke-width="7" stroke-linecap="butt"/><path d="M82.44 20.27A44 44 0 0 1 82.44 79.73" fill="none" stroke="#F59E1B" stroke-width="7" stroke-linecap="butt"/><path d="M79.73 82.44A44 44 0 0 1 20.27 82.44" fill="none" stroke="#F2C94C" stroke-width="7" stroke-linecap="butt"/><path d="M17.56 79.73A44 44 0 0 1 17.56 20.27" fill="none" stroke="#2FB86B" stroke-width="7" stroke-linecap="butt"/><g transform="translate(15.00 13.60) scale(0.7)"><defs><clipPath id="mkb44"><path d="M50 28C42 21 22 20 14 42C6 64 20 92 36 94C43 95 47 91 50 91C53 91 57 95 64 94C80 92 94 64 86 42C78 20 58 21 50 28Z"/></clipPath></defs><g clip-path="url(#mkb44)"><g transform="rotate(-16 50 60)"><rect x="-30" y="-40" width="160" height="80" fill="#E5484D"/><rect x="-30" y="40" width="160" height="17" fill="#F59E1B"/><rect x="-30" y="57" width="160" height="17" fill="#F2C94C"/><rect x="-30" y="74" width="160" height="66" fill="#2FB86B"/></g></g><path d="M53 23C53 12 61 5 74 5C74 16 66 23 53 23Z" fill="#2FB86B"/><path d="M17 60H35L41 48L49 74L57 38L63 60H83" fill="none" stroke="#0D0D0D" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 60H35L41 48L49 74L57 38L63 60H83" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></g></svg></div>
++          <div class="shrink-0 mz-logo-h" style="width:44px;height:44px"><span class="mz-tema-gorro" aria-hidden="true"><svg viewBox="0 0 40 32" width="30" height="24"><path d="M5 25 C7 14 14 5 25 4 C31 4 35 9 36 16 L32 16 C31 12 28 10 25 11 C19 13 15 19 14 25 Z" fill="#E5484D"/><path d="M5 25 C7 14 14 5 25 4 C27 4 29 5 30 6 C22 7 16 14 13 25 Z" fill="#B5282E" opacity=".55"/><rect x="2" y="23" width="25" height="7" rx="3.5" fill="#F3F3F3"/><circle cx="35" cy="18.5" r="4" fill="#F3F3F3"/></svg></span><span class="mz-tema-cono" aria-hidden="true"><svg viewBox="0 0 30 34" width="22" height="25"><path d="M15 2 L27 30 L3 30 Z" fill="#F2C94C"/><path d="M9 16 L21 16 M6.5 23 L23.5 23" stroke="#E5484D" stroke-width="3"/><path d="M11.3 9.5 L18.7 9.5" stroke="#2FB86B" stroke-width="2.6"/><circle cx="15" cy="3" r="3.2" fill="#F59E1B"/></svg></span><svg width="44" height="44" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" role="img"><path d="M20.27 17.56A44 44 0 0 1 79.73 17.56" fill="none" stroke="#E5484D" stroke-width="7" stroke-linecap="butt"/><path d="M82.44 20.27A44 44 0 0 1 82.44 79.73" fill="none" stroke="#F59E1B" stroke-width="7" stroke-linecap="butt"/><path d="M79.73 82.44A44 44 0 0 1 20.27 82.44" fill="none" stroke="#F2C94C" stroke-width="7" stroke-linecap="butt"/><path d="M17.56 79.73A44 44 0 0 1 17.56 20.27" fill="none" stroke="#2FB86B" stroke-width="7" stroke-linecap="butt"/><g transform="translate(15.00 13.60) scale(0.7)"><defs><clipPath id="mkb44"><path d="M50 28C42 21 22 20 14 42C6 64 20 92 36 94C43 95 47 91 50 91C53 91 57 95 64 94C80 92 94 64 86 42C78 20 58 21 50 28Z"/></clipPath></defs><g clip-path="url(#mkb44)"><g transform="rotate(-16 50 60)"><rect x="-30" y="-40" width="160" height="80" fill="#E5484D"/><rect x="-30" y="40" width="160" height="17" fill="#F59E1B"/><rect x="-30" y="57" width="160" height="17" fill="#F2C94C"/><rect x="-30" y="74" width="160" height="66" fill="#2FB86B"/></g></g><path d="M53 23C53 12 61 5 74 5C74 16 66 23 53 23Z" fill="#2FB86B"/><path d="M17 60H35L41 48L49 74L57 38L63 60H83" fill="none" stroke="#0D0D0D" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 60H35L41 48L49 74L57 38L63 60H83" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></g></svg></div>
+           <div>
+             <div class="flex items-center gap-2">
+               <h1 class="mz-wordmark font-black tracking-tight uppercase" translate="no">Manzana <span>NBA</span></h1>
+@@ -3177,7 +3186,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
+       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
+       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
+       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
+-      <p class="mzf-ver"><span id="app-ver">v217</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
++      <p class="mzf-ver"><span id="app-ver">v218</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+     </div>
+   </footer>
+ 
+@@ -3409,7 +3418,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
+   <!-- ===================================================================== -->
+   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
+   <!-- ===================================================================== -->
+-  <script src="app.js?v=v217"></script>
++  <script src="app.js?v=v218"></script>
+   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
+   <script>
+     (function () {
+diff --git a/sw.js b/sw.js
+index 55ff1e3..d1b7f51 100644
+--- a/sw.js
++++ b/sw.js
+@@ -9,7 +9,7 @@
+  *  - Con señal lenta: si la página no llega en 4 segundos, se muestra la copia guardada (y se actualiza sola en segundo plano).
+  * Para forzar que todos los celulares tomen una versión nueva, sube el número de VERSION.
+  */
+-const VERSION = 'v217';
++const VERSION = 'v218';
+ const CORE = 'manzana-core-' + VERSION;
+ const LIBS = 'manzana-libs-' + VERSION;
+ const CORE_FILES = ['./', 'app.js', 'app.js?v=' + VERSION, 'tailwind.css', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
