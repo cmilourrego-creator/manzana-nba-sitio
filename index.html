@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v216">
+  <link rel="preload" as="script" href="app.js?v=v217">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -2402,6 +2402,15 @@ small.mz-sb .mz-ago { font-style: normal; margin-left: 8px; opacity: .7; white-s
     .mzctx .cu { margin: -4px 0 8px; font-size: 11.5px; color: #A7B0C0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .mzctx.sk { min-height: 506px; }
     @media (max-width: 379px) { .mzctx.sk { min-height: 520px; } }
+    @media (min-width: 1024px) and (max-width: 1279px) { .mzctx.sk { min-height: 492px; } }
+    /* v217: la fila «Revisados recientemente» tiene desde el inicio el alto de sus fichas con foto (antes crecía 4-10 px al cargar y empujaba la página) */
+    #recent-players-container { min-height: 34px; }
+    /* v217: quien llega por un enlace de jugador (?j=) ve desde el primer momento el orden y los espacios de la ficha
+       (antes alcanzaba a ver la bienvenida y la página saltaba entera). La clase la pone el script del inicio y la quita mzPlayerFirst. */
+    body.mz-link > header { order: -2; }
+    body.mz-link > main { order: -1; }
+    body.mz-link #mzctx[hidden] { display: block; }
+    body.mz-link #card-sk[hidden] { display: flex; }
     .mzm { display: flex; align-items: flex-end; gap: 14px; }
     .mzm .n b { display: block; font-size: 24px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
     .mzm .n span { font-size: 11px; color: #A7B0C0; }
@@ -2454,7 +2463,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
 </head>
 <body class="min-h-screen flex flex-col selection:bg-emerald-500 selection:text-white">
   <a class="mz-skip" href="#mz-main">Saltar al contenido</a>
-<script>/* Pantalla de bienvenida decidida antes de pintar: evita que la página salte al cargar */(function(){var w=1;try{var r=localStorage.getItem('manzana_nba_recent_players_v2');if(r&&localStorage.getItem('manzana_card_closed')!=='1'){var p=JSON.parse(r);if(Array.isArray(p)&&p.length>0&&p[0].stats)w=0}}catch(e){}if(w)document.body.classList.add('welcome')})();</script>
+<script>/* Pantalla de bienvenida decidida antes de pintar: evita que la página salte al cargar */(function(){var w=1;try{var r=localStorage.getItem('manzana_nba_recent_players_v2');if(r&&localStorage.getItem('manzana_card_closed')!=='1'){var p=JSON.parse(r);if(Array.isArray(p)&&p.length>0&&p[0].stats)w=0}}catch(e){}var L=/[?&]j=\d{3,10}/.test(location.search);document.documentElement.setAttribute('data-mzw',w);if(L)document.body.classList.add('mz-link','mz-pf');else if(w)document.body.classList.add('welcome')})();</script>
 
   <!-- ===================================================================== -->
   <!-- TOP NAVIGATION & SEARCH BAR                                           -->
@@ -2971,7 +2980,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       <!-- ================================================================= -->
       <div id="workspace-gamelog-col" class="xl:col-span-6 flex flex-col gap-4 w-full">
         <!-- v214: minutos recientes y cómo defiende el rival a su posición (lo llena mzCtxRender en app.js) -->
-        <section id="mzctx" class="mzctx" hidden aria-label="Minutos y rival"></section>
+        <section id="mzctx" class="mzctx sk" hidden aria-label="Minutos y rival"></section>
 
         <!-- 1. ANALIZADOR DE RENDIMIENTO -->
         <div class="bg-slate-900/95 border border-slate-800 rounded-2xl p-4 shadow-xl">
@@ -3168,7 +3177,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
-      <p class="mzf-ver"><span id="app-ver">v216</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v217</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3400,7 +3409,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v216"></script>
+  <script src="app.js?v=v217"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {

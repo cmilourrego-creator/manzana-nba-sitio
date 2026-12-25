@@ -513,6 +513,7 @@
       if (!main || !sec) return;
       const isFirst = !!(main.compareDocumentPosition(sec) & Node.DOCUMENT_POSITION_FOLLOWING);
       if (on && !isFirst) sec.before(main); else if (!on && isFirst) sec.after(main);
+      document.body.classList.remove('mz-link');   // v217: el orden ya es el real (lo había adelantado el CSS)
       document.body.classList.toggle('mz-pf', !!on);
       try { mzCardTools(); } catch (e) { /* solo reordena botones */ }
       if (on) {
@@ -1150,6 +1151,13 @@
         box.hidden = false;
       };
       clearTimeout(mzCtxTimer);
+      // v217: mientras carga otro jugador (enlace o búsqueda) no se muestran los datos del anterior: espacio reservado y barra «Próximo partido…»
+      if (document.body.classList.contains('mz-cargando')) {
+        const nx0 = document.getElementById('mznx');
+        if (nx0 && !document.body.classList.contains('welcome')) { nx0.dataset.id = ''; nx0.classList.add('sk'); nx0.innerHTML = '<span class="m"><small>Próximo partido…</small></span><span class="go">Previa</span>'; nx0.hidden = false; }
+        box.classList.add('sk'); box.innerHTML = '<span class="mz-sr">Cargando minutos y rival…</span>'; box.hidden = false;
+        return;
+      }
       mzCtxTimer = setTimeout(() => { if (tok === mzCtxTok && box.classList.contains('sk')) paint(box.dataset.def || '', true); }, 8100 - (Date.now() - mzCtxT0));
       box.dataset.def = '';
       // 2. Defensa del próximo rival contra su posición
@@ -4125,9 +4133,9 @@
       const sk = document.getElementById('card-sk'); if (!sk) return;
       const b = document.body;
       clearTimeout(mzSkT1); clearTimeout(mzSkT2);
-      if (estado === 'off') { b.classList.remove('mz-cargando'); sk.hidden = true; sk.innerHTML = ''; return; }
+      if (estado === 'off') { b.classList.remove('mz-cargando'); sk.hidden = true; sk.innerHTML = ''; try { mzCtxRender(); } catch (e) { /* v217: minutos y rival del jugador ya cargado */ } return; }
       const yaCargando = b.classList.contains('mz-cargando');
-      if (!yaCargando) mzLoadPrevWelcome = b.classList.contains('welcome');
+      if (!yaCargando) mzLoadPrevWelcome = b.classList.contains('welcome') || (b.classList.contains('mz-link') && document.documentElement.getAttribute('data-mzw') === '1');
       // Anti-parpadeo: si ya hay una tarjeta en pantalla, el esqueleto espera 150 ms (si ESPN responde antes, no aparece)
       const mostrar = () => { b.classList.add('mz-cargando'); sk.hidden = false; };
       if (estado === 'on' && !yaCargando && !mzLoadPrevWelcome) mzSkT1 = setTimeout(mostrar, 150); else mostrar();
@@ -4145,6 +4153,7 @@
       mzSkT2 = setTimeout(() => { if (!sk.hidden && !sk.classList.contains('err') && !sk.querySelector('.csk-slow')) (sk.querySelector('.csk-h') || sk).insertAdjacentHTML(sk.querySelector('.csk-h') ? 'afterend' : 'beforeend', '<p class="csk-slow" role="status">ESPN está lento, sigue cargando…</p>'); }, 6000);
       if (b.classList.contains('welcome')) { try { exitWelcome(); } catch (e) { b.classList.remove('welcome'); } }
       try { mzPlayerFirst(true); } catch (e) { /* idem */ }
+      try { mzCtxRender(); } catch (e) { /* v217: minutos y rival quedan en espera, sin datos del jugador anterior */ }
     }
 
     async function loadLivePlayerFromESPN(athleteId, fallbackItem = null) {
@@ -7945,7 +7954,7 @@
       try { cardClosed = localStorage.getItem('manzana_card_closed') === '1'; } catch (e) { /* sin almacenamiento */ }
       if (recentPlayersHistory.length > 0 && !cardClosed) {
         currentCardData = JSON.parse(JSON.stringify(recentPlayersHistory[0]));
-      } else {
+      } else if (!document.body.classList.contains('mz-link')) {
         document.body.classList.add('welcome');
       }
       const picker = document.getElementById('scoreboard-date-picker');
@@ -7961,7 +7970,7 @@
       if (!enlace && location.search.includes('j=')) { try { history.replaceState(history.state, '', location.pathname); } catch (e) { /* idem */ } }
       if (enlace) {
         // No se muestra el último jugador visto mientras carga el del enlace
-        if (String(currentCardData?.espnId || currentCardData?.id || '') !== enlace.id) document.body.classList.add('welcome');
+        if (String(currentCardData?.espnId || currentCardData?.id || '') !== enlace.id && !document.body.classList.contains('mz-link')) document.body.classList.add('welcome');
         loadLivePlayerFromESPN(enlace.id, { displayName: enlace.name }).then(() => {
           // Quien llega por un enlace va directo a la tarjeta del jugador
           if (String(currentCardData?.espnId || '') === enlace.id && window.scrollY < 80) setTimeout(() => document.getElementById('stat-card-capture')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 400);
