@@ -6025,7 +6025,19 @@
       const mzReclas = (it) => (it && it.tipo === 'aviso' && it.estado === 'aviso' && MZ_OUT.test(it.detalle || '') ? Object.assign({}, it, { estado: 'baja' }) : it);
       // Rumores y traspasos (los guarda el bot con su propio tipo): van aparte, solo para el chip «Rumores»
       const mzRum = d.items.filter((it) => it && (it.tipo === 'rumor' || it.tipo === 'traspaso') && it.detalle);
-      d = Object.assign({}, d, { items: d.items.filter((it) => !mzNoJug(it) && !mzPropio(it) && !mzEsStats(it)).map(mzReclas), rumores: mzRum });
+      // v216: partes del cuerpo mal traducidas por el traductor automático (reportes viejos o que se le escapen al bot):
+      // «back» → «de vuelta», «head» → «director/jefe», «calf» → «ternero», «Achilles» sin traducir…
+      const MZ_PARTE_FIX = [[/^(?:de vuelta|atr[aá]s|regreso)$/i, 'espalda'], [/^(?:director|jefe|cabeza de)$/i, 'cabeza'], [/^(?:ternero|becerro)$/i, 'pantorrilla'],
+        [/^achilles$/i, 'tendón de Aquiles'], [/^(?:por motivos personales|razones personales|asuntos personales)$/i, 'personal'], [/^mantenimiento por lesi[oó]n$/i, 'gestión de lesiones']];
+      const MZ_DET_FIX = [[/\((?:de vuelta|atr[aá]s)\)/gi, '(espalda)'], [/\((?:director|jefe)\)/gi, '(cabeza)'], [/\((?:ternero|becerro)\)/gi, '(pantorrilla)']];
+      const mzParteFix = (it) => {
+        if (!it || it.tipo === 'quinteto') return it;
+        const p0 = String(it.parte || '').trim(), fx = MZ_PARTE_FIX.find(([re]) => re.test(p0));
+        let det = it.detalle || '';
+        MZ_DET_FIX.forEach(([re, v]) => { det = det.replace(re, v); });
+        return fx || det !== (it.detalle || '') ? Object.assign({}, it, { parte: fx ? fx[1] : it.parte, detalle: det }) : it;
+      };
+      d = Object.assign({}, d, { items: d.items.filter((it) => !mzNoJug(it) && !mzPropio(it) && !mzEsStats(it)).map(mzReclas).map(mzParteFix), rumores: mzRum });
       // Lista oficial de ESPN: completa a los jugadores que el canal no ha reportado (bajas largas, etc.).
       // Se ordena por fecha junto al canal, así el reporte más reciente de cada jugador es el que se muestra.
       try {
