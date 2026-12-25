@@ -1,0 +1,33 @@
+# Cambios hechos en la VM (bots que no viven en este repo)
+
+La VM corre los bots de lesiones. Aquí queda copia de cada cambio y cómo volver atrás.
+Nunca poner claves ni tokens en esta carpeta (el repo es público).
+
+## Qué corre en la VM (visto el 2026-12-25)
+- `nbabot.service` → `~/bot/main.py`: traduce los reportes de lesiones (Google Translate) y publica en el canal de Telegram.
+- `nbabot_cmd.service` → `~/bot/bot_comandos.py`: comandos del bot.
+- `manzana-despertador.service` → `~/bot/despertador.py`.
+- `orqbot.service` → `~/bot/orquestador/orquestador_bot.py`: orquestador (Camilo no lo usa).
+- cron: `actualizar_datos.sh` (9:00), `actualizar_lesiones.sh` (cada 10 min, arma lesiones.json), `vigilante.py` (cada 2 min).
+
+## 2026-12-25 · «back» se traducía «de vuelta» (debe ser «espalda»)
+- Archivo: `~/bot/main.py`, función `corregir_traduccion`, una línea nueva marcada `# ARREGLO_PARTES v1`
+  justo antes de `out.append(re.sub(r"\(informe de lesiones\)", "(parte médico)", l))`.
+- Script usado: `parche_espalda2.py` (esta carpeta).
+- Respaldo en la VM: `~/bot/main.py.antes-espalda-20261225-0404` y la carpeta completa en `~/respaldos/`.
+
+### Volver atrás (si el bot falla)
+```bash
+cp -p ~/bot/main.py.antes-espalda-20261225-0404 ~/bot/main.py && sudo systemctl restart nbabot && sleep 10 && systemctl is-active nbabot
+```
+
+### Volver a poner el arreglo (si se restaura un main.py viejo)
+Copiar `parche_espalda2.py` a la VM (botón «Subir archivo» del SSH en el navegador) y correr:
+```bash
+python3 ~/parche_espalda2.py ~/bot/main.py && sudo systemctl restart nbabot && sleep 10 && systemctl is-active nbabot
+```
+
+### Ver si el bot está bien
+```bash
+systemctl is-active nbabot; sudo journalctl -u nbabot -n 20 --no-pager -o cat | cut -c1-140
+```
