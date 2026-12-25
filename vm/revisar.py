@@ -133,7 +133,7 @@ def r_imagenes():
 def r_disco():
     u = shutil.disk_usage(os.path.expanduser("~"))
     p = round(100 * u.used / u.total)
-    return ("✅" if p < 85 else "⚠️"), f"Disco de la VM: {p}% usado"
+    return ("✅" if p < 50 else "⚠️"), f"Disco de la VM: {p}% usado" + ("" if p < 50 else " (pasó el 50%: revisar qué limpiar)")
 
 
 REVISIONES = [r_sitio, r_espn, r_bots, r_lesiones, r_datos, r_imagenes, r_disco]
