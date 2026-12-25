@@ -4,3 +4,4 @@ estado/
 dist/
 og-datos.json
 og-log.txt
+__pycache__/
