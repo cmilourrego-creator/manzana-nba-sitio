@@ -85,3 +85,18 @@ cd ~/bot && U=https://raw.githubusercontent.com/cmilourrego-creator/manzana-nba-
 ```bash
 cp -p "$(ls -t ~/bot/main.py.antes-filtro-* | head -1)" ~/bot/main.py && sudo systemctl restart nbabot && sleep 10 && systemctl is-active nbabot
 ```
+
+## 2026-12-25 · /jugador con enlace a la ficha y /destacados con reintento — PROPUESTO, aún no aplicado
+- `parche_jugador.py` cambia `~/bot/bot_comandos.py` (marcas `# JUGADOR_LINK v1` y `DESTACADOS_REINTENTO v1`).
+- /jugador y /totales terminan con «📊 Ficha completa: manzanabasket.com/?j=ID» (al compartirlo, Telegram muestra la tarjeta del jugador).
+- /destacados reintenta 2 veces (2 s y 4 s) si ESPN tarda o falla; si sigue caído, responde lo mismo que antes.
+
+### Aplicar
+```bash
+cd ~/bot && curl -s "https://raw.githubusercontent.com/cmilourrego-creator/manzana-nba-sitio/claude/eager-babbage-l0ozw9/vm/parche_jugador.py?x=$(date +%s)" -o ~/parche_jugador.py && python3 ~/parche_jugador.py ~/bot/bot_comandos.py && sudo systemctl restart nbabot_cmd && sleep 10 && systemctl is-active nbabot_cmd
+```
+
+### Volver atrás
+```bash
+cp -p "$(ls -t ~/bot/bot_comandos.py.antes-jugador-* | head -1)" ~/bot/bot_comandos.py && sudo systemctl restart nbabot_cmd && sleep 10 && systemctl is-active nbabot_cmd
+```
