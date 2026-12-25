@@ -20,12 +20,22 @@ DESDE=$(date -u -d '-24 hours' +%Y-%m-%dT%H:%M:%SZ)
 F=$(gh api "repos/$R/manzana-nba-sitio/actions/runs?per_page=100&created=>$DESDE" --jq '[.workflow_runs[]|select(.conclusion=="failure" or .conclusion=="timed_out")|.name]|group_by(.)|map(.[0]+" ×"+(length|tostring))|join(", ")' 2>/dev/null)
 [ -z "$F" ] && ok "bots de GitHub sin fallos (24 h)" || mal "bots con fallos (24 h): $F"
 # 4) VM: lesiones.json fresco (lo arma la VM cada 10 min) y datos del día
-curl -s -m 20 "https://raw.githubusercontent.com/$R/manzana-nba-datos/main/lesiones.json?x=$RANDOM" | python3 -c "
-import sys,json,datetime
+curl -s -m 20 "https://raw.githubusercontent.com/$R/manzana-nba-datos/main/lesiones.json?x=$RANDOM" > /tmp/mz-les.json
+curl -s -m 20 "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries" > /tmp/mz-espn-inj.json
+python3 - <<'PY'
+import json,datetime
+# Solo es alarma si ESPN tiene reportes más nuevos que lo último del canal: una noche sin noticias es normal
 try:
-  g=json.load(sys.stdin)['generado']; m=(datetime.datetime.now(datetime.timezone.utc)-datetime.datetime.fromisoformat(g.replace('Z','+00:00'))).total_seconds()/60
-  print(('✅' if m<360 else '⚠️'), 'VM lesiones.json: último cambio hace %d min'%m + ('' if m<360 else ' (más de 6 h sin reportes: revisar la VM y el bot traductor)'))
-except Exception as e: print('⚠️ lesiones.json no se pudo leer:', e)"
+  ahora=datetime.datetime.now(datetime.timezone.utc); iso=lambda x: datetime.datetime.fromisoformat(x.replace('Z','+00:00'))
+  g=iso(json.load(open('/tmp/mz-les.json'))['generado']); m=(ahora-g).total_seconds()/60
+  try:
+    e=max(iso(i['date'] if len(i['date'])>17 else i['date'].replace('Z',':00Z')) for t in json.load(open('/tmp/mz-espn-inj.json'))['injuries'] for i in t['injuries'] if i.get('date'))
+    atraso=(e-g).total_seconds()/60
+  except Exception: e=None; atraso=0
+  if m<360 or atraso<90: print('✅', 'VM lesiones.json: último cambio hace %d min'%m + ('' if m<360 else ' (ESPN tampoco tiene reportes nuevos: noche tranquila)'))
+  else: print('⚠️', 'VM lesiones.json sin cambios hace %d min, pero ESPN tiene reportes de hace %d min (revisar la VM y el bot traductor)'%(m,(ahora-e).total_seconds()/60))
+except Exception as x: print('⚠️ lesiones.json no se pudo leer:', x)
+PY
 gh api "repos/$R/manzana-nba-datos/commits?per_page=1" --jq '.[0].commit.message' 2>/dev/null | python3 -c "
 import sys,datetime
 m=sys.stdin.read().strip(); hoy=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-3))).strftime('%Y-%m-%d')
