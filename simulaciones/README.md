@@ -3,3 +3,5 @@
 Scripts de Playwright para mostrar a Camilo cambios antes de hacerlos. Se corren con la página servida en localhost:8768.
 - `sin-el/`: diseño aprobado en revisión de «Sin él» (Lesiones). `sinel.css` y `sinel-sim.js` son la base para el código final.
 - `tarjeta/`: botón «Tarjeta», opciones A (barra) y C (aviso en Inicio).
+- `minutos-defensa/`: tendencia de minutos y «Cómo defiende el rival a su posición» en la ficha del jugador (bajar.mjs + calcular.mjs arman defpos.json, ~9 KB).
+- `vuelve-hoy/`: estado «Vuelve hoy» en Lesiones (ya en v212).
