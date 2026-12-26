@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v223">
+  <link rel="preload" as="script" href="app.js?v=v224">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -2443,6 +2443,33 @@ small.mz-sb .mz-ago { font-style: normal; margin-left: 8px; opacity: .7; white-s
     .sbc.tc.live > .sbc-fvh { margin-top: -34px; margin-bottom: 32px; }
     .sbc.tc.live.fv > .sbc-hot { top: 24px; }
     /* v211/v213: aviso «Crea la tarjeta de un jugador» (desde v213, debajo de los partidos) */
+    /* La noche en corto */
+    .mznc { margin: 14px 0 4px; }
+    .mznc-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+    .mznc-h h2 { margin: 0; font: 400 21px/1 'Bebas Neue', var(--font-display); letter-spacing: .04em; color: #fff; }
+    .mznc-h span { font: 600 12px 'Inter', sans-serif; color: #8B93A3; }
+    .mznc-l { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; height: 256px; padding-bottom: 2px; }
+    .mznc-l::-webkit-scrollbar { display: none; }
+    .mznc-c { flex: none; width: 282px; height: 254px; scroll-snap-align: start; position: relative; overflow: hidden; text-align: left; background: #0E0E11; border: 1px solid #23232A; border-radius: 14px; padding: 12px 14px 12px; color: #F4F7FB; font: 500 13px/1.35 'Inter', sans-serif; cursor: pointer; display: flex; flex-direction: column; gap: 7px; }
+    .mznc-c::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--tc, #F59E1B); }
+    .mznc-c:focus-visible { outline: 2px solid #F59E1B; outline-offset: 2px; }
+    .mznc-c.sk { background: #0B0B0E; cursor: default; }
+    .mznc-m { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; column-gap: 8px; row-gap: 3px; }
+    .mznc-m img { width: 22px; height: 22px; object-fit: contain; }
+    .mznc-m b { font: 800 14px 'Inter', sans-serif; letter-spacing: .01em; }
+    .mznc-m .pt { font: 900 17px 'Inter', sans-serif; font-variant-numeric: tabular-nums; text-align: right; }
+    .mznc-m .pi { color: #6B7280; font-weight: 700; }
+    .mznc-m .pi b { font-weight: 600; color: #8B93A3; }
+    .mznc-tit { font-weight: 700; color: #F4F7FB; }
+    .mznc-fig { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; color: #C9CED8; }
+    .mznc-fig strong { color: #fff; font-weight: 800; }
+    .mznc-tag { font: 800 10.5px 'Inter', sans-serif; padding: 3px 7px; border-radius: 99px; background: rgba(47,184,107,.14); color: #5FD394; border: 1px solid rgba(47,184,107,.4); }
+    .mznc-tag.o { background: rgba(242,201,76,.12); color: #F2C94C; border-color: rgba(242,201,76,.4); }
+    .mznc-otro { color: #8B93A3; }
+    .mznc-dato { margin-top: auto; display: flex; align-items: center; gap: 7px; font-size: 12px; color: #8B93A3; border-top: 1px solid #1C1C22; padding-top: 8px; }
+    .mznc-dato i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #F59E1B; }
+    .mznc-vacio { color: #8B93A3; font: 600 13px 'Inter', sans-serif; padding: 12px 0; }
+    @media (min-width: 1024px) { .mznc-c { width: 300px; } }
     .mztj-add { display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--mz-h-main); margin-top: 12px; padding: 6px 12px; border-radius: var(--mz-r-ctl); background: #0E0E11; border: 1px solid #2A2A30; color: #F4F7FB; text-align: left; font-family: inherit; cursor: pointer; }
     .mztj-add:focus-visible { outline: 2px solid #F59E1B; outline-offset: 2px; }
     .mztj-add .ic { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: linear-gradient(135deg, #E5484D, #F59E1B 40%, #F2C94C 70%, #2FB86B); }
@@ -2905,6 +2932,8 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       </div>
       <!-- v213: acceso a la tarjeta de percentiles, debajo de los partidos (los marcadores quedan arriba, limpios) -->
       <button id="mztj-add" type="button" class="mztj-add" onclick="mzTarjeta()"><span class="ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2 12v2h2v-2H7zm4-4v6h2v-6h-2zm4-4v10h2V7h-2z"/></svg></span><span class="tx"><b>Crea la tarjeta de un jugador</b><small>Sus percentiles, listos para compartir</small></span><span class="go">Crear</span></button>
+      <!-- La noche en corto: cada partido de anoche en dos líneas (datos de la jornada de ESPN) -->
+      <section id="mznc" class="mznc" aria-labelledby="mznc-t"><div class="mznc-h"><h2 id="mznc-t">La noche en corto</h2><span id="mznc-d"></span></div><div class="mznc-l" id="mznc-l"><div class="mznc-c sk"></div><div class="mznc-c sk"></div><div class="mznc-c sk"></div></div></section>
 
       <!-- Atajos: Centro Manzana -->
       <div id="mz-toolbar" class="mz-toolbar">
@@ -3313,7 +3342,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
-      <p class="mzf-ver"><span id="app-ver">v223</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v224</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3545,7 +3574,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v223"></script>
+  <script src="app.js?v=v224"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
