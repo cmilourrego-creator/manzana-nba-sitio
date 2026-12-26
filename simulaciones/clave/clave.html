@@ -1,0 +1,114 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--r:#E5484D;--o:#F59E1B;--y:#F2C94C;--g:#2FB86B;--tc:#0e2240;--ta:#fec524}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#000;color:#F4F7FB;font-family:Inter,sans-serif;width:390px;-webkit-font-smoothing:antialiased}
+.kc{padding:0 0 22px}
+.hero{position:relative;height:262px;overflow:hidden;background:
+ radial-gradient(120% 90% at 85% 10%, rgba(254,197,36,.28) 0%, rgba(254,197,36,0) 45%),
+ linear-gradient(180deg,#132d55 0%,var(--tc) 45%,#000 100%)}
+.hero .wm{position:absolute;right:-70px;top:-30px;width:300px;opacity:.10;filter:grayscale(.2)}
+.hero .ph{position:absolute;right:-18px;bottom:0;width:236px;filter:drop-shadow(0 12px 24px rgba(0,0,0,.6))}
+.hero .tx{position:absolute;left:18px;top:22px;width:200px}
+.hero h1{font:400 50px/0.9 'Bebas Neue';letter-spacing:.01em}
+.hero .sub{margin-top:8px;font-size:13px;color:#C9D2E0;font-weight:600}
+.hero .sub b{display:block;margin-top:4px;color:var(--g);font-weight:700}
+.nx{position:absolute;left:18px;bottom:20px;display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.10);backdrop-filter:blur(6px);box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.nx img{width:30px;height:30px}.nx small{display:block;font-size:11px;color:#9AA4B2;font-weight:600}.nx span{font-size:14px;font-weight:700}
+.bar4{height:3px;background:linear-gradient(90deg,var(--r) 0 25%,var(--o) 25% 50%,var(--y) 50% 75%,var(--g) 75%)}
+.wrap{padding:0 16px}
+.tt{display:flex;align-items:center;gap:8px;margin:20px 0 8px;font:400 22px 'Bebas Neue';letter-spacing:.04em;color:#F4F7FB}
+.tt i{width:8px;height:8px;border-radius:50%;background:var(--y);box-shadow:0 0 10px var(--y)}
+.hl{font-size:25px;line-height:1.15;font-weight:800;letter-spacing:-.02em}
+.hl em{font-style:normal;background:linear-gradient(90deg,var(--y),var(--g));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hs{margin-top:8px;font-size:14px;color:#9AA4B2;line-height:1.4}
+.cd{margin-top:16px;border-radius:20px;padding:16px;background:linear-gradient(180deg,#17171D 0%,#0E0E11 100%);border:1px solid rgba(255,255,255,.07);box-shadow:0 14px 34px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.06)}
+.ch{display:flex;justify-content:space-between;align-items:baseline}.ch b{font-size:15px;font-weight:700}.ch small{font-size:12px;color:#7D8796}
+.chart{display:flex;gap:14px;margin-top:14px}
+.bars{position:relative;flex:1;height:170px;display:flex;align-items:flex-end;gap:5px;padding-bottom:34px}
+.bars .ln{position:absolute;left:0;right:0;border-top:1.5px dashed rgba(244,247,251,.45)}
+.bars .ln span{position:absolute;right:0;top:-17px;font-size:10px;color:#C9D2E0;font-weight:600}
+.b{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.b .v{font-size:11px;font-weight:800;margin-bottom:3px}
+.b .c{width:100%;border-radius:6px 6px 3px 3px;box-shadow:0 0 14px -2px var(--k), inset 0 1px 0 rgba(255,255,255,.35);background:linear-gradient(180deg,var(--k),color-mix(in srgb,var(--k) 55%,#000))}
+.b .o{position:absolute;bottom:-20px;font-size:8.5px;letter-spacing:-.02em;color:#9AA4B2;font-weight:700}
+.b .l{position:absolute;bottom:-30px;width:70%;height:3px;border-radius:2px;background:var(--r)}
+.side{width:104px;border-left:1px solid rgba(255,255,255,.08);padding-left:12px;display:flex;flex-direction:column;justify-content:center;gap:14px}
+.side b{display:block;font:400 30px/1 'Bebas Neue'}.side small{font-size:11px;color:#9AA4B2;line-height:1.25;display:block}
+.lg{margin-top:4px;display:flex;align-items:center;gap:7px;font-size:11.5px;color:#9AA4B2}.lg i{width:16px;height:3px;border-radius:2px;background:var(--r)}
+.st{display:grid;grid-template-columns:repeat(4,1fr);margin-top:12px}
+.st div{text-align:center}.st small{font-size:10.5px;color:#9AA4B2;font-weight:700;letter-spacing:.04em}
+.st b{display:block;font:400 32px/1.05 'Bebas Neue';margin-top:4px}.st span{font-size:12px;font-weight:700}
+.up{color:var(--g)}.dn{color:var(--r)}.eq{color:#9AA4B2}
+.rv{display:flex;gap:14px;align-items:center;margin-top:12px}
+.ring{width:84px;height:84px;border-radius:50%;flex:none;display:grid;place-items:center;background:conic-gradient(var(--y) 0 47%, rgba(255,255,255,.08) 47% 100%);box-shadow:0 0 22px -6px var(--y)}
+.ring div{width:68px;height:68px;border-radius:50%;background:#101014;display:grid;place-items:center;text-align:center}
+.ring b{font:400 30px/1 'Bebas Neue'}.ring small{display:block;font-size:9.5px;color:#9AA4B2;margin-top:-2px}
+.rv h3{font-size:18px;font-weight:800}.rv h3 span{color:var(--y)}.rv p{font-size:12.5px;color:#9AA4B2;margin-top:3px;line-height:1.35}
+.mini{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.mini>div{border-radius:14px;padding:11px 12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06)}
+.mini small{font-size:11px;color:#9AA4B2;font-weight:600}.mini b{display:block;font-size:14px;font-weight:700;margin-top:4px;line-height:1.3}
+.sp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.sp>div{border-radius:16px;padding:13px 14px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.07)}
+.sp>div.on{border-color:rgba(47,184,107,.6);background:linear-gradient(180deg,rgba(47,184,107,.16),rgba(47,184,107,.03));box-shadow:0 0 24px -10px var(--g)}
+.sp h4{font-size:13px;font-weight:700}.sp h4 span{color:#7D8796;font-weight:600}
+.sp .n{display:flex;gap:14px;margin-top:8px}.sp .n b{display:block;font:400 38px/1 'Bebas Neue'}.sp .n b.g{color:#C9D2E0}
+.sp .n small{font-size:11px;color:#9AA4B2}
+.ft{margin-top:12px;font-size:12.5px;color:#9AA4B2;line-height:1.4}.ft b{color:#F4F7FB}
+.src{margin:18px 16px 0;font-size:11px;color:#5E6673}
+</style></head><body><div class="kc">
+<div class="hero">
+ <img class="wm" src="https://a.espncdn.com/i/teamlogos/nba/500/den.png">
+ <img class="ph" src="https://a.espncdn.com/i/headshots/nba/players/full/3112335.png">
+ <div class="tx"><h1>Nikola<br>Jokic</h1><div class="sub">Nuggets · Pívot · #15<b>● Disponible</b></div></div>
+ <div class="nx"><img src="https://a.espncdn.com/i/teamlogos/nba/500/ind.png"><div><small>Próximo partido</small><span>vs Pacers · dom 22:00</span></div></div>
+</div>
+<div class="bar4"></div>
+<div class="wrap">
+ <div class="tt"><i></i>La clave</div>
+ <div class="hl">Cuando Denver gana, Jokic reparte <em>3 asistencias más</em>.</div>
+ <div class="hs">10,3 por partido en las 17 victorias y 7,3 en las 12 derrotas de esta temporada.</div>
+
+ <div class="cd">
+  <div class="ch"><b>Asistencias · últimos 10</b><small>más reciente a la derecha</small></div>
+  <div class="chart"><div class="bars" id="bars"></div>
+   <div class="side"><div><b>6 de 10</b><small>sobre su promedio</small></div><div><b class="dn">3 de 4</b><small>derrotas bajo su promedio</small></div></div></div>
+  <div class="lg"><i></i>Denver perdió <i style="background:none;border-top:1.5px dashed rgba(244,247,251,.6);height:0;margin-left:10px"></i>su promedio: 9,1</div>
+ </div>
+
+ <div class="cd">
+  <div class="ch"><b>Últimos 10 contra la temporada</b><small>cambio</small></div>
+  <div class="st">
+   <div><small>PTS</small><b>21,1</b><span class="dn">−9 %</span></div>
+   <div><small>REB</small><b>8,3</b><span class="dn">−18 %</span></div>
+   <div><small>AST</small><b>9,6</b><span class="up">+5 %</span></div>
+   <div><small>TC %</small><b>53,4</b><span class="eq">igual</span></div>
+  </div>
+ </div>
+
+ <div class="cd">
+  <div class="ch"><b>El rival del domingo</b><small>Indiana Pacers</small></div>
+  <div class="rv"><div class="ring"><div><div><b>16.º</b><small>de 30</small></div></div></div>
+   <div><h3>Defensa <span>media</span></h3><p>Permite 112,7 puntos por partido, el 16.º de la liga.</p></div></div>
+  <div class="mini"><div><small>Contra Indiana este año</small><b>19 pts · 13 reb<br>8 ast · <span class="dn">7 de 20 en tiros</span></b></div>
+   <div><small>Juega en casa</small><b>25,9 pts en Denver<br><span class="eq">21,8 de visita</span></b></div></div>
+ </div>
+
+ <div class="cd">
+  <div class="ch"><b>Jokic por partido</b><small>temporada</small></div>
+  <div class="sp">
+   <div class="on"><h4>Denver gana <span>(17)</span></h4><div class="n"><div><b>10,3</b><small>asist.</small></div><div><b class="g">24,1</b><small>puntos</small></div></div></div>
+   <div><h4>Denver pierde <span>(12)</span></h4><div class="n"><div><b>7,3</b><small>asist.</small></div><div><b class="g">22,0</b><small>puntos</small></div></div></div>
+  </div>
+  <div class="ft">En las derrotas también pierde más balones: <b>4,4</b> por partido, contra <b>3,2</b> cuando ganan.</div>
+ </div>
+</div>
+<div class="src">Datos: ESPN, temporada 2026-27 hasta el 26 de diciembre.</div>
+</div>
+<script>
+const G=[['PHI',11,'L'],['SAC',10,'W'],['GS',7,'L'],['UTA',10,'W'],['POR',6,'W'],['ATL',9,'L'],['LAL',7,'L'],['LAC',12,'W'],['LAL',10,'W'],['GS',14,'W']];
+const avg=9.1,max=16,H=136; const col=v=>v>=avg*1.2?'var(--g)':v>=avg?'var(--y)':v>=avg*0.8?'var(--o)':'var(--r)';
+const el=document.getElementById('bars');
+el.innerHTML=`<div class="ln" style="bottom:${34+avg/max*H}px"></div>`+G.map(([o,v,r])=>`<div class="b" style="--k:${col(v)}"><span class="v">${v}</span><div class="c" style="height:${v/max*H}px"></div><span class="o">${o}</span>${r==='L'?'<span class="l"></span>':''}</div>`).join('');
+</script></body></html>
