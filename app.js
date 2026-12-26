@@ -3097,6 +3097,211 @@
       body.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
     }
     window.bxGoGlosario = bxGoGlosario;
+    // v225: «Jugada a jugada» en el Resumen del box score. Cancha con cada tiro de ESPN en su lugar (x,y) y la pelota
+    // animada. En vivo muestra la última jugada y anima las nuevas que llegan con la actualización de 15 s; se puede
+    // pausar, retroceder y adelantar, y «Ir al vivo» vuelve al momento actual. Partido terminado: repetición desde el inicio.
+    // El nodo vive fuera del innerHTML del box score: cada redibujo lo vuelve a montar sin cortar la animación.
+    const mzJJ = (() => {
+      const ORD = ['1.er', '2.º', '3.er', '4.º'];
+      const PER = (q) => (q <= 4 ? ORD[q - 1] + ' cuarto' : (q === 5 ? 'Prórroga' : `Prórroga ${q - 4}`));
+      const m = (ft) => (ft * 0.3048).toFixed(1).replace('.', ',');
+      const NS = 'http://www.w3.org/2000/svg';
+      const sv = (n, a) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); return e; };
+      let raiz = null, ev = null, P = [], conocidas = 0, terminado = true, vivo = false, turno = 0, filtro = 'todas', vel = 3, i = -1, playing = false, timer = null, lista = [], desde = [470, 250];
+      let homeId = '', awayId = '', T = {};
+      const q = (s) => raiz.querySelector(s);
+      function es(t) {
+        t = String(t || '').replace(/\s+/g, ' ');
+        let r = t.match(/^(.+?) blocks (.+?)'s? (.*)$/);
+        if (r) return { n: r[2], t: `Recibe tapón de ${r[1]}`, tapon: true };
+        r = t.match(/^(.+?) (makes|misses) (.*?)(?: \((.+?) assists\))?$/);
+        if (!r) return { n: t, t: '' };
+        const resto = r[3].toLowerCase(), ft = (resto.match(/(\d+)-foot/) || [])[1];
+        let k = 'tiro';
+        if (/free throw/.test(resto)) { const x = resto.match(/(\d) of (\d)/); k = 'tiro libre' + (x ? ` (${x[1]} de ${x[2]})` : ''); }
+        else if (/three point/.test(resto)) k = 'triple';
+        else if (/alley oop/.test(resto)) k = 'alley-oop';
+        else if (/dunk/.test(resto)) k = 'volcada';
+        else if (/layup|finger roll/.test(resto)) k = 'bandeja';
+        else if (/hook/.test(resto)) k = 'gancho';
+        else if (/tip/.test(resto)) k = 'palmeo';
+        else if (/float/.test(resto)) k = 'flotadora';
+        const dd = ft && +ft >= 4 && !/free throw/.test(resto) ? ` desde ${m(+ft)} m` : '';
+        return { n: r[1], t: `${r[2] === 'makes' ? 'Anota' : 'Falla'} ${k}${dd}${r[4] ? ` · asist. ${r[4]}` : ''}` };
+      }
+      function evento(t) {
+        t = String(t || '').replace(/\s+/g, ' ');
+        let r;
+        if ((r = t.match(/^(.+?) (defensive|offensive) (team )?rebound$/))) return `Rebote ${r[2] === 'defensive' ? 'defensivo' : 'ofensivo'} de ${r[1]}`;
+        if ((r = t.match(/^(.+?) enters the game for (.+)$/))) return `Cambio: entra ${r[1]} por ${r[2]}`;
+        if (/turnover/i.test(t)) { r = t.match(/^(.+?) (?:bad pass|lost ball|out of bounds|traveling|shot clock|back court|offensive|kicked ball|step out|discontinue|double dribble|palming|3-second|turnover)/i); const st = (t.match(/\((.+?) steals\)/) || [])[1]; return `Pérdida${r ? ' de ' + r[1] : ''}${st ? ` · robo de ${st}` : ''}`; }
+        if ((r = t.match(/^(.+?) (?:shooting |personal |offensive |loose ball |transition take |flagrant |away from play )?foul/i))) return `Falta de ${r[1]}`;
+        if (/timeout/i.test(t)) { const tm = Object.values(T).find((x) => x.nm && t.includes(x.nm)); return 'Tiempo muerto' + (tm ? ` de ${tm.ab}` : ''); }
+        if ((r = t.match(/^End of the (\d)\w+ Quarter/i))) return `Fin del ${ORD[+r[1] - 1] || r[1]} cuarto`;
+        if (/^End of Game/i.test(t)) return 'Final del partido';
+        if (/jump ?ball| vs\. /i.test(t)) return 'Salto entre dos';
+        return t;
+      }
+      // jugadas de ESPN -> forma corta (solo tiros llevan punto en la cancha; los libres van a la línea)
+      function prep(p) {
+        const c = p.coordinate || {}; let x = c.x, y = c.y;
+        if (!p.shootingPlay || x == null || x < -100 || y < -100) { x = null; y = null; }
+        return { s: !!p.shootingPlay, q: p.period?.number || 1, t: p.clock?.displayValue || '', tm: String(p.team?.id || ''), x, y, v: p.scoreValue || 0, ok: !!p.scoringPlay, a: p.awayScore, h: p.homeScore, tx: p.text || '', pid: p.participants?.[0]?.athlete?.id || '' };
+      }
+      const punto = (p) => { let x = p.x, y = p.y; if (x == null) { x = 25; y = 19; } return p.tm === homeId ? [y * 10, x * 10] : [940 - y * 10, 500 - x * 10]; };
+      const aro = (p) => (p.tm === homeId ? [52.5, 250] : [887.5, 250]);
+      const clave = (p) => (p.ok && (p.v === 3 || /dunk|alley/i.test(p.tx))) || /blocks/.test(p.tx) || (p.q >= 4 && /^[0-2]:|^\d+\.\d/.test(p.t) && Math.abs(p.h - p.a) <= 6 && p.v > 0);
+      const usar = () => { lista = P.slice(0, conocidas).filter((p) => p.s && (filtro === 'todas' ? true : filtro === 'canastas' ? p.ok : clave(p))); };
+      function crear() {
+        raiz = document.createElement('div'); raiz.className = 'jj'; raiz.id = 'mzjj';
+        raiz.innerHTML = `<div class="jj-h"><span class="jj-tt">Jugada a jugada</span><span class="jj-est"></span></div>
+          <div class="jj-sb"><div class="jj-tm"><img class="jj-la" alt=""><b class="jj-aa"></b><span class="jj-s jj-sa">0</span></div><div class="jj-clk"><b>12:00</b><span>1.er cuarto</span></div><div class="jj-tm h"><span class="jj-s jj-sh">0</span><b class="jj-ah"></b><img class="jj-lh" alt=""></div></div>
+          <div class="jj-run"></div>
+          <svg class="jj-c" viewBox="0 0 940 500" role="img" aria-label="Cancha con los tiros del partido"><rect width="940" height="500" rx="14" fill="#0B0B0E"/><rect x="0" y="170" width="190" height="160" fill="#fff" fill-opacity=".03"/><rect x="750" y="170" width="190" height="160" fill="#fff" fill-opacity=".03"/>
+            <g fill="none" stroke="#34343E" stroke-width="2.2"><rect x="1.5" y="1.5" width="937" height="497" rx="13"/><line x1="470" y1="0" x2="470" y2="500"/><circle cx="470" cy="250" r="60"/><circle cx="470" cy="250" r="20"/><rect x="0" y="170" width="190" height="160"/><circle cx="190" cy="250" r="60"/><path d="M0 30 H140 A237.5 237.5 0 0 1 140 470 H0"/><rect x="750" y="170" width="190" height="160"/><circle cx="750" cy="250" r="60"/><path d="M940 30 H800 A237.5 237.5 0 0 0 800 470 H940"/><line x1="40" y1="220" x2="40" y2="280"/><line x1="900" y1="220" x2="900" y2="280"/></g>
+            <circle cx="52.5" cy="250" r="8" fill="none" stroke="#F59E1B" stroke-width="2.5"/><circle cx="887.5" cy="250" r="8" fill="none" stroke="#F59E1B" stroke-width="2.5"/>
+            <text class="jj-lh-t" x="120" y="40" fill="#3A3A44" font-size="18" font-weight="800"></text><text class="jj-la-t" x="820" y="40" fill="#3A3A44" font-size="18" font-weight="800" text-anchor="end"></text>
+            <g class="jj-mk"></g><g class="jj-fx"></g><g class="jj-ball" style="display:none"><circle r="10" fill="#F59E1B"/><path d="M-10 0 H10 M0 -10 V10" stroke="#7A3E00" stroke-width="1.4"/><path d="M-7 -7 Q0 0 -7 7 M7 -7 Q0 0 7 7" fill="none" stroke="#7A3E00" stroke-width="1.2"/></g></svg>
+          <div class="jj-ah-l"></div>
+          <div class="jj-cap"><img class="jj-ci" alt=""><div class="t"><b class="jj-cn"></b><span class="jj-ct"></span></div><span class="jj-cp" hidden></span></div>
+          <div class="jj-bar"><div class="tr"></div><div class="fi"></div></div>
+          <div class="jj-ctl"><button type="button" class="jj-b jj-at" aria-label="Jugada anterior">⏮</button><button type="button" class="jj-b jj-pl" aria-label="Reproducir">▶</button><button type="button" class="jj-b jj-ad" aria-label="Jugada siguiente">⏭</button>
+            <div class="jj-seg jj-vel"><button type="button" data-v="1">1x</button><button type="button" data-v="3" class="on">3x</button><button type="button" data-v="8">8x</button></div>
+            <div class="jj-seg jj-fl"><button type="button" data-f="todas" class="on">Todas</button><button type="button" data-f="canastas">Canastas</button><button type="button" data-f="clave">Clave</button></div></div>
+          <div class="jj-nota">Ubicación oficial de cada tiro (ESPN). Los jugadores no se muestran.</div>`;
+        q('.jj-pl').onclick = () => (playing || vivo ? pausa() : play());
+        q('.jj-at').onclick = () => salto(i - 1);
+        q('.jj-ad').onclick = () => salto(i + 1);
+        q('.jj-vel').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; vel = +b.dataset.v; [...q('.jj-vel').children].forEach((x) => x.classList.toggle('on', x === b)); };
+        q('.jj-fl').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; filtro = b.dataset.f; [...q('.jj-fl').children].forEach((x) => x.classList.toggle('on', x === b)); const p = lista[i]; usar(); marcasBarra(); const k = p ? lista.findIndex((x) => P.indexOf(x) >= P.indexOf(p)) : -1; i = k < 0 ? lista.length - 1 : k; redibujar(i); ir(i); };
+        q('.jj-bar').onclick = (e) => { const r = q('.jj-bar').getBoundingClientRect(); salto(Math.round((e.clientX - r.left) / r.width * lista.length) - 1); };
+        q('.jj-est').onclick = (e) => { if (e.target.closest('.ir')) irVivo(); };
+      }
+      function marcasBarra() {
+        const bar = q('.jj-bar'); [...bar.querySelectorAll('.qk')].forEach((x) => x.remove());
+        let qq = 0; lista.forEach((p, k) => { if (p.q !== qq) { qq = p.q; const s = document.createElement('span'); s.className = 'qk'; s.style.left = (k / Math.max(1, lista.length) * 100) + '%'; s.textContent = p.q <= 4 ? 'C' + p.q : 'P'; bar.appendChild(s); } });
+      }
+      function marca(p, edad) {
+        if (p.x == null) return null;
+        const [x, y] = punto(p);
+        if (p.ok) return sv('circle', { cx: x, cy: y, r: 7, fill: T[p.tm]?.col || '#F4F7FB', stroke: '#000', 'stroke-width': 1.5, opacity: edad });
+        const g = sv('g', { opacity: edad * 0.8, stroke: '#7A808E', 'stroke-width': 2.4, 'stroke-linecap': 'round' });
+        g.appendChild(sv('line', { x1: x - 5, y1: y - 5, x2: x + 5, y2: y + 5 })); g.appendChild(sv('line', { x1: x + 5, y1: y - 5, x2: x - 5, y2: y + 5 }));
+        return g;
+      }
+      function redibujar(hasta) {
+        const g = q('.jj-mk'); g.innerHTML = '';
+        const qa = hasta >= 0 && lista[hasta] ? lista[hasta].q : 1;
+        for (let k = 0; k <= hasta; k++) { const e = marca(lista[k], lista[k].q === qa ? 1 : 0.28); if (e) g.appendChild(e); }
+      }
+      function racha(hasta) {
+        let tm = null, a = 0;
+        for (let k = 0; k <= hasta; k++) { const p = lista[k]; if (!p.ok || !p.v) continue; if (p.tm === tm) a += p.v; else { tm = p.tm; a = p.v; } }
+        return a >= 7 && T[tm] ? `Parcial ${a}-0 de ${T[tm].ab}` : '';
+      }
+      function marcador(p) {
+        const up = (el, v) => { if (el.textContent != v) { el.textContent = v; el.classList.add('sube'); setTimeout(() => el.classList.remove('sube'), 600); } };
+        up(q('.jj-sa'), p.a); up(q('.jj-sh'), p.h);
+        q('.jj-clk b').textContent = p.t; q('.jj-clk span').textContent = PER(p.q);
+      }
+      function leyenda(p) {
+        const e = es(p.tx);
+        q('.jj-cn').textContent = e.n; q('.jj-ct').textContent = e.t;
+        const im = q('.jj-ci'); if (p.pid) im.src = `https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${encodeURIComponent(p.pid)}.png&w=96&h=70`; else im.removeAttribute('src');
+        const pt = q('.jj-cp'); pt.hidden = false;
+        if (p.ok && p.v) { pt.className = 'jj-cp'; pt.style.color = T[p.tm]?.col || ''; pt.textContent = '+' + p.v; } else { pt.className = 'jj-cp f'; pt.style.color = ''; pt.textContent = e.tapon ? 'Tapón' : 'Falla'; }
+      }
+      function ahora() {
+        const a = q('.jj-ah-l'); const ult = P[conocidas - 1];
+        a.innerHTML = vivo && ult && !ult.s ? `<b>Ahora</b><span>${bxEsc(evento(ult.tx))} · ${bxEsc(ult.t)}</span>` : '';
+      }
+      function estado() {
+        q('.jj-est').innerHTML = vivo ? '<span class="vivo">EN VIVO</span>' : terminado ? '<span class="rev">FINAL · REPETICIÓN</span>' : '<button type="button" class="ir">● Ir al vivo</button>';
+        ahora(); botonPlay();
+      }
+      function botonPlay() { const on = playing || vivo, b = q('.jj-pl'); b.textContent = on ? '❚❚' : '▶'; b.setAttribute('aria-label', on ? 'Pausa' : 'Reproducir'); }
+      function animar(p, dur, fin) {
+        const b = q('.jj-ball'); b.style.display = '';
+        const [x1, y1] = punto(p), [ax, ay] = aro(p), t1 = dur * 0.45, t2 = dur * 0.4, t0 = performance.now(), [x0, y0] = desde;
+        const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const paso = (now) => {
+          const t = now - t0;
+          if (reduce || t >= t1 + t2) { b.setAttribute('transform', `translate(${ax},${ay}) scale(.8)`); efecto(p, ax, ay); desde = p.ok ? [ax, ay] : [ax + (p.tm === homeId ? 60 : -60), ay]; fin(); return; }
+          let x, y, s = 1;
+          if (t < t1) { const k = t / t1, e = k * (2 - k); x = x0 + (x1 - x0) * e; y = y0 + (y1 - y0) * e; }
+          else { const k = (t - t1) / t2; x = x1 + (ax - x1) * k; y = y1 + (ay - y1) * k - Math.sin(Math.PI * k) * 60; s = 1 + Math.sin(Math.PI * k) * 0.5; }
+          b.setAttribute('transform', `translate(${x},${y}) scale(${s})`);
+          requestAnimationFrame(paso);
+        };
+        requestAnimationFrame(paso);
+      }
+      function efecto(p, x, y) {
+        const c = sv('circle', { cx: x, cy: y, r: 10, fill: 'none', stroke: p.ok ? (T[p.tm]?.col || '#F4F7FB') : '#7A808E', 'stroke-width': 4 });
+        q('.jj-fx').appendChild(c); const t0 = performance.now();
+        const f = (now) => { const k = Math.min(1, (now - t0) / 500); c.setAttribute('r', 10 + k * (p.ok && p.v === 3 ? 46 : 28)); c.setAttribute('opacity', 1 - k); if (k < 1) requestAnimationFrame(f); else c.remove(); };
+        requestAnimationFrame(f);
+      }
+      function ir(k) {
+        i = k; const p = lista[i]; if (!p) return;
+        marcador(p); leyenda(p); q('.jj-bar .fi').style.width = ((i + 1) / lista.length * 100) + '%'; q('.jj-run').textContent = racha(i);
+      }
+      function siguiente() {
+        if (!playing) return;
+        if (!raiz.isConnected || document.hidden) { playing = false; botonPlay(); return; }   // modal cerrado u otra pestaña: se detiene
+        if (i >= lista.length - 1) { if (!terminado) vivo = true; playing = false; estado(); return; }
+        const p = lista[i + 1], tok = ++turno;
+        leyenda(p);
+        animar(p, vivo ? 1500 : 1500 / vel, () => { if (tok !== turno || !playing) { q('.jj-ball').style.display = 'none'; return; } ir(i + 1); redibujar(i); timer = setTimeout(siguiente, vivo ? 500 : 700 / vel); });
+      }
+      function play() { playing = true; botonPlay(); siguiente(); }
+      function pausa() { playing = false; turno++; clearTimeout(timer); vivo = false; q('.jj-ball').style.display = 'none'; estado(); }
+      function salto(k) { pausa(); desde = [470, 250]; k = Math.max(0, Math.min(lista.length - 1, k)); ir(k); redibujar(k); }
+      function irVivo() { turno++; clearTimeout(timer); usar(); marcasBarra(); const k = lista.length - 1; desde = [470, 250]; ir(k - 1); redibujar(k - 1); vivo = true; estado(); play(); }
+      function limpiar() {
+        playing = false; turno++; clearTimeout(timer); vivo = false; i = -1; desde = [470, 250];
+        q('.jj-ball').style.display = 'none'; q('.jj-mk').innerHTML = ''; q('.jj-sa').textContent = '0'; q('.jj-sh').textContent = '0';
+        q('.jj-clk b').textContent = '12:00'; q('.jj-clk span').textContent = PER(1); q('.jj-run').textContent = ''; q('.jj-bar .fi').style.width = '0';
+        q('.jj-cn').textContent = 'Toca ▶ para ver el partido'; q('.jj-ct').textContent = 'Cada tiro aparece donde se lanzó, en orden.'; q('.jj-ci').removeAttribute('src'); q('.jj-cp').hidden = true;
+      }
+      function equipos(c) {
+        T = {};
+        const lum = (h) => { const n = parseInt(String(h || '').replace('#', '').slice(0, 6), 16); return isNaN(n) ? 0 : (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
+        const dist = (a, b) => { const p = (h) => { const n = parseInt(String(h).replace('#', ''), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }; const x = p(a), y = p(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
+        [c.away, c.home].forEach((x) => {
+          const id = String(x.team?.id || ''), ab = x.team?.abbreviation || '', tm = mzTeam(ab);
+          const pal = tm && CX_COL[tm[0]] ? CX_COL[tm[0]] : ['#' + String(x.team?.color || 'F4F7FB').replace('#', '')];
+          const col = lum(pal[0]) < 0.25 ? (pal[1] && lum(pal[1]) >= 0.25 ? pal[1] : '#F4F7FB') : pal[0];
+          T[id] = { ab, nm: x.team?.shortDisplayName || x.team?.name || '', col, logo: tm ? mzLgUrl(tm[3], 80) : '' };
+        });
+        awayId = String(c.away.team?.id || ''); homeId = String(c.home.team?.id || '');
+        if (T[awayId] && T[homeId] && dist(T[awayId].col, T[homeId].col) < 90) T[awayId].col = '#F4F7FB';
+        q('.jj-la').src = T[awayId]?.logo || ''; q('.jj-lh').src = T[homeId]?.logo || '';
+        q('.jj-aa').textContent = T[awayId]?.ab || ''; q('.jj-ah').textContent = T[homeId]?.ab || '';
+        q('.jj-lh-t').textContent = 'Ataca ' + (T[homeId]?.ab || ''); q('.jj-la-t').textContent = 'Ataca ' + (T[awayId]?.ab || '');
+      }
+      // Lo llama renderBoxscoreView (Resumen) después de pintar: monta el nodo en su lugar y le pasa las jugadas
+      function montar(c) {
+        const slot = document.getElementById('mzjj-slot'); if (!slot || !c || !(c.plays || []).length) return;
+        if (!raiz) crear();
+        slot.replaceWith(raiz);
+        const enVivo = !c.fin && boxscoreIsLive;
+        const nuevo = ev !== c.id;
+        const plays = (c.plays || []).map(prep);
+        if (nuevo) {
+          ev = c.id; P = plays; filtro = 'todas'; [...q('.jj-fl').children].forEach((x) => x.classList.toggle('on', x.dataset.f === 'todas'));
+          equipos(c); limpiar(); terminado = !enVivo; conocidas = P.length; usar(); marcasBarra();
+          if (enVivo && lista.length) { vivo = true; const k = lista.length - 1; ir(k - 1); redibujar(k - 1); estado(); play(); }
+          else estado();
+          return;
+        }
+        // misma jugada abierta: llegaron jugadas nuevas en la actualización
+        const antes = lista.length; P = plays; conocidas = P.length; terminado = !enVivo; usar(); marcasBarra();
+        if (terminado) { if (vivo) { vivo = false; } estado(); return; }
+        if (vivo) { ahora(); if (lista.length > antes && !playing) play(); }
+        if (!playing && vivo === false && i >= 0) { ir(Math.min(i, lista.length - 1)); }
+      }
+      return { montar, slot: '<div id="mzjj-slot" class="jj-slot"></div>' };
+    })();
     function renderBoxscoreView() {
       const body = document.getElementById('boxscore-modal-body');
       const c = boxscoreCache;
@@ -3181,7 +3386,8 @@
       const view = `<div class="bx-vs"><button type="button" class="${boxscoreTable ? '' : 'on'}" onclick="setBoxscoreTable(false)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/></svg>Tarjetas</button><button type="button" class="${boxscoreTable ? 'on' : ''}" onclick="setBoxscoreTable(true)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h18M3 12h18M3 17h18"/></svg>Tabla</button></div>`;
       const tcx = tcOf(team.abbr, team.color);
       if (boxscoreTeamIdx === 3) {
-        body.innerHTML = `<div class="bx" style="--tcx:#101010;--tcx2:#101010"><div class="bx-head">${scoreHtml}<div class="bx-ctl"><div class="bx-tabs t4">${tabsAll}</div></div></div>${bxRenderResumen(c)}</div>`;
+        body.innerHTML = `<div class="bx" style="--tcx:#101010;--tcx2:#101010"><div class="bx-head">${scoreHtml}<div class="bx-ctl"><div class="bx-tabs t4">${tabsAll}</div></div></div>${mzJJ.slot}${bxRenderResumen(c)}</div>`;
+        try { mzJJ.montar(c); } catch (e) { /* la jugada a jugada no debe romper el resumen */ }
         body.scrollTop = prev;
         return;
       }
