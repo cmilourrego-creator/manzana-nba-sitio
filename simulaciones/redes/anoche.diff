@@ -1,0 +1,84 @@
+diff --git a/app.js b/app.js
+index 5d0ed8c..eb3b614 100644
+--- a/app.js
++++ b/app.js
+@@ -1120,6 +1120,31 @@
+         : `<tr class="mzvs"><td class="font-bold text-white">vs ${op}</td><td class="text-slate-400">0</td><td colspan="10" class="text-slate-500">Primer partido contra ${op} esta temporada</td></tr>`;
+       tb.insertAdjacentHTML('beforeend', html);
+     }
++    const MZ_NIV = [[80, '#2FB86B', 'élite'], [60, '#F2C94C', 'bueno'], [40, '#F59E1B', 'medio'], [0, '#E5484D', 'bajo']];
++    function mzAnocheHtml(jug) {
++      if (!jug.length) return '';
++      const g = jug.slice().sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))[0];
++      const ny = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
++      const hoyNY = ny(Date.now()), ayerNY = ny(Date.now() - 864e5), dNY = g.timestamp ? ny(g.timestamp) : '';
++      const titulo = dNY && (dNY === ayerNY || dNY === hoyNY) ? 'Anoche' : 'Último partido';
++      const fecha = g.timestamp ? new Date(g.timestamp).toLocaleDateString('es-CL', { timeZone: 'America/New_York', weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '').replace(',', '') : (g.date || '');
++      const rm = String(g.result || '').match(/^([WL])\s*(\d+)\s*-\s*(\d+)/);
++      const gano = rm && rm[1] === 'W', a = rm ? (gano ? Math.max(+rm[2], +rm[3]) : Math.min(+rm[2], +rm[3])) : 0, b = rm ? (gano ? Math.min(+rm[2], +rm[3]) : Math.max(+rm[2], +rm[3])) : 0;
++      const res = rm ? `<em class="${gano ? 'g' : 'p'}">${gano ? 'Ganó' : 'Perdió'} ${a}-${b}</em>` : '';
++      const pct = (get, v) => { const vs = jug.map(get).map(Number).filter((x) => !isNaN(x)); if (vs.length < 8) return null;
++        return { p: Math.round(((vs.filter((x) => x < v).length + vs.filter((x) => x === v).length / 2) / vs.length) * 100), max: v > 0 && v >= Math.max(...vs) }; };
++      const n = (v) => Math.round(Number(v) || 0);
++      const cel = [['PTS', (x) => x.pts], ['REB', (x) => x.reb], ['AST', (x) => x.ast]].map(([lb, get]) => {
++        const v = n(get(g)), pc = pct(get, v), nv = pc ? MZ_NIV.find(([m]) => pc.p >= m) : null, lit = nv ? 4 - MZ_NIV.indexOf(nv) : 0;
++        return `<div class="mzan-k"><b style="${nv ? `color:${nv[1]}` : ''}">${v}</b><span>${lb}</span><div class="mzan-pb">${[0, 1, 2, 3].map((k) => `<u${k < lit ? ` style="background:${MZ_NIV[3 - k][1]}"` : ''}></u>`).join('')}</div>`
++          + `<small>${!pc ? '' : pc.max ? 'su mejor del año' : `Percentil ${Math.max(1, Math.min(99, pc.p))}`}</small></div>`;
++      }).join('');
++      const pm = g.plusMinus == null ? '—' : (g.plusMinus > 0 ? '+' : '') + g.plusMinus;
++      const linea = [['MIN', n(g.min)], ['TC', g.fga != null ? `${g.fgm}-${g.fga}` : '—'], ['3P', `${n(g.tpm)}-${n(g.tpa)}`], ['TL', `${n(g.ftm)}-${n(g.fta)}`], ['+/-', pm]].map(([k, v]) => `<span><small>${k}</small>${bxEsc(v)}</span>`).join('');
++      return `<div class="sec mzan"><div class="lb"><b>${titulo}</b><small>${bxEsc(g.opp || '')} · ${bxEsc(fecha)}</small></div>`
++        + `<div class="mzan-r">${res}<button type="button" class="mzan-img" onclick="document.getElementById('hl-open-btn')?.click()">Imagen para redes</button></div>`
++        + `<div class="mzan-c">${cel}</div><div class="mzan-l">${linea}</div><p class="mzan-n">Percentil frente a sus propios partidos del año</p></div>`;
++    }
+     async function mzCtxRender() {
+       const box = document.getElementById('mzctx');
+       if (!box) return;
+@@ -1140,10 +1165,12 @@
+           <div class="mzm"><div class="n"><b>${f(a5)}</b><span>últimos ${l5.length}</span></div><div class="n t"><b>${f(aT)}</b><span>temporada</span></div><span class="tr ${tr[0]}">${tr[1]}</span></div>
+           <div class="mzbars" aria-hidden="true">${bars}</div><div class="mzbars-lg"><span>más antiguo</span><b>■ últimos ${l5.length}</b><span>último</span></div></div>`;
+       }
++      // «Anoche»: su último partido, cada número con el color de dónde cae entre sus partidos de la temporada
++      const anHtml = mzAnocheHtml(jug);
+       // Mientras llegan los datos, el espacio queda reservado (sk) para que la página no salte; a los 8 s se suelta
+       const paint = (defHtml, listo) => {
+         if (tok !== mzCtxTok) return;
+-        const html = minHtml + (defHtml || '');
++        const html = anHtml + minHtml + (defHtml || '');
+         const espera = !listo && Date.now() - mzCtxT0 < 8000;
+         box.classList.toggle('sk', espera);
+         if (!html && !espera) { box.hidden = true; box.innerHTML = ''; return; }
+diff --git a/index.html b/index.html
+index 1f0f7d6..5ebae12 100644
+--- a/index.html
++++ b/index.html
+@@ -2416,9 +2416,26 @@ small.mz-sb .mz-ago { font-style: normal; margin-left: 8px; opacity: .7; white-s
+     .mzctx .lb small { flex: none; font-size: 11.5px; font-weight: 600; color: #A7B0C0; text-align: right; }
+     .mzctx .lb b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; }
+     .mzctx .cu { margin: -4px 0 8px; font-size: 11.5px; color: #A7B0C0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+-    .mzctx.sk { min-height: 506px; }
+-    @media (max-width: 379px) { .mzctx.sk { min-height: 520px; } }
+-    @media (min-width: 1024px) and (max-width: 1279px) { .mzctx.sk { min-height: 492px; } }
++    .mzctx.sk { min-height: 752px; }   /* v222: +246 del bloque «Anoche» */
++    /* «Anoche»: último partido del jugador en la ficha */
++    .mzan-r { display: flex; align-items: center; gap: 8px; margin: -2px 0 10px; }
++    .mzan-r em { font-style: normal; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 99px; }
++    .mzan-r em.g { background: rgba(47,184,107,.15); color: #4ADE80; } .mzan-r em.p { background: rgba(229,72,77,.15); color: #FF8A8E; }
++    .mzan-img { margin-left: auto; font-size: 12px; font-weight: 800; padding: 5px 11px; border-radius: 99px; background: #1C1C22; color: #F4F7FB; border: 1px solid #2A2A33; cursor: pointer; }
++    .mzan-img:focus-visible { outline: 2px solid #F59E1B; outline-offset: 2px; }
++    .mzan-c { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
++    .mzan-c .mzan-k { min-width: 0; background: #0A0A0C; border: 1px solid #1E1E24; border-radius: 12px; padding: 9px 10px 8px; }
++    .mzan-c b { display: block; font-size: 28px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
++    .mzan-c .mzan-k > span { display: block; font-size: 11px; font-weight: 800; letter-spacing: .06em; color: #A7B0C0; margin-top: 3px; }
++    .mzan-c .mzan-pb { display: flex; gap: 3px; margin-top: 7px; } .mzan-c .mzan-pb u { flex: 1; height: 4px; border-radius: 2px; background: #24242B; }
++    .mzan-c small { display: block; font-size: 10.5px; color: #A7B0C0; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 13px; }
++    .mzan-l { display: flex; margin-top: 10px; }
++    .mzan-l span { flex: 1; text-align: center; font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
++    .mzan-l span + span { border-left: 1px solid #1E1E24; }
++    .mzan-l small { display: block; font-size: 10px; font-weight: 700; letter-spacing: .08em; color: #6B7280; }
++    .mzan-n { margin: 8px 0 0; font-size: 10.5px; color: #6B7280; }
++    @media (max-width: 379px) { .mzctx.sk { min-height: 781px; } }
++    @media (min-width: 1024px) and (max-width: 1279px) { .mzctx.sk { min-height: 738px; } }
+     /* v217: la fila «Revisados recientemente» tiene desde el inicio el alto de sus fichas con foto (antes crecía 4-10 px al cargar y empujaba la página) */
+     #recent-players-container { min-height: 34px; }
+     /* v217: quien llega por un enlace de jugador (?j=) ve desde el primer momento el orden y los espacios de la ficha
