@@ -9,7 +9,7 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "run_worker_first": ["/", "/api/push/*", "/api/votos/*", "/api/og/*", "/og/p/*"]
+    "run_worker_first": ["/", "/api/push/*", "/api/votos/*", "/api/og/*", "/og/p/*", "/api/sinel.json"]
   },
   // Chequeo de avisos cada 5 min (worker/cron.js): lesiones nuevas y partidos que empiezan pronto
   "triggers": { "crons": ["*/5 * * * *"] },
