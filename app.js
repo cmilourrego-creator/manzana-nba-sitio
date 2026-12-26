@@ -8140,6 +8140,66 @@
         document.getElementById('mz-upd-x').onclick = () => d.remove();
       } catch (e) { location.reload(); }
     }
+    // v223: cinta de marcadores de hoy. Usa la jornada guardada (se pinta al instante) y la renueva de ESPN;
+    // con partidos en vivo se actualiza cada 60 s. Tocar un partido abre su ficha; tocar la cinta la detiene 5 s.
+    const mzCinta = (() => {
+      let ult = '', timer = null, quietaT = null;
+      const pista = () => document.getElementById('mzc-pista');
+      const ymdNY = () => { const d = new Date(Date.now() - 4 * 3600e3).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }); return d.replace(/-/g, ''); };
+      function item(ev) {
+        const c = ev.competitions?.[0] || {}, cs = c.competitors || [];
+        const aw = cs.find((x) => x.homeAway === 'away'), hm = cs.find((x) => x.homeAway === 'home');
+        if (!aw || !hm) return '';
+        const st = ev.status?.type || {}, est = st.state;
+        const fav = (() => { try { const f = mzFavGet().map((t) => String(t.ab || '').toUpperCase()); return f.includes(aw.team?.abbreviation) || f.includes(hm.team?.abbreviation); } catch (e) { return false; } })();
+        const lg = (t) => `<img src="https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/${bxEsc(String(t.team?.abbreviation || '').toLowerCase())}.png&w=40&h=40" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`;
+        const ab = (t) => `<span class="ab">${bxEsc(t.team?.abbreviation || '')}</span>`;
+        let medio;
+        if (est === 'pre') {
+          const h = new Date(ev.date).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+          medio = `<span class="es hora">${bxEsc(h)}</span>`;
+        } else {
+          const a = +aw.score || 0, b = +hm.score || 0, fin = est === 'post';
+          medio = `<span class="pt${fin && a < b ? ' pierde' : ''}">${a}</span><span class="es${fin ? '' : ' vivo'}">${fin ? 'Final' : bxEsc(mzStatusEs(st.shortDetail) || 'En vivo')}</span><span class="pt${fin && b < a ? ' pierde' : ''}">${b}</span>`;
+        }
+        const hint = JSON.stringify([aw.team?.abbreviation, hm.team?.abbreviation, est]).replace(/"/g, '&quot;');
+        return `<button type="button" class="mzc-it${fav ? ' fv' : ''}" onclick="mzCinta.abrir('${bxEsc(ev.id)}', ${hint})" aria-label="${bxEsc((aw.team?.displayName || '') + ' contra ' + (hm.team?.displayName || ''))}">${lg(aw)}${ab(aw)}${medio}${ab(hm)}${lg(hm)}</button>`;
+      }
+      function pintar(data) {
+        const p = pista(); if (!p || !data) return;
+        const evs = (data.events || []).slice().sort((x, y) => { const o = { in: 0, pre: 1, post: 2 }; return (o[x.status?.type?.state] ?? 3) - (o[y.status?.type?.state] ?? 3) || new Date(x.date) - new Date(y.date); });
+        const html = evs.map(item).filter(Boolean).join('<span class="mzc-sep"></span>');
+        const firma = html; if (firma === ult) return; ult = firma;
+        if (!html) { p.className = 'mzc-pista'; p.innerHTML = '<span class="mzc-vacio">Hoy no hay partidos NBA</span>'; return; }
+        p.className = 'mzc-pista'; p.style.removeProperty('--dur');
+        p.innerHTML = html;
+        const vp = p.parentElement;
+        if (p.scrollWidth > vp.clientWidth + 8 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          const w = p.scrollWidth;
+          p.innerHTML = html + '<span class="mzc-sep"></span>' + html.replace(/<button /g, '<button tabindex="-1" aria-hidden="true" ');
+          p.style.setProperty('--dur', Math.round(w / 38) + 's'); p.classList.add('anda');
+        }
+        clearTimeout(timer);
+        if (evs.some((e) => e.status?.type?.state === 'in')) timer = setTimeout(cargar, 60000);
+        else if (evs.some((e) => e.status?.type?.state === 'pre')) timer = setTimeout(cargar, 5 * 60000);
+      }
+      async function cargar() {
+        try {
+          const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${ymdNY()}`, { cache: 'no-store' });
+          if (r.ok) pintar(await r.json());
+        } catch (e) { /* sin red: queda lo último */ }
+      }
+      function iniciar() {
+        try { const c = JSON.parse(localStorage.getItem('mz_sb_c') || 'null'); if (c && c.ymd === ymdNY() && c.data) pintar(c.data); } catch (e) { /* sin copia */ }
+        cargar();
+        const caja = document.getElementById('mzcinta');
+        if (caja) caja.addEventListener('touchstart', () => { caja.classList.add('quieta'); clearTimeout(quietaT); quietaT = setTimeout(() => caja.classList.remove('quieta'), 5000); }, { passive: true });
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) cargar(); });
+      }
+      return { iniciar, abrir: (id, hint) => { try { openGameBoxscoreModal(id, false, hint); } catch (e) { /* nada */ } } };
+    })();
+    window.mzCinta = mzCinta;
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => mzCinta.iniciar()); else mzCinta.iniciar();
     // PWA: registrar el service worker (si falla, la web funciona igual)
     window.addEventListener('load', () => {
       try {
