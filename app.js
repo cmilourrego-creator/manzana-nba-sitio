@@ -1120,6 +1120,31 @@
         : `<tr class="mzvs"><td class="font-bold text-white">vs ${op}</td><td class="text-slate-400">0</td><td colspan="10" class="text-slate-500">Primer partido contra ${op} esta temporada</td></tr>`;
       tb.insertAdjacentHTML('beforeend', html);
     }
+    const MZ_NIV = [[80, '#2FB86B', 'élite'], [60, '#F2C94C', 'bueno'], [40, '#F59E1B', 'medio'], [0, '#E5484D', 'bajo']];
+    function mzAnocheHtml(jug) {
+      if (!jug.length) return '';
+      const g = jug.slice().sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))[0];
+      const ny = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+      const hoyNY = ny(Date.now()), ayerNY = ny(Date.now() - 864e5), dNY = g.timestamp ? ny(g.timestamp) : '';
+      const titulo = dNY && (dNY === ayerNY || dNY === hoyNY) ? 'Anoche' : 'Último partido';
+      const fecha = g.timestamp ? new Date(g.timestamp).toLocaleDateString('es-CL', { timeZone: 'America/New_York', weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '').replace(',', '') : (g.date || '');
+      const rm = String(g.result || '').match(/^([WL])\s*(\d+)\s*-\s*(\d+)/);
+      const gano = rm && rm[1] === 'W', a = rm ? (gano ? Math.max(+rm[2], +rm[3]) : Math.min(+rm[2], +rm[3])) : 0, b = rm ? (gano ? Math.min(+rm[2], +rm[3]) : Math.max(+rm[2], +rm[3])) : 0;
+      const res = rm ? `<em class="${gano ? 'g' : 'p'}">${gano ? 'Ganó' : 'Perdió'} ${a}-${b}</em>` : '';
+      const pct = (get, v) => { const vs = jug.map(get).map(Number).filter((x) => !isNaN(x)); if (vs.length < 8) return null;
+        return { p: Math.round(((vs.filter((x) => x < v).length + vs.filter((x) => x === v).length / 2) / vs.length) * 100), max: v > 0 && v >= Math.max(...vs) }; };
+      const n = (v) => Math.round(Number(v) || 0);
+      const cel = [['PTS', (x) => x.pts], ['REB', (x) => x.reb], ['AST', (x) => x.ast]].map(([lb, get]) => {
+        const v = n(get(g)), pc = pct(get, v), nv = pc ? MZ_NIV.find(([m]) => pc.p >= m) : null, lit = nv ? 4 - MZ_NIV.indexOf(nv) : 0;
+        return `<div class="mzan-k"><b style="${nv ? `color:${nv[1]}` : ''}">${v}</b><span>${lb}</span><div class="mzan-pb">${[0, 1, 2, 3].map((k) => `<u${k < lit ? ` style="background:${MZ_NIV[3 - k][1]}"` : ''}></u>`).join('')}</div>`
+          + `<small>${!pc ? '' : pc.max ? 'su mejor del año' : `Percentil ${Math.max(1, Math.min(99, pc.p))}`}</small></div>`;
+      }).join('');
+      const pm = g.plusMinus == null ? '—' : (g.plusMinus > 0 ? '+' : '') + g.plusMinus;
+      const linea = [['MIN', n(g.min)], ['TC', g.fga != null ? `${g.fgm}-${g.fga}` : '—'], ['3P', `${n(g.tpm)}-${n(g.tpa)}`], ['TL', `${n(g.ftm)}-${n(g.fta)}`], ['+/-', pm]].map(([k, v]) => `<span><small>${k}</small>${bxEsc(v)}</span>`).join('');
+      return `<div class="sec mzan"><div class="lb"><b>${titulo}</b><small>${bxEsc(g.opp || '')} · ${bxEsc(fecha)}</small></div>`
+        + `<div class="mzan-r">${res}<button type="button" class="mzan-img" onclick="document.getElementById('hl-open-btn')?.click()">Imagen para redes</button></div>`
+        + `<div class="mzan-c">${cel}</div><div class="mzan-l">${linea}</div><p class="mzan-n">Percentil frente a sus propios partidos del año</p></div>`;
+    }
     async function mzCtxRender() {
       const box = document.getElementById('mzctx');
       if (!box) return;
@@ -1140,10 +1165,12 @@
           <div class="mzm"><div class="n"><b>${f(a5)}</b><span>últimos ${l5.length}</span></div><div class="n t"><b>${f(aT)}</b><span>temporada</span></div><span class="tr ${tr[0]}">${tr[1]}</span></div>
           <div class="mzbars" aria-hidden="true">${bars}</div><div class="mzbars-lg"><span>más antiguo</span><b>■ últimos ${l5.length}</b><span>último</span></div></div>`;
       }
+      // «Anoche»: su último partido, cada número con el color de dónde cae entre sus partidos de la temporada
+      const anHtml = mzAnocheHtml(jug);
       // Mientras llegan los datos, el espacio queda reservado (sk) para que la página no salte; a los 8 s se suelta
       const paint = (defHtml, listo) => {
         if (tok !== mzCtxTok) return;
-        const html = minHtml + (defHtml || '');
+        const html = anHtml + minHtml + (defHtml || '');
         const espera = !listo && Date.now() - mzCtxT0 < 8000;
         box.classList.toggle('sk', espera);
         if (!html && !espera) { box.hidden = true; box.innerHTML = ''; return; }
@@ -5062,6 +5089,58 @@
         return `<div class="hl-dato hl-extra"><small>TAMBIÉN DESTACÓ</small><div class="hl-ex-cols">${ex.map(([k, lab]) =>
           `<div class="hl-ex"><b>${num(g[k])}</b><span>${lab}</span></div>`).join('')}</div></div>`;
       }
+      // v222 «Foto grande»: foto grande (la de ESPN o una propia) y la tarjeta Manzana con el partido;
+      // cada número va con el color de dónde cae ese partido entre los suyos de la temporada
+      let hlEstilo = 'foto', hlFoto = null, hlFotoCubre = false;
+      const HL_NIV = [[80, '#2FB86B'], [60, '#F2C94C'], [40, '#F59E1B'], [0, '#E5484D']];
+      function hlPct(games, get, v) {
+        const vs = games.map(get).map(Number).filter((x) => !isNaN(x)); if (vs.length < 8) return null;
+        const menos = vs.filter((x) => x < v).length, igual = vs.filter((x) => x === v).length;
+        return { p: Math.round(((menos + igual / 2) / vs.length) * 100), max: v >= Math.max(...vs) && v > 0 };
+      }
+      function hlFechaNY(g) {
+        if (!g.timestamp) return g.date || '';
+        try { return new Date(g.timestamp).toLocaleDateString('es-CL', { timeZone: 'America/New_York', weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '').replace(',', ''); } catch (e) { return g.date || ''; }
+      }
+      function hlEquipo() {
+        const ab = (String(currentCardData.teamLogo || '').match(/\/(\w+)\.png/) || [])[1] || '';
+        const tm = MZ_TEAMS.find((t) => t[3] === ab.toLowerCase());
+        return { tm, col: (tm && CX_COL[tm[0]]) || ['#F59E1B'], ab: tm ? (tm[2].split(' ').find((x) => x.length === 3) || tm[2].split(' ')[0]) : ab.toUpperCase() };
+      }
+      function pintarFoto(cap, games, g, keys, titulo) {
+        const eq = hlEquipo();
+        const rm = String(g.result || '').match(/^([WL])\s*(\d+)\s*-\s*(\d+)/);
+        const gano = rm && rm[1] === 'W', a = rm ? (gano ? Math.max(+rm[2], +rm[3]) : Math.min(+rm[2], +rm[3])) : '', b = rm ? (gano ? Math.min(+rm[2], +rm[3]) : Math.max(+rm[2], +rm[3])) : '';
+        const rival = String(g.opp || '').replace(/^(vs|@)\s*/, ''), enCasa = !/^@/.test(String(g.opp || ''));
+        const marc = rm ? `${esc(eq.ab)} ${a} – ${b} ${esc(rival)}` : esc(g.result || '');
+        const stats = keys.map((k) => {
+          const c = HL[k]; const v = num(c.get(g)); const pc = hlPct(games, c.get, v);
+          const nv = pc ? HL_NIV.find(([m]) => pc.p >= m) : null, lit = nv ? 4 - HL_NIV.indexOf(nv) : 0;
+          const col = pc && pc.p >= 50 ? nv[1] : '#F4F7FB';   // bajo su nivel: número blanco y sin texto
+          const txt = !pc ? '' : pc.max ? 'Su mejor marca de la temporada' : pc.p >= 50 ? `Mejor que el ${pc.p} % de sus partidos` : '';
+          return `<div class="v2-s"><b style="color:${col}">${v}</b><div class="lb">${c.label}</div>${pc ? `<div class="v2-pb">${[0, 1, 2, 3].map((i) => `<i${i < lit ? ` style="background:${HL_NIV[3 - i][1]}"` : ''}></i>`).join('')}</div><small style="color:${col}">${txt || '&nbsp;'}</small>` : ''}</div>`;
+        }).join('');
+        const pm = g.plusMinus == null ? '—' : (g.plusMinus > 0 ? '+' : '') + g.plusMinus;
+        const mini = [['MIN', num(g.min)], ['TC', g.fga != null ? `${g.fgm}-${g.fga}` : '—'], ['3P', `${num(g.tpm)}-${num(g.tpa)}`], ['TL', `${num(g.ftm)}-${num(g.fta)}`], ['+/-', pm]]
+          .map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('');
+        const logo = logoSvg().replace(/width="\d+"/, 'width="78"').replace(/height="\d+"/, 'height="78"');
+        const src = hlFoto || String(currentCardData.headshot || '').replace(/w=\d+&h=\d+/, 'w=1040&h=760');
+        const tl = currentCardData.teamLogo || '';
+        cap.className = 'v2';
+        cap.style.setProperty('--tc', eq.col[0]);
+        cap.innerHTML = `<div class="v2-glow"></div>${tl ? `<img class="v2-wm" crossorigin="anonymous" src="${esc(tl)}" alt="">` : ''}
+          <div class="v2-bar"><i style="background:#E5484D"></i><i style="background:#F59E1B"></i><i style="background:#F2C94C"></i><i style="background:#2FB86B"></i></div>
+          <img class="v2-foto${hlFoto && hlFotoCubre ? ' cubre' : ''}" crossorigin="anonymous" src="${esc(src)}" alt=""><div class="v2-fade"></div>
+          <div class="v2-brand">${logo}<div><b>MANZANA NBA</b><span>ESTADÍSTICAS · LESIONES</span></div></div>
+          <div class="v2-tag">${esc(titulo)}</div>
+          <div class="v2-card"><div class="v2-top"><div class="v2-nm"><small>${esc(currentCardData.firstName || '')}</small><b>${esc(currentCardData.lastName || '')}</b></div>${tl ? `<img class="v2-lg" crossorigin="anonymous" src="${esc(tl)}" alt="">` : ''}</div>
+            <div class="v2-res">${rm ? `<em class="${gano ? 'g' : 'p'}">${gano ? 'GANÓ' : 'PERDIÓ'}</em>` : ''}<b>${marc}</b><span>· ${enCasa ? 'en casa' : 'de visita'} · ${esc(hlFechaNY(g))}</span></div>
+            <div class="v2-st">${stats}</div><div class="v2-mini">${mini}</div></div>
+          <div class="v2-ft"><span>manzanabasket.com</span><span>@manzanaNBA</span></div>`;
+        const nm = cap.querySelector('.v2-nm b');
+        const ajusta = () => { let sz = 82; nm.style.fontSize = sz + 'px'; while (nm.scrollWidth > nm.clientWidth && sz > 50) { sz -= 4; nm.style.fontSize = sz + 'px'; } };
+        ajusta(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajusta);
+      }
       function render() {
         const cap = $('hl-capture');
         const games = currentCardData.recentGames || [];
@@ -5073,6 +5152,8 @@
         const g = games[Number($('hl-game').value) || 0];
         const keys = [$('hl-s1').value, $('hl-s2').value, $('hl-s3').value];
         const title = ($('hl-title').value || '').trim().toUpperCase() || autoTitle(g);
+        if (hlEstilo === 'foto') { pintarFoto(cap, games, g, keys, title); cap.style.display = ''; fit(); return true; }
+        cap.className = '';
         const first = esc(currentCardData.firstName || ''), last = esc(currentCardData.lastName || '');
         const lastSize = last.length > 13 ? 92 : last.length > 10 ? 108 : 128;
         const rm = String(g.result || '').match(/^([WL])\s*(\d+)\s*-\s*(\d+)(.*)$/);
@@ -5129,6 +5210,15 @@
       }
       function close() { modal.classList.remove('hl-open'); modal.setAttribute('aria-hidden', 'true'); }
 
+      $('hl-estilo').addEventListener('click', (e) => {
+        const bt = e.target.closest('button'); if (!bt) return;
+        hlEstilo = bt.dataset.e; [...$('hl-estilo').children].forEach((x) => x.classList.toggle('on', x === bt));
+        $('hl-foto-row').hidden = hlEstilo !== 'foto'; $('hl-dato-row').hidden = hlEstilo === 'foto'; render();
+      });
+      $('hl-foto').addEventListener('change', (e) => {
+        const f = e.target.files && e.target.files[0]; if (!f) return;
+        const r = new FileReader(); r.onload = () => { hlFoto = r.result; hlFotoCubre = !/png/i.test(f.type); render(); }; r.readAsDataURL(f);
+      });
       $('hl-open-btn').addEventListener('click', open);
       $('hl-close').addEventListener('click', close);
       $('hl-close2').addEventListener('click', close);
