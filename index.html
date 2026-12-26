@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v222">
+  <link rel="preload" as="script" href="app.js?v=v223">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -2459,6 +2459,30 @@ small.mz-sb .mz-ago { font-style: normal; margin-left: 8px; opacity: .7; white-s
     .mzctx .lb small { flex: none; font-size: 11.5px; font-weight: 600; color: #A7B0C0; text-align: right; }
     .mzctx .lb b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; }
     .mzctx .cu { margin: -4px 0 8px; font-size: 11.5px; color: #A7B0C0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* v223: cinta de marcadores de hoy */
+    .mzcinta { position: relative; height: 42px; background: #000; border-bottom: 1px solid #1B1B1B; overflow: hidden; }
+    .mzcinta::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; z-index: 2; background: linear-gradient(90deg, #E5484D 0 25%, #F59E1B 25% 50%, #F2C94C 50% 75%, #2FB86B 75%); }
+    .mzc-vp { height: 100%; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent); }
+    .mzc-pista { display: flex; align-items: center; height: 100%; width: max-content; padding-top: 2px; }
+    .mzc-pista.anda { animation: mzc-anda var(--dur, 60s) linear infinite; }
+    .mzcinta:hover .mzc-pista, .mzcinta:focus-within .mzc-pista, .mzcinta.quieta .mzc-pista { animation-play-state: paused; }
+    @keyframes mzc-anda { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+    .mzc-it { flex: none; display: flex; align-items: center; gap: 7px; height: 30px; margin: 0 4px; padding: 0 11px; border-radius: 9px; background: transparent; border: 1px solid transparent; color: #F4F7FB; font: 700 13px/1 'Inter', system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
+    .mzc-it:hover { background: #0E0E11; border-color: #23232A; }
+    .mzc-it:focus-visible { outline: 2px solid #F59E1B; outline-offset: -2px; }
+    .mzc-it.fv { border-color: rgba(245,158,27,.45); }
+    .mzc-it img { width: 20px; height: 20px; object-fit: contain; }
+    .mzc-it .ab { font-weight: 800; letter-spacing: .02em; }
+    .mzc-it .pt { font-variant-numeric: tabular-nums; font-weight: 900; }
+    .mzc-it .pt.pierde { color: #8B93A3; font-weight: 700; }
+    .mzc-it .es { font-size: 10.5px; font-weight: 800; letter-spacing: .08em; color: #8B93A3; text-transform: uppercase; }
+    .mzc-it .es.vivo { color: #FF6B70; display: flex; align-items: center; gap: 5px; letter-spacing: .02em; }
+    .mzc-it .es.vivo::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #E5484D; box-shadow: 0 0 0 3px rgba(229,72,77,.2); }
+    .mzc-it .es.hora { color: #F2C94C; letter-spacing: .02em; font-size: 12px; }
+    .mzc-sep { flex: none; width: 1px; height: 18px; background: #23232A; }
+    .mzc-sk { flex: none; width: 150px; height: 18px; margin: 0 12px; border-radius: 6px; background: #121216; }
+    .mzc-vacio { padding: 0 16px; font: 600 12.5px 'Inter', sans-serif; color: #8B93A3; }
+    @media (prefers-reduced-motion: reduce) { .mzc-vp { overflow-x: auto; scrollbar-width: none; } .mzc-pista.anda { animation: none; } }
     .mzctx.sk { min-height: 752px; }   /* v222: +246 del bloque «Anoche» */
     /* «Anoche»: último partido del jugador en la ficha */
     .mzan-r { display: flex; align-items: center; gap: 8px; margin: -2px 0 10px; }
@@ -2483,7 +2507,7 @@ small.mz-sb .mz-ago { font-style: normal; margin-left: 8px; opacity: .7; white-s
     #recent-players-container { min-height: 34px; }
     /* v217: quien llega por un enlace de jugador (?j=) ve desde el primer momento el orden y los espacios de la ficha
        (antes alcanzaba a ver la bienvenida y la página saltaba entera). La clase la pone el script del inicio y la quita mzPlayerFirst. */
-    body.mz-link > header { order: -2; }
+    body.mz-link > header, body.mz-link > .mzcinta { order: -2; }   /* v223: la cinta va pegada al encabezado */
     body.mz-link > main { order: -1; }
     body.mz-link #mzctx[hidden] { display: block; }
     body.mz-link #card-sk[hidden] { display: flex; }
@@ -2772,6 +2796,8 @@ select option { background: #0A0A0A; color: #F3F3F3; }
 
     </div>
   </header>
+  <!-- v223: cinta de marcadores de hoy (avanza sola; se detiene al tocarla) -->
+  <div id="mzcinta" class="mzcinta" role="region" aria-label="Marcadores de hoy"><div class="mzc-vp"><div class="mzc-pista" id="mzc-pista"><span class="mzc-sk"></span><span class="mzc-sk"></span><span class="mzc-sk"></span><span class="mzc-sk"></span></div></div></div>
 
   <button id="to-top" type="button" aria-label="Volver arriba">&#8593;</button>
 
@@ -3287,7 +3313,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
-      <p class="mzf-ver"><span id="app-ver">v222</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v223</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3519,7 +3545,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v222"></script>
+  <script src="app.js?v=v223"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
