@@ -1,4 +1,4 @@
-name: Sin él (Lesiones)
+name: Sin él (Lesiones) y defensa por posición
 
 on:
   schedule:
@@ -21,5 +21,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Calcular y subir «Sin él»
+      - name: Calcular y subir «Sin él» y la defensa por posición
         run: node bot/sin-el.mjs

@@ -1,7 +1,9 @@
 // «Sin él»: cómo le va a cada equipo con y sin cada jugador en la temporada (mismo período para récord y tiros).
+// Con los mismos boxscores calcula también la «defensa por posición» (defpos.json): lo que cada equipo permite cada 48 minutos
+// a bases/escoltas (G), aleros (F) y pívots (C), con su puesto de 30. Se sube a /api/defpos.json (tarjeta del jugador).
 // Baja de ESPN todos los partidos terminados de la temporada regular, calcula y sube el resultado (~50 KB) a
 // manzanabasket.com/api/sinel.json (worker/sinel.js, KV AVISOS). La página lo usa en Lesiones.
-// Uso: node bot/sin-el.mjs [--carpeta <dir>]   (con --carpeta solo guarda sinel.json, sin subir; para probar)
+// Uso: node bot/sin-el.mjs [--carpeta <dir>]   (con --carpeta solo guarda sinel.json y defpos.json, sin subir; para probar)
 // Necesita ENVIO_TOKEN para subir. Sin dependencias.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -36,8 +38,10 @@ await Promise.all([...Array(6)].map(async () => { while (cola.length) { const id
   juegos.push({ id, fecha: c.date, eq: c.competitors.map((t) => ({ ab: t.team.abbreviation, ha: t.homeAway, pts: +t.score, gano: !!t.winner })),
     jug: s.boxscore.players.map((t) => { const st = t.statistics?.[0] || {}, k = st.keys || [];
       const iF = k.indexOf('fieldGoalsMade-fieldGoalsAttempted'), iP = k.indexOf('points'), iM = k.indexOf('minutes');
+      const iR = k.indexOf('rebounds'), iA = k.indexOf('assists'), i3 = k.indexOf('threePointFieldGoalsMade-threePointFieldGoalsAttempted'), iS = k.indexOf('steals'), iB = k.indexOf('blocks');
       return { ab: t.team.abbreviation, a: (st.athletes || []).map((a) => { const v = a.stats || [];
-        return { id: a.athlete.id, n: a.athlete.displayName, jugo: !a.didNotPlay && v.length > 0 && +v[iM] > 0, fga: +String(v[iF] || '0-0').split('-')[1] || 0, pts: +v[iP] || 0 }; }) }; }) });
+        return { id: a.athlete.id, n: a.athlete.displayName, jugo: !a.didNotPlay && v.length > 0 && +v[iM] > 0, fga: +String(v[iF] || '0-0').split('-')[1] || 0, pts: +v[iP] || 0,
+          pos: a.athlete.position?.abbreviation || '', min: +v[iM] || 0, reb: +v[iR] || 0, ast: +v[iA] || 0, tp: +String(v[i3] || '0-0').split('-')[0] || 0, stl: +v[iS] || 0, blk: +v[iB] || 0 }; }) }; }) });
 } }));
 if (fallos > ids.length * 0.03) throw new Error(`Faltan ${fallos} de ${ids.length} boxscores: no se sube nada`);
 juegos.sort((a, b) => a.fecha.localeCompare(b.fecha));
@@ -74,9 +78,34 @@ const res = { generado: new Date().toISOString(), desde: fechaEU(juegos[0].fecha
 const txt = JSON.stringify(res);
 console.log(`${juegos.length} partidos · ${Object.keys(out).length} jugadores · ${txt.length} bytes`);
 if (Object.keys(out).length < 20) throw new Error('Muy pocos jugadores: algo raro en ESPN, no se sube nada');
-if (CARPETA) { fs.mkdirSync(CARPETA, { recursive: true }); fs.writeFileSync(path.join(CARPETA, 'sinel.json'), txt); process.exit(0); }
+// 5) Defensa por posición: lo que permite cada equipo a cada posición rival (G/F/C) cada 48 minutos; puesto 1 = el que menos permite
+const K = ['pts', 'reb', 'ast', 'tp', 'stl', 'blk'], acc = {};
+for (const g of juegos) {
+  if (g.jug.length !== 2) continue;
+  g.jug.forEach((t, i) => { const def = g.jug[1 - i].ab;
+    for (const p of t.a) { const pos = String(p.pos || '')[0]; if (!p.jugo || !pos || !'GFC'.includes(pos)) continue;
+      const o = ((acc[def] ||= {})[pos] ||= { min: 0, ...Object.fromEntries(K.map((k) => [k, 0])) });
+      o.min += p.min; K.forEach((k) => (o[k] += p[k])); } });
+}
+const dp = { generado: res.generado, partidos: juegos.length, equipos: {}, liga: {} };
+for (const pos of 'GFC') for (const k of K) {
+  const eqs = Object.keys(acc).filter((t) => acc[t][pos] && acc[t][pos].min > 0);
+  const arr = eqs.map((t) => [t, (acc[t][pos][k] / acc[t][pos].min) * 48]).sort((a, b) => a[1] - b[1]);
+  const tot = eqs.reduce((s2, t) => [s2[0] + acc[t][pos][k], s2[1] + acc[t][pos].min], [0, 0]);
+  if (tot[1]) (dp.liga[pos] ||= {})[k] = +((tot[0] / tot[1]) * 48).toFixed(1);
+  arr.forEach(([t, v], i) => { ((dp.equipos[t] ||= {})[pos] ||= {})[k] = [+v.toFixed(1), i + 1]; });
+}
+const dpTxt = JSON.stringify(dp);
+console.log(`defensa por posición: ${Object.keys(dp.equipos).length} equipos · ${dpTxt.length} bytes`);
+if (Object.keys(dp.equipos).length < 28) throw new Error('Defensa por posición: faltan equipos, no se sube');
+
+if (CARPETA) { fs.mkdirSync(CARPETA, { recursive: true }); fs.writeFileSync(path.join(CARPETA, 'sinel.json'), txt); fs.writeFileSync(path.join(CARPETA, 'defpos.json'), dpTxt); process.exit(0); }
 if (!process.env.ENVIO_TOKEN) throw new Error('Falta ENVIO_TOKEN');
-const r = await fetch(`${SITIO}/api/sinel.json`, { method: 'PUT', headers: { Authorization: `Bearer ${process.env.ENVIO_TOKEN}`, 'Content-Type': 'application/json' }, body: txt, signal: AbortSignal.timeout(20000) });
-const j = await r.json().catch(() => ({}));
-if (!r.ok || !j.ok) throw new Error(`No se pudo subir (HTTP ${r.status} ${j.error || ''})`);
-console.log('Subido');
+const subir = async (archivo, cuerpo) => {
+  const r = await fetch(`${SITIO}/api/${archivo}`, { method: 'PUT', headers: { Authorization: `Bearer ${process.env.ENVIO_TOKEN}`, 'Content-Type': 'application/json' }, body: cuerpo, signal: AbortSignal.timeout(20000) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.ok) throw new Error(`No se pudo subir ${archivo} (HTTP ${r.status} ${j.error || ''})`);
+  console.log('Subido', archivo);
+};
+await subir('sinel.json', txt);
+await subir('defpos.json', dpTxt);

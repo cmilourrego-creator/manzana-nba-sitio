@@ -1179,11 +1179,19 @@
       const op = bxEsc(ng.op), tm = mzTeam(ng.op), nom = bxEsc(tm ? bxShort(tm[1]) : ng.op);
       const POS = { G: 'bases y escoltas', F: 'aleros', C: 'pívots' }[grp];
       const t = dp && grp && dp.equipos[ng.op] && dp.equipos[ng.op][grp];
-      let ring = '';
+      let ring = '', tiles = '';
       if (t && t.pts) {
-        const r = t.pts[1], nv = r <= 8 ? ['r', 'dura'] : r <= 15 ? ['o', 'exigente'] : r <= 23 ? ['y', 'media'] : ['g', 'permisiva'];
+        const nvl = (r) => (r <= 8 ? ['r', 'dura'] : r <= 15 ? ['o', 'exigente'] : r <= 23 ? ['y', 'media'] : ['g', 'permisiva']);
+        const r = t.pts[1], nv = nvl(r), lgP = dp.liga && dp.liga[grp];
         ring = `<div class="mzk-rg"><div class="ring ${nv[0]}" style="--p:${Math.round((r / 30) * 100)}%"><div><b>${r}.º</b><small>de 30</small></div></div>
-          <div><h4>Defensa <span class="${nv[0]}">${nv[1]}</span></h4><p>Permite ${mzKf(t.pts[0])} puntos cada 48 minutos a los ${POS}: ${r}.º de 30 (1.º = el que menos permite).</p></div></div>`;
+          <div><h4>Defensa <span class="${nv[0]}">${nv[1]}</span> a los ${POS}</h4><p>Les permite ${mzKf(t.pts[0])} puntos cada 48 minutos${lgP && lgP.pts ? ` (liga ${mzKf(lgP.pts)})` : ''}.</p></div></div>`;
+        // v230: el resto de «Cómo defiende» va aquí mismo (antes era otra sección más abajo)
+        tiles = [['reb', 'rebotes'], ['ast', 'asist.'], ['tp', 'triples'], ['stl', 'robos'], ['blk', 'tapones']].filter(([k]) => t[k]).map(([k, nm]) =>
+          `<div><b>${mzKf(t[k][0])}</b><span>${nm}</span><em class="${nvl(t[k][1])[0]}">${t[k][1]}.º</em></div>`).join('');
+        if (tiles) {
+          const al = dp.generado ? new Date(dp.generado).toLocaleDateString('es-CL', { timeZone: 'America/Santiago', day: 'numeric', month: 'short' }).replace('.', '') : '';
+          tiles = `<div class="mzk-dg">${tiles}</div><p class="mzk-dn">Puesto de 30 (1.º = el que menos permite): rojo, le cuesta más; verde, más fácil.${al ? ` Datos al ${bxEsc(al)}.` : ''}</p>`;
+        }
       }
       const vs = jug.filter((g) => propOppAbbr(g) === ng.op);
       let vsTx;
@@ -1194,7 +1202,7 @@
       const H = jug.filter((g) => g.isHome === true), A = jug.filter((g) => g.isHome === false);
       const ca = H.length >= 3 && A.length >= 3
         ? `<div><small>Juega ${ng.home ? 'en casa' : 'de visita'}</small><b>${mzKf(mzKavg(ng.home ? H : A, 'pts'))} pts ${ng.home ? 'en casa' : 'de visita'}<br><span class="mu">${mzKf(mzKavg(ng.home ? A : H, 'pts'))} ${ng.home ? 'de visita' : 'en casa'}</span></b></div>` : '';
-      return `<div class="lb"><b>El rival: ${ng.home ? 'vs' : '@'} ${nom}</b><small>${bxEsc(mzCuando(ng.date))}</small></div>${ring}
+      return `<div class="lb"><b>El rival: ${ng.home ? 'vs' : '@'} ${nom}</b><small>${bxEsc(mzCuando(ng.date))}</small></div>${ring}${tiles}
         <div class="mzk-mi"><div><small>Contra ${tm ? `${MZ_K_SING.has(bxShort(tm[1])) ? 'el' : 'los'} ${nom}` : op} este año${vs.length > 1 ? ` (${vs.length})` : ''}</small><b>${vsTx}</b></div>${ca}</div>`;
     }
     function mzClaveHtml(jug, id) {
@@ -1290,7 +1298,7 @@
       // Mientras llegan los datos, el espacio queda reservado (sk) para que la página no salte; a los 8 s se suelta
       const paint = (defHtml, listo) => {
         if (tok !== mzCtxTok) return;
-        const html = kHtml + anHtml + minHtml + (defHtml || '');
+        const html = kHtml + anHtml + minHtml + (kHtml ? '' : (defHtml || ''));   // v230: con «La clave», la defensa del rival va en su cuadro
         const espera = !listo && Date.now() - mzCtxT0 < 8000;
         box.classList.toggle('sk', espera);
         if (!html && !espera) { box.hidden = true; box.innerHTML = ''; return; }
