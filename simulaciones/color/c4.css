@@ -1,0 +1,10 @@
+/* Propuesta: la marca con los 4 colores de la manzana (el naranja deja de mandar solo) */
+.mz-wordmark span { background: linear-gradient(90deg, #E5484D 0%, #F59E1B 38%, #F2C94C 66%, #2FB86B 100%) !important; -webkit-background-clip: text !important; background-clip: text !important; }
+#app-dl-btn { position: relative; overflow: hidden; background: #15151A !important; color: #F4F7FB !important; box-shadow: none !important; border: 1px solid #2A2A33 !important; }
+#app-dl-btn::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, #E5484D 0 25%, #F59E1B 25% 50%, #F2C94C 50% 75%, #2FB86B 75%); }
+#app-dl-btn:hover { background: #1C1C22 !important; }
+#mz-quick button:nth-child(1) svg { color: #E5484D !important; }
+#mz-quick button:nth-child(2) svg { color: #F59E1B !important; }
+#mz-quick button:nth-child(3) svg { color: #F2C94C !important; }
+#mz-quick button:nth-child(4) svg { color: #2FB86B !important; }
+.mzfav-add { background: #0E0E11 !important; border: 1px solid #23232A !important; }

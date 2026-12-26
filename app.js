@@ -8200,6 +8200,82 @@
     })();
     window.mzCinta = mzCinta;
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => mzCinta.iniciar()); else mzCinta.iniciar();
+    // La noche en corto: los partidos de anoche (fecha de Nueva York de ayer) resumidos con la jornada de ESPN.
+    // Una sola descarga (la jornada), copia en el teléfono para pintarse al instante. Tocar una tarjeta abre el partido.
+    const mzNoche = (() => {
+      const SING = new Set(['Heat', 'Magic', 'Jazz', 'Thunder']);
+      const art = (n) => (SING.has(n) ? 'el ' : 'los ') + n, Art = (n) => (SING.has(n) ? 'El ' : 'Los ') + n;
+      const al = (n) => (SING.has(n) ? 'al ' : 'a los ') + n;
+      const vb = (n, pl, sg) => (SING.has(n) ? sg : pl);
+      const ayerNY = () => { const d = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' })); d.setDate(d.getDate() - 1); return d; };
+      const ymd = (d) => '' + d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2);
+      const ES = { PTS: 'pts', REB: 'reb', AST: 'ast', STL: 'rob', BLK: 'tap' };
+      function linea(dv) {   // "22 PTS, 14 REB, 14 AST, 3 STL" -> partes en español + cuántas de dos dígitos
+        const ps = String(dv || '').split(',').map((x) => x.trim().match(/^(\d+)\s+(\w+)$/)).filter(Boolean);
+        return { txt: ps.map((m) => `${m[1]} ${ES[m[2]] || m[2].toLowerCase()}`).join(' · '), dobles: ps.filter((m) => +m[1] >= 10).length, pts: +((ps.find((m) => m[2] === 'PTS') || [])[1] || 0) };
+      }
+      const lider = (c, k) => (c.leaders || []).find((l) => l.name === k)?.leaders?.[0];
+      function tarjeta(ev) {
+        const c = ev.competitions?.[0] || {}, cs = c.competitors || [];
+        if (ev.status?.type?.state !== 'post' || cs.length !== 2) return '';
+        const g = cs.find((x) => x.winner) || cs.slice().sort((x, y) => y.score - x.score)[0], p = cs.find((x) => x !== g);
+        const G = g.team?.shortDisplayName || g.team?.name || '', P = p.team?.shortDisplayName || p.team?.name || '';
+        const a = +g.score, b = +p.score, dif = a - b, ls = (x) => (x.linescores || []).map((l) => +l.value || 0);
+        const lg = ls(g), lp = ls(p), prorroga = lg.length > 4, visita = g.homeAway === 'away';
+        let tit;
+        if (dif >= 20) tit = `${Art(G)} ${vb(G, 'arrasaron', 'arrasó')} ${a}-${b} ${al(P)}`;
+        else if (dif <= 3) tit = `${Art(G)} le ${vb(G, 'ganaron', 'ganó')} ${a}-${b} ${al(P)}`;
+        else tit = `${Art(G)} ${vb(G, 'vencieron', 'venció')} ${a}-${b} ${al(P)}`;
+        tit += (visita ? ' de visita' : '') + (prorroga ? ' en prórroga' : '') + (dif <= 3 && !prorroga ? ', en un final cerrado' : '') + '.';
+        // figura del ganador (la mejor línea de ESPN) y, si es otro, su goleador con 25+
+        const rg = lider(g, 'rating'), pg = lider(g, 'points'), rp = lider(p, 'rating'), pp = lider(p, 'points');
+        let fig = '';
+        if (rg) {
+          const l = linea(rg.displayValue), tag = l.dobles >= 3 ? '<span class="mznc-tag">Triple-doble</span>' : l.pts >= 40 ? '<span class="mznc-tag o">40+</span>' : l.dobles === 2 ? '<span class="mznc-tag o">Doble-doble</span>' : '';
+          fig = `<div class="mznc-fig"><strong>${bxEsc(rg.athlete?.shortName || '')}</strong><span>${bxEsc(l.txt)}</span>${tag}</div>`;
+          if (pg && pg.athlete?.id !== rg.athlete?.id && +pg.value >= 25) fig += `<div class="mznc-fig"><strong>${bxEsc(pg.athlete?.shortName || '')}</strong><span>${bxEsc(pg.displayValue)} pts</span></div>`;
+        }
+        const op = (pp && +pp.value >= 20 ? pp : rp);
+        const otro = op ? `<div class="mznc-otro">Por ${bxEsc(art(P))}: ${bxEsc(op.athlete?.shortName || '')} ${bxEsc(op === pp ? op.displayValue + ' pts' : linea(op.displayValue).txt)}</div>` : '';
+        // el dato: remontada al descanso o el cuarto que lo definió
+        let dato = '';
+        if (lg.length >= 4 && lp.length >= 4) {
+          const mt = lg[0] + lg[1] - (lp[0] + lp[1]);
+          if (mt < 0) dato = `${vb(G, 'Remontaron: perdían', 'Remontó: perdía')} por ${-mt} al descanso`;
+          else { let best = 0, q = -1; for (let i = 0; i < 4; i++) { const d = lg[i] - lp[i]; if (d > best) { best = d; q = i; } } if (q >= 0) dato = `${vb(G, 'Ganaron', 'Ganó')} el ${['1.er', '2.º', '3.er', '4.º'][q]} cuarto ${lg[q]}-${lp[q]}`; }
+        }
+        const logo = (x) => `<img src="https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/${bxEsc(String(x.team?.abbreviation || '').toLowerCase())}.png&w=44&h=44" alt="" loading="lazy">`;
+        const fila = (x, gana) => `${logo(x)}<span class="${gana ? '' : 'pi'}"><b>${bxEsc(x.team?.abbreviation || '')}</b></span><span class="pt${gana ? '' : ' pi'}">${x.score}</span>`;
+        const oscuro = (h) => { const n = parseInt(String(h || '').replace('#', ''), 16); return isNaN(n) || ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) < 45; };
+        const col = '#' + String(oscuro(g.team?.color) ? (oscuro(g.team?.alternateColor) ? 'F59E1B' : g.team.alternateColor) : g.team.color).replace('#', '');
+        const hint = JSON.stringify([cs.find((x) => x.homeAway === 'away')?.team?.abbreviation, cs.find((x) => x.homeAway === 'home')?.team?.abbreviation, 'post']).replace(/"/g, '&quot;');
+        const aw = cs.find((x) => x.homeAway === 'away'), hm = cs.find((x) => x.homeAway === 'home');
+        return `<button type="button" class="mznc-c" style="--tc:${bxEsc(col)}" onclick="try{openGameBoxscoreModal('${bxEsc(ev.id)}',false,${hint})}catch(e){}" aria-label="${bxEsc(tit)}">
+          <div class="mznc-m">${fila(aw, aw === g)}${fila(hm, hm === g)}</div>
+          <div class="mznc-tit">${bxEsc(tit)}</div>${fig}${otro}${dato ? `<div class="mznc-dato"><i></i>${bxEsc(dato)}</div>` : ''}</button>`;
+      }
+      function pintar(data, d) {
+        const l = document.getElementById('mznc-l'); if (!l) return;
+        document.getElementById('mznc-d').textContent = d.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'short' }).replace('.', '');
+        const evs = (data?.events || []).slice().sort((x, y) => new Date(x.date) - new Date(y.date));
+        const html = evs.map(tarjeta).join('');
+        l.innerHTML = html || '<div class="mznc-vacio">Anoche no hubo partidos NBA.</div>';
+      }
+      async function iniciar() {
+        const d = ayerNY(), k = ymd(d);
+        try { const c = JSON.parse(localStorage.getItem('mz_noche') || 'null'); if (c && c.k === k) { pintar(c.data, d); return; } } catch (e) { /* sin copia */ }
+        try {
+          const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${k}`);
+          if (!r.ok) return; const data = await r.json(); pintar(data, d);
+          if ((data.events || []).every((e) => e.status?.type?.state === 'post')) {
+            const min = { events: (data.events || []).map((e) => ({ id: e.id, date: e.date, status: { type: { state: e.status?.type?.state } }, competitions: [{ competitors: (e.competitions?.[0]?.competitors || []).map((x) => ({ homeAway: x.homeAway, winner: x.winner, score: x.score, linescores: x.linescores, leaders: x.leaders, team: { abbreviation: x.team?.abbreviation, shortDisplayName: x.team?.shortDisplayName, name: x.team?.name, color: x.team?.color, alternateColor: x.team?.alternateColor } })) }] })) };
+            try { localStorage.setItem('mz_noche', JSON.stringify({ k, data: min })); } catch (e) { /* sin espacio */ }
+          }
+        } catch (e) { /* sin red: quedan los esqueletos */ }
+      }
+      return { iniciar };
+    })();
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => mzNoche.iniciar()); else mzNoche.iniciar();
     // PWA: registrar el service worker (si falla, la web funciona igual)
     window.addEventListener('load', () => {
       try {
