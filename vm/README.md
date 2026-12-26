@@ -113,7 +113,7 @@ Volver atrás:
 cd ~/bot && cp -p "$(ls -t filtro_raros.py.antes-v11-* | head -1)" filtro_raros.py && sudo systemctl restart nbabot && sleep 10 && systemctl is-active nbabot
 ```
 
-## 2026-12-26 · Filtro de avisos raros, etapa 2: retener hasta 15 min — PREPARADO (falta ponerlo en la VM)
+## 2026-12-26 · Filtro de avisos raros, etapa 2: retener hasta 15 min — aplicado el 2026-12-26 22:53 UTC (VM), respaldos `main.py.antes-retener-20261226-2253` y `filtro_raros.py.antes-v12-20261226-2253`
 - `parche_retener.py` cambia `~/bot/main.py` (marca `# RETENER_RAROS v1`). Necesita la etapa 1 puesta.
 - Un reporte **nuevo de un solo mensaje** que se ve raro no sale al canal al tiro: te llega al chat privado (suena) con
   «✅ Publicar ya» y «🗑 No publicar». Si no tocas nada, a los 15 min se traduce de nuevo y se publica solo (nunca se pierde).
