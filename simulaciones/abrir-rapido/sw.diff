@@ -1,0 +1,68 @@
+diff --git a/sw.js b/sw.js
+index e8a8c3f..9f2c586 100644
+--- a/sw.js
++++ b/sw.js
+@@ -1,7 +1,8 @@
+ /* Manzana NBA · Service Worker
+  * Objetivo: que la web se instale como app y abra aunque no haya internet,
+  * SIN mostrar datos viejos cuando hay conexión.
+- *  - Página (HTML) y datos propios: SIEMPRE red primero; la copia guardada solo se usa sin conexión.
++ *  - Página (HTML): copia guardada de esta versión al instante (si tiene menos de 3 días) y la red la renueva en segundo plano.
++ *  - Datos propios: SIEMPRE red primero; la copia guardada solo se usa sin conexión.
+  *  - Íconos, imágenes propias y manifest: copia guardada primero (ahorra datos y créditos de Netlify).
+  *  - app.js?v=vNNN: copia guardada de esa misma versión primero (el enlace cambia con cada versión).
+  *  - ESPN, GitHub (datos en vivo) y cualquier otro dominio de datos: no se tocan (van directo a la red).
+@@ -18,7 +19,9 @@ const LIB_HOSTS = ['cdn.tailwindcss.com', 'cdnjs.cloudflare.com', 'cdn.jsdelivr.
+ self.addEventListener('install', (event) => {
+   event.waitUntil(
+     caches.open(CORE)
+-      .then((c) => Promise.all(CORE_FILES.map((u) => c.add(new Request(u, { cache: 'reload' })).catch(() => null))))
++      .then((c) => Promise.all(CORE_FILES.map((u) => (u === './'
++        ? fetch(new Request(u, { cache: 'reload' })).then((r) => (r.ok ? guardarPagina(c, r) : null))
++        : c.add(new Request(u, { cache: 'reload' }))).catch(() => null))))
+       .then(() => self.skipWaiting())
+   );
+ });
+@@ -40,17 +43,27 @@ const SIN_CONEXION = '<!doctype html><html lang="es"><head><meta charset="utf-8"
+   'padding:12px 22px;font-weight:800;font-size:16px}</style></head><body><div><h1>🍎 Sin conexión</h1>' +
+   '<p>Manzana NBA necesita internet para cargar los datos.</p><button onclick="location.reload()">Reintentar</button></div></body></html>';
+ 
+-// Página: red primero, pero sin quedar esperando para siempre con señal mala.
++// Página: si hay una copia guardada de esta misma versión y tiene menos de 3 días, se muestra al instante
++// y la de la red se guarda en segundo plano para la próxima vez. Al publicar una versión nueva cambia VERSION:
++// el teléfono instala el SW nuevo con su propia copia de la página y aparece el cartel «Hay una versión nueva».
++// Sin copia (o muy vieja): red primero, con el límite de 4 s de antes.
++const COPIA_MAX_MS = 3 * 24 * 3600 * 1000;
++async function guardarPagina(cache, res) {   // guarda la página con la hora, para saber qué tan vieja es la copia
++  const h = new Headers(res.headers); h.set('x-mz-guardada', String(Date.now()));
++  await cache.put('./', new Response(await res.blob(), { status: res.status, statusText: res.statusText, headers: h }));
++}
+ async function paginaConLimite(event) {
+   const cache = await caches.open(CORE);
+   const red = (async () => {
+     const pre = event.preloadResponse ? await event.preloadResponse.catch(() => null) : null;
+     const res = pre || await fetch(new Request('./', { cache: 'no-cache' }));
+-    if (res && res.ok) await cache.put('./', res.clone());
++    if (res && res.ok) await guardarPagina(cache, res.clone());
+     return res;
+   })();
+   event.waitUntil(red.catch(() => null));        // aunque mostremos la copia, la nueva se termina de guardar
+   const guardada = await cache.match('./');
++  const t = guardada ? +(guardada.headers.get('x-mz-guardada') || 0) : 0;
++  if (guardada && t && Date.now() - t < COPIA_MAX_MS) return guardada;
+   const plazo = new Promise((ok) => setTimeout(() => ok(null), ESPERA_RED_MS));
+   try {
+     const res = guardada ? await Promise.race([red, plazo]) : await red;
+@@ -84,10 +97,10 @@ async function cacheFirst(req) {
+ }
+ const STATIC_RE = /\.(?:png|jpe?g|webp|svg|ico)$/i;
+ 
+-// Archivos con la versión en el enlace (app.js?v=v199): mientras la versión sea la misma, el contenido no cambia,
++// Archivos con la versión en el enlace (app.js?v=v199, tailwind.css?v=91): mientras la versión sea la misma, el contenido no cambia,
+ // así que se usa la copia del teléfono sin preguntar a la red (abre más rápido). Al publicar una versión nueva,
+ // el enlace cambia (?v=v200) y se descarga de nuevo. La copia se busca con el enlace exacto, versión incluida.
+-const CON_VERSION_RE = /[?&]v=v\d+(?:&|$)/;
++const CON_VERSION_RE = /[?&]v=v?\d+(?:&|$)/;   // app.js?v=v220 y tailwind.css?v=91
+ async function conVersion(req) {
+   const cache = await caches.open(CORE);
+   const hit = await cache.match(req);
