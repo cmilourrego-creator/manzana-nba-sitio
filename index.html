@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v229">
+  <link rel="preload" as="script" href="app.js?v=v230">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -2576,7 +2576,8 @@ small.mz-sb .mz-ago { font-style: normal; margin-left: 8px; opacity: .7; white-s
     .mzk-st small { font-size: 10.5px; font-weight: 700; color: #A7B0C0; letter-spacing: .04em; }
     .mzk-st b { display: block; font: 400 29px/1.05 'Bebas Neue', 'Inter', sans-serif; margin-top: 3px; }
     .mzk-st span { font-size: 11.5px; font-weight: 700; }
-    .mzk-rv { min-height: 214px; }
+    .mzk-rv { min-height: 380px; }
+    @media (min-width: 1024px) { .mzk-rv { min-height: 320px; } }
     .mzk-sin { margin: 4px 0 0; font-size: 12.5px; color: #7C8494; }
     .mzk-rg { display: flex; gap: 12px; align-items: center; margin-top: 8px; }
     .mzk-rg .ring { --c: var(--y); width: 76px; height: 76px; flex: none; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--c) 0 var(--p), rgba(255,255,255,.08) var(--p) 100%); box-shadow: 0 0 20px -6px var(--c); }
@@ -2584,9 +2585,15 @@ small.mz-sb .mz-ago { font-style: normal; margin-left: 8px; opacity: .7; white-s
     .mzk-rg .ring > div { width: 62px; height: 62px; border-radius: 50%; background: #101014; display: grid; place-content: center; text-align: center; }
     .mzk-rg .ring b { font: 400 26px/1 'Bebas Neue', 'Inter', sans-serif; } .mzk-rg .ring small { font-size: 9.5px; color: #A7B0C0; }
     .mzk-rg h4 { margin: 0; font-size: 16px; font-weight: 800; } .mzk-rg p { margin: 3px 0 0; font-size: 12px; line-height: 1.35; color: #A7B0C0; }
+    .mzk-dg { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 10px; }
+    .mzk-dg > div { border-radius: 10px; padding: 7px 4px 6px; text-align: center; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.06); }
+    .mzk-dg b { display: block; font: 400 20px/1 'Bebas Neue', 'Inter', sans-serif; }
+    .mzk-dg span { display: block; margin-top: 2px; font-size: 9.5px; color: #A7B0C0; font-weight: 600; }
+    .mzk-dg em { display: block; margin-top: 3px; font-style: normal; font-size: 10.5px; font-weight: 800; }
+    .mzk-dn { margin: 6px 0 0; font-size: 10px; line-height: 1.35; color: #7C8494; }
     .mzk-mi { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
     .mzk-mi > div { border-radius: 12px; padding: 9px 10px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.06); }
-    .mzk-mi small { font-size: 10.5px; color: #A7B0C0; font-weight: 600; } .mzk-mi b { display: block; margin-top: 3px; font-size: 13px; line-height: 1.3; font-weight: 700; }
+    .mzk-mi small { display: block; font-size: 10.5px; line-height: 1.3; color: #A7B0C0; font-weight: 600; } .mzk-mi b { display: block; margin-top: 3px; font-size: 13px; line-height: 1.3; font-weight: 700; }
     .mzk-gp { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
     .mzk-gp > div { border-radius: 14px; padding: 11px 12px; background: rgba(255,255,255,.025); border: 1px solid rgba(255,255,255,.07); }
     .mzk-gp > div.on { border-color: rgba(47,184,107,.6); background: linear-gradient(180deg, rgba(47,184,107,.16), rgba(47,184,107,.03)); box-shadow: 0 0 22px -10px var(--g); }
@@ -2623,7 +2630,7 @@ small.mz-sb .mz-ago { font-style: normal; margin-left: 8px; opacity: .7; white-s
     .mzc-sk { flex: none; width: 150px; height: 18px; margin: 0 12px; border-radius: 6px; background: #121216; }
     .mzc-vacio { padding: 0 16px; font: 600 12.5px 'Inter', sans-serif; color: #8B93A3; }
     @media (prefers-reduced-motion: reduce) { .mzc-vp { overflow-x: auto; scrollbar-width: none; } .mzc-pista.anda { animation: none; } }
-    .mzctx.sk { min-height: 1820px; }   /* v222: +246 del bloque «Anoche»; v229: +1068 de «La clave» */
+    .mzctx.sk { min-height: 1655px; }   /* v222: +246 de «Anoche»; v229: +1068 de «La clave»; v230: −165 (la defensa va dentro del cuadro del rival) */
     /* «Anoche»: último partido del jugador en la ficha */
     .mzan-r { display: flex; align-items: center; gap: 8px; margin: -2px 0 10px; }
     .mzan-r em { font-style: normal; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 99px; }
@@ -2641,9 +2648,9 @@ small.mz-sb .mz-ago { font-style: normal; margin-left: 8px; opacity: .7; white-s
     .mzan-l span + span { border-left: 1px solid #1E1E24; }
     .mzan-l small { display: block; font-size: 10px; font-weight: 700; letter-spacing: .08em; color: #6B7280; }
     .mzan-n { margin: 8px 0 0; font-size: 10.5px; color: #6B7280; }
-    @media (max-width: 379px) { .mzctx.sk { min-height: 1862px; } }
-    @media (min-width: 1024px) and (max-width: 1279px) { .mzctx.sk { min-height: 1760px; } }
-    @media (min-width: 1280px) { .mzctx.sk { min-height: 1784px; } }
+    @media (max-width: 379px) { .mzctx.sk { min-height: 1680px; } }
+    @media (min-width: 1024px) and (max-width: 1279px) { .mzctx.sk { min-height: 1560px; } }
+    @media (min-width: 1280px) { .mzctx.sk { min-height: 1580px; } }
     /* v217: la fila «Revisados recientemente» tiene desde el inicio el alto de sus fichas con foto (antes crecía 4-10 px al cargar y empujaba la página) */
     #recent-players-container { min-height: 34px; }
     /* v217: quien llega por un enlace de jugador (?j=) ve desde el primer momento el orden y los espacios de la ficha
@@ -3456,7 +3463,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
-      <p class="mzf-ver"><span id="app-ver">v229</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v230</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3688,7 +3695,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v229"></script>
+  <script src="app.js?v=v230"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
