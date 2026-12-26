@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v219">
+  <link rel="preload" as="script" href="app.js?v=v220">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -2473,6 +2473,37 @@ select option { background: #0A0A0A; color: #F3F3F3; }
 /* Saltar al contenido (solo aparece con teclado) */
 .mz-skip { position: absolute; left: 8px; top: -60px; z-index: 9999; padding: 10px 14px; border-radius: 10px; background: #F3F3F3; color: #000; font-weight: 700; font-size: 14px; }
 .mz-skip:focus { top: 8px; }
+/* v220 «Sin él» (Lesiones, versión liviana) */
+.mzse { display: flex; align-items: center; gap: 8px; margin: -2px 0 0; padding: 7px 0 9px 51px; border-bottom: 1px solid #151518; font-size: 12px; color: #A7B0C0; }
+.mzse > span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mzse > span b { color: #F4F7FB; font-weight: 800; }
+.mzse > span i { font-style: normal; color: #6B7280; }
+.mzse button { flex: none; border: 1px solid rgba(245,158,27,.55); background: rgba(245,158,27,.10); color: #F59E1B; font: 800 11px Inter, system-ui, sans-serif; border-radius: 99px; padding: 5px 11px; cursor: pointer; }
+.mzse.on button { background: #F59E1B; color: #1A1100; }
+.mzse-p { margin: 0 0 4px; padding: 12px 0 10px; border-bottom: 1px solid #151518; }
+.mzse-v { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mzse-v > div { border-radius: 12px; background: #141418; border: 1px solid #1F1F25; padding: 10px 8px 9px; text-align: center; }
+.mzse-v > div.s { border-color: rgba(245,158,27,.6); background: linear-gradient(rgba(245,158,27,.07), rgba(245,158,27,.07)), #141418; }
+.mzse-v small { display: block; font-size: 10.5px; font-weight: 800; color: #8B93A1; }
+.mzse-v .s small { color: #F59E1B; }
+.mzse-v b { display: block; font-family: 'Bebas Neue', Inter, sans-serif; font-weight: 400; font-size: 34px; line-height: 1.05; color: #fff; letter-spacing: .02em; }
+.mzse-v em { display: block; font-style: normal; font-size: 11px; color: #A7B0C0; line-height: 1.45; }
+.mzse-mc { margin: 8px 0 0; font-size: 11px; color: #F2C94C; }
+.mzse-h { margin: 14px 0 6px; font-size: 12px; font-weight: 800; color: #F4F7FB; }
+.mzse-t { display: flex; align-items: center; gap: 9px; padding: 6px 0; }
+.mzse-t + .mzse-t { border-top: 1px solid #151518; }
+.mzse-t img, .mzse-t .ph { flex: none; width: 34px; height: 34px; border-radius: 50%; background: #1A1A1F; object-fit: cover; object-position: top; }
+.mzse-t > span { flex: 1; min-width: 0; }
+.mzse-t > span b { display: block; font-size: 12.5px; font-weight: 800; color: #F4F7FB; }
+.mzse-t > span em { display: block; font-style: normal; font-size: 11px; color: #8B93A1; }
+.mzse-t > strong { flex: none; text-align: right; font-family: 'Bebas Neue', Inter, sans-serif; font-weight: 400; font-size: 22px; line-height: 1; color: #2FB86B; }
+.mzse-t > strong small { display: block; font-family: Inter, sans-serif; font-size: 9.5px; font-weight: 700; color: #8B93A1; }
+.mzse-t.fuera { opacity: .45; }
+.mzse-n { margin: 10px 0 0; font-size: 10.5px; line-height: 1.45; color: #6B7280; }
+
+.mzse > span b.p { color: #FF8A8E; }
+.mzse > span b.g { color: #4ADE80; }
+.mzse-n { margin: 10px 0 0; font-size: 10.5px; color: #6B7280; }
 </style>
   <!-- Estilos Tailwind compilados (antes se generaban en el navegador con cdn.tailwindcss.com). Regenerar si se agregan clases nuevas: ver README -->
   <link rel="stylesheet" href="tailwind.css?v=91" />
@@ -3194,7 +3225,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
-      <p class="mzf-ver"><span id="app-ver">v219</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v220</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3426,7 +3457,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v219"></script>
+  <script src="app.js?v=v220"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
