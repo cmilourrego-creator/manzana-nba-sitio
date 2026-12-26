@@ -36,7 +36,7 @@ try:
   else: print('⚠️', 'VM lesiones.json sin cambios hace %d min, pero ESPN tiene reportes de hace %d min (revisar la VM y el bot traductor)'%(m,(ahora-e).total_seconds()/60))
 except Exception as x: print('⚠️ lesiones.json no se pudo leer:', x)
 PY
-gh api "repos/$R/manzana-nba-datos/commits?per_page=1" --jq '.[0].commit.committer.date+\" \"+.commit.message' 2>/dev/null | python3 -c "
+gh api "repos/$R/manzana-nba-datos/commits?per_page=1" --jq '.[0].commit.committer.date+" "+.commit.message' 2>/dev/null | python3 -c "
 import sys,datetime
 # Se mira la HORA del último envío (no la fecha del mensaje, que la VM pone en UTC y puede ir un día adelante de Chile)
 t,_,m=sys.stdin.read().strip().partition(' ')
