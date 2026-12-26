@@ -1,0 +1,115 @@
+diff --git a/app.js b/app.js
+index 42bf8a7..51e800d 100644
+--- a/app.js
++++ b/app.js
+@@ -8140,6 +8140,66 @@
+         document.getElementById('mz-upd-x').onclick = () => d.remove();
+       } catch (e) { location.reload(); }
+     }
++    // v223: cinta de marcadores de hoy. Usa la jornada guardada (se pinta al instante) y la renueva de ESPN;
++    // con partidos en vivo se actualiza cada 60 s. Tocar un partido abre su ficha; tocar la cinta la detiene 5 s.
++    const mzCinta = (() => {
++      let ult = '', timer = null, quietaT = null;
++      const pista = () => document.getElementById('mzc-pista');
++      const ymdNY = () => { const d = new Date(Date.now() - 4 * 3600e3).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }); return d.replace(/-/g, ''); };
++      function item(ev) {
++        const c = ev.competitions?.[0] || {}, cs = c.competitors || [];
++        const aw = cs.find((x) => x.homeAway === 'away'), hm = cs.find((x) => x.homeAway === 'home');
++        if (!aw || !hm) return '';
++        const st = ev.status?.type || {}, est = st.state;
++        const fav = (() => { try { const f = mzFavGet().map((t) => String(t.ab || '').toUpperCase()); return f.includes(aw.team?.abbreviation) || f.includes(hm.team?.abbreviation); } catch (e) { return false; } })();
++        const lg = (t) => `<img src="https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/${bxEsc(String(t.team?.abbreviation || '').toLowerCase())}.png&w=40&h=40" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`;
++        const ab = (t) => `<span class="ab">${bxEsc(t.team?.abbreviation || '')}</span>`;
++        let medio;
++        if (est === 'pre') {
++          const h = new Date(ev.date).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
++          medio = `<span class="es hora">${bxEsc(h)}</span>`;
++        } else {
++          const a = +aw.score || 0, b = +hm.score || 0, fin = est === 'post';
++          medio = `<span class="pt${fin && a < b ? ' pierde' : ''}">${a}</span><span class="es${fin ? '' : ' vivo'}">${fin ? 'Final' : bxEsc(mzStatusEs(st.shortDetail) || 'En vivo')}</span><span class="pt${fin && b < a ? ' pierde' : ''}">${b}</span>`;
++        }
++        const hint = JSON.stringify([aw.team?.abbreviation, hm.team?.abbreviation, est]).replace(/"/g, '&quot;');
++        return `<button type="button" class="mzc-it${fav ? ' fv' : ''}" onclick="mzCinta.abrir('${bxEsc(ev.id)}', ${hint})" aria-label="${bxEsc((aw.team?.displayName || '') + ' contra ' + (hm.team?.displayName || ''))}">${lg(aw)}${ab(aw)}${medio}${ab(hm)}${lg(hm)}</button>`;
++      }
++      function pintar(data) {
++        const p = pista(); if (!p || !data) return;
++        const evs = (data.events || []).slice().sort((x, y) => { const o = { in: 0, pre: 1, post: 2 }; return (o[x.status?.type?.state] ?? 3) - (o[y.status?.type?.state] ?? 3) || new Date(x.date) - new Date(y.date); });
++        const html = evs.map(item).filter(Boolean).join('<span class="mzc-sep"></span>');
++        const firma = html; if (firma === ult) return; ult = firma;
++        if (!html) { p.className = 'mzc-pista'; p.innerHTML = '<span class="mzc-vacio">Hoy no hay partidos NBA</span>'; return; }
++        p.className = 'mzc-pista'; p.style.removeProperty('--dur');
++        p.innerHTML = html;
++        const vp = p.parentElement;
++        if (p.scrollWidth > vp.clientWidth + 8 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
++          const w = p.scrollWidth;
++          p.innerHTML = html + '<span class="mzc-sep"></span>' + html.replace(/<button /g, '<button tabindex="-1" aria-hidden="true" ');
++          p.style.setProperty('--dur', Math.round(w / 38) + 's'); p.classList.add('anda');
++        }
++        clearTimeout(timer);
++        if (evs.some((e) => e.status?.type?.state === 'in')) timer = setTimeout(cargar, 60000);
++        else if (evs.some((e) => e.status?.type?.state === 'pre')) timer = setTimeout(cargar, 5 * 60000);
++      }
++      async function cargar() {
++        try {
++          const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${ymdNY()}`, { cache: 'no-store' });
++          if (r.ok) pintar(await r.json());
++        } catch (e) { /* sin red: queda lo último */ }
++      }
++      function iniciar() {
++        try { const c = JSON.parse(localStorage.getItem('mz_sb_c') || 'null'); if (c && c.ymd === ymdNY() && c.data) pintar(c.data); } catch (e) { /* sin copia */ }
++        cargar();
++        const caja = document.getElementById('mzcinta');
++        if (caja) caja.addEventListener('touchstart', () => { caja.classList.add('quieta'); clearTimeout(quietaT); quietaT = setTimeout(() => caja.classList.remove('quieta'), 5000); }, { passive: true });
++        document.addEventListener('visibilitychange', () => { if (!document.hidden) cargar(); });
++      }
++      return { iniciar, abrir: (id, hint) => { try { openGameBoxscoreModal(id, false, hint); } catch (e) { /* nada */ } } };
++    })();
++    window.mzCinta = mzCinta;
++    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => mzCinta.iniciar()); else mzCinta.iniciar();
+     // PWA: registrar el service worker (si falla, la web funciona igual)
+     window.addEventListener('load', () => {
+       try {
+diff --git a/index.html b/index.html
+index e2c83f6..19c4f09 100644
+--- a/index.html
++++ b/index.html
+@@ -2459,6 +2459,30 @@ small.mz-sb .mz-ago { font-style: normal; margin-left: 8px; opacity: .7; white-s
+     .mzctx .lb small { flex: none; font-size: 11.5px; font-weight: 600; color: #A7B0C0; text-align: right; }
+     .mzctx .lb b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; }
+     .mzctx .cu { margin: -4px 0 8px; font-size: 11.5px; color: #A7B0C0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
++    /* v223: cinta de marcadores de hoy */
++    .mzcinta { position: relative; height: 42px; background: #000; border-bottom: 1px solid #1B1B1B; overflow: hidden; }
++    .mzcinta::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; z-index: 2; background: linear-gradient(90deg, #E5484D 0 25%, #F59E1B 25% 50%, #F2C94C 50% 75%, #2FB86B 75%); }
++    .mzc-vp { height: 100%; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent); }
++    .mzc-pista { display: flex; align-items: center; height: 100%; width: max-content; padding-top: 2px; }
++    .mzc-pista.anda { animation: mzc-anda var(--dur, 60s) linear infinite; }
++    .mzcinta:hover .mzc-pista, .mzcinta:focus-within .mzc-pista, .mzcinta.quieta .mzc-pista { animation-play-state: paused; }
++    @keyframes mzc-anda { from { transform: translateX(0); } to { transform: translateX(-50%); } }
++    .mzc-it { flex: none; display: flex; align-items: center; gap: 7px; height: 30px; margin: 0 4px; padding: 0 11px; border-radius: 9px; background: transparent; border: 1px solid transparent; color: #F4F7FB; font: 700 13px/1 'Inter', system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
++    .mzc-it:hover { background: #0E0E11; border-color: #23232A; }
++    .mzc-it:focus-visible { outline: 2px solid #F59E1B; outline-offset: -2px; }
++    .mzc-it.fv { border-color: rgba(245,158,27,.45); }
++    .mzc-it img { width: 20px; height: 20px; object-fit: contain; }
++    .mzc-it .ab { font-weight: 800; letter-spacing: .02em; }
++    .mzc-it .pt { font-variant-numeric: tabular-nums; font-weight: 900; }
++    .mzc-it .pt.pierde { color: #8B93A3; font-weight: 700; }
++    .mzc-it .es { font-size: 10.5px; font-weight: 800; letter-spacing: .08em; color: #8B93A3; text-transform: uppercase; }
++    .mzc-it .es.vivo { color: #FF6B70; display: flex; align-items: center; gap: 5px; letter-spacing: .02em; }
++    .mzc-it .es.vivo::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #E5484D; box-shadow: 0 0 0 3px rgba(229,72,77,.2); }
++    .mzc-it .es.hora { color: #F2C94C; letter-spacing: .02em; font-size: 12px; }
++    .mzc-sep { flex: none; width: 1px; height: 18px; background: #23232A; }
++    .mzc-sk { flex: none; width: 150px; height: 18px; margin: 0 12px; border-radius: 6px; background: #121216; }
++    .mzc-vacio { padding: 0 16px; font: 600 12.5px 'Inter', sans-serif; color: #8B93A3; }
++    @media (prefers-reduced-motion: reduce) { .mzc-vp { overflow-x: auto; scrollbar-width: none; } .mzc-pista.anda { animation: none; } }
+     .mzctx.sk { min-height: 752px; }   /* v222: +246 del bloque «Anoche» */
+     /* «Anoche»: último partido del jugador en la ficha */
+     .mzan-r { display: flex; align-items: center; gap: 8px; margin: -2px 0 10px; }
+@@ -2772,6 +2796,8 @@ select option { background: #0A0A0A; color: #F3F3F3; }
+ 
+     </div>
+   </header>
++  <!-- v223: cinta de marcadores de hoy (avanza sola; se detiene al tocarla) -->
++  <div id="mzcinta" class="mzcinta" role="region" aria-label="Marcadores de hoy"><div class="mzc-vp"><div class="mzc-pista" id="mzc-pista"><span class="mzc-sk"></span><span class="mzc-sk"></span><span class="mzc-sk"></span><span class="mzc-sk"></span></div></div></div>
+ 
+   <button id="to-top" type="button" aria-label="Volver arriba">&#8593;</button>
+ 
