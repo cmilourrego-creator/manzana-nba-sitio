@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v226">
+  <link rel="preload" as="script" href="app.js?v=v227">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -2492,10 +2492,11 @@ small.mz-sb .mz-ago { font-style: normal; margin-left: 8px; opacity: .7; white-s
 
 /* v225: la marca con los 4 colores de la manzana (el naranja ya no manda solo) */
 /* v226: nombre todo en blanco y la franja de 4 colores (la barra de percentiles) como sello, igual que en el botón APP */
-.mz-wordmark span { background: none !important; -webkit-text-fill-color: #F4F7FB !important; color: #F4F7FB !important; }
+/* v227: «NBA» con el degradado de los 4 colores; la franja debajo y el botón APP siguen igual */
+.mz-wordmark span { background: linear-gradient(90deg, #E5484D 0%, #F59E1B 38%, #F2C94C 66%, #2FB86B 100%) !important; -webkit-background-clip: text !important; background-clip: text !important; -webkit-text-fill-color: transparent !important; color: transparent !important; }
 .mz-wordmark { position: relative; padding-bottom: 7px; }
 .mz-wordmark::after { content: ""; position: absolute; left: 0; bottom: 0; width: 76px; height: 3px; border-radius: 2px; background: linear-gradient(90deg, #E5484D 0 25%, #F59E1B 25% 50%, #F2C94C 50% 75%, #2FB86B 75%); }
-.mzf-brand b span { color: #fff !important; }
+.mzf-brand b span { background: linear-gradient(90deg, #E5484D 0%, #F59E1B 38%, #F2C94C 66%, #2FB86B 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent !important; }
 #app-dl-btn { position: relative; overflow: hidden; background: #15151A !important; color: #F4F7FB !important; box-shadow: none !important; border: 1px solid #2A2A33 !important; }
 #app-dl-btn::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, #E5484D 0 25%, #F59E1B 25% 50%, #F2C94C 50% 75%, #2FB86B 75%); }
 #app-dl-btn:hover { background: #1C1C22 !important; }
@@ -3403,7 +3404,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
-      <p class="mzf-ver"><span id="app-ver">v226</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v227</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3635,7 +3636,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v226"></script>
+  <script src="app.js?v=v227"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
