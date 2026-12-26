@@ -8537,7 +8537,8 @@
         if (caja) caja.addEventListener('touchstart', () => { caja.classList.add('quieta'); clearTimeout(quietaT); quietaT = setTimeout(() => caja.classList.remove('quieta'), 5000); }, { passive: true });
         document.addEventListener('visibilitychange', () => { if (!document.hidden) cargar(); });
       }
-      return { iniciar, abrir: (id, hint) => { try { openGameBoxscoreModal(id, false, hint); } catch (e) { /* nada */ } } };
+      // v232: al abrir un partido se suelta el botón tocado (si no, al volver la cinta seguía quieta en el teléfono)
+      return { iniciar, abrir: (id, hint) => { try { const a = document.activeElement; if (a && a.closest && a.closest('#mzcinta')) a.blur(); } catch (e) { /* nada */ } try { openGameBoxscoreModal(id, false, hint); } catch (e) { /* nada */ } } };
     })();
     window.mzCinta = mzCinta;
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => mzCinta.iniciar()); else mzCinta.iniciar();
