@@ -3076,7 +3076,7 @@
       return `<div class="rs">${html}</div>`;
     }
 
-    function bxTabName(t) { const n = String(t.team?.shortDisplayName || t.team?.name || t.abbr || t.name || ''); return n.length > 9 ? (t.abbr || n.slice(0, 9)) : n; }
+    function bxTabName(t) { const n = bxShort(String(t.team?.shortDisplayName || t.team?.name || t.abbr || t.name || '')); return n.length > 9 ? (t.abbr || n.slice(0, 9)) : n; } /* v228: Blazers, Wolves, Sixers, Cavs y Mavs como en el marcador (antes POR y MIN) */
     /* Glosario del boxscore (v182): qué significa cada sigla y cada color */
     function bxGlosario(th, per) {
       const it = [['PTS', 'Puntos'], ['REB', 'Rebotes'], ['AST', 'Asistencias'], ['TC', 'Tiros de campo: anotados / intentados'], ['3P', 'Triples: anotados / intentados'], ['TL', 'Tiros libres: anotados / intentados'], ['ROB', 'Robos de balón'], ['BLQ', 'Bloqueos (tapones)'], ['PÉRD', 'Pérdidas de balón'], ['FP', 'Faltas personales (con 6 queda fuera)'], ['+/-', 'Diferencia de puntos del equipo mientras estuvo en cancha']];
