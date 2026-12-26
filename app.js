@@ -6650,6 +6650,50 @@
         <span class="mz-icm"><b>${mzFvpHas(it.jugador) ? '<span class="mz-fv">★</span>' : ''}${bxEsc(it.jugador)}</b><small class="mz-sb">${sub}</small>${extra}${antes}${nuevo}</span>
         <span class="mz-st ${st[1]}">${bxEsc(st[0])}</span></a>`;
     }
+    // v220 «Sin él» (versión liviana): bajo cada baja confirmada de 15+ pts, el récord de su equipo con y sin él esta temporada.
+    // Datos: manzanabasket.com/api/sinel.json (bot/sin-el.mjs, 2 veces al día). Si no llegan, Lesiones queda igual que antes.
+    let mzSinEl = null, mzSinElP = null;
+    const mzSeK = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[.'\u2019]/g, '').replace(/ (jr|sr|ii|iii|iv)$/, '').trim();
+    function mzSinElLoad() {
+      if (!mzSinElP) {
+        mzSinElP = fetch('https://manzanabasket.com/api/sinel.json', { signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined })
+          .then((r) => (r.ok ? r.json() : null)).then((d) => {
+            if (!d || !d.j) return null;
+            const por = {}; Object.entries(d.j).forEach(([id, v]) => { if (v && v.n && v.con && v.sin) por[mzSeK(v.n)] = { id, ...v }; });
+            mzSinEl = { desde: d.desde, por };   // si llega tarde no se redibuja (no mover la lista): sale en el próximo dibujo
+            return mzSinEl;
+          }).catch(() => null);
+      }
+      return mzSinElP;
+    }
+    // Se pide con la página ya quieta (12 KB), para que al abrir Lesiones ya esté
+    window.addEventListener('load', () => setTimeout(() => { try { mzSinElLoad(); } catch (e) { /* sin «Sin él» */ } }, 3500));
+    const mzSeRec = (r) => `${r[0]}-${r[1]}`;
+    function mzSinElRow(it) {
+      if (!mzSinEl || it.estado !== 'baja' || !it.jugador) return '';
+      const v = mzSinEl.por[mzSeK(it.jugador)];
+      if (!v || !(v.ppg >= 15)) return '';
+      const pct = (r) => r[0] / Math.max(1, r[0] + r[1]), dif = pct(v.sin.r) - pct(v.con.r);
+      return `<div class="mzse" data-k="${bxEsc(mzSeK(it.jugador))}"><span>Sin él <b class="${dif <= -0.1 ? 'p' : dif >= 0.1 ? 'g' : ''}">${mzSeRec(v.sin.r)}</b> <i>·</i> con él ${mzSeRec(v.con.r)}</span>`
+        + `<button type="button" aria-expanded="false" onclick="mzSinElTog(this)">Ver ▾</button></div>`;
+    }
+    function mzSinElTog(btn) {
+      const row = btn.closest('.mzse'); if (!row || !mzSinEl) return;
+      const v = mzSinEl.por[row.dataset.k]; if (!v) return;
+      const ab = row.classList.toggle('on');
+      btn.setAttribute('aria-expanded', ab); btn.textContent = ab ? 'Cerrar ▴' : 'Ver ▾';
+      if (!ab) { if (row.nextElementSibling?.classList.contains('mzse-p')) row.nextElementSibling.remove(); return; }
+      const f1 = (x) => String(x).replace('.', ',');
+      const bajasHoy = new Set([...document.querySelectorAll('#mz-inj .mz-ic')].filter((a) => a.querySelector('.mz-st.r')).map((a) => mzSeK(a.querySelector('.mz-icm b')?.textContent.replace('★', ''))));
+      const tir = (v.tiran || []).filter((t) => !bajasHoy.has(mzSeK(t.n))).slice(0, 2);
+      const sinN = v.sin.r[0] + v.sin.r[1];
+      row.insertAdjacentHTML('afterend', `<div class="mzse-p"><div class="mzse-v"><div><small>Con él</small><b>${mzSeRec(v.con.r)}</b><em>${f1(v.con.pf)} a favor<br>${f1(v.con.pc)} en contra</em></div>`
+        + `<div class="s"><small>Sin él</small><b>${mzSeRec(v.sin.r)}</b><em>${f1(v.sin.pf)} a favor<br>${f1(v.sin.pc)} en contra</em></div></div>`
+        + (sinN < 5 ? `<p class="mzse-mc">Muestra chica: solo ${sinN} partidos sin él.</p>` : '')
+        + (tir.length ? `<p class="mzse-h">Quién asume más tiros sin él</p>` + tir.map((t) => `<div class="mzse-t"><img src="https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${encodeURIComponent(t.id)}.png&w=96&h=70" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('i'),{className:'ph'}))">`
+          + `<span><b>${bxEsc(t.n)}</b><em>${f1(t.con)} → ${f1(t.sin)} tiros · ${t.pj} PJ sin él</em></span><strong>+${f1(t.d)}<small>tiros/partido</small></strong></div>`).join('') : '')
+        + `<p class="mzse-n">Récord de su equipo esta temporada. También influyen los rivales y otras bajas.</p></div>`);
+    }
     // Quintetos: lista vertical con foto, posición y nombre completo (plantilla de ESPN)
     const MZ_POS_ORD = { PG: 0, G: 1, SG: 2, GF: 3, SF: 4, F: 5, PF: 6, FC: 7, C: 8 };
     const mzRosterCache = {};
@@ -6725,7 +6769,7 @@
           const d = await mzFetchCh();
           await nbaDataReady;
           // Mercado: se espera poco a ESPN; si tarda, la lista sale igual y se completa al llegar
-          await Promise.all([mzLoadToday(), Promise.race([mzTxLoad(), new Promise((r) => setTimeout(r, 1500))])]);
+          await Promise.all([mzLoadToday(), Promise.race([mzTxLoad(), new Promise((r) => setTimeout(r, 1500))]), Promise.race([mzSinElLoad(), new Promise((r) => setTimeout(r, 1500))])]);
           if (mzTab !== 'inj' || !document.getElementById('mz-inj')) return;
           mzDrawCh();
         } catch (e) {
@@ -6801,7 +6845,7 @@
         const tcBg = (ta, tb) => (ta ? `--tcx:${col(ta)}${tb ? `;--tcy:${col(tb)}` : ''}` : '');   // v194: el brillo lo pone el CSS
         const wm = (t) => (t ? `<img class="mzx-wm" src="${mzLgUrl(bxEsc(t[3]), 200)}" loading="lazy" alt="" onerror="this.remove()">` : '');
         const verPeso = mzPesoModo === 'partido' && ['all', 'baja', 'dudoso'].includes(mzChFilter);
-        const group = (title, logos, arr, ta, tb) => (arr.length ? `<div class="mz-card"><div class="mz-th${ta ? ' mzx-tc' : ''}${tb ? ' two' : ''}" style="${tcBg(ta, tb)}">${ta && !tb ? wm(ta) : ''}${logos}<b>${bxEsc(title)}</b>${verPeso && ta && !tb && pesoBy[ta[0]] ? `<span class="mzw-hb${pesoBy[ta[0]].d > pesoBy[ta[0]].f ? ' d' : ''}">−${mzF1(pesoBy[ta[0]].f + pesoBy[ta[0]].d)} pts</span>` : ''}<span class="mz-qt">${arr.length}</span></div>${verPeso && ta && tb ? mzPesoStrip(pesoBy, [ta, tb]) : ''}${arr.map(mzChCard).join('')}</div>` : '');
+        const group = (title, logos, arr, ta, tb) => (arr.length ? `<div class="mz-card"><div class="mz-th${ta ? ' mzx-tc' : ''}${tb ? ' two' : ''}" style="${tcBg(ta, tb)}">${ta && !tb ? wm(ta) : ''}${logos}<b>${bxEsc(title)}</b>${verPeso && ta && !tb && pesoBy[ta[0]] ? `<span class="mzw-hb${pesoBy[ta[0]].d > pesoBy[ta[0]].f ? ' d' : ''}">−${mzF1(pesoBy[ta[0]].f + pesoBy[ta[0]].d)} pts</span>` : ''}<span class="mz-qt">${arr.length}</span></div>${verPeso && ta && tb ? mzPesoStrip(pesoBy, [ta, tb]) : ''}${arr.map((p) => mzChCard(p) + mzSinElRow(p)).join('')}</div>` : '');
         const used = new Set();
         if (byGames) {
           games.forEach((g) => {
