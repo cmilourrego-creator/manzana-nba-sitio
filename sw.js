@@ -10,7 +10,7 @@
  *  - Con señal lenta: si la página no llega en 4 segundos, se muestra la copia guardada (y se actualiza sola en segundo plano).
  * Para forzar que todos los celulares tomen una versión nueva, sube el número de VERSION.
  */
-const VERSION = 'v228';
+const VERSION = 'v229';
 const CORE = 'manzana-core-' + VERSION;
 const LIBS = 'manzana-libs-' + VERSION;
 const CORE_FILES = ['./', 'app.js', 'app.js?v=' + VERSION, 'tailwind.css', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
