@@ -5,6 +5,7 @@ Mira el texto YA traducido de un reporte y dice si tiene algo raro antes de publ
   - el emoji no calza con el estado: 🚫 con PROBABLE, ✅ con BAJA…
   - la traducción no estuvo disponible
 No usa IA ni internet: son reglas. Devuelve la lista de motivos (vacía = normal).
+v1.2 (2026-12-26): acepta «(síntomas similares a los de una conmoción cerebral)», «(espasmos en la espalda)» y parecidos.
 Probar:  python3 filtro_raros.py "🚫 Moody (director) - BAJA para el viernes"
 """
 import re, sys, unicodedata
@@ -23,6 +24,7 @@ conmocion cerebral protocolo hernia deportiva gestion manejo mantenimiento carga
 estomacal gastrointestinal migrana deshidratacion personal personales motivos razones asuntos familiar familiares nacimiento hijo
 espinilla empeine metatarso hueso huesos nervio cartilago sinovitis fascitis edema ampolla corte laceracion herida
 apendicitis neumonia covid cuarentena
+sintoma sintomas similar similares relacionado relacionada relacionados posible posibles leve grave cronico cronica tension rigidez espasmo espasmos irritacion hinchazon
 descanso suspension suspendido suspensión liga desarrollo asignacion asignado g league dos vias contrato via twoway nba gleague
 de del en el la los las y por con sin e a al o u un una
 """.split())

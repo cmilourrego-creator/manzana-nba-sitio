@@ -113,6 +113,32 @@ Volver atrás:
 cd ~/bot && cp -p "$(ls -t filtro_raros.py.antes-v11-* | head -1)" filtro_raros.py && sudo systemctl restart nbabot && sleep 10 && systemctl is-active nbabot
 ```
 
+## 2026-12-26 · Filtro de avisos raros, etapa 2: retener hasta 15 min — PREPARADO (falta ponerlo en la VM)
+- `parche_retener.py` cambia `~/bot/main.py` (marca `# RETENER_RAROS v1`). Necesita la etapa 1 puesta.
+- Un reporte **nuevo de un solo mensaje** que se ve raro no sale al canal al tiro: te llega al chat privado (suena) con
+  «✅ Publicar ya» y «🗑 No publicar». Si no tocas nada, a los 15 min se traduce de nuevo y se publica solo (nunca se pierde).
+  Si la fuente lo corrige mientras está retenido, sale la versión buena al tiro; si la fuente lo borra, no se publica.
+- Reportes largos (varias partes) y ediciones de reportes ya publicados: igual que la etapa 1 (salen y te avisa).
+- `filtro_raros.py` v1.2: ya no marca «(síntomas similares a los de una conmoción cerebral)» (única falsa alarma desde el 25-dic).
+- Medido con lo publicado desde la etapa 1 (25-dic 16:02 → 26-dic 22:40): 102 reportes de jugador, 0 errores reales, 1 falsa alarma (arreglada en v1.2).
+  Con la v1.2: 194 reportes de las últimas 72 h → 0 retenidos; los 220 del 25-dic → los mismos 2 errores reales (Achilles, de vuelta).
+- Probado en una copia del traductor (`simulaciones/filtro-raros/sim_retener.py`, 11 casos): normal, retenido, revisión cada 3 min (no re-traduce),
+  Publicar ya, No publicar, plazo cumplido, fuente corrige, fuente borra, reporte largo, edición, traducción caída (se re-traduce al publicar),
+  botón 🗑 Borrar de siempre, RETENER_MIN=0. El parche no toca nada si el archivo no es el esperado.
+- Si el bot se reinicia con un reporte retenido, la revisión periódica lo vuelve a encontrar (si está entre los últimos 15) y lo retiene de nuevo.
+- Apagar sin desinstalar: `RETENER_MIN=0` en `~/bot/.env` y reiniciar nbabot (queda la etapa 1).
+
+### Poner (respaldo de los dos archivos; si algo falla, deja todo como estaba)
+```
+cd ~/bot && T=$(date +%Y%m%d-%H%M) && cp -p main.py main.py.antes-retener-$T && cp -p filtro_raros.py filtro_raros.py.antes-v12-$T && U=https://raw.githubusercontent.com/cmilourrego-creator/manzana-nba-sitio/claude/eager-babbage-l0ozw9/vm && curl -s "$U/filtro_raros.py?x=$T" -o filtro_raros.py && curl -s "$U/parche_retener.py?x=$T" -o ~/parche_retener.py && grep -q "v1.2" filtro_raros.py && python3 -m py_compile filtro_raros.py && python3 ~/parche_retener.py main.py && sudo systemctl restart nbabot && sleep 15 && systemctl is-active nbabot && sudo journalctl -u nbabot -n 6 --no-pager -o cat | cut -c1-120 || { cp -p main.py.antes-retener-$T main.py; cp -p filtro_raros.py.antes-v12-$T filtro_raros.py; sudo systemctl restart nbabot; echo "FALLÓ: dejé todo como estaba"; }
+```
+Debe decir «OK: retención de avisos raros puesta (etapa 2)», `active` y las últimas líneas del bot («Bot conectado y escuchando…»).
+
+### Volver atrás
+```
+cd ~/bot && cp -p "$(ls -t main.py.antes-retener-* | head -1)" main.py && cp -p "$(ls -t filtro_raros.py.antes-v12-* | head -1)" filtro_raros.py && sudo systemctl restart nbabot && sleep 10 && systemctl is-active nbabot
+```
+
 ## Despertador de las imágenes de partidos (2026-12-25) — `og_despertar.sh`
 GitHub se salta los horarios del workflow «Imágenes de partidos para compartir» en días de mucho uso (Navidad: 4 corridas en 21 h en vez de ~60), así que el marcador final no salía. La VM le pide la corrida cada 20 min entre 12:00 y 06:00 de Chile. Si no falta ninguna imagen, la corrida termina en segundos sin hacer nada.
 Probado contra un GitHub falso: clave buena → «OK: corrida pedida»; clave mala → «ERROR 401»; sin archivo → «ERROR: falta…»; GitHub caído → «ERROR: sin conexión»; 12:00 UTC → no pide nada. La clave nunca sale en pantalla ni en el registro.
