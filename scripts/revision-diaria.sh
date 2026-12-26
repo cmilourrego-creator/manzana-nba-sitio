@@ -36,10 +36,13 @@ try:
   else: print('⚠️', 'VM lesiones.json sin cambios hace %d min, pero ESPN tiene reportes de hace %d min (revisar la VM y el bot traductor)'%(m,(ahora-e).total_seconds()/60))
 except Exception as x: print('⚠️ lesiones.json no se pudo leer:', x)
 PY
-gh api "repos/$R/manzana-nba-datos/commits?per_page=1" --jq '.[0].commit.message' 2>/dev/null | python3 -c "
+gh api "repos/$R/manzana-nba-datos/commits?per_page=1" --jq '.[0].commit.committer.date+\" \"+.commit.message' 2>/dev/null | python3 -c "
 import sys,datetime
-m=sys.stdin.read().strip(); hoy=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-3))).strftime('%Y-%m-%d')
-print(('✅' if hoy in m else '⚠️'), 'VM datos del día:', m or 'sin dato', '' if hoy in m else '(no hay datos de hoy; corren a las 9:00 de la VM)')"
+# Se mira la HORA del último envío (no la fecha del mensaje, que la VM pone en UTC y puede ir un día adelante de Chile)
+t,_,m=sys.stdin.read().strip().partition(' ')
+try: h=(datetime.datetime.now(datetime.timezone.utc)-datetime.datetime.fromisoformat(t.replace('Z','+00:00'))).total_seconds()/3600
+except Exception: h=99
+print(('✅' if h<26 else '⚠️'), 'VM datos del día:', m or 'sin dato', '(hace %d h)'%h if h<26 else '(sin datos nuevos hace %d h; corren a las 9:00 de la VM)'%h)"
 # 5) Avisos (worker de Cloudflare)
 T=/tmp/claude-0/s/248823189911/scratchpad/envio-token.txt
 if [ -f $T ]; then curl -s -m 20 -X POST -H "Authorization: Bearer $(cat $T)" "$M/api/push/ultimo" | python3 -c "
