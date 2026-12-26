@@ -27,7 +27,7 @@ const CSS = fs.readFileSync(DIR + '/sinel.css', 'utf8'), JS = fs.readFileSync(DI
     await p.waitForTimeout(400);
     await ir(); await p.waitForTimeout(500); await p.screenshot({ path: `${DIR}/cerrado-${nom}.png` });
     await p.evaluate((q) => { const r = [...document.querySelectorAll('.mzse')].find((x) => x.dataset.n === q); r && r.querySelector('button').click(); }, quien);
-    await p.waitForTimeout(1200); await ir(); await p.waitForTimeout(800);
+    await p.waitForTimeout(1200); await p.evaluate(() => { const r = document.querySelector('.mzse.on'); const pr = r && r.previousElementSibling; const sc = document.getElementById('mz-body'); if (pr) sc.scrollTop += pr.getBoundingClientRect().top - 150; }); await p.waitForTimeout(800);
     await p.screenshot({ path: `${DIR}/despues-${nom}.png` });
     // segunda captura: el panel abierto completo
     await p.evaluate(() => { const pn = document.querySelector('.mzse-p'); if (pn) { const sc = document.getElementById('mz-body'); sc.scrollTop += pn.getBoundingClientRect().top - 90; } });
