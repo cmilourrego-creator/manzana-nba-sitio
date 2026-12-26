@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v221">
+  <link rel="preload" as="script" href="app.js?v=v222">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -1777,6 +1777,49 @@
 .hl-empty{padding:18px;text-align:center;color:#93A1BC;font-size:14px}
 
 /* ---- Lienzo 1080x1350 (4:5) ---- */
+/* v222 «Foto grande» (imagen para redes, en el Destacado) */
+.hl-seg{display:flex;gap:6px}
+.hl-seg button{flex:1;background:#0E0E11;border:1px solid #1B1B1B;color:#C9D3E6;border-radius:10px;padding:9px;font-weight:800;font-size:13px;cursor:pointer}
+.hl-seg button.on{background:#F59E1B;border-color:#F59E1B;color:#050506}
+.hl-foto-in{display:flex;align-items:center;gap:8px}
+.hl-foto-in label.hl-fbtn{flex:1;display:block;text-align:center;background:#0E0E11;border:1px dashed #3A3A42;color:#F4F7FB;border-radius:10px;padding:9px;font-size:13px;font-weight:700;cursor:pointer;margin:0}
+.hl-foto-in small{font-size:11px;color:#6B7280;flex:1}
+#hl-capture.v2{background:#000;font-family:'Inter',system-ui,sans-serif}
+#hl-capture.v2 .v2-glow{position:absolute;inset:0;background:radial-gradient(70% 55% at 62% 30%,var(--tc) 0%,transparent 70%);opacity:.55}
+#hl-capture.v2 .v2-wm{position:absolute;right:-120px;top:40px;width:760px;height:760px;object-fit:contain;opacity:.07;filter:grayscale(1) brightness(2)}
+#hl-capture.v2 .v2-bar{position:absolute;left:0;right:0;top:0;height:14px;display:flex;z-index:4}
+#hl-capture.v2 .v2-bar i{flex:1}
+#hl-capture.v2 .v2-foto{position:absolute;z-index:1;left:50%;transform:translateX(-50%);bottom:566px;height:760px;width:1040px;object-fit:contain;object-position:center bottom}
+#hl-capture.v2 .v2-foto.cubre{left:0;transform:none;top:0;bottom:auto;width:1080px;height:780px;object-fit:cover;object-position:center 25%}
+#hl-capture.v2 .v2-fade{position:absolute;left:0;right:0;top:530px;height:260px;z-index:2;background:linear-gradient(180deg,transparent,#000 85%)}
+#hl-capture.v2 .v2-brand{position:absolute;z-index:4;left:48px;top:46px;display:flex;align-items:center;gap:16px}
+#hl-capture.v2 .v2-brand b{font-family:'Archivo Black','Inter',sans-serif;font-weight:400;font-size:34px;line-height:1;display:block}
+#hl-capture.v2 .v2-brand span{font-size:19px;color:#93A1BC;letter-spacing:.12em;font-weight:700}
+#hl-capture.v2 .v2-tag{position:absolute;z-index:4;right:48px;top:56px;background:#F59E1B;color:#050506;font-family:'Archivo Black','Inter',sans-serif;font-size:30px;padding:12px 22px;border-radius:14px;letter-spacing:.02em}
+#hl-capture.v2 .v2-card{position:absolute;z-index:3;left:44px;right:44px;top:696px;bottom:62px;box-sizing:border-box;background:rgba(14,14,17,.97);border:2px solid #1B1B1B;border-top:6px solid var(--tc);border-radius:30px;padding:26px 36px 22px}
+#hl-capture.v2 .v2-top{display:flex;align-items:center;gap:20px}
+#hl-capture.v2 .v2-nm{flex:1;min-width:0}
+#hl-capture.v2 .v2-nm small{display:block;font-size:28px;font-weight:700;color:#93A1BC;letter-spacing:.08em;text-transform:uppercase}
+#hl-capture.v2 .v2-nm b{display:block;font-family:'Archivo Black','Inter',sans-serif;font-weight:400;font-size:82px;line-height:1;text-transform:uppercase;white-space:nowrap}
+#hl-capture.v2 .v2-lg{width:104px;height:104px;object-fit:contain}
+#hl-capture.v2 .v2-res{margin-top:14px;display:flex;align-items:center;gap:16px;font-size:29px;font-weight:700;color:#E6EBF5}
+#hl-capture.v2 .v2-res em{font-style:normal;font-family:'Archivo Black','Inter',sans-serif;font-size:22px;padding:7px 14px;border-radius:10px;letter-spacing:.06em}
+#hl-capture.v2 .v2-res em.g{background:rgba(47,184,107,.18);color:#4ADE80}
+#hl-capture.v2 .v2-res em.p{background:rgba(229,72,77,.18);color:#FF8A8E}
+#hl-capture.v2 .v2-res span{color:#93A1BC;font-weight:600}
+#hl-capture.v2 .v2-st{display:flex;margin-top:18px;gap:18px}
+#hl-capture.v2 .v2-s{flex:1;background:#0A0A0C;border:2px solid #1B1B1B;border-radius:22px;padding:14px 20px 12px}
+#hl-capture.v2 .v2-s b{display:block;font-family:'Archivo Black','Inter',sans-serif;font-weight:400;font-size:96px;line-height:.95;letter-spacing:-.02em}
+#hl-capture.v2 .v2-s .lb{font-family:'Archivo Black','Inter',sans-serif;font-size:26px;letter-spacing:.08em;color:#C9D3E6;margin-top:4px}
+#hl-capture.v2 .v2-pb{display:flex;gap:5px;margin-top:12px}
+#hl-capture.v2 .v2-pb i{flex:1;height:8px;border-radius:4px;background:#24242B}
+#hl-capture.v2 .v2-s small{display:block;font-size:18px;font-weight:700;margin-top:8px;line-height:1.2;min-height:43px}
+#hl-capture.v2 .v2-mini{display:flex;margin-top:16px;border-top:2px solid #1B1B1B;padding-top:12px}
+#hl-capture.v2 .v2-mini div{flex:1;text-align:center}
+#hl-capture.v2 .v2-mini div+div{border-left:2px solid #1B1B1B}
+#hl-capture.v2 .v2-mini span{display:block;font-size:18px;font-weight:800;letter-spacing:.12em;color:#6B7280}
+#hl-capture.v2 .v2-mini b{display:block;font-family:'Archivo Black','Inter',sans-serif;font-weight:400;font-size:32px;margin-top:2px}
+#hl-capture.v2 .v2-ft{position:absolute;z-index:4;left:48px;right:48px;bottom:18px;display:flex;justify-content:space-between;font-size:22px;color:#93A1BC;font-weight:700}
 #hl-capture{width:1080px;height:1350px;position:relative;overflow:hidden;color:#fff;
  font-family:'Inter',system-ui,sans-serif;
  background:radial-gradient(900px 760px at 88% 38%,rgba(245,158,27,.30),transparent 66%),
@@ -2416,9 +2459,26 @@ small.mz-sb .mz-ago { font-style: normal; margin-left: 8px; opacity: .7; white-s
     .mzctx .lb small { flex: none; font-size: 11.5px; font-weight: 600; color: #A7B0C0; text-align: right; }
     .mzctx .lb b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; }
     .mzctx .cu { margin: -4px 0 8px; font-size: 11.5px; color: #A7B0C0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .mzctx.sk { min-height: 506px; }
-    @media (max-width: 379px) { .mzctx.sk { min-height: 520px; } }
-    @media (min-width: 1024px) and (max-width: 1279px) { .mzctx.sk { min-height: 492px; } }
+    .mzctx.sk { min-height: 752px; }   /* v222: +246 del bloque «Anoche» */
+    /* «Anoche»: último partido del jugador en la ficha */
+    .mzan-r { display: flex; align-items: center; gap: 8px; margin: -2px 0 10px; }
+    .mzan-r em { font-style: normal; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 99px; }
+    .mzan-r em.g { background: rgba(47,184,107,.15); color: #4ADE80; } .mzan-r em.p { background: rgba(229,72,77,.15); color: #FF8A8E; }
+    .mzan-img { margin-left: auto; font-size: 12px; font-weight: 800; padding: 5px 11px; border-radius: 99px; background: #1C1C22; color: #F4F7FB; border: 1px solid #2A2A33; cursor: pointer; }
+    .mzan-img:focus-visible { outline: 2px solid #F59E1B; outline-offset: 2px; }
+    .mzan-c { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .mzan-c .mzan-k { min-width: 0; background: #0A0A0C; border: 1px solid #1E1E24; border-radius: 12px; padding: 9px 10px 8px; }
+    .mzan-c b { display: block; font-size: 28px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+    .mzan-c .mzan-k > span { display: block; font-size: 11px; font-weight: 800; letter-spacing: .06em; color: #A7B0C0; margin-top: 3px; }
+    .mzan-c .mzan-pb { display: flex; gap: 3px; margin-top: 7px; } .mzan-c .mzan-pb u { flex: 1; height: 4px; border-radius: 2px; background: #24242B; }
+    .mzan-c small { display: block; font-size: 10.5px; color: #A7B0C0; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 13px; }
+    .mzan-l { display: flex; margin-top: 10px; }
+    .mzan-l span { flex: 1; text-align: center; font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .mzan-l span + span { border-left: 1px solid #1E1E24; }
+    .mzan-l small { display: block; font-size: 10px; font-weight: 700; letter-spacing: .08em; color: #6B7280; }
+    .mzan-n { margin: 8px 0 0; font-size: 10.5px; color: #6B7280; }
+    @media (max-width: 379px) { .mzctx.sk { min-height: 781px; } }
+    @media (min-width: 1024px) and (max-width: 1279px) { .mzctx.sk { min-height: 738px; } }
     /* v217: la fila «Revisados recientemente» tiene desde el inicio el alto de sus fichas con foto (antes crecía 4-10 px al cargar y empujaba la página) */
     #recent-players-container { min-height: 34px; }
     /* v217: quien llega por un enlace de jugador (?j=) ve desde el primer momento el orden y los espacios de la ficha
@@ -2727,7 +2787,9 @@ select option { background: #0A0A0A; color: #F3F3F3; }
           <div><label for="hl-s3">Estadística 3</label><select id="hl-s3" class="hl-in"></select></div>
         </div>
         <div class="hl-row"><label for="hl-title">Titular (vacío = automático)</label><input id="hl-title" class="hl-in" type="text" maxlength="22" placeholder="Ej. TRIPLE-DOBLE"></div>
-        <label class="hl-check"><input id="hl-dato-on" type="checkbox" checked> Incluir el dato de temporada (percentil)</label>
+        <div class="hl-row"><label>Estilo</label><div class="hl-seg" id="hl-estilo"><button type="button" data-e="clasico">Clásico</button><button type="button" data-e="foto" class="on">Foto grande</button></div></div>
+        <div class="hl-row" id="hl-foto-row"><label for="hl-foto">Foto del jugador (opcional)</label><div class="hl-foto-in"><label class="hl-fbtn" for="hl-foto">📷 Elegir foto</label><input id="hl-foto" type="file" accept="image/*" hidden><small>PNG recortado o foto de acción. Si no eliges, va la de ESPN.</small></div></div>
+        <label class="hl-check" id="hl-dato-row" hidden><input id="hl-dato-on" type="checkbox" checked> Incluir el dato de temporada (percentil)</label>
         <div id="hl-preview" class="hl-preview"><div id="hl-scale" style="transform-origin:top left"><div id="hl-capture"></div></div></div>
         <div class="hl-actions">
           <select id="hl-format" class="hl-in" style="flex:1" aria-label="Formato de la imagen">
@@ -3225,7 +3287,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
-      <p class="mzf-ver"><span id="app-ver">v221</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v222</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3457,7 +3519,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v221"></script>
+  <script src="app.js?v=v222"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
