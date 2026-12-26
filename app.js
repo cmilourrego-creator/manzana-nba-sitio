@@ -1145,6 +1145,124 @@
         + `<div class="mzan-r">${res}<button type="button" class="mzan-img" onclick="document.getElementById('hl-open-btn')?.click()">Imagen para redes</button></div>`
         + `<div class="mzan-c">${cel}</div><div class="mzan-l">${linea}</div><p class="mzan-n">Percentil frente a sus propios partidos del año</p></div>`;
     }
+    /* v229: «La clave» — el dato que más explica al jugador, con sus propios partidos de la temporada (ESPN).
+       Solo estadística: se compara con él mismo (gana/pierde, casa/visita, últimos 10). Sin líneas, cuotas ni simulaciones. */
+    const mzKRv = {};   // cuadro del rival ya armado, por jugador
+    const MZ_K_ST = [['pts', 'puntos', 'punto', 'anota', 3], ['reb', 'rebotes', 'rebote', 'toma', 1.5], ['ast', 'asistencias', 'asistencia', 'reparte', 1.5], ['tpm', 'triples', 'triple', 'mete', 0.8]];
+    const MZ_K_SING = new Set(['Heat', 'Magic', 'Jazz', 'Thunder']);
+    function mzKf(x) { const s = (Math.round(x * 10) / 10).toFixed(1).replace('.', ','); return s; }
+    function mzKn(x) { const r = Math.round(x * 10) / 10; return Number.isInteger(r) ? String(r) : mzKf(r); }
+    function mzKavg(gs, k) { const v = gs.map((g) => Number(g[k])).filter((x) => !isNaN(x)); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; }
+    function mzKwin(g) { return /^W/i.test(String(g.result || '')); }
+    function mzKlose(g) { return /^L/i.test(String(g.result || '')); }
+    function mzKdato(jug) {
+      const W = jug.filter(mzKwin), L = jug.filter(mzKlose), H = jug.filter((g) => g.isHome === true), A = jug.filter((g) => g.isHome === false);
+      let best = null;
+      const prueba = (tipo, a, b) => {
+        if (a.length < 4 || b.length < 4) return;
+        MZ_K_ST.forEach(([k, pl, sg, vrb, min]) => {
+          const va = mzKavg(a, k), vb2 = mzKavg(b, k), tot = mzKavg(jug, k);
+          if (va == null || vb2 == null || tot == null) return;
+          const d = va - vb2;
+          if (Math.abs(d) < min) return;
+          const sc = Math.abs(d) / Math.max(tot, 1);
+          if (!best || sc > best.sc) best = { tipo, k, pl, sg, vrb, sc, d, va, vb: vb2, na: a.length, nb: b.length };
+        });
+      };
+      prueba('wl', W, L);
+      prueba('ha', H, A);
+      return best;
+    }
+    function mzKrival(ng, jug, grp, dp) {
+      const lg = (a) => `https://a.espncdn.com/i/teamlogos/nba/500/${bxEsc(a.toLowerCase())}.png`;
+      if (!ng) return '<p class="mzk-sin">Sin próximo partido en el calendario.</p>';
+      const op = bxEsc(ng.op), tm = mzTeam(ng.op), nom = bxEsc(tm ? bxShort(tm[1]) : ng.op);
+      const POS = { G: 'bases y escoltas', F: 'aleros', C: 'pívots' }[grp];
+      const t = dp && grp && dp.equipos[ng.op] && dp.equipos[ng.op][grp];
+      let ring = '';
+      if (t && t.pts) {
+        const r = t.pts[1], nv = r <= 8 ? ['r', 'dura'] : r <= 15 ? ['o', 'exigente'] : r <= 23 ? ['y', 'media'] : ['g', 'permisiva'];
+        ring = `<div class="mzk-rg"><div class="ring ${nv[0]}" style="--p:${Math.round((r / 30) * 100)}%"><div><b>${r}.º</b><small>de 30</small></div></div>
+          <div><h4>Defensa <span class="${nv[0]}">${nv[1]}</span></h4><p>Permite ${mzKf(t.pts[0])} puntos cada 48 minutos a los ${POS}: ${r}.º de 30 (1.º = el que menos permite).</p></div></div>`;
+      }
+      const vs = jug.filter((g) => propOppAbbr(g) === ng.op);
+      let vsTx;
+      if (vs.length) {
+        const fm = vs.reduce((s, g) => s + (Number(g.fgm) || 0), 0), fa = vs.reduce((s, g) => s + (Number(g.fga) || 0), 0);
+        vsTx = `${mzKn(mzKavg(vs, 'pts'))} pts · ${mzKn(mzKavg(vs, 'reb'))} reb<br>${mzKn(mzKavg(vs, 'ast'))} ast${fa ? ` · <span class="${fm / fa >= 0.5 ? 'g' : fm / fa < 0.42 ? 'r' : 'mu'}">${fm} de ${fa} en tiros</span>` : ''}`;
+      } else vsTx = '<span class="mu">Primer partido contra ellos esta temporada</span>';
+      const H = jug.filter((g) => g.isHome === true), A = jug.filter((g) => g.isHome === false);
+      const ca = H.length >= 3 && A.length >= 3
+        ? `<div><small>Juega ${ng.home ? 'en casa' : 'de visita'}</small><b>${mzKf(mzKavg(ng.home ? H : A, 'pts'))} pts ${ng.home ? 'en casa' : 'de visita'}<br><span class="mu">${mzKf(mzKavg(ng.home ? A : H, 'pts'))} ${ng.home ? 'de visita' : 'en casa'}</span></b></div>` : '';
+      return `<div class="lb"><b>El rival: ${ng.home ? 'vs' : '@'} ${nom}</b><small>${bxEsc(mzCuando(ng.date))}</small></div>${ring}
+        <div class="mzk-mi"><div><small>Contra ${tm ? `${MZ_K_SING.has(bxShort(tm[1])) ? 'el' : 'los'} ${nom}` : op} este año${vs.length > 1 ? ` (${vs.length})` : ''}</small><b>${vsTx}</b></div>${ca}</div>`;
+    }
+    function mzClaveHtml(jug, id) {
+      const ord = jug.slice().sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+      if (ord.length < 8) return '';
+      const ape0 = String(currentCardData?.lastName || currentCardData?.name || 'El jugador');
+      const ape = bxEsc(ape0 === ape0.toUpperCase() ? ape0.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()) : ape0);
+      const ab = propTeamAbbr(), tm = ab ? mzTeam(ab) : null, eq = tm ? bxShort(tm[1]) : '', sing = MZ_K_SING.has(eq);
+      const pal = tm && CX_COL[tm[0]] ? CX_COL[tm[0]] : ['#334155', '#64748B'];
+      const dt = mzKdato(ord);
+      const st = dt ? MZ_K_ST.find((s) => s[0] === dt.k) : MZ_K_ST[0];
+      const k = st[0], tot = mzKavg(ord, k);
+      // Titular
+      let hl, hs;
+      if (dt) {
+        const n = Math.abs(dt.d), cant = `${mzKn(n)} ${Math.round(n * 10) === 10 ? dt.sg : dt.pl} más`;
+        if (dt.tipo === 'wl') {
+          const gana = dt.d > 0, quien = eq ? `${sing ? 'el' : 'los'} ${bxEsc(eq)}` : 'su equipo';
+          const vb = gana ? (sing || !eq ? 'gana' : 'ganan') : (sing || !eq ? 'pierde' : 'pierden');
+          hl = `Cuando ${quien} ${vb}, ${ape} ${dt.vrb} <em>${cant}</em>.`;
+          hs = `${mzKf(dt.va)} por partido en las ${dt.na} victorias y ${mzKf(dt.vb)} en las ${dt.nb} derrotas de esta temporada.`;
+        } else {
+          const casa = dt.d > 0;
+          hl = `${casa ? 'En casa' : 'De visita'}, ${ape} ${dt.vrb} <em>${cant}</em> que ${casa ? 'de visita' : 'en casa'}.`;
+          hs = `${mzKf(dt.va)} por partido en ${dt.na} partidos en casa y ${mzKf(dt.vb)} en ${dt.nb} de visita.`;
+        }
+      } else {
+        hl = `${ape} promedia <em>${mzKf(mzKavg(ord, 'pts'))} puntos</em> esta temporada.`;
+        hs = `${mzKf(mzKavg(ord, 'reb'))} rebotes y ${mzKf(mzKavg(ord, 'ast'))} asistencias en ${ord.length} partidos.`;
+      }
+      // Barras: últimos 10 de ese número contra su promedio, con los 4 colores
+      const l10 = ord.slice(-10), vals = l10.map((g) => Number(g[k]) || 0), mx = Math.max(...vals, tot * 1.3, 1);
+      const col = (v) => (v >= tot * 1.2 ? '#2FB86B' : v >= tot ? '#F2C94C' : v >= tot * 0.8 ? '#F59E1B' : '#E5484D');
+      const bars = l10.map((g, i) => `<div class="b" style="--k:${col(vals[i])}"><span class="v">${vals[i]}</span><i style="height:${Math.max(3, Math.round((vals[i] / mx) * 104))}px"></i><span class="o">${bxEsc(propOppAbbr(g).slice(0, 3))}</span>${mzKlose(g) ? '<u></u>' : ''}</div>`).join('');
+      const sobre = vals.filter((v) => v >= tot).length, Ls = l10.map((g, i) => [g, vals[i]]).filter(([g]) => mzKlose(g));
+      const masGana = !dt || dt.tipo !== 'wl' || dt.d > 0;
+      const lado = Ls.length ? Ls.filter(([, v]) => (masGana ? v < tot : v >= tot)).length : 0;
+      const side2 = Ls.length ? `<div><b class="${masGana ? 'r' : 'g'}">${lado} de ${Ls.length}</b><small>derrotas ${masGana ? 'bajo' : 'sobre'} su promedio</small></div>` : '<div><b class="g">Sin derrotas</b><small>en estos 10</small></div>';
+      // Últimos 10 contra la temporada
+      const tile = (kk, nm) => {
+        const a = mzKavg(l10, kk), t = mzKavg(ord, kk);
+        if (a == null || t == null) return '';
+        const p = t ? Math.round(((a - t) / t) * 100) : 0;
+        return `<div><small>${nm}</small><b>${mzKf(a)}</b><span class="${Math.abs(p) < 3 ? 'mu' : p > 0 ? 'g' : 'r'}">${Math.abs(p) < 3 ? 'igual' : (p > 0 ? '+' : '−') + Math.abs(p) + ' %'}</span></div>`;
+      };
+      const tc = (gs) => { const m = gs.reduce((s, g) => s + (Number(g.fgm) || 0), 0), a = gs.reduce((s, g) => s + (Number(g.fga) || 0), 0); return a ? (m / a) * 100 : null; };
+      const tcL = tc(l10), tcT = tc(ord);
+      const tcTile = tcL != null && tcT != null ? `<div><small>TC %</small><b>${mzKf(tcL)}</b><span class="${Math.abs(tcL - tcT) < 1.5 ? 'mu' : tcL > tcT ? 'g' : 'r'}">${Math.abs(tcL - tcT) < 1.5 ? 'igual' : (tcL > tcT ? '+' : '−') + mzKf(Math.abs(tcL - tcT))}</span></div>` : '';
+      // Gana / pierde
+      const W = ord.filter(mzKwin), L = ord.filter(mzKlose);
+      let gp = '';
+      if (W.length >= 3 && L.length >= 3) {
+        const k2 = k === 'pts' ? 'ast' : 'pts', n2 = k2 === 'pts' ? 'puntos' : 'asist.', n1 = { pts: 'puntos', reb: 'rebotes', ast: 'asist.', tpm: 'triples' }[k];
+        const cuadro = (gs, nm, on) => `<div class="${on ? 'on' : ''}"><h5>${nm} <span>(${gs.length})</span></h5><div class="n"><div><b>${mzKf(mzKavg(gs, k))}</b><small>${n1}</small></div><div><b class="mu">${mzKf(mzKavg(gs, k2))}</b><small>${n2}</small></div></div></div>`;
+        const tW = mzKavg(W, 'tov'), tL = mzKavg(L, 'tov');
+        const pie = tW != null && tL != null && tL - tW >= 0.8 ? `<p class="mzk-ft">En las derrotas también pierde más balones: <b>${mzKf(tL)}</b> por partido, contra <b>${mzKf(tW)}</b> cuando ganan.</p>` : '';
+        gp = `<div class="mzk-cd"><div class="lb"><b>${ape} por partido</b><small>${eq ? `${MZ_K_SING.has(eq) ? 'el' : 'los'} ${bxEsc(eq)} · ` : ''}temporada</small></div><div class="mzk-gp">${cuadro(W, 'Victorias', masGana)}${cuadro(L, 'Derrotas', !masGana)}</div>${pie}</div>`;
+      }
+      const lgo = currentCardData?.teamLogo ? `<img class="wm" src="${bxEsc(currentCardData.teamLogo)}" alt="" width="150" height="150">` : '';
+      return `<div class="sec mzk" style="--t1:${pal[0]};--t2:${pal[1] || pal[0]}"><div class="mzk-hd">${lgo}<div class="tt"><i></i>La clave</div><p class="hl">${hl}</p><p class="hs">${hs}</p></div>
+        <div class="mzk-cd"><div class="lb"><b>${bxEsc(st[1][0].toUpperCase() + st[1].slice(1))} · últimos ${l10.length}</b><small>más reciente a la derecha</small></div>
+          <div class="mzk-ch"><div class="bars" aria-hidden="true"><span class="ln" style="bottom:${30 + Math.round((tot / mx) * 104)}px"></span>${bars}</div>
+          <div class="side"><div><b>${sobre} de ${l10.length}</b><small>sobre su promedio</small></div>${side2}</div></div>
+          <div class="mzk-lg"><span><u></u>perdió</span><span><i></i>su promedio: ${mzKf(tot)}</span></div></div>
+        <div class="mzk-cd"><div class="lb"><b>Últimos ${l10.length} contra la temporada</b><small>cambio</small></div><div class="mzk-st">${tile('pts', 'PTS')}${tile('reb', 'REB')}${tile('ast', 'AST')}${tcTile}</div></div>
+        <div class="mzk-cd mzk-rv" id="mzk-rv">${mzKRv[id] || '<p class="mzk-sin">Buscando el próximo rival…</p>'}</div>
+        ${gp}<p class="nt">Datos de ESPN, temporada actual. Todo comparado con sus propios partidos.</p></div>`;
+    }
     async function mzCtxRender() {
       const box = document.getElementById('mzctx');
       if (!box) return;
@@ -1167,14 +1285,17 @@
       }
       // «Anoche»: su último partido, cada número con el color de dónde cae entre sus partidos de la temporada
       const anHtml = mzAnocheHtml(jug);
+      let kHtml = '';
+      try { kHtml = mzClaveHtml(jug, id); } catch (e) { /* «La clave» no debe romper la tarjeta */ }
       // Mientras llegan los datos, el espacio queda reservado (sk) para que la página no salte; a los 8 s se suelta
       const paint = (defHtml, listo) => {
         if (tok !== mzCtxTok) return;
-        const html = anHtml + minHtml + (defHtml || '');
+        const html = kHtml + anHtml + minHtml + (defHtml || '');
         const espera = !listo && Date.now() - mzCtxT0 < 8000;
         box.classList.toggle('sk', espera);
         if (!html && !espera) { box.hidden = true; box.innerHTML = ''; return; }
         box.innerHTML = html || '<span class="mz-sr">Cargando minutos y rival…</span>';
+        if (kHtml && mzKRv[id]) { const rv = box.querySelector('#mzk-rv'); if (rv) rv.innerHTML = mzKRv[id]; }
         box.hidden = false;
       };
       clearTimeout(mzCtxTimer);
@@ -1189,6 +1310,12 @@
       box.dataset.def = '';
       // 2. Defensa del próximo rival contra su posición
       const ab = propTeamAbbr(), grp = mzPosGrupo(currentCardData?.pos);
+      // v229: cuadro del rival de «La clave» (próximo partido + defensa contra su posición); se pinta en su lugar, sin mover la página
+      if (kHtml) {
+        const pinta = (h) => { mzKRv[id] = h; const n = document.getElementById('mzk-rv'); if (n && String(currentCardData?.id || '') === id) n.innerHTML = h; };
+        if (!ab) pinta(mzKrival(null, jug, grp, null));
+        else Promise.all([mzDefPosLoad(), mzNextGame(ab)]).then(([dp, ng]) => { if (String(currentCardData?.id || '') === id) pinta(mzKrival(ng, jug, grp, dp)); }).catch(() => pinta(mzKrival(null, jug, grp, null)));
+      }
       const nx = document.getElementById('mznx');
       if (!ab) { if (nx) nx.hidden = true; paint('', true); return; }
       if (document.body.classList.contains('welcome')) { paint('', true); return; }   // en Inicio la barra la oculta el CSS
