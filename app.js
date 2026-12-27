@@ -1671,7 +1671,7 @@
               <td class="text-slate-300 font-semibold">${g.date || '—'}</td>
               <td class="font-bold text-white">${g.opp || 'vs NBA'}</td>
               <td>
-                <span class="px-1.5 py-0.5 rounded text-[10px] font-black ${isWin ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'}">
+                <span class="px-1.5 py-0.5 rounded text-[11px] font-black ${isWin ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'}">
                   ${mzMarcadorPropio(g.result) || '—'}
                 </span>
               </td>
@@ -1961,8 +1961,8 @@
       if (txt) txt.textContent = text;
       if (pill) {
         pill.className = isLive
-          ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-1'
-          : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 flex items-center gap-1';
+          ? 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-1'
+          : 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 flex items-center gap-1';
       }
     }
 
@@ -3997,15 +3997,15 @@
       const hora = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
       const cell = (label, val, hl = false) => `
         <div class="text-center min-w-[34px]">
-          <div class="text-[9px] font-bold uppercase text-slate-400">${label}</div>
+          <div class="text-[11px] font-bold uppercase text-slate-400">${label}</div>
           <div class="text-sm font-black ${hl ? 'text-amber-300' : 'text-white'}">${escapeHtml(val ?? '—')}</div>
         </div>`;
 
       box.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-          <span class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 animate-pulse">EN VIVO · ${escapeHtml(line.statusText)}</span>
+          <span class="text-[11px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 animate-pulse">EN VIVO · ${escapeHtml(line.statusText)}</span>
           <span class="text-[11px] font-bold text-slate-300">${escapeHtml(line.scoreText)}</span>
-          <span class="text-[10px] text-slate-500">Actualizado ${hora}</span>
+          <span class="text-[11px] text-slate-500">Actualizado ${hora}</span>
         </div>
         ${line.dnp
           ? '<div class="text-[11px] text-slate-400">Todavía no ha ingresado a la cancha en este partido.</div>'
@@ -4964,11 +4964,11 @@
           <span class="text-xs font-bold text-slate-200 w-24 shrink-0">${cleanLabel}</span>
           <div class="flex items-center gap-2 flex-1">
             <div class="flex-1">
-              <label class="block text-[10px] text-slate-400">Valor (o "—")</label>
+              <label class="block text-[11px] text-slate-400">Valor (o "—")</label>
               <input type="text" data-stat-val="${i}" data-stat-key="${st.key}" value="${st.display}" class="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white font-semibold focus:border-emerald-500 focus:outline-none" />
             </div>
             <div class="w-20">
-              <label class="block text-[10px] text-slate-400">Percentil</label>
+              <label class="block text-[11px] text-slate-400">Percentil</label>
               <input type="number" min="1" max="99" placeholder="Sin dato" data-stat-pct="${i}" value="${pctVal}" class="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-emerald-400 font-bold focus:border-emerald-500 focus:outline-none" />
             </div>
           </div>
@@ -5197,7 +5197,7 @@
       for (let i = 0; i < 3; i++) {
         try {
           const css = await htmlToImage.getFontEmbedCSS(el);
-          if (css && css.length > 2000 && /Archivo/i.test(css)) { _cardFontCSS = css; return css; }
+          if (css && css.length > 2000 && /Bebas/i.test(css)) { _cardFontCSS = css; return css; }
         } catch (e) { console.warn('fuentes PNG, reintento', i + 1, e); }
         await new Promise((r) => setTimeout(r, 400));
       }
@@ -5229,10 +5229,10 @@
         let dataUrl = null;
         if (window.htmlToImage) {
           try {
-            // Asegura que las fuentes (Archivo Black / Inter) estén cargadas y embebidas, para que el PNG salga siempre con la tipografía gruesa
+            // Asegura que las fuentes (Bebas Neue / Inter) estén cargadas y embebidas, para que el PNG salga siempre con la tipografía gruesa
             try {
               await Promise.all([
-                document.fonts.load('400 40px "Archivo Black"'),
+                document.fonts.load('400 40px "Bebas Display"'),
                 document.fonts.load('700 14px Inter'),
                 document.fonts.load('800 14px Inter')
               ]);
