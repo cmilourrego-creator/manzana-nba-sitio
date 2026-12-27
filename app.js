@@ -621,6 +621,7 @@
       return { i, color: PCT_COLORES[i], texto: i ? '#050506' : '#fff' };
     }
     function esElite(pct) { return pct >= 90; }
+    const mzPctDe = (p, k) => { const o = p?.stats?.[k]; return o && typeof o.pct === 'number' ? o.pct : null; };
 
     // v238: barra de percentil única (tarjeta, «Anoche» e imagen para redes): la escala completa en tono suave,
     // el tramo del jugador encendido y una marca blanca justo en su percentil
@@ -8281,7 +8282,26 @@
       const t = mzTeam(p.equipo || ''), c = ((t && CX_COL[t[0]]) || ['#222222'])[0], [f, l] = mzSplitName(p.nombre);
       return `<div class="mzx-p ${side}" style="--tcx:${c}">${t ? `<img class="mzx-wm2" src="${mzLgUrl(bxEsc(t[3]), 200)}" loading="lazy" alt="" onerror="this.remove()">` : ''}
           <div class="mzx-ph" data-hs="${bxEsc(p.nombre)}" data-tm="${bxEsc(p.equipo)}">${mlLogo(p.equipo, 40)}</div>
-          <div class="mzx-n"><small>${bxEsc(f)}</small><b class="${String(l || f).length > 9 ? 'lg' : ''}">${bxEsc(l || f)}</b><em>${bxEsc(p.equipo || '')} · ${p.pj} PJ · ${p.min} min</em></div></div>`;
+          <div class="mzx-n"><small>${bxEsc(f)}</small><b class="${mzxTam(l || f)}">${bxEsc(l || f)}</b><em>${bxEsc(p.equipo || '')} · ${p.pj} PJ · ${p.min} min</em></div></div>`;
+    }
+    // v241: tamaño del apellido en la vista de dos según su parte más larga; los compuestos se parten en el guion
+    function mzxTam(n) {
+      const t = String(n), largo = Math.max(...t.split('-').map((x) => x.length));
+      return (/-/.test(t) ? 'gu ' : '') + (largo > 12 ? 't5' : largo > 10 ? 't4' : largo > 8 ? 't3' : largo > 6 ? 't2' : '');
+    }
+    // v241: achica el apellido hasta que quepa entero en su espacio (sin «…» ni cortes a mitad de palabra)
+    function mzxFit(root) {
+      root?.querySelectorAll('.mzx-p .mzx-n b').forEach((b) => {
+        b.style.fontSize = '';
+        let fs = parseFloat(getComputedStyle(b).fontSize) || 26;
+        const caja = b.closest('.mzx-p'), nom = b.parentNode;
+        const pasa = () => b.scrollWidth > b.clientWidth + 0.5 || (caja && nom.offsetHeight > caja.clientHeight);
+        while (fs > 13 && pasa()) { fs -= 1; b.style.fontSize = fs + 'px'; }
+        if (pasa()) { // muy largo: en dos líneas, lo más grande que quepa en el alto
+          b.classList.add('lg'); b.style.fontSize = ''; fs = parseFloat(getComputedStyle(b).fontSize) || 21;
+          while (fs > 12 && caja && nom.offsetHeight > caja.clientHeight) { fs -= 1; b.style.fontSize = fs + 'px'; }
+        }
+      });
     }
     // Tamaño del apellido en la vista de tres: se achica según el largo; los compuestos se parten en el guion
     function mzx3Tam(n) {
@@ -8320,7 +8340,8 @@
           const scale = Math.max(Math.abs(va), Math.abs(vb), 0.0001);
           const w = (v) => (v <= 0 ? 4 : Math.max(4, (v / scale) * 100));
           const wa = va > vb ? ' w' : '', wb = vb > va ? ' w' : '';
-          return `<div class="mzc-r"><div class="v a${wa}">${mzCmpFmt(k, unit, va)}</div><div class="m"><span>${label}</span><div class="bars"><div class="h l"><i style="width:${w(va)}%"></i></div><div class="h r"><i style="width:${w(vb)}%"></i></div></div></div><div class="v b${wb}">${mzCmpFmt(k, unit, vb)}</div></div>`;
+          // v241: bajo cada número, la barra de percentil del jugador frente a la liga (la misma de la tarjeta)
+          return `<div class="mzc-r"><div class="v a${wa}">${mzCmpFmt(k, unit, va)}${mzBarra(mzPctDe(A, k), 'mzc-pb')}</div><div class="m"><span>${label}</span></div><div class="v b${wb}">${mzCmpFmt(k, unit, vb)}${mzBarra(mzPctDe(B, k), 'mzc-pb')}</div></div>`;
         }).join('');
         out.innerHTML = `
         <div id="mz-cmp-card" class="mzc" style="--ca:${cols[0]};--cb:${cols[1]}">
@@ -8340,7 +8361,7 @@
           const unico = v.filter((x) => x === top).length === 1;
           if (unico) lid[v.indexOf(top)]++;
           const w = (x) => (x <= 0 ? 4 : Math.max(4, (x / scale) * 100));
-          return `<div class="mzc-r3"><span>${label}</span>${v.map((x, i) => `<div class="c${x === top && unico ? ' w' : ''}" style="--c:${cols[i]}"><b>${mzCmpFmt(k, unit, x)}</b><div class="h"><i style="width:${w(x)}%"></i></div></div>`).join('')}</div>`;
+          return `<div class="mzc-r3"><span>${label}</span>${v.map((x, i) => `<div class="c${x === top && unico ? ' w' : ''}" style="--c:${cols[i]}"><b>${mzCmpFmt(k, unit, x)}</b>${mzBarra(mzPctDe(L[i], k), 'mzc-pb')}</div>`).join('')}</div>`;
         }).join('');
         out.innerHTML = `
         <div id="mz-cmp-card" class="mzc tri">
@@ -8351,7 +8372,10 @@
         </div>
         ${acts('<button type="button" class="mz-btn ml-b1" onclick="mzCmpImg()">Descargar imagen (PNG)</button>')}`;
       }
-      mlFillPhotos(document.getElementById('mz-cmp-card'));
+      const card = document.getElementById('mz-cmp-card');
+      mlFillPhotos(card);
+      mzxFit(card);
+      try { document.fonts?.ready.then(() => mzxFit(document.getElementById('mz-cmp-card'))); } catch (e) {}
     }
     function mzCmpTexto() {
       const L = mzCmpLista(); if (L.length < 2) return '';
