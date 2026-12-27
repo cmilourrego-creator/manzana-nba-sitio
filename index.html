@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v238">
+  <link rel="preload" as="script" href="app.js?v=v239">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -1047,9 +1047,9 @@
     #mz-tabbar .tbc { position: relative; }
     #mz-tabbar .tbc .mz-dot { top: -4px; right: -6px; min-width: 15px; height: 15px; padding: 0 3px; font-size: 11px; line-height: 11px; }
     @media (max-width: 1023px) { #mz-tabbar { padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important; } }
-    body.welcome.wl-closed #welcome-panel.mvp::before { content: 'Carrera al MVP · índice Manzana'; }
-    body.welcome:not(.wl-closed) #welcome-panel.mvp .wl-chips::before { content: 'Carrera al MVP · índice Manzana'; grid-column: 1 / -1; margin: 4px 0 2px; font-size: 11px; font-weight: 800; letter-spacing: 0; text-transform: none; color: #93A1BC; }
-    #welcome-panel.mvp .wl-chips::after { content: 'Puntos / rebotes / asistencias por partido · índice propio con datos de NBA.com'; grid-column: 1 / -1; font-size: 11px; font-weight: 600; color: #6B7689; margin-top: 2px; }
+    body.welcome.wl-closed #welcome-panel.mvp::before { content: 'Carrera al MVP según el índice Manzana'; }
+    body.welcome:not(.wl-closed) #welcome-panel.mvp .wl-chips::before { content: 'Carrera al MVP según el índice Manzana'; grid-column: 1 / -1; margin: 4px 0 2px; font-size: 11px; font-weight: 800; letter-spacing: 0; text-transform: none; color: #93A1BC; }
+    #welcome-panel.mvp .wl-chips::after { content: 'Puntos, rebotes y asistencias por partido. Índice propio con datos de NBA.com.'; grid-column: 1 / -1; font-size: 11px; font-weight: 600; color: #6B7689; margin-top: 2px; }
     #welcome-panel .wlp .wlp-n b { font-size: 15px; font-weight: 900; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     /* Celular: sin hueco entre Jugadores populares y el pie; la fecha de datos ya va en la barra inferior */
@@ -2780,6 +2780,18 @@ select option { background: #0A0A0A; color: #F3F3F3; }
   .mzk-hd { border-image: none !important; border-bottom: 1px solid var(--mz-line) !important; }
   #telegram-btn#telegram-btn#telegram-btn { border-color: transparent !important; background: #2AABEE !important; }
   .mzf-bt .mzf-bell { background: #101010 !important; border-color: #2A2A2A !important; }
+
+  /* v239: movimiento y brillo solo donde informan */
+  #wl-install button.wl-i-go { animation: none; }
+  .pb-tags .now { animation: none; }
+  .mzk-ch .b i { background: var(--k); box-shadow: none; }
+  .mzk-rg .ring, .mzk-hd .tt i, .mzf-dot { box-shadow: none; }
+  .bx-dot { animation: none; box-shadow: none; }
+  /* v239: una sola señal de «en vivo» en toda la página: punto rojo con el mismo latido */
+  .bx-pill i, .sbc-dot, .jj-est .vivo::before, .sb-dot.on { background: #E5484D; box-shadow: none; animation: mzVivo 1.6s ease-in-out infinite; }
+  .bx-pill.live { color: #F07C80; background: rgba(229,72,77,.12); border-color: rgba(229,72,77,.3); }
+  @keyframes mzVivo { 50% { opacity: .35; } }
+  @media (prefers-reduced-motion: reduce) { .bx-pill i, .sbc-dot, .jj-est .vivo::before, .sb-dot.on { animation: none; } }
 </style>
   <!-- Estilos Tailwind compilados (antes se generaban en el navegador con cdn.tailwindcss.com). Regenerar si se agregan clases nuevas: ver README -->
   <link rel="stylesheet" href="tailwind.css?v=91" />
@@ -3030,7 +3042,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       <!-- Alerta: última baja de una figura (solo aparece si hay una reciente) -->
       <!-- Accesos rápidos a herramientas que no están en la barra de abajo -->
       <nav id="mz-quick" aria-label="Accesos rápidos">
-        <button type="button" onclick="mzQuick('anl')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><b>Analizador</b><small>L5 · L10 · L20</small></button>
+        <button type="button" onclick="mzQuick('anl')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><b>Analizador</b><small>5, 10 y 20</small></button>
         <button type="button" onclick="mzQuick('cmp')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg><b>Comparador</b><small>cara a cara</small></button>
         <button type="button" onclick="mzQuick('pos')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><b>Posiciones</b><small>Este y Oeste</small></button>
         <button type="button" onclick="mzQuick('hot')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9z"/></svg><b>Calientes</b><small>en racha</small></button>
@@ -3167,7 +3179,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
     <div id="app-sheet" role="dialog" aria-modal="true" aria-labelledby="app-sh-t" onclick="if(event.target===this)mzAppClose()">
       <div class="ash-in">
         <button type="button" class="ash-x" aria-label="Cerrar" onclick="mzAppClose()">×</button>
-        <div class="ash-hd"><img src="icon-192.png" alt="" width="52" height="52"><div><b id="app-sh-t">Manzana NBA</b><small>Gratis · sin tienda · se actualiza sola</small></div></div>
+        <div class="ash-hd"><img src="icon-192.png" alt="" width="52" height="52"><div><b id="app-sh-t">Manzana NBA</b><small>Gratis, sin tienda y se actualiza sola</small></div></div>
         <div class="ash-steps" id="app-sh-steps"></div>
         <p class="ash-note">Queda con su propio ícono en tu pantalla de inicio y se abre a pantalla completa, como cualquier app.</p>
       </div>
@@ -3282,7 +3294,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
               <div class="mc-note"><span>Percentil 79 = mejor que el 79% de los jugadores en esa estadística.</span><span id="card-source-label">Datos: ESPN y NBA.com</span></div>
 
               <div id="card-embedded-gamelog" class="hidden mc-strip">
-                <div class="mc-strip-head"><span>Racha reciente · últimos 5 partidos</span><span id="card-embedded-l5-summary">Prom. L5: —</span></div>
+                <div class="mc-strip-head"><span>Racha de los últimos 5 partidos</span><span id="card-embedded-l5-summary">Prom. L5: —</span></div>
                 <div id="card-embedded-gamelog-Row"></div>
               </div>
 
@@ -3507,7 +3519,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
-      <p class="mzf-ver"><span id="app-ver">v238</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v239</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3739,7 +3751,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v238"></script>
+  <script src="app.js?v=v239"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
