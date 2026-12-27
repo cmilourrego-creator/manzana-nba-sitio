@@ -590,26 +590,6 @@
     /*************************************************************************
      * 4. COLOR & PERCENTILE ENGINE (HANDLES MISSING DATA CLEANLY)
      *************************************************************************/
-    function getPercentileColorScheme(pct) {
-      if (pct === null || pct === undefined || isNaN(pct)) {
-        return {
-          bannerBg: '#e5e7eb',
-          bannerText: '#6b7280',
-          barColor: '#9ca3af'
-        };
-      }
-      const p = Math.max(1, Math.min(99, Math.round(pct)));
-      if (p <= 16) {
-        return { bannerBg: '#f9cbd0', bannerText: '#111111', barColor: '#ef4444' };
-      } else if (p <= 32) {
-        return { bannerBg: '#fad3b2', bannerText: '#111111', barColor: '#f59e0b' };
-      } else if (p <= 60) {
-        return { bannerBg: '#fcf2b1', bannerText: '#111111', barColor: '#eab308' };
-      } else {
-        return { bannerBg: '#ccf5d3', bannerText: '#111111', barColor: '#22c55e' };
-      }
-    }
-
     function normalCDF(x, mean, std) {
       const z = (x - mean) / std;
       const t = 1 / (1 + 0.2315419 * Math.abs(z));
@@ -634,13 +614,13 @@
      * 5. RENDERING THE STAT CARD
      *************************************************************************/
     // ===== Diseño v2: niveles de color y textos en español =====
-    const LEVELS = [
-      { max: 25, name: 'Bajo', color: '#E5484D', text: '#fff' },
-      { max: 50, name: 'Medio', color: '#F59E1B', text: '#050506' },
-      { max: 75, name: 'Bueno', color: '#F2C94C', text: '#050506' },
-      { max: 101, name: 'Élite', color: '#2FB86B', text: '#050506' }
-    ];
-    function getLevel(pct) { return LEVELS.find((l) => pct < l.max) || LEVELS[3]; }
+    // Color según el percentil: único lugar con los cortes (25 / 50 / 75). «Élite» (90+) es etiqueta, no otro color.
+    const PCT_COLORES = ['#E5484D', '#F59E1B', '#F2C94C', '#2FB86B'];   // rojo, naranja, amarillo, verde
+    function colorPercentil(pct) {
+      const i = pct >= 75 ? 3 : pct >= 50 ? 2 : pct >= 25 ? 1 : 0;
+      return { i, color: PCT_COLORES[i], texto: i ? '#050506' : '#fff' };
+    }
+    function esElite(pct) { return pct >= 90; }
     // Accesos rápidos de Inicio
     // v211: «Crear» del aviso de Inicio: abre el buscador listo para elegir jugador (con Populares)
     function mzTarjeta() {
@@ -707,6 +687,7 @@
 
     function renderCard() {
       try { if (window.mzShareReset) window.mzShareReset(); } catch (e) { /* idem */ }
+      try { mzCardInjYa(); } catch (e) { /* la franja de lesión no afecta a la tarjeta */ }
       setTimeout(() => { try { mzCardInj(); } catch (e) { /* la franja de lesión no afecta a la tarjeta */ } }, 0);
       // Avatar & Team Logo
       document.getElementById('card-avatar-bg').style.backgroundColor = currentCardData.avatarBg || '#fae1d3';
@@ -789,21 +770,20 @@
           !isNaN(statItem.percentile);
 
         const pct = hasValidData ? Math.max(1, Math.min(99, Math.round(statItem.percentile))) : null;
-        const lvl = hasValidData ? getLevel(pct) : null;
+        const lvl = hasValidData ? colorPercentil(pct) : null;
         const labelText = STAT_LABELS_ES[statItem.key] || String(dist.label).replace('\n', ' ');
         const displayValText = (hasValidData || fewShots) ? statItem.display : '—';
         const bannerText = hasValidData
           ? (labelPrefixMode === 'Puesto' ? `Puesto <b>${pct}.°</b>` : `Percentil <b>${pct}</b>`)
           : (fewShots ? 'Pocos tiros' : 'Sin dato');
-        const COLS = ['#E5484D', '#F59E1B', '#F2C94C', '#2FB86B'];
         let trackHtml = '';
         for (let t = 0; t < 4; t++) {
           const w = hasValidData ? Math.max(0, Math.min(100, (pct - 25 * t) * 4)) : 0;
-          trackHtml += `<i><b style="width:${w}%;background:${COLS[t]}"></b></i>`;
+          trackHtml += `<i><b style="width:${w}%;background:${PCT_COLORES[t]}"></b></i>`;
         }
 
         const cardEl = document.createElement('div');
-        cardEl.className = 'mc-tile' + (hasValidData && labelPrefixMode !== 'Puesto' && pct >= 90 ? ' elite' : '');
+        cardEl.className = 'mc-tile' + (hasValidData && labelPrefixMode !== 'Puesto' && esElite(pct) ? ' elite' : '');
         cardEl.title = hasValidData
           ? 'Clic para editar esta estadística'
           : 'Dato no reportado por ESPN · Haz clic para ingresarlo manualmente';
@@ -818,7 +798,7 @@
           <div class="mc-val ${(hasValidData || fewShots) ? '' : 'nodata'} ${String(displayValText).length >= 6 ? 'long' : ''}">${displayValText}</div>
           <div class="mc-lab">${labelText}</div>
           <div class="mc-track" aria-hidden="true">${trackHtml}</div>
-          <div class="mc-chip" style="background:${lvl ? lvl.color : '#1E1E1E'};color:${lvl ? lvl.text : '#93A1BC'}">${bannerText}</div>
+          <div class="mc-chip" style="background:${lvl ? lvl.color : '#1E1E1E'};color:${lvl ? lvl.texto : '#93A1BC'}">${bannerText}</div>
         `;
 
         gridContainer.appendChild(cardEl);
@@ -1120,7 +1100,6 @@
         : `<tr class="mzvs"><td class="font-bold text-white">vs ${op}</td><td class="text-slate-400">0</td><td colspan="10" class="text-slate-500">Primer partido contra ${op} esta temporada</td></tr>`;
       tb.insertAdjacentHTML('beforeend', html);
     }
-    const MZ_NIV = [[80, '#2FB86B', 'élite'], [60, '#F2C94C', 'bueno'], [40, '#F59E1B', 'medio'], [0, '#E5484D', 'bajo']];
     function mzAnocheHtml(jug) {
       if (!jug.length) return '';
       const g = jug.slice().sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))[0];
@@ -1135,8 +1114,8 @@
         return { p: Math.round(((vs.filter((x) => x < v).length + vs.filter((x) => x === v).length / 2) / vs.length) * 100), max: v > 0 && v >= Math.max(...vs) }; };
       const n = (v) => Math.round(Number(v) || 0);
       const cel = [['PTS', (x) => x.pts], ['REB', (x) => x.reb], ['AST', (x) => x.ast]].map(([lb, get]) => {
-        const v = n(get(g)), pc = pct(get, v), nv = pc ? MZ_NIV.find(([m]) => pc.p >= m) : null, lit = nv ? 4 - MZ_NIV.indexOf(nv) : 0;
-        return `<div class="mzan-k"><b style="${nv ? `color:${nv[1]}` : ''}">${v}</b><span>${lb}</span><div class="mzan-pb">${[0, 1, 2, 3].map((k) => `<u${k < lit ? ` style="background:${MZ_NIV[3 - k][1]}"` : ''}></u>`).join('')}</div>`
+        const v = n(get(g)), pc = pct(get, v), nv = pc ? colorPercentil(pc.p) : null, lit = nv ? nv.i + 1 : 0;
+        return `<div class="mzan-k"><b style="${nv ? `color:${nv.color}` : ''}">${v}</b><span>${lb}</span><div class="mzan-pb">${[0, 1, 2, 3].map((k) => `<u${k < lit ? ` style="background:${PCT_COLORES[k]}"` : ''}></u>`).join('')}</div>`
           + `<small>${!pc ? '' : pc.max ? 'su mejor del año' : `Percentil ${Math.max(1, Math.min(99, pc.p))}`}</small></div>`;
       }).join('');
       const pm = g.plusMinus == null ? '—' : (g.plusMinus > 0 ? '+' : '') + g.plusMinus;
@@ -4512,7 +4491,7 @@
         sk.className = 'err';
         sk.innerHTML = `<div class="csk-err" role="alert"><b>No pudimos cargar a ${n}</b><span>ESPN no respondió. Revisa tu conexión e inténtalo de nuevo.</span><div><button type="button" class="csk-retry">↻ Reintentar</button><button type="button" class="csk-back">Volver</button></div></div>`;
         sk.querySelector('.csk-retry').onclick = reintentar;
-        sk.querySelector('.csk-back').onclick = () => { mzLoadTok++; mzCardLoading('off'); if (mzLoadPrevWelcome) { try { mzPlayerFirst(false); } catch (e) { /* idem */ } b.classList.add('welcome'); } };
+        sk.querySelector('.csk-back').onclick = () => { mzLoadTok++; mzCardLoading('off'); try { mzCardInj(); } catch (e) { /* v233: franja del jugador que queda */ } if (mzLoadPrevWelcome) { try { mzPlayerFirst(false); } catch (e) { /* idem */ } b.classList.add('welcome'); } };
         return;
       }
       sk.className = '';
@@ -4527,6 +4506,9 @@
     async function loadLivePlayerFromESPN(athleteId, fallbackItem = null) {
       const tok = ++mzLoadTok;
       try { mzCardLoading('on', fallbackItem?.displayName); } catch (e) { /* el esqueleto no debe frenar la carga */ }
+      mzCardInjCarga = tok;
+      try { mzCardInjYa({ nombre: fallbackItem?.displayName, id: athleteId }); } catch (e) { /* v233: la franja de lesión junto con el esqueleto */ }
+      try { if (!mzCh) mzFetchCh().catch(() => {}); } catch (e) { /* v233: Lesiones se baja junto con el jugador */ }
       await nbaDataReady; // espera datos_nba.json (+/-, percentiles) antes de armar la tarjeta
       setStatus('Consultando ESPN API (Bio + Overview + Splits + GameLog)...', true);
       setGameLogSyncBadge('Descargando temporada en vivo…', false);
@@ -4676,7 +4658,10 @@
           if (lineInput) lineInput.value = Math.floor(rawPts) + 0.5;
         }
 
+        // v233: primera visita: si Lesiones todavía viene en camino, se espera hasta 1,2 s para que la franja salga junto con la tarjeta
+        if (!mzCh && mzChVuelo) { try { await Promise.race([mzChVuelo.catch(() => {}), new Promise((r) => setTimeout(r, 1200))]); } catch (e) { /* idem */ } }
         if (tok !== mzLoadTok) return;
+        mzCardInjCarga = 0;
         currentCardData = newCard;
         addPlayerToRecentHistory(newCard);
         try { mzCardLoading('off'); } catch (e) { /* idem */ }
@@ -4688,6 +4673,7 @@
       } catch (error) {
         console.error('Error loading ESPN player:', error);
         setStatus('Error de red al consultar ESPN');
+        if (tok === mzLoadTok) mzCardInjCarga = 0;
         if (tok === mzLoadTok) { try { mzCardLoading('error', fallbackItem?.displayName, () => loadLivePlayerFromESPN(athleteId, fallbackItem)); } catch (e) { /* idem */ } }
       }
     }
@@ -5433,7 +5419,6 @@
       // v222 «Foto grande»: foto grande (la de ESPN o una propia) y la tarjeta Manzana con el partido;
       // cada número va con el color de dónde cae ese partido entre los suyos de la temporada
       let hlEstilo = 'foto', hlFoto = null, hlFotoCubre = false;
-      const HL_NIV = [[80, '#2FB86B'], [60, '#F2C94C'], [40, '#F59E1B'], [0, '#E5484D']];
       function hlPct(games, get, v) {
         const vs = games.map(get).map(Number).filter((x) => !isNaN(x)); if (vs.length < 8) return null;
         const menos = vs.filter((x) => x < v).length, igual = vs.filter((x) => x === v).length;
@@ -5456,10 +5441,10 @@
         const marc = rm ? `${esc(eq.ab)} ${a} – ${b} ${esc(rival)}` : esc(g.result || '');
         const stats = keys.map((k) => {
           const c = HL[k]; const v = num(c.get(g)); const pc = hlPct(games, c.get, v);
-          const nv = pc ? HL_NIV.find(([m]) => pc.p >= m) : null, lit = nv ? 4 - HL_NIV.indexOf(nv) : 0;
-          const col = pc && pc.p >= 50 ? nv[1] : '#F4F7FB';   // bajo su nivel: número blanco y sin texto
+          const nv = pc ? colorPercentil(pc.p) : null, lit = nv ? nv.i + 1 : 0;
+          const col = pc && pc.p >= 50 ? nv.color : '#F4F7FB';   // bajo su nivel: número blanco y sin texto
           const txt = !pc ? '' : pc.max ? 'Su mejor marca de la temporada' : pc.p >= 50 ? `Mejor que el ${pc.p} % de sus partidos` : '';
-          return `<div class="v2-s"><b style="color:${col}">${v}</b><div class="lb">${c.label}</div>${pc ? `<div class="v2-pb">${[0, 1, 2, 3].map((i) => `<i${i < lit ? ` style="background:${HL_NIV[3 - i][1]}"` : ''}></i>`).join('')}</div><small style="color:${col}">${txt || '&nbsp;'}</small>` : ''}</div>`;
+          return `<div class="v2-s"><b style="color:${col}">${v}</b><div class="lb">${c.label}</div>${pc ? `<div class="v2-pb">${[0, 1, 2, 3].map((i) => `<i${i < lit ? ` style="background:${PCT_COLORES[i]}"` : ''}></i>`).join('')}</div><small style="color:${col}">${txt || '&nbsp;'}</small>` : ''}</div>`;
         }).join('');
         const pm = g.plusMinus == null ? '—' : (g.plusMinus > 0 ? '+' : '') + g.plusMinus;
         const mini = [['MIN', num(g.min)], ['TC', g.fga != null ? `${g.fgm}-${g.fga}` : '—'], ['3P', `${num(g.tpm)}-${num(g.tpa)}`], ['TL', `${num(g.ftm)}-${num(g.fta)}`], ['+/-', pm]]
@@ -6440,8 +6425,15 @@
     let mzChFilter = (() => { try { return localStorage.getItem('mz_ch_filter') || 'all'; } catch (e) { return 'all'; } })();
     let mzChAll = false;
 
+    // v233: una sola descarga a la vez (la franja de la tarjeta, la insignia y Lesiones la comparten)
+    let mzChVuelo = null;
     async function mzFetchCh(force) {
       if (!force && mzCh && Date.now() - mzCh.t < 120000) return mzCh.data;
+      if (!force && mzChVuelo) return mzChVuelo;
+      const pr = mzFetchCh0(force); mzChVuelo = pr;
+      try { return await pr; } finally { if (mzChVuelo === pr) mzChVuelo = null; }
+    }
+    async function mzFetchCh0(force) {
       const get = (u) => fetch(u, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
       const bucket = Math.floor(Date.now() / 120000);
       let d = await get(`${MZ_CH_URL}?v=${bucket}`);
@@ -6501,12 +6493,13 @@
         ((ej && ej.injuries) || []).forEach((tm) => (tm.injuries || []).forEach((i, n) => {
           const nom = i.athlete && i.athlete.displayName; if (!nom || !i.date) return;
           const ty = String((i.details && i.details.type) || '').toLowerCase();
-          ex.push({ id: 'e' + (i.id || n), t: i.date.length === 17 ? i.date.replace('Z', ':00Z') : i.date, tipo: 'jugador', jugador: nom, parte: PARTE[ty] || '', estado: vuelve(i) || est(i), dia: '', detalle: VDET[vuelve(i)] || 'Reporte oficial (ESPN).', equipo: tm.displayName || '', k: 'e' + (i.id || n), oficial: true });
+          ex.push({ id: 'e' + (i.id || n), t: i.date.length === 17 ? i.date.replace('Z', ':00Z') : i.date, tipo: 'jugador', jugador: nom, parte: PARTE[ty] || '', estado: vuelve(i) || est(i), dia: '', detalle: VDET[vuelve(i)] || 'Reporte oficial (ESPN).', equipo: tm.displayName || '', k: 'e' + (i.id || n), oficial: true, eid: ((((i.athlete.links || [])[0] || {}).href || '').match(/\/id\/(\d+)/) || [])[1] || '' });
         }));
         if (ex.length) d = Object.assign({}, d, { items: d.items.concat(ex) });
       } catch (e) { /* sin lista oficial: queda solo el canal */ }
       if (!d.items.length && !mzRum.length) throw new Error('sin reportes del canal');
       mzCh = { t: Date.now(), data: d };
+      try { localStorage.setItem('mz_ch_c', JSON.stringify(mzCh)); } catch (e) { /* sin espacio: solo queda en memoria */ }   // v233: copia para pintar la franja al instante
       return d;
     }
     // Aviso en el botón Lesiones: cuántas figuras (una por equipo) están de baja según los reportes de las últimas 24 h.
@@ -6621,13 +6614,32 @@
     })();
     // Franja arriba de la tarjeta: último reporte vigente del canal sobre este jugador (Baja, Dudoso, En duda, Regresó...)
     let mzCardInjTok = 0;
+    let mzCardInjCarga = 0;   // v233: mientras se abre otro jugador, la franja la maneja su carga (no se pinta con el anterior)
     async function mzCardInj() {
       const el = document.getElementById('card-inj'); if (!el) return;
+      if (mzCardInjCarga === mzLoadTok) return;
       const c = typeof currentCardData !== 'undefined' ? currentCardData : null;
       const k = nbaNorm(c ? `${c.firstName || ''} ${c.lastName || ''}` : ''), tok = ++mzCardInjTok;
       if (!k) { el.hidden = true; return; }
       let d; try { d = await mzFetchCh(); } catch (e) { if (tok === mzCardInjTok) el.hidden = true; return; }
       if (tok !== mzCardInjTok) return;
+      mzCardInjPinta(el, d, k);
+    }
+    // v233: la franja se pinta junto con la tarjeta con los reportes que ya hay (en memoria o la copia del teléfono, hasta 6 h);
+    // así no aparece 1–2 s después empujando la tarjeta hacia abajo. Luego mzCardInj la renueva con la descarga.
+    function mzCardInjYa(cargando) {   // cargando = { nombre }: el jugador que se está abriendo (aún sin datos)
+      const el = document.getElementById('card-inj'); if (!el) return;
+      if (!cargando && mzCardInjCarga === mzLoadTok) return;
+      const c = typeof currentCardData !== 'undefined' ? currentCardData : null;
+      let k = nbaNorm(cargando ? (cargando.nombre || '') : (c ? `${c.firstName || ''} ${c.lastName || ''}` : ''));
+      let d = mzCh && mzCh.data;
+      if (!d) { try { const x = JSON.parse(localStorage.getItem('mz_ch_c') || 'null'); if (x && x.data && Date.now() - x.t < 6 * 36e5) { d = x.data; mzCh = { t: 0, data: d }; } } catch (e) { /* sin copia */ } }
+      // enlace sin nombre (?j=ID): el nombre sale del reporte oficial de ESPN, que trae el número del jugador
+      if (!k && cargando && cargando.id && d) { const h = (d.items || []).find((x) => x.eid === String(cargando.id)); if (h) k = nbaNorm(h.jugador); }
+      if (!k || !d) { el.hidden = true; return; }
+      try { mzCardInjPinta(el, d, k); } catch (e) { el.hidden = true; }
+    }
+    function mzCardInjPinta(el, d, k) {
       const it = mzChBuild(d).players.find((p) => mzJugKey(p.jugador) === mzJugKey(k) || (p.nomOf && mzJugKey(p.nomOf) === mzJugKey(k)));
       const verde = it && ['regreso', 'disponible', 'probable'].includes(it.estado);
       if (!it || it.old || (verde && Date.now() - new Date(it.t).getTime() > 24 * 36e5)) { el.hidden = true; return; }
@@ -8424,6 +8436,7 @@
       try { await navigator.clipboard.writeText(u); setStatus('Enlace copiado: pégalo donde quieras compartirlo.'); } catch (e) { prompt('Copia este enlace:', u); }
     });
     window.addEventListener('DOMContentLoaded', () => {
+      try { if (mzLinkPlayerId()) mzFetchCh().catch(() => {}); } catch (e) { /* v233: con enlace de jugador, Lesiones se baja de inmediato para su franja */ }
       loadRecentHistoryFromStorage();
       let cardClosed = false;
       try { cardClosed = localStorage.getItem('manzana_card_closed') === '1'; } catch (e) { /* sin almacenamiento */ }
@@ -8442,6 +8455,8 @@
       // Jornada: abre en «Anoche» si hoy todavía no empieza ningún partido
       sbSmartStart();
       const enlace = mzLinkPlayerId();
+      // v233: enlace sin nombre (?j=ID, como los del bot): si ya lo viste, el nombre sale de tu historial (así la franja de lesión se pinta desde el inicio)
+      if (enlace && !enlace.name) { try { const h = recentPlayersHistory.find((x) => String(x.espnId || x.id || '') === enlace.id); if (h) enlace.name = `${h.firstName || ''} ${h.lastName || ''}`.trim(); } catch (e) { /* sin historial */ } }
       if (!enlace && location.search.includes('j=')) { try { history.replaceState(history.state, '', location.pathname); } catch (e) { /* idem */ } }
       if (enlace) {
         // No se muestra el último jugador visto mientras carga el del enlace
