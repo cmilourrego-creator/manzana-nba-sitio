@@ -621,6 +621,16 @@
       return { i, color: PCT_COLORES[i], texto: i ? '#050506' : '#fff' };
     }
     function esElite(pct) { return pct >= 90; }
+
+    // v238: barra de percentil única (tarjeta, «Anoche» e imagen para redes): la escala completa en tono suave,
+    // el tramo del jugador encendido y una marca blanca justo en su percentil
+    function mzBarra(p, cls) {
+      const lvl = p == null ? -1 : colorPercentil(p).i;
+      let h = '';
+      for (let t = 0; t < 4; t++) h += '<i class="' + (t === lvl ? 'on' : '') + '" style="--c:' + PCT_COLORES[t] + '"></i>';
+      if (p != null) h += '<em style="left:' + Math.max(1, Math.min(99, p)) + '%"></em>';
+      return '<div class="mzpb ' + (cls || '') + '" aria-hidden="true">' + h + '</div>';
+    }
     // Accesos rápidos de Inicio
     // v211: «Crear» del aviso de Inicio: abre el buscador listo para elegir jugador (con Populares)
     function mzTarjeta() {
@@ -776,11 +786,6 @@
         const bannerText = hasValidData
           ? (labelPrefixMode === 'Puesto' ? `Puesto <b>${pct}.°</b>` : `Percentil <b>${pct}</b>`)
           : (fewShots ? 'Pocos tiros' : 'Sin dato');
-        let trackHtml = '';
-        for (let t = 0; t < 4; t++) {
-          const w = hasValidData ? Math.max(0, Math.min(100, (pct - 25 * t) * 4)) : 0;
-          trackHtml += `<i><b style="width:${w}%;background:${PCT_COLORES[t]}"></b></i>`;
-        }
 
         const cardEl = document.createElement('div');
         cardEl.className = 'mc-tile' + (hasValidData && labelPrefixMode !== 'Puesto' && esElite(pct) ? ' elite' : '');
@@ -797,7 +802,7 @@
         cardEl.innerHTML = `
           <div class="mc-val ${(hasValidData || fewShots) ? '' : 'nodata'} ${String(displayValText).length >= 6 ? 'long' : ''}">${displayValText}</div>
           <div class="mc-lab">${labelText}</div>
-          <div class="mc-track" aria-hidden="true">${trackHtml}</div>
+          ${mzBarra(hasValidData ? pct : null, 'mc-track')}
           <div class="mc-chip" style="background:${lvl ? lvl.color : '#1E1E1E'};color:${lvl ? lvl.texto : '#93A1BC'}">${bannerText}</div>
         `;
 
@@ -1115,7 +1120,7 @@
       const n = (v) => Math.round(Number(v) || 0);
       const cel = [['PTS', (x) => x.pts], ['REB', (x) => x.reb], ['AST', (x) => x.ast]].map(([lb, get]) => {
         const v = n(get(g)), pc = pct(get, v), nv = pc ? colorPercentil(pc.p) : null, lit = nv ? nv.i + 1 : 0;
-        return `<div class="mzan-k"><b style="${nv ? `color:${nv.color}` : ''}">${v}</b><span>${lb}</span><div class="mzan-pb">${[0, 1, 2, 3].map((k) => `<u${k < lit ? ` style="background:${PCT_COLORES[k]}"` : ''}></u>`).join('')}</div>`
+        return `<div class="mzan-k"><b style="${nv ? `color:${nv.color}` : ''}">${v}</b><span>${lb}</span>${mzBarra(pc ? pc.p : null, 'mzan-pb')}`
           + `<small>${!pc ? '' : pc.max ? 'su mejor del año' : `Percentil ${Math.max(1, Math.min(99, pc.p))}`}</small></div>`;
       }).join('');
       const pm = g.plusMinus == null ? '—' : (g.plusMinus > 0 ? '+' : '') + g.plusMinus;
@@ -5444,7 +5449,7 @@
           const nv = pc ? colorPercentil(pc.p) : null, lit = nv ? nv.i + 1 : 0;
           const col = pc && pc.p >= 50 ? nv.color : '#F4F7FB';   // bajo su nivel: número blanco y sin texto
           const txt = !pc ? '' : pc.max ? 'Su mejor marca de la temporada' : pc.p >= 50 ? `Mejor que el ${pc.p} % de sus partidos` : '';
-          return `<div class="v2-s"><b style="color:${col}">${v}</b><div class="lb">${c.label}</div>${pc ? `<div class="v2-pb">${[0, 1, 2, 3].map((i) => `<i${i < lit ? ` style="background:${PCT_COLORES[i]}"` : ''}></i>`).join('')}</div><small style="color:${col}">${txt || '&nbsp;'}</small>` : ''}</div>`;
+          return `<div class="v2-s"><b style="color:${col}">${v}</b><div class="lb">${c.label}</div>${pc ? `${mzBarra(pc.p, 'v2-pb')}<small style="color:${col}">${txt || '&nbsp;'}</small>` : ''}</div>`;
         }).join('');
         const pm = g.plusMinus == null ? '—' : (g.plusMinus > 0 ? '+' : '') + g.plusMinus;
         const mini = [['MIN', num(g.min)], ['TC', g.fga != null ? `${g.fgm}-${g.fga}` : '—'], ['3P', `${num(g.tpm)}-${num(g.tpa)}`], ['TL', `${num(g.ftm)}-${num(g.fta)}`], ['+/-', pm]]
