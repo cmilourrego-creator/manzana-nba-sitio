@@ -739,7 +739,7 @@
       // Subheader
       document.getElementById('card-season-label').textContent = currentCardData.season || '2026-27';
       document.getElementById('card-comparison-subtitle').textContent =
-        `Promedios por partido · comparado con ${poolSize()} jugadores`;
+        `Promedios por partido, comparados con ${poolSize()} jugadores`;
 
       // Footer & Branding
       document.getElementById('card-source-label').textContent =
@@ -1125,7 +1125,7 @@
       }).join('');
       const pm = g.plusMinus == null ? '—' : (g.plusMinus > 0 ? '+' : '') + g.plusMinus;
       const linea = [['MIN', n(g.min)], ['TC', g.fga != null ? `${g.fgm}-${g.fga}` : '—'], ['3P', `${n(g.tpm)}-${n(g.tpa)}`], ['TL', `${n(g.ftm)}-${n(g.fta)}`], ['+/-', pm]].map(([k, v]) => `<span><small>${k}</small>${bxEsc(v)}</span>`).join('');
-      return `<div class="sec mzan"><div class="lb"><b>${titulo}</b><small>${bxEsc(g.opp || '')} · ${bxEsc(fecha)}</small></div>`
+      return `<div class="sec mzan"><div class="lb"><b>${titulo}</b><small>${bxEsc(fecha)}, ${bxEsc(String(g.opp || '').replace(/^@ ?/, 'en ').replace(/^vs\.? ?/, 'ante '))}</small></div>`
         + `<div class="mzan-r">${res}<button type="button" class="mzan-img" onclick="document.getElementById('hl-open-btn')?.click()">Imagen para redes</button></div>`
         + `<div class="mzan-c">${cel}</div><div class="mzan-l">${linea}</div><p class="mzan-n">Percentil frente a sus propios partidos del año</p></div>`;
     }
@@ -1247,7 +1247,7 @@
       }
       const lgo = currentCardData?.teamLogo ? `<img class="wm" src="${bxEsc(currentCardData.teamLogo)}" alt="" width="150" height="150">` : '';
       return `<div class="sec mzk" style="--t1:${pal[0]};--t2:${pal[1] || pal[0]}"><div class="mzk-hd">${lgo}<div class="tt"><i></i>La clave</div><p class="hl">${hl}</p><p class="hs">${hs}</p></div>
-        <div class="mzk-cd"><div class="lb"><b>${bxEsc(st[1][0].toUpperCase() + st[1].slice(1))} · últimos ${l10.length}</b><small>más reciente a la derecha</small></div>
+        <div class="mzk-cd"><div class="lb"><b>${bxEsc(st[1][0].toUpperCase() + st[1].slice(1))}</b><small>${l10.length} partidos, el último a la derecha</small></div>
           <div class="mzk-ch"><div class="bars" aria-hidden="true"><span class="ln" style="bottom:${30 + Math.round((tot / mx) * 104)}px"></span>${bars}</div>
           <div class="side"><div><b>${sobre} de ${l10.length}</b><small>sobre su promedio</small></div>${side2}</div></div>
           <div class="mzk-lg"><span><u></u>perdió</span><span><i></i>su promedio: ${mzKf(tot)}</span></div></div>
