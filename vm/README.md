@@ -139,6 +139,23 @@ Debe decir «OK: retención de avisos raros puesta (etapa 2)», `active` y las �
 cd ~/bot && cp -p "$(ls -t main.py.antes-retener-* | head -1)" main.py && cp -p "$(ls -t filtro_raros.py.antes-v12-* | head -1)" filtro_raros.py && sudo systemctl restart nbabot && sleep 10 && systemctl is-active nbabot
 ```
 
+
+## 2026-12-27 · Quitar «(b2b)» del reporte de lesiones — PREPARADO (falta ponerlo en la VM)
+- «b2b» (back-to-back: el equipo jugó anoche) viene en el reporte en inglés y el traductor lo dejaba tal cual: «Aún no se ha enviado (b2b)».
+- Script: `parche_b2b.py` (esta carpeta). Agrega una línea `# ARREGLO_B2B v1` antes del `out.append(... «(parte médico)» ...)` de `emoji_por_estado`: borra «(b2b)», «[b2b]» y «(B2B)»; en «(*Adelanto: … del equipo) [b2b])» deja «(*Adelanto: … del equipo)».
+- Probado en la copia del traductor: los 5 casos quedan bien, la línea de Kings sin b2b no cambia, correrlo 2 veces dice «YA ESTABA», y `sim.py` y `sim_retener.py` dan lo mismo antes y después.
+
+### Aplicar (lo baja de este repo, hace respaldo y reinicia el bot)
+```bash
+curl -s "https://raw.githubusercontent.com/cmilourrego-creator/manzana-nba-sitio/claude/eager-babbage-l0ozw9/vm/parche_b2b.py?x=$(date +%s)" -o ~/parche_b2b.py && python3 ~/parche_b2b.py ~/bot/main.py && sudo systemctl restart nbabot && sleep 10 && systemctl is-active nbabot
+```
+Debe decir «OK: arreglo puesto · respaldo: …» y al final `active`. Si dice «ALTO», no cambió nada.
+
+### Volver atrás
+```bash
+cp -p "$(ls -t ~/bot/main.py.antes-b2b-* | head -1)" ~/bot/main.py && sudo systemctl restart nbabot && sleep 10 && systemctl is-active nbabot
+```
+
 ## Despertador de las imágenes de partidos (2026-12-25) — `og_despertar.sh`
 GitHub se salta los horarios del workflow «Imágenes de partidos para compartir» en días de mucho uso (Navidad: 4 corridas en 21 h en vez de ~60), así que el marcador final no salía. La VM le pide la corrida cada 20 min entre 12:00 y 06:00 de Chile. Si no falta ninguna imagen, la corrida termina en segundos sin hacer nada.
 Probado contra un GitHub falso: clave buena → «OK: corrida pedida»; clave mala → «ERROR 401»; sin archivo → «ERROR: falta…»; GitHub caído → «ERROR: sin conexión»; 12:00 UTC → no pide nada. La clave nunca sale en pantalla ni en el registro.
