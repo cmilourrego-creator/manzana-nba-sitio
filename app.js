@@ -590,26 +590,6 @@
     /*************************************************************************
      * 4. COLOR & PERCENTILE ENGINE (HANDLES MISSING DATA CLEANLY)
      *************************************************************************/
-    function getPercentileColorScheme(pct) {
-      if (pct === null || pct === undefined || isNaN(pct)) {
-        return {
-          bannerBg: '#e5e7eb',
-          bannerText: '#6b7280',
-          barColor: '#9ca3af'
-        };
-      }
-      const p = Math.max(1, Math.min(99, Math.round(pct)));
-      if (p <= 16) {
-        return { bannerBg: '#f9cbd0', bannerText: '#111111', barColor: '#ef4444' };
-      } else if (p <= 32) {
-        return { bannerBg: '#fad3b2', bannerText: '#111111', barColor: '#f59e0b' };
-      } else if (p <= 60) {
-        return { bannerBg: '#fcf2b1', bannerText: '#111111', barColor: '#eab308' };
-      } else {
-        return { bannerBg: '#ccf5d3', bannerText: '#111111', barColor: '#22c55e' };
-      }
-    }
-
     function normalCDF(x, mean, std) {
       const z = (x - mean) / std;
       const t = 1 / (1 + 0.2315419 * Math.abs(z));
@@ -634,13 +614,13 @@
      * 5. RENDERING THE STAT CARD
      *************************************************************************/
     // ===== Diseño v2: niveles de color y textos en español =====
-    const LEVELS = [
-      { max: 25, name: 'Bajo', color: '#E5484D', text: '#fff' },
-      { max: 50, name: 'Medio', color: '#F59E1B', text: '#050506' },
-      { max: 75, name: 'Bueno', color: '#F2C94C', text: '#050506' },
-      { max: 101, name: 'Élite', color: '#2FB86B', text: '#050506' }
-    ];
-    function getLevel(pct) { return LEVELS.find((l) => pct < l.max) || LEVELS[3]; }
+    // Color según el percentil: único lugar con los cortes (25 / 50 / 75). «Élite» (90+) es etiqueta, no otro color.
+    const PCT_COLORES = ['#E5484D', '#F59E1B', '#F2C94C', '#2FB86B'];   // rojo, naranja, amarillo, verde
+    function colorPercentil(pct) {
+      const i = pct >= 75 ? 3 : pct >= 50 ? 2 : pct >= 25 ? 1 : 0;
+      return { i, color: PCT_COLORES[i], texto: i ? '#050506' : '#fff' };
+    }
+    function esElite(pct) { return pct >= 90; }
     // Accesos rápidos de Inicio
     // v211: «Crear» del aviso de Inicio: abre el buscador listo para elegir jugador (con Populares)
     function mzTarjeta() {
@@ -789,21 +769,20 @@
           !isNaN(statItem.percentile);
 
         const pct = hasValidData ? Math.max(1, Math.min(99, Math.round(statItem.percentile))) : null;
-        const lvl = hasValidData ? getLevel(pct) : null;
+        const lvl = hasValidData ? colorPercentil(pct) : null;
         const labelText = STAT_LABELS_ES[statItem.key] || String(dist.label).replace('\n', ' ');
         const displayValText = (hasValidData || fewShots) ? statItem.display : '—';
         const bannerText = hasValidData
           ? (labelPrefixMode === 'Puesto' ? `Puesto <b>${pct}.°</b>` : `Percentil <b>${pct}</b>`)
           : (fewShots ? 'Pocos tiros' : 'Sin dato');
-        const COLS = ['#E5484D', '#F59E1B', '#F2C94C', '#2FB86B'];
         let trackHtml = '';
         for (let t = 0; t < 4; t++) {
           const w = hasValidData ? Math.max(0, Math.min(100, (pct - 25 * t) * 4)) : 0;
-          trackHtml += `<i><b style="width:${w}%;background:${COLS[t]}"></b></i>`;
+          trackHtml += `<i><b style="width:${w}%;background:${PCT_COLORES[t]}"></b></i>`;
         }
 
         const cardEl = document.createElement('div');
-        cardEl.className = 'mc-tile' + (hasValidData && labelPrefixMode !== 'Puesto' && pct >= 90 ? ' elite' : '');
+        cardEl.className = 'mc-tile' + (hasValidData && labelPrefixMode !== 'Puesto' && esElite(pct) ? ' elite' : '');
         cardEl.title = hasValidData
           ? 'Clic para editar esta estadística'
           : 'Dato no reportado por ESPN · Haz clic para ingresarlo manualmente';
@@ -818,7 +797,7 @@
           <div class="mc-val ${(hasValidData || fewShots) ? '' : 'nodata'} ${String(displayValText).length >= 6 ? 'long' : ''}">${displayValText}</div>
           <div class="mc-lab">${labelText}</div>
           <div class="mc-track" aria-hidden="true">${trackHtml}</div>
-          <div class="mc-chip" style="background:${lvl ? lvl.color : '#1E1E1E'};color:${lvl ? lvl.text : '#93A1BC'}">${bannerText}</div>
+          <div class="mc-chip" style="background:${lvl ? lvl.color : '#1E1E1E'};color:${lvl ? lvl.texto : '#93A1BC'}">${bannerText}</div>
         `;
 
         gridContainer.appendChild(cardEl);
@@ -1120,7 +1099,6 @@
         : `<tr class="mzvs"><td class="font-bold text-white">vs ${op}</td><td class="text-slate-400">0</td><td colspan="10" class="text-slate-500">Primer partido contra ${op} esta temporada</td></tr>`;
       tb.insertAdjacentHTML('beforeend', html);
     }
-    const MZ_NIV = [[80, '#2FB86B', 'élite'], [60, '#F2C94C', 'bueno'], [40, '#F59E1B', 'medio'], [0, '#E5484D', 'bajo']];
     function mzAnocheHtml(jug) {
       if (!jug.length) return '';
       const g = jug.slice().sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))[0];
@@ -1135,8 +1113,8 @@
         return { p: Math.round(((vs.filter((x) => x < v).length + vs.filter((x) => x === v).length / 2) / vs.length) * 100), max: v > 0 && v >= Math.max(...vs) }; };
       const n = (v) => Math.round(Number(v) || 0);
       const cel = [['PTS', (x) => x.pts], ['REB', (x) => x.reb], ['AST', (x) => x.ast]].map(([lb, get]) => {
-        const v = n(get(g)), pc = pct(get, v), nv = pc ? MZ_NIV.find(([m]) => pc.p >= m) : null, lit = nv ? 4 - MZ_NIV.indexOf(nv) : 0;
-        return `<div class="mzan-k"><b style="${nv ? `color:${nv[1]}` : ''}">${v}</b><span>${lb}</span><div class="mzan-pb">${[0, 1, 2, 3].map((k) => `<u${k < lit ? ` style="background:${MZ_NIV[3 - k][1]}"` : ''}></u>`).join('')}</div>`
+        const v = n(get(g)), pc = pct(get, v), nv = pc ? colorPercentil(pc.p) : null, lit = nv ? nv.i + 1 : 0;
+        return `<div class="mzan-k"><b style="${nv ? `color:${nv.color}` : ''}">${v}</b><span>${lb}</span><div class="mzan-pb">${[0, 1, 2, 3].map((k) => `<u${k < lit ? ` style="background:${PCT_COLORES[k]}"` : ''}></u>`).join('')}</div>`
           + `<small>${!pc ? '' : pc.max ? 'su mejor del año' : `Percentil ${Math.max(1, Math.min(99, pc.p))}`}</small></div>`;
       }).join('');
       const pm = g.plusMinus == null ? '—' : (g.plusMinus > 0 ? '+' : '') + g.plusMinus;
@@ -5433,7 +5411,6 @@
       // v222 «Foto grande»: foto grande (la de ESPN o una propia) y la tarjeta Manzana con el partido;
       // cada número va con el color de dónde cae ese partido entre los suyos de la temporada
       let hlEstilo = 'foto', hlFoto = null, hlFotoCubre = false;
-      const HL_NIV = [[80, '#2FB86B'], [60, '#F2C94C'], [40, '#F59E1B'], [0, '#E5484D']];
       function hlPct(games, get, v) {
         const vs = games.map(get).map(Number).filter((x) => !isNaN(x)); if (vs.length < 8) return null;
         const menos = vs.filter((x) => x < v).length, igual = vs.filter((x) => x === v).length;
@@ -5456,10 +5433,10 @@
         const marc = rm ? `${esc(eq.ab)} ${a} – ${b} ${esc(rival)}` : esc(g.result || '');
         const stats = keys.map((k) => {
           const c = HL[k]; const v = num(c.get(g)); const pc = hlPct(games, c.get, v);
-          const nv = pc ? HL_NIV.find(([m]) => pc.p >= m) : null, lit = nv ? 4 - HL_NIV.indexOf(nv) : 0;
-          const col = pc && pc.p >= 50 ? nv[1] : '#F4F7FB';   // bajo su nivel: número blanco y sin texto
+          const nv = pc ? colorPercentil(pc.p) : null, lit = nv ? nv.i + 1 : 0;
+          const col = pc && pc.p >= 50 ? nv.color : '#F4F7FB';   // bajo su nivel: número blanco y sin texto
           const txt = !pc ? '' : pc.max ? 'Su mejor marca de la temporada' : pc.p >= 50 ? `Mejor que el ${pc.p} % de sus partidos` : '';
-          return `<div class="v2-s"><b style="color:${col}">${v}</b><div class="lb">${c.label}</div>${pc ? `<div class="v2-pb">${[0, 1, 2, 3].map((i) => `<i${i < lit ? ` style="background:${HL_NIV[3 - i][1]}"` : ''}></i>`).join('')}</div><small style="color:${col}">${txt || '&nbsp;'}</small>` : ''}</div>`;
+          return `<div class="v2-s"><b style="color:${col}">${v}</b><div class="lb">${c.label}</div>${pc ? `<div class="v2-pb">${[0, 1, 2, 3].map((i) => `<i${i < lit ? ` style="background:${PCT_COLORES[i]}"` : ''}></i>`).join('')}</div><small style="color:${col}">${txt || '&nbsp;'}</small>` : ''}</div>`;
         }).join('');
         const pm = g.plusMinus == null ? '—' : (g.plusMinus > 0 ? '+' : '') + g.plusMinus;
         const mini = [['MIN', num(g.min)], ['TC', g.fga != null ? `${g.fgm}-${g.fga}` : '—'], ['3P', `${num(g.tpm)}-${num(g.tpa)}`], ['TL', `${num(g.ftm)}-${num(g.fta)}`], ['+/-', pm]]
