@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v237">
+  <link rel="preload" as="script" href="app.js?v=v238">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -970,7 +970,7 @@
     .mzpush b { font-size: 13px; color: #fff; }
     .mzpush p { margin: 4px 0 8px; font-size: 12px; color: #8E8E96; line-height: 1.4; }
     .mzpush p.mzpush-m { margin: 8px 0 0; color: #F2C94C; }
-    .mzpush-b { padding: 9px 14px; border-radius: 10px; border: 0; background: #F59E1B; color: #050506; font-size: 13px; font-weight: 800; cursor: pointer; }
+    .mzpush-b { padding: 9px 14px; border-radius: 10px; border: 0; background: var(--mz-or); color: var(--mz-or-ink); font-size: 13px; font-weight: 800; cursor: pointer; }
     .mzpush-b.off { background: #101010; color: #C9C9CF; }
     .mzpush-b:disabled { opacity: .5; }
     .mzfp-g { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -1804,7 +1804,7 @@
 /* v222 «Foto grande» (imagen para redes, en el Destacado) */
 .hl-seg{display:flex;gap:6px}
 .hl-seg button{flex:1;background:#0E0E11;border:1px solid #1B1B1B;color:#C9D3E6;border-radius:10px;padding:9px;font-weight:800;font-size:13px;cursor:pointer}
-.hl-seg button.on{background:#F59E1B;border-color:#F59E1B;color:#050506}
+.hl-seg button.on{background:var(--mz-or);border-color:var(--mz-or);color:var(--mz-or-ink)}
 .hl-foto-in{display:flex;align-items:center;gap:8px}
 .hl-foto-in label.hl-fbtn{flex:1;display:block;text-align:center;background:#0E0E11;border:1px dashed #3A3A42;color:#F4F7FB;border-radius:10px;padding:9px;font-size:13px;font-weight:700;cursor:pointer;margin:0}
 .hl-foto-in small{font-size:11px;color:#6B7280;flex:1}
@@ -1819,7 +1819,7 @@
 #hl-capture.v2 .v2-brand{position:absolute;z-index:4;left:48px;top:46px;display:flex;align-items:center;gap:16px}
 #hl-capture.v2 .v2-brand b{font-family:'Bebas Display', 'Bebas Neue','Inter',sans-serif;font-weight:400;font-size:34px;line-height:1;display:block}
 #hl-capture.v2 .v2-brand span{font-size:19px;color:#93A1BC;letter-spacing:.12em;font-weight:700}
-#hl-capture.v2 .v2-tag{position:absolute;z-index:4;right:48px;top:56px;background:#F59E1B;color:#050506;font-family:'Bebas Display', 'Bebas Neue','Inter',sans-serif;font-size:30px;padding:12px 22px;border-radius:14px;letter-spacing:.02em}
+#hl-capture.v2 .v2-tag{position:absolute;z-index:4;right:48px;top:56px;background:#EDE9DF;color:#050506;font-family:'Bebas Display', 'Bebas Neue','Inter',sans-serif;font-size:30px;padding:12px 22px;border-radius:14px;letter-spacing:.02em}
 #hl-capture.v2 .v2-card{position:absolute;z-index:3;left:44px;right:44px;top:696px;bottom:62px;box-sizing:border-box;background:rgba(14,14,17,.97);border:2px solid #1B1B1B;border-top:6px solid var(--tc);border-radius:30px;padding:26px 36px 22px}
 #hl-capture.v2 .v2-top{display:flex;align-items:center;gap:20px}
 #hl-capture.v2 .v2-nm{flex:1;min-width:0}
@@ -1856,7 +1856,7 @@
 #hl-capture .hl-brand{position:absolute;z-index:3;left:60px;top:52px;display:flex;align-items:center;gap:20px}
 #hl-capture .hl-brand b{font-family:'Bebas Display', 'Bebas Neue','Inter',sans-serif;font-weight:400;font-size:40px;letter-spacing:.01em;display:block;line-height:1}
 #hl-capture .hl-brand span{font-size:22px;color:#93A1BC;letter-spacing:.12em;font-weight:600}
-#hl-capture .hl-tag{position:absolute;z-index:3;right:60px;top:60px;background:#F59E1B;color:#050506;font-family:'Bebas Display', 'Bebas Neue','Inter',sans-serif;
+#hl-capture .hl-tag{position:absolute;z-index:3;right:60px;top:60px;background:#EDE9DF;color:#050506;font-family:'Bebas Display', 'Bebas Neue','Inter',sans-serif;
  font-size:34px;padding:12px 26px;border-radius:999px;letter-spacing:.02em}
 #hl-capture .hl-name{position:absolute;left:60px;top:190px;width:960px;z-index:3}
 #hl-capture .hl-first{font-size:40px;font-weight:700;color:#93A1BC;letter-spacing:.08em;text-transform:uppercase}
@@ -2767,6 +2767,19 @@ select option { background: #0A0A0A; color: #F3F3F3; }
   body #mz-quick button:first-child { border-left: 0; }
   body .mzfav-add { background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--mz-line) !important; border-radius: 0; padding: 4px 2px 10px; min-height: 44px; }
   body .sb-seg { background: transparent; border: 0; border-bottom: 1px solid var(--mz-line); border-radius: 0; padding: 0 0 6px; }
+
+  /* v238: barra de percentil única («regla»): escala suave, tramo del jugador encendido y marca blanca en su percentil */
+  .mzpb { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; width: 100%; }
+  .mzpb i { display: block; height: 7px; border-radius: 4px; background: var(--c); opacity: .22; }
+  .mzpb i.on { opacity: 1; }
+  .mzpb em { position: absolute; top: -3px; width: 3px; height: 13px; margin-left: -1.5px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 2px #000; }
+  .mzan-c .mzpb { display: grid; margin-top: 7px; } .mzan-c .mzpb i { height: 5px; } .mzan-c .mzpb em { height: 11px; }
+  #hl-capture.v2 .mzpb { display: grid; margin-top: 12px; gap: 5px; } #hl-capture.v2 .mzpb i { flex: none; height: 8px; background: var(--c); } #hl-capture.v2 .mzpb em { top: -4px; width: 5px; height: 16px; margin-left: -2.5px; box-shadow: 0 0 0 3px #000; }
+  /* v238: la franja de 4 colores queda solo en el logo y en las piezas que se comparten (tarjeta, comparador, imagen para redes) */
+  #wl-install::before, #app-sheet .ash-in::before, #mz-eq .eq-hero::before, .jj::before, #app-dl-btn::after, .mzcinta::before { display: none !important; }
+  .mzk-hd { border-image: none !important; border-bottom: 1px solid var(--mz-line) !important; }
+  #telegram-btn#telegram-btn#telegram-btn { border-color: transparent !important; background: #2AABEE !important; }
+  .mzf-bt .mzf-bell { background: #101010 !important; border-color: #2A2A2A !important; }
 </style>
   <!-- Estilos Tailwind compilados (antes se generaban en el navegador con cdn.tailwindcss.com). Regenerar si se agregan clases nuevas: ver README -->
   <link rel="stylesheet" href="tailwind.css?v=91" />
@@ -3494,7 +3507,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
-      <p class="mzf-ver"><span id="app-ver">v237</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v238</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3726,7 +3739,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v237"></script>
+  <script src="app.js?v=v238"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
