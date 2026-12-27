@@ -687,6 +687,7 @@
 
     function renderCard() {
       try { if (window.mzShareReset) window.mzShareReset(); } catch (e) { /* idem */ }
+      try { mzCardInjYa(); } catch (e) { /* la franja de lesión no afecta a la tarjeta */ }
       setTimeout(() => { try { mzCardInj(); } catch (e) { /* la franja de lesión no afecta a la tarjeta */ } }, 0);
       // Avatar & Team Logo
       document.getElementById('card-avatar-bg').style.backgroundColor = currentCardData.avatarBg || '#fae1d3';
@@ -4490,7 +4491,7 @@
         sk.className = 'err';
         sk.innerHTML = `<div class="csk-err" role="alert"><b>No pudimos cargar a ${n}</b><span>ESPN no respondió. Revisa tu conexión e inténtalo de nuevo.</span><div><button type="button" class="csk-retry">↻ Reintentar</button><button type="button" class="csk-back">Volver</button></div></div>`;
         sk.querySelector('.csk-retry').onclick = reintentar;
-        sk.querySelector('.csk-back').onclick = () => { mzLoadTok++; mzCardLoading('off'); if (mzLoadPrevWelcome) { try { mzPlayerFirst(false); } catch (e) { /* idem */ } b.classList.add('welcome'); } };
+        sk.querySelector('.csk-back').onclick = () => { mzLoadTok++; mzCardLoading('off'); try { mzCardInj(); } catch (e) { /* v233: franja del jugador que queda */ } if (mzLoadPrevWelcome) { try { mzPlayerFirst(false); } catch (e) { /* idem */ } b.classList.add('welcome'); } };
         return;
       }
       sk.className = '';
@@ -4505,6 +4506,9 @@
     async function loadLivePlayerFromESPN(athleteId, fallbackItem = null) {
       const tok = ++mzLoadTok;
       try { mzCardLoading('on', fallbackItem?.displayName); } catch (e) { /* el esqueleto no debe frenar la carga */ }
+      mzCardInjCarga = tok;
+      try { mzCardInjYa({ nombre: fallbackItem?.displayName, id: athleteId }); } catch (e) { /* v233: la franja de lesión junto con el esqueleto */ }
+      try { if (!mzCh) mzFetchCh().catch(() => {}); } catch (e) { /* v233: Lesiones se baja junto con el jugador */ }
       await nbaDataReady; // espera datos_nba.json (+/-, percentiles) antes de armar la tarjeta
       setStatus('Consultando ESPN API (Bio + Overview + Splits + GameLog)...', true);
       setGameLogSyncBadge('Descargando temporada en vivo…', false);
@@ -4654,7 +4658,10 @@
           if (lineInput) lineInput.value = Math.floor(rawPts) + 0.5;
         }
 
+        // v233: primera visita: si Lesiones todavía viene en camino, se espera hasta 1,2 s para que la franja salga junto con la tarjeta
+        if (!mzCh && mzChVuelo) { try { await Promise.race([mzChVuelo.catch(() => {}), new Promise((r) => setTimeout(r, 1200))]); } catch (e) { /* idem */ } }
         if (tok !== mzLoadTok) return;
+        mzCardInjCarga = 0;
         currentCardData = newCard;
         addPlayerToRecentHistory(newCard);
         try { mzCardLoading('off'); } catch (e) { /* idem */ }
@@ -4666,6 +4673,7 @@
       } catch (error) {
         console.error('Error loading ESPN player:', error);
         setStatus('Error de red al consultar ESPN');
+        if (tok === mzLoadTok) mzCardInjCarga = 0;
         if (tok === mzLoadTok) { try { mzCardLoading('error', fallbackItem?.displayName, () => loadLivePlayerFromESPN(athleteId, fallbackItem)); } catch (e) { /* idem */ } }
       }
     }
@@ -6417,8 +6425,15 @@
     let mzChFilter = (() => { try { return localStorage.getItem('mz_ch_filter') || 'all'; } catch (e) { return 'all'; } })();
     let mzChAll = false;
 
+    // v233: una sola descarga a la vez (la franja de la tarjeta, la insignia y Lesiones la comparten)
+    let mzChVuelo = null;
     async function mzFetchCh(force) {
       if (!force && mzCh && Date.now() - mzCh.t < 120000) return mzCh.data;
+      if (!force && mzChVuelo) return mzChVuelo;
+      const pr = mzFetchCh0(force); mzChVuelo = pr;
+      try { return await pr; } finally { if (mzChVuelo === pr) mzChVuelo = null; }
+    }
+    async function mzFetchCh0(force) {
       const get = (u) => fetch(u, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
       const bucket = Math.floor(Date.now() / 120000);
       let d = await get(`${MZ_CH_URL}?v=${bucket}`);
@@ -6478,12 +6493,13 @@
         ((ej && ej.injuries) || []).forEach((tm) => (tm.injuries || []).forEach((i, n) => {
           const nom = i.athlete && i.athlete.displayName; if (!nom || !i.date) return;
           const ty = String((i.details && i.details.type) || '').toLowerCase();
-          ex.push({ id: 'e' + (i.id || n), t: i.date.length === 17 ? i.date.replace('Z', ':00Z') : i.date, tipo: 'jugador', jugador: nom, parte: PARTE[ty] || '', estado: vuelve(i) || est(i), dia: '', detalle: VDET[vuelve(i)] || 'Reporte oficial (ESPN).', equipo: tm.displayName || '', k: 'e' + (i.id || n), oficial: true });
+          ex.push({ id: 'e' + (i.id || n), t: i.date.length === 17 ? i.date.replace('Z', ':00Z') : i.date, tipo: 'jugador', jugador: nom, parte: PARTE[ty] || '', estado: vuelve(i) || est(i), dia: '', detalle: VDET[vuelve(i)] || 'Reporte oficial (ESPN).', equipo: tm.displayName || '', k: 'e' + (i.id || n), oficial: true, eid: ((((i.athlete.links || [])[0] || {}).href || '').match(/\/id\/(\d+)/) || [])[1] || '' });
         }));
         if (ex.length) d = Object.assign({}, d, { items: d.items.concat(ex) });
       } catch (e) { /* sin lista oficial: queda solo el canal */ }
       if (!d.items.length && !mzRum.length) throw new Error('sin reportes del canal');
       mzCh = { t: Date.now(), data: d };
+      try { localStorage.setItem('mz_ch_c', JSON.stringify(mzCh)); } catch (e) { /* sin espacio: solo queda en memoria */ }   // v233: copia para pintar la franja al instante
       return d;
     }
     // Aviso en el botón Lesiones: cuántas figuras (una por equipo) están de baja según los reportes de las últimas 24 h.
@@ -6598,13 +6614,32 @@
     })();
     // Franja arriba de la tarjeta: último reporte vigente del canal sobre este jugador (Baja, Dudoso, En duda, Regresó...)
     let mzCardInjTok = 0;
+    let mzCardInjCarga = 0;   // v233: mientras se abre otro jugador, la franja la maneja su carga (no se pinta con el anterior)
     async function mzCardInj() {
       const el = document.getElementById('card-inj'); if (!el) return;
+      if (mzCardInjCarga === mzLoadTok) return;
       const c = typeof currentCardData !== 'undefined' ? currentCardData : null;
       const k = nbaNorm(c ? `${c.firstName || ''} ${c.lastName || ''}` : ''), tok = ++mzCardInjTok;
       if (!k) { el.hidden = true; return; }
       let d; try { d = await mzFetchCh(); } catch (e) { if (tok === mzCardInjTok) el.hidden = true; return; }
       if (tok !== mzCardInjTok) return;
+      mzCardInjPinta(el, d, k);
+    }
+    // v233: la franja se pinta junto con la tarjeta con los reportes que ya hay (en memoria o la copia del teléfono, hasta 6 h);
+    // así no aparece 1–2 s después empujando la tarjeta hacia abajo. Luego mzCardInj la renueva con la descarga.
+    function mzCardInjYa(cargando) {   // cargando = { nombre }: el jugador que se está abriendo (aún sin datos)
+      const el = document.getElementById('card-inj'); if (!el) return;
+      if (!cargando && mzCardInjCarga === mzLoadTok) return;
+      const c = typeof currentCardData !== 'undefined' ? currentCardData : null;
+      let k = nbaNorm(cargando ? (cargando.nombre || '') : (c ? `${c.firstName || ''} ${c.lastName || ''}` : ''));
+      let d = mzCh && mzCh.data;
+      if (!d) { try { const x = JSON.parse(localStorage.getItem('mz_ch_c') || 'null'); if (x && x.data && Date.now() - x.t < 6 * 36e5) { d = x.data; mzCh = { t: 0, data: d }; } } catch (e) { /* sin copia */ } }
+      // enlace sin nombre (?j=ID): el nombre sale del reporte oficial de ESPN, que trae el número del jugador
+      if (!k && cargando && cargando.id && d) { const h = (d.items || []).find((x) => x.eid === String(cargando.id)); if (h) k = nbaNorm(h.jugador); }
+      if (!k || !d) { el.hidden = true; return; }
+      try { mzCardInjPinta(el, d, k); } catch (e) { el.hidden = true; }
+    }
+    function mzCardInjPinta(el, d, k) {
       const it = mzChBuild(d).players.find((p) => mzJugKey(p.jugador) === mzJugKey(k) || (p.nomOf && mzJugKey(p.nomOf) === mzJugKey(k)));
       const verde = it && ['regreso', 'disponible', 'probable'].includes(it.estado);
       if (!it || it.old || (verde && Date.now() - new Date(it.t).getTime() > 24 * 36e5)) { el.hidden = true; return; }
@@ -8401,6 +8436,7 @@
       try { await navigator.clipboard.writeText(u); setStatus('Enlace copiado: pégalo donde quieras compartirlo.'); } catch (e) { prompt('Copia este enlace:', u); }
     });
     window.addEventListener('DOMContentLoaded', () => {
+      try { if (mzLinkPlayerId()) mzFetchCh().catch(() => {}); } catch (e) { /* v233: con enlace de jugador, Lesiones se baja de inmediato para su franja */ }
       loadRecentHistoryFromStorage();
       let cardClosed = false;
       try { cardClosed = localStorage.getItem('manzana_card_closed') === '1'; } catch (e) { /* sin almacenamiento */ }
@@ -8419,6 +8455,8 @@
       // Jornada: abre en «Anoche» si hoy todavía no empieza ningún partido
       sbSmartStart();
       const enlace = mzLinkPlayerId();
+      // v233: enlace sin nombre (?j=ID, como los del bot): si ya lo viste, el nombre sale de tu historial (así la franja de lesión se pinta desde el inicio)
+      if (enlace && !enlace.name) { try { const h = recentPlayersHistory.find((x) => String(x.espnId || x.id || '') === enlace.id); if (h) enlace.name = `${h.firstName || ''} ${h.lastName || ''}`.trim(); } catch (e) { /* sin historial */ } }
       if (!enlace && location.search.includes('j=')) { try { history.replaceState(history.state, '', location.pathname); } catch (e) { /* idem */ } }
       if (enlace) {
         // No se muestra el último jugador visto mientras carga el del enlace
