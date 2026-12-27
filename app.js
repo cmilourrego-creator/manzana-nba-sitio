@@ -8282,26 +8282,18 @@
       const t = mzTeam(p.equipo || ''), c = ((t && CX_COL[t[0]]) || ['#222222'])[0], [f, l] = mzSplitName(p.nombre);
       return `<div class="mzx-p ${side}" style="--tcx:${c}">${t ? `<img class="mzx-wm2" src="${mzLgUrl(bxEsc(t[3]), 200)}" loading="lazy" alt="" onerror="this.remove()">` : ''}
           <div class="mzx-ph" data-hs="${bxEsc(p.nombre)}" data-tm="${bxEsc(p.equipo)}">${mlLogo(p.equipo, 40)}</div>
-          <div class="mzx-n"><small>${bxEsc(f)}</small><b class="${mzxTam(l || f)}">${bxEsc(l || f)}</b><em>${bxEsc(p.equipo || '')} · ${p.pj} PJ · ${p.min} min</em></div></div>`;
+          <div class="mzx-n"><small>${bxEsc(f)}</small><b>${bxEsc(l || f)}</b><em>${bxEsc(p.equipo || '')} · ${p.pj} PJ<span class="mzx-mn"> · ${p.min} min</span></em></div></div>`;
     }
-    // v241: tamaño del apellido en la vista de dos según su parte más larga; los compuestos se parten en el guion
-    function mzxTam(n) {
-      const t = String(n), largo = Math.max(...t.split('-').map((x) => x.length));
-      return (/-/.test(t) ? 'gu ' : '') + (largo > 12 ? 't5' : largo > 10 ? 't4' : largo > 8 ? 't3' : largo > 6 ? 't2' : '');
-    }
-    // v241: achica el apellido hasta que quepa entero en su espacio (sin «…» ni cortes a mitad de palabra)
+    // v242: los dos apellidos del Comparador en una línea y del mismo tamaño (el que le quepa al más largo);
+    // si ni así cabe (celulares chicos), los compuestos se parten en el guion
     function mzxFit(root) {
-      root?.querySelectorAll('.mzx-p .mzx-n b').forEach((b) => {
-        b.style.fontSize = '';
-        let fs = parseFloat(getComputedStyle(b).fontSize) || 26;
-        const caja = b.closest('.mzx-p'), nom = b.parentNode;
-        const pasa = () => b.scrollWidth > b.clientWidth + 0.5 || (caja && nom.offsetHeight > caja.clientHeight);
-        while (fs > 13 && pasa()) { fs -= 1; b.style.fontSize = fs + 'px'; }
-        if (pasa()) { // muy largo: en dos líneas, lo más grande que quepa en el alto
-          b.classList.add('lg'); b.style.fontSize = ''; fs = parseFloat(getComputedStyle(b).fontSize) || 21;
-          while (fs > 12 && caja && nom.offsetHeight > caja.clientHeight) { fs -= 1; b.style.fontSize = fs + 'px'; }
-        }
-      });
+      const bs = [...(root?.querySelectorAll('.mzx-p .mzx-n b') || [])]; if (!bs.length) return;
+      const pon = (fs) => bs.forEach((b) => { b.style.fontSize = fs + 'px'; });
+      const pasa = () => bs.some((b) => b.scrollWidth > b.clientWidth + 0.5);
+      bs.forEach((b) => b.classList.remove('gu'));
+      let fs = 30; pon(fs);
+      while (fs > 16 && pasa()) pon(--fs);
+      if (pasa()) bs.forEach((b) => b.classList.add('gu'));
     }
     // Tamaño del apellido en la vista de tres: se achica según el largo; los compuestos se parten en el guion
     function mzx3Tam(n) {
