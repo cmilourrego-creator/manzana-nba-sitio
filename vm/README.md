@@ -140,7 +140,7 @@ cd ~/bot && cp -p "$(ls -t main.py.antes-retener-* | head -1)" main.py && cp -p 
 ```
 
 
-## 2026-12-27 · Quitar «(b2b)» del reporte de lesiones — PREPARADO (falta ponerlo en la VM)
+## 2026-12-27 · Quitar «(b2b)» del reporte de lesiones — aplicado el 2026-12-27 16:16 UTC (VM), respaldo `~/bot/main.py.antes-b2b-20261227-1616`
 - «b2b» (back-to-back: el equipo jugó anoche) viene en el reporte en inglés y el traductor lo dejaba tal cual: «Aún no se ha enviado (b2b)».
 - Script: `parche_b2b.py` (esta carpeta). Agrega una línea `# ARREGLO_B2B v1` antes del `out.append(... «(parte médico)» ...)` de `emoji_por_estado`: borra «(b2b)», «[b2b]» y «(B2B)»; en «(*Adelanto: … del equipo) [b2b])» deja «(*Adelanto: … del equipo)».
 - Probado en la copia del traductor: los 5 casos quedan bien, la línea de Kings sin b2b no cambia, correrlo 2 veces dice «YA ESTABA», y `sim.py` y `sim_retener.py` dan lo mismo antes y después.
