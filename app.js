@@ -2116,7 +2116,7 @@
       });
       if (!best) return;
       best.c.classList.add('star');
-      best.c.insertAdjacentHTML('afterbegin', '<div class="sbc-why"><b>⭐ PARTIDO DE LA NOCHE</b><span>' + bxEsc(best.why) + '</span></div>');
+      best.c.insertAdjacentHTML('afterbegin', '<div class="sbc-why"><b><i class="ph ph-star" aria-hidden="true"></i> PARTIDO DE LA NOCHE</b><span>' + bxEsc(best.why) + '</span></div>');
       // v208: si el motivo ya nombra al jugador («I. Quickley anotó 40»), no se repite abajo
       const who = best.c._mz.who;
       if (who && best.why.includes(who)) { const f = best.c.querySelector('.sbc-f > span'); if (f) f.textContent = 'Estadísticas del partido'; }
@@ -2294,7 +2294,7 @@
             const seg = clk.includes(':') ? Number(clk.split(':')[0]) * 60 + Number(clk.split(':')[1]) : Number(clk);
             if (per >= 4 && seg <= 300 && Math.abs(Number(awayScore) - Number(homeScore)) <= 5) {
               card.classList.add('hot');
-              card.insertAdjacentHTML('afterbegin', `<span class="sbc-hot">🔥 ${per > 4 ? 'Tiempo extra' : 'Final cerrado'}</span>`);
+              card.insertAdjacentHTML('afterbegin', `<span class="sbc-hot"><i class="ph ph-fire" aria-hidden="true"></i> ${per > 4 ? 'Tiempo extra' : 'Final cerrado'}</span>`);
             }
           }
           card.dataset.ev = ev.id; card.dataset.live = isInProgress ? '1' : '';
@@ -2820,7 +2820,7 @@
           const fx = (typ.match(/(\d+) of (\d+)/) || []);
           title = `Tiro libre${fx[1] ? ` ${fx[1]} de ${fx[2]}` : ''}`;
           sub = `${nom(pid, txt.split(' makes')[0])}: <em>${ptsNow} pts</em>`;
-          if (hito) tags.push(['cl', `🏆 Llega a ${hito} pts`]);
+          if (hito) tags.push(['cl', `<i class="ph ph-trophy" aria-hidden="true"></i> Llega a ${hito} pts`]);
           if (leadTag) tags.push(['ld', leadTag]);
           if (clutch) tags.push(['cl', 'Momento decisivo']);
           dest = true;
@@ -2829,8 +2829,8 @@
           const s0 = st[pid] || { t3: 0 };
           sub = `${nom(pid, txt.split(' makes')[0])}: <em>${linea(pid)}${s0.t3 ? `, ${s0.t3}&nbsp;triple${s0.t3 > 1 ? 's' : ''}` : ''}</em>`;
           if (ast) { sub += `<br><em>Asistencia de ${bxEsc(shortN(ast))}</em>`; sec = pid2 || idDe(ast); }
-          if (hito) tags.push(['cl', `🏆 Llega a ${hito} pts`]);
-          if ((streak[pid] || 0) >= 4) tags.push(['hot', `🔥 ${streak[pid]} canastas seguidas`]);
+          if (hito) tags.push(['cl', `<i class="ph ph-trophy" aria-hidden="true"></i> Llega a ${hito} pts`]);
+          if ((streak[pid] || 0) >= 4) tags.push(['hot', `<i class="ph ph-fire" aria-hidden="true"></i> ${streak[pid]} canastas seguidas`]);
           if ((qPts[k] || 0) >= 12) tags.push(['hot', `${qPts[k]} pts en el cuarto`]);
           if (run.a >= 8 && run.t === tid) tags.push(['run', `Parcial ${run.a}-0 ${tInfo[tid]?.ab || ''}`]);
           if (leadTag) tags.push(['ld', leadTag]);
@@ -2872,7 +2872,7 @@
         }
         // Impacto: cuántos puntos de probabilidad de ganar sumó (o restó) la jugada al equipo que la hizo
         const imp = Number.isFinite(wh) ? (team === hmId ? dH : -dH) * 100 : 0;
-        if (Math.abs(imp) >= 10) { tags.unshift(['key', '⚡ Jugada clave']); dest = true; }
+        if (Math.abs(imp) >= 10) { tags.unshift(['key', '<i class="ph ph-lightning" aria-hidden="true"></i> Jugada clave']); dest = true; }
         out.push({ id: String(p.id || ''), per, clock, aS, hS, tid: team, who, sec, title, sub, tags, dest, kind, val, imp });
       });
       let filt;
@@ -2912,7 +2912,7 @@
         const mal = x.kind === 'miss' || x.kind === 'tov' ? ' mal' : '';
         const side = x.tid === awId ? ' aw' : ' hm';
         const hd = `<div class="pb-hd">${ti.logo ? `<img src="${bxEsc(ti.logo)}" alt="">` : ''}<b>${bxEsc(ti.ab || '')}</b><span class="sc">${x.aS}-${x.hS}</span><span class="ck">${bxPer(x.per)} ${bxEsc(x.clock)}</span>${wpi}</div>`;
-        return `<div class="pb${mal}${side}${cls}" style="--pc:${ti.col || '#363636'};--pc2:${mlMix(ti.bg || '#363636', 80, '#0E0E0E')}">${hd}<div class="pb-avw">${ti.logo ? `<img class="pb-tl" src="${bxEsc(ti.logo)}" alt="">` : ''}<div class="pb-av"><span>${bxEsc(bxInitials(nm.full || ''))}</span>${ph ? `<img src="${bxEsc(ph)}" alt="" loading="lazy" onload="if(this.previousElementSibling)this.previousElementSibling.style.opacity=0" onerror="this.remove()">` : ''}</div>${ph2 ? `<img class="pb-av2" src="${bxEsc(ph2)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</div><div><div class="pb-mt">${awLogo ? `<img src="${bxEsc(awLogo)}" alt="">` : ''}<b class="${ld === 'a' ? 'ld' : ''}">${x.aS}</b>-<b class="${ld === 'h' ? 'ld' : ''}">${x.hS}</b>${hmLogo ? `<img src="${bxEsc(hmLogo)}" alt="">` : ''}<i>·</i>${bxPer(x.per)} ${bxEsc(x.clock)}${wpi}</div><div class="pb-t">${x.title}</div><div class="pb-s">${x.sub}</div>${x.tags.length || ahora ? `<div class="pb-tags">${ahora}${x.tags.map((g) => `<span class="${g[0]}">${bxEsc(g[1])}</span>`).join('')}</div>` : ''}</div></div>`;
+        return `<div class="pb${mal}${side}${cls}" style="--pc:${ti.col || '#363636'};--pc2:${mlMix(ti.bg || '#363636', 80, '#0E0E0E')}">${hd}<div class="pb-avw">${ti.logo ? `<img class="pb-tl" src="${bxEsc(ti.logo)}" alt="">` : ''}<div class="pb-av"><span>${bxEsc(bxInitials(nm.full || ''))}</span>${ph ? `<img src="${bxEsc(ph)}" alt="" loading="lazy" onload="if(this.previousElementSibling)this.previousElementSibling.style.opacity=0" onerror="this.remove()">` : ''}</div>${ph2 ? `<img class="pb-av2" src="${bxEsc(ph2)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</div><div><div class="pb-mt">${awLogo ? `<img src="${bxEsc(awLogo)}" alt="">` : ''}<b class="${ld === 'a' ? 'ld' : ''}">${x.aS}</b>-<b class="${ld === 'h' ? 'ld' : ''}">${x.hS}</b>${hmLogo ? `<img src="${bxEsc(hmLogo)}" alt="">` : ''}<i>·</i>${bxPer(x.per)} ${bxEsc(x.clock)}${wpi}</div><div class="pb-t">${x.title}</div><div class="pb-s">${x.sub}</div>${x.tags.length || ahora ? `<div class="pb-tags">${ahora}${x.tags.map((g) => `<span class="${g[0]}">${String(g[1]).replace(/^(<i class="ph [a-z-]+ ?[a-z-]*" aria-hidden="true"><\/i>)?([\s\S]*)$/, (m, ic, t) => (ic || '') + bxEsc(t))}</span>`).join('')}</div>` : ''}</div></div>`;
       }).join('');
     }
     const bxSeen = { ev: null, ids: new Set() };
@@ -3507,7 +3507,7 @@
       }
       if (boxscoreTeamIdx === 2) {
         const fb = (v, t) => `<button type="button" class="${bxPlayFilter === v ? 'on' : ''}" onclick="setBxPlayFilter('${v}')">${t}</button>`;
-        const pf = `<div class="pb-f">${fb('dest', 'Destacadas')}${(c.wp || []).length ? fb('clave', '⚡ Clave') : ''}${fb('todas', 'Todas')}${fb('a', bxEsc(c.away?.team?.abbreviation || 'Visita'))}${fb('h', bxEsc(c.home?.team?.abbreviation || 'Local'))}</div>`;
+        const pf = `<div class="pb-f">${fb('dest', 'Destacadas')}${(c.wp || []).length ? fb('clave', '<i class="ph ph-lightning" aria-hidden="true"></i> Clave') : ''}${fb('todas', 'Todas')}${fb('a', bxEsc(c.away?.team?.abbreviation || 'Visita'))}${fb('h', bxEsc(c.home?.team?.abbreviation || 'Local'))}</div>`;
         body.innerHTML = `<div class="bx" style="--tcx:#101010;--tcx2:#101010"><div class="bx-head">${scoreHtml}<div class="bx-ctl"><div class="bx-tabs t4">${tabsAll}</div></div>${pf}</div><div class="pb-list${bxPbEst ? ' est-' + bxPbEst : ''}">${bxPlaysHtml(c)}</div></div>`;
         body.scrollTop = prev;
         return;
@@ -3713,7 +3713,7 @@
       const restHtml = (ra2 || rh2) ? `<div class="pv-card"><div class="pv-ct"><h3>Descanso</h3><span>desde su último partido</span></div><div class="pv-two">${restCol(A)}${restCol(H)}</div>${restNote}</div>` : '';
 
       const gDate = data.header?.competitions?.[0]?.date;
-      const remHtml = gDate && new Date(gDate).getTime() > Date.now() ? `<button type="button" class="pv-rem" onclick="mzRemind('${bxEsc(String(eventId))}')">🔔 Recordarme 20 min antes <i>se agrega a tu calendario</i></button>` : '';
+      const remHtml = gDate && new Date(gDate).getTime() > Date.now() ? `<button type="button" class="pv-rem" onclick="mzRemind('${bxEsc(String(eventId))}')"><i class="ph ph-bell" aria-hidden="true"></i> Recordarme 20 min antes <i>se agrega a tu calendario</i></button>` : '';
       mzRemData[String(eventId)] = { d: gDate, a: away.team?.shortDisplayName || away.team?.abbreviation || '', h: home.team?.shortDisplayName || home.team?.abbreviation || '' };
       body.innerHTML = `<div class="bx pv">${head}${mzVotoCard(eventId, data.header?.competitions?.[0]?.date, false, A, H, bxShort(away.team?.shortDisplayName || away.team?.name || A), bxShort(home.team?.shortDisplayName || home.team?.name || H), bxMix(cA, '#ffffff', 0.25), bxMix(cH, '#ffffff', 0.25))}${remHtml}${ssHtml}${restHtml}${tblHtml}${l5Html}${duelSk}${injHtml}<p class="pv-nt c">Solo estadísticas, sin cuotas ni líneas de apuesta</p></div>`;
       let duel = '';
@@ -5934,7 +5934,7 @@
     }
     // Interruptor de fuente (arriba de Lesionados): noticias del canal de Telegram o parte completo de ESPN
     function mzInjToggle() {
-      return `<div class="mz-seg mz-src"><button type="button" class="${mzInjSrc === 'canal' ? 'on' : ''}" onclick="mzSetInjSrc('canal')">📣 Noticias del canal</button><button type="button" class="${mzInjSrc === 'espn' ? 'on' : ''}" onclick="mzSetInjSrc('espn')">📋 Parte completo</button></div>`;
+      return `<div class="mz-seg mz-src"><button type="button" class="${mzInjSrc === 'canal' ? 'on' : ''}" onclick="mzSetInjSrc('canal')"><i class="ph ph-megaphone" aria-hidden="true"></i> Noticias del canal</button><button type="button" class="${mzInjSrc === 'espn' ? 'on' : ''}" onclick="mzSetInjSrc('espn')"><i class="ph ph-clipboard-text" aria-hidden="true"></i> Parte completo</button></div>`;
     }
     function mzSetInjSrc(s) {
       mzInjSrc = s;
@@ -6153,8 +6153,8 @@
       } else {
         const sub = Notification.permission === 'granted' ? await mzPushSub() : null;
         h = sub
-          ? '<b>🔔 Avisos activados</b><p>Quedan guardados tus equipos para avisarte. Se pueden quitar cuando quieras.</p><button type="button" class="mzpush-b off" onclick="mzPushOff()">Desactivar avisos</button>'
-          : '<b>🔔 Avisos de tus equipos</b><p>Activa los avisos para recibir en este teléfono lo que pase con tus equipos. Solo se guarda tu lista de equipos, sin cuenta ni datos personales.</p><button type="button" class="mzpush-b" onclick="mzPushOn()">Activar avisos</button>';
+          ? '<b><i class="ph ph-bell" aria-hidden="true"></i> Avisos activados</b><p>Quedan guardados tus equipos para avisarte. Se pueden quitar cuando quieras.</p><button type="button" class="mzpush-b off" onclick="mzPushOff()">Desactivar avisos</button>'
+          : '<b><i class="ph ph-bell" aria-hidden="true"></i> Avisos de tus equipos</b><p>Activa los avisos para recibir en este teléfono lo que pase con tus equipos. Solo se guarda tu lista de equipos, sin cuenta ni datos personales.</p><button type="button" class="mzpush-b" onclick="mzPushOn()">Activar avisos</button>';
       }
       if (mzPushMsg) h += '<p class="mzpush-m">' + bxEsc(mzPushMsg) + '</p>';
       el.innerHTML = h;
@@ -6229,7 +6229,7 @@
       const n = mzAskNombres();
       o.innerHTML = `<div class="mzask-s" role="dialog" aria-modal="true" aria-labelledby="mzask-h">
         <div class="mzask-f" aria-hidden="true"><i style="background:#E5484D"></i><i style="background:#F59E1B"></i><i style="background:#F2C94C"></i><i style="background:#2FB86B"></i></div>
-        <div class="ic" aria-hidden="true">🔔</div>
+        <div class="ic" aria-hidden="true"><i class="ph ph-bell" aria-hidden="true"></i></div>
         <h3 id="mzask-h">¿Te avisamos cuando jueguen?</h3>
         <p>${bxEsc(n.charAt(0).toUpperCase() + n.slice(1))}: un aviso 30 min antes de cada partido y si hay novedades de lesiones. Sin cuenta, se quitan cuando quieras.</p>
         <button type="button" class="si">Activar avisos</button>
@@ -6517,7 +6517,7 @@
       if (!al) return;
       if (alerta && alerta.nombre && Date.now() - alerta.t < 3 * 36e5) {
         const ap = alerta.nombre.split(' ').slice(1).join(' ') || alerta.nombre;
-        const html = `<span>🚨</span><span><b>${bxEsc(ap)}</b>, ${alerta.e === 'baja' ? 'baja' : 'al vestuario'}</span><small>${bxEsc(mzAgo(new Date(alerta.t).toISOString()))}</small>`;
+        const html = `<span><i class="ph ph-siren" aria-hidden="true"></i></span><span><b>${bxEsc(ap)}</b>, ${alerta.e === 'baja' ? 'baja' : 'al vestuario'}</span><small>${bxEsc(mzAgo(new Date(alerta.t).toISOString()))}</small>`;
         if (!al.hidden) { al.innerHTML = html; return; }   // ya estaba en la página: mismo alto, solo cambia el texto
         if (tarde) {
           const fl = document.getElementById('mz-alerta-fl') || Object.assign(document.createElement('button'), { type: 'button', id: 'mz-alerta-fl', onclick: () => { fl.classList.remove('on'); openManzanaHub('inj'); } });
@@ -6893,7 +6893,7 @@
           else if (p.recibe) h += fila(e.tm, 'recibe', `${p.recibe} (de ${de})`) + (p.da ? fila(p.otro, 'recibe', p.da) : '');
           else if (p.da) h += fila(p.otro, 'recibe', `${p.da} (de ${e.tm[1]})`);
         });
-        return `<div class="mz-rum mzx-trd${e.acordado ? ' acd' : ''}"><div class="mz-rum-h"><b>${e.acordado ? '🤝 Traspaso acordado' : `🔁 Traspaso${e.trs.length > 1 ? ' múltiple' : ''}`}</b><small>${bxEsc(mzTxDia(e.f))}</small></div>${h}${e.acordado ? '<em>Anunciado por ESPN; aún falta que la NBA lo registre como oficial.</em>' : ''}</div>`;
+        return `<div class="mz-rum mzx-trd${e.acordado ? ' acd' : ''}"><div class="mz-rum-h"><b>${e.acordado ? '<i class="ph ph-handshake" aria-hidden="true"></i> Traspaso acordado' : `<i class="ph ph-arrows-left-right" aria-hidden="true"></i> Traspaso${e.trs.length > 1 ? ' múltiple' : ''}`}</b><small>${bxEsc(mzTxDia(e.f))}</small></div>${h}${e.acordado ? '<em>Anunciado por ESPN; aún falta que la NBA lo registre como oficial.</em>' : ''}</div>`;
       };
       let trHtml = '', mes = '';
       trs.forEach((e) => {
@@ -6902,7 +6902,7 @@
         trHtml += card(e);
       });
       const sel = `<select class="mzx-tsel" onchange="mzSetTxEq(this.value)"><option value="">Todos los equipos</option>${Object.values(eqs).sort((a, b) => (a[1] < b[1] ? -1 : 1)).map((t) => `<option value="${bxEsc(t[0])}"${t[0] === mzTxEq ? ' selected' : ''}>${bxEsc(t[1])}</option>`).join('')}</select>`;
-      const ico = { fi: '✍️', co: '✂️', en: '📋' };
+      const ico = { fi: '<i class="ph ph-pencil-simple" aria-hidden="true"></i>', co: '<i class="ph ph-scissors" aria-hidden="true"></i>', en: '<i class="ph ph-clipboard-text" aria-hidden="true"></i>' };
       const otHtml = otros.length ? `<div class="mz-card"><div class="mz-th"><b>Fichajes y cortes</b><span class="mz-qt">últimos 30 días</span></div>`
         + otros.map((e) => `<div class="mzx-tr">${mzTeamLogo(e.tm, 'mzx-tlg')}<span><b>${bxEsc(mzAb(e.tm))}</b> ${ico[e.tipo] || ''} ${bxEsc(e.txt)}</span><small>${bxEsc(mzTxDia(e.f))}</small></div>`).join('') + '</div>' : '';
       const y0 = +mzTx.ini.slice(0, 4);
@@ -7087,7 +7087,7 @@
       const extra = it.detalle && (it.tipo === 'aviso' || (it.estado !== 'baja' && it.estado !== 'dudoso')) ? `<em>${bxEsc(mzCap(it.detalle))}</em>` : '';
       const antes = it.antes && MZ_CH_ST[it.antes] && it.estado === 'regreso' ? `<span class="mz-was">antes: ${bxEsc(MZ_CH_ST[it.antes][0])}</span>` : '';
       const nv = it.tm && mzTxNuevo(it.jugador);
-      const nuevo = nv && nv.tm[0] === it.tm[0] ? `<span class="mz-nw">🔁 Nuevo en ${bxEsc(it.tm[1])} · llegó ${bxEsc(mzTxDia(nv.f))}</span>` : '';
+      const nuevo = nv && nv.tm[0] === it.tm[0] ? `<span class="mz-nw"><i class="ph ph-arrows-left-right" aria-hidden="true"></i> Nuevo en ${bxEsc(it.tm[1])} · llegó ${bxEsc(mzTxDia(nv.f))}</span>` : '';
       return `<a class="mz-ic" href="${MZ_CH_LINK}/${bxEsc(it.id)}" target="_blank" rel="noopener">
         <span class="mz-icw"><span class="mz-icph" data-hs="${bxEsc(it.jugador)}"${it.tm ? ` data-tm="${bxEsc(it.tm[2].split(' ')[0])}"` : ''}>${mzTeamLogo(it.tm)}</span>${it.tm ? mzTeamLogo(it.tm, 'mz-icb') : ''}</span>
         <span class="mz-icm"><b>${mzFvpHas(it.jugador) ? '<span class="mz-fv">★</span>' : ''}${bxEsc(it.jugador)}</b><small class="mz-sb">${sub}</small>${extra}${antes}${nuevo}</span>
@@ -7261,11 +7261,11 @@
       const pesoBy = {}; pesoArr.forEach((e) => { pesoBy[e.tm[0]] = e; });
       if (mzChFilter === 'peso' && mzPesoModo !== 'chip') mzChFilter = 'all';
       const cnt = (f) => (f === 'quin' ? lineups.length : f === 'rum' ? nTras : f === 'peso' ? pesoArr.length : players.filter((p) => mzChFilterOk(p, f)).length);
-      const chips = (hasMine ? [['mine', '★ Míos']] : []).concat(MZ_CH_FILTERS.slice(0, 1), mzPesoModo === 'chip' && pesoArr.length ? [['peso', '📉 Pesan']] : [], MZ_CH_FILTERS.slice(1), nTras ? [['rum', 'Traspasos']] : []).map(([k, l]) => `<button type="button" class="${k === mzChFilter ? 'on' : ''}" onclick="mzSetChFilter('${k}')">${l} <i>${cnt(k)}</i></button>`).join('');
+      const chips = (hasMine ? [['mine', '★ Míos']] : []).concat(MZ_CH_FILTERS.slice(0, 1), mzPesoModo === 'chip' && pesoArr.length ? [['peso', '<i class="ph ph-trend-down" aria-hidden="true"></i> Pesan']] : [], MZ_CH_FILTERS.slice(1), nTras ? [['rum', 'Traspasos']] : []).map(([k, l]) => `<button type="button" class="${k === mzChFilter ? 'on' : ''}" onclick="mzSetChFilter('${k}')">${l} <i>${cnt(k)}</i></button>`).join('');
       const seg = hasGames ? `<div class="mz-seg"><button type="button" class="${byGames ? 'on' : ''}" onclick="mzSetChAll(false)">Partidos de hoy</button><button type="button" class="${!byGames ? 'on' : ''}" onclick="mzSetChAll(true)">Toda la liga</button></div>` : '';
       const gen = mzCh.data.generado ? mzAgo(mzCh.data.generado) : '';
       let dismissed = false; try { dismissed = localStorage.getItem('mz_ch_banner') === '1'; } catch (e) { /* ok */ }
-      const banner = dismissed ? '' : `<div class="mz-chb" id="mz-chb"><span>📣 Lesiones al minuto, resultados y encuestas diarias (¿quién gana?, MVP de la noche) en nuestro canal de Telegram.</span><a class="mz-link" href="${MZ_CH_LINK}" target="_blank" rel="noopener">Abrir canal</a><button type="button" aria-label="Cerrar" onclick="mzDismissChBanner()">✕</button></div>`;
+      const banner = dismissed ? '' : `<div class="mz-chb" id="mz-chb"><span><i class="ph ph-megaphone" aria-hidden="true"></i> Lesiones al minuto, resultados y encuestas diarias (¿quién gana?, MVP de la noche) en nuestro canal de Telegram.</span><a class="mz-link" href="${MZ_CH_LINK}" target="_blank" rel="noopener">Abrir canal</a><button type="button" aria-label="Cerrar" onclick="mzDismissChBanner()">✕</button></div>`;
       let dayTxt = '';
       if (byGames) { const e0 = mzTodayEvents()[0]; const d0 = e0 && new Date(e0.date); if (d0 && !isNaN(d0.getTime())) dayTxt = `Partidos del ${d0.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' })} · `; }
       const fresh = `<p class="mz-hint">${dayTxt}${players.length} jugadores vigentes${oldPlayers.length ? ` (+${oldPlayers.length} reportes anteriores abajo)` : ''} · último reporte nuevo del canal ${gen ? bxEsc(gen) : ''}. Toca una tarjeta para ver el mensaje original.</p>`;
@@ -7273,7 +7273,7 @@
       let body = '';
       if (mzChFilter === 'rum') {
         const pendHtml = pend.length ? `<div class="mz-card"><div class="mz-th"><b>⏳ Traspaso pendiente</b><span class="mz-qt">${pend.length}</span></div>${pend.map(mzChCard).join('')}</div>` : '';
-        body = pendHtml + (rumores.length ? '<p class="mz-hint">Del canal: rumores y traspasos al minuto.</p>' : '') + rumores.map((r) => `<div class="mz-rum"><div class="mz-rum-h"><b>${r.tipo === 'traspaso' ? '✅ Traspaso' : '🔄 Rumor'}</b><small>${bxEsc(mzAgo(r.t))}</small></div><p>${bxEsc(r.detalle)}</p>${r.tipo === 'traspaso' ? '' : '<em>Aún no confirmado: se informa según fuentes.</em>'}</div>`).join('') + mzTxHtml();
+        body = pendHtml + (rumores.length ? '<p class="mz-hint">Del canal: rumores y traspasos al minuto.</p>' : '') + rumores.map((r) => `<div class="mz-rum"><div class="mz-rum-h"><b>${r.tipo === 'traspaso' ? '<i class="ph ph-check-circle" aria-hidden="true"></i> Traspaso' : '<i class="ph ph-arrows-clockwise" aria-hidden="true"></i> Rumor'}</b><small>${bxEsc(mzAgo(r.t))}</small></div><p>${bxEsc(r.detalle)}</p>${r.tipo === 'traspaso' ? '' : '<em>Aún no confirmado: se informa según fuentes.</em>'}</div>`).join('') + mzTxHtml();
         if (!body) body = '<div class="mz-empty">Sin movimientos por ahora.</div>';
       } else if (mzChFilter === 'peso') {
         body = mzBajasPesoHtml(pesoArr, byGames ? playing : null);
@@ -7508,8 +7508,8 @@
         rows.sort((a, b) => b.d - a.d);
         const card = mzHotCard;
         box.innerHTML = `<p class="mz-hint" style="margin-top:0">Acierto en tiros de campo en los últimos 5 partidos frente a su promedio de la temporada. Mínimo 12 partidos jugados y 45 tiros. Solo jugadores que han jugado en la última semana.</p>
-          <div class="mzp-ttl">🔥 Calientes</div><div class="mz-card mzp-box">${rows.slice(0, 5).map((r) => card(r, true)).join('')}</div>
-          <div class="mzp-ttl">🧊 Fríos</div><div class="mz-card mzp-box">${rows.slice(-5).reverse().map((r) => card(r, false)).join('')}</div>`;
+          <div class="mzp-ttl"><i class="ph ph-fire" aria-hidden="true"></i> Calientes</div><div class="mz-card mzp-box">${rows.slice(0, 5).map((r) => card(r, true)).join('')}</div>
+          <div class="mzp-ttl"><i class="ph ph-snowflake" aria-hidden="true"></i> Fríos</div><div class="mz-card mzp-box">${rows.slice(-5).reverse().map((r) => card(r, false)).join('')}</div>`;
         mlFillPhotos(box);
       });
     }
@@ -7999,7 +7999,7 @@
     async function mzBellPaint() {
       const b = document.getElementById('mzf-bell'); if (!b) return;
       const on = mzPushOk() && Notification.permission === 'granted' && !!(await mzPushSub());
-      b.classList.toggle('on', on); b.textContent = on ? '🔔 Avisos activos' : '🔔 Avisos';
+      b.classList.toggle('on', on); b.innerHTML = on ? '<i class="ph ph-bell" aria-hidden="true"></i> Avisos activos' : '<i class="ph ph-bell" aria-hidden="true"></i> Avisos';
     }
     function mzFavHubRefresh() { if (mzTab === 'fav' && document.getElementById('mz-overlay')?.classList.contains('open')) mzRenderFav(document.getElementById('mz-body')); }
     function mzRenderFav(body) {
@@ -8014,7 +8014,7 @@
       }
       const logos = teams.map((t) => `<span>${mlLogo(t.ab, 30)}<em>${bxEsc(t.ab)}</em></span>`).join('');
       const pchips = pls.length ? `<div class="mzf-pl"><small>Jugadores que sigues</small>${pls.map((x) => `<button type="button" onclick="mzLoadByName('${bxEsc(x.n).replace(/&#39;/g, '')}')">${bxEsc(x.n)}</button>`).join('')}</div>` : '';
-      body.innerHTML = `<div class="mz-card mzf-top"><div class="mzf-h"><b>Tus equipos<em>${teams.length}/${MZ_FAV_MAX}</em></b><span class="mzf-bt"><button type="button" class="mzf-ed mzf-bell" id="mzf-bell" onclick="mzFavOpen()" aria-label="Avisos de tus equipos">🔔 Avisos</button><button type="button" class="mzf-ed" onclick="mzFavOpen()">✎ Editar</button></span></div>${teams.length ? `<div class="mzf-g">${logos}</div>` : '<p class="mz-hint" style="margin:0">Aún no sigues equipos. Toca «Editar» para elegirlos.</p>'}${pchips}</div>
+      body.innerHTML = `<div class="mz-card mzf-top"><div class="mzf-h"><b>Tus equipos<em>${teams.length}/${MZ_FAV_MAX}</em></b><span class="mzf-bt"><button type="button" class="mzf-ed mzf-bell" id="mzf-bell" onclick="mzFavOpen()" aria-label="Avisos de tus equipos"><i class="ph ph-bell" aria-hidden="true"></i> Avisos</button><button type="button" class="mzf-ed" onclick="mzFavOpen()"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Editar</button></span></div>${teams.length ? `<div class="mzf-g">${logos}</div>` : '<p class="mz-hint" style="margin:0">Aún no sigues equipos. Toca «Editar» para elegirlos.</p>'}${pchips}</div>
         <div class="mz-seg mzp-seg mzp-seg3">${MZ_FV.map(([k, l]) => `<button type="button" class="${k === mzFavView ? 'on' : ''}" onclick="mzSetFavView('${k}')">${l}</button>`).join('')}</div><div id="mzf-view"></div>`;
       mzBellPaint();
       const box = document.getElementById('mzf-view');
@@ -8050,7 +8050,7 @@
           if (mzTab !== 'fav' || mzFavView !== 'inj' || !document.getElementById('mzf-view')) return;
           const ord = (x) => (MZ_CH_ST[x.estado] || [0, 0, 9])[2];
           const list = mzChBuild(d).players.filter((p) => !p.old && mzMine(p)).sort((a, b) => (ord(a) - ord(b)) || (a.t < b.t ? 1 : -1));
-          box.innerHTML = (list.length ? `<div class="mz-list">${list.map(mzChCard).join('')}</div>${MZ_ST_LEG}` : '<div class="mz-empty">Ahora mismo no hay reportes de lesión de tus equipos ni de los jugadores que sigues. 🙌</div>')
+          box.innerHTML = (list.length ? `<div class="mz-list">${list.map(mzChCard).join('')}</div>${MZ_ST_LEG}` : '<div class="mz-empty">Ahora mismo no hay reportes de lesión de tus equipos ni de los jugadores que sigues.</div>')
             + '<button type="button" class="mzf-all" onclick="mzChFilter = \'mine\'; try { localStorage.setItem(\'mz_ch_filter\', \'mine\'); } catch (e) {} setManzanaTab(\'inj\')">Ver todas las lesiones de la liga</button>';
           mlFillPhotos(box);
         } catch (e) {
@@ -8068,7 +8068,7 @@
         const hot = mine.filter((r) => r.d > 0).slice(0, 5), cold = mine.filter((r) => r.d < 0).slice(-5).reverse();
         if (!hot.length && !cold.length) { box.innerHTML = '<div class="mz-empty">Todavía no hay jugadores de tus equipos con datos suficientes (mínimo 12 partidos y 45 tiros).</div>'; return; }
         const sec = (t, a, h) => (a.length ? `<div class="mzp-ttl">${t}</div><div class="mz-card mzp-box">${a.map((r) => mzHotCard(r, h)).join('')}</div>` : '');
-        box.innerHTML = `<p class="mz-hint" style="margin-top:0">Acierto en tiros de campo en los últimos 5 partidos frente a su promedio de la temporada, solo de tus equipos y de los jugadores que sigues.</p>${sec('🔥 Calientes', hot, true)}${sec('🧊 Fríos', cold, false)}`;
+        box.innerHTML = `<p class="mz-hint" style="margin-top:0">Acierto en tiros de campo en los últimos 5 partidos frente a su promedio de la temporada, solo de tus equipos y de los jugadores que sigues.</p>${sec('<i class="ph ph-fire" aria-hidden="true"></i> Calientes', hot, true)}${sec('<i class="ph ph-snowflake" aria-hidden="true"></i> Fríos', cold, false)}`;
         mlFillPhotos(box);
       });
     }
@@ -8490,7 +8490,7 @@
         if (document.getElementById('mz-upd')) return;
         const d = document.createElement('div');
         d.id = 'mz-upd'; d.className = 'mz-upd'; d.setAttribute('role', 'status');
-        d.innerHTML = '<span>✨ Hay una versión nueva</span><button type="button" id="mz-upd-go">Actualizar</button><button type="button" id="mz-upd-x" aria-label="Cerrar">✕</button>';
+        d.innerHTML = '<span><i class="ph ph-sparkle" aria-hidden="true"></i> Hay una versión nueva</span><button type="button" id="mz-upd-go">Actualizar</button><button type="button" id="mz-upd-x" aria-label="Cerrar">✕</button>';
         document.body.appendChild(d);
         document.getElementById('mz-upd-go').onclick = () => location.reload();
         document.getElementById('mz-upd-x').onclick = () => d.remove();
