@@ -7407,14 +7407,14 @@
         if (mzTab !== 'lead' || mzLeadView !== 'pos') return;
         const rows = st[mzPosConf];
         let h = `<div class="mz-seg mzp-seg"><button type="button" class="${mzPosConf === 'E' ? 'on' : ''}" onclick="mzSetPosConf('E')">Este</button><button type="button" class="${mzPosConf === 'W' ? 'on' : ''}" onclick="mzSetPosConf('W')">Oeste</button></div>`;
-        h += '<div class="mzp-t"><div class="mzp-h"><span>#</span><span class="l">Equipo</span><span>G</span><span>P</span><span title="Victorias proyectadas a 82 juegos al ritmo actual">Proy.</span><span>DIF</span><span>Rach.</span><span>U10</span></div>';
+        h += `<p class="mzp-cah">${MZ_CAL_IC}Toca un equipo para ver su calendario, descargarlo en imagen o agregarlo a tu calendario.</p>` + '<div class="mzp-t"><div class="mzp-h"><span>#</span><span class="l">Equipo</span><span>G</span><span>P</span><span title="Victorias proyectadas a 82 juegos al ritmo actual">Proy.</span><span>DIF</span><span>Rach.</span><span>U10</span></div>';
         rows.forEach((r, i) => {
           if (i === 6) h += '<div class="mzp-sep">Play-In</div>';
           if (i === 10) h += '<div class="mzp-sep">Fuera de zona</div>';
           const sk = mzPosRach(r.s.streak);
-          h += `<div class="mzp-r${i < 6 ? ' po' : i < 10 ? ' pi' : ''}" onclick="mzToggleCal('${r.id}',this)"><span class="rk">${bxEsc(r.s.playoffSeed)}</span><span class="l">${mlLogo(r.ab, 22)}<b>${bxEsc(r.ab)}</b></span><span>${bxEsc(r.s.wins)}</span><span>${bxEsc(r.s.losses)}</span><span class="pj">${mzProj(r)}</span><span>${bxEsc(r.s.differential)}</span><span class="${sk[0] === 'G' ? 'w' : 'lo'}">${bxEsc(sk)}</span><span>${bxEsc(r.s['Last Ten Games'] || '-')}</span></div><div class="mzp-cal" hidden></div>`;
+          h += `<div class="mzp-r${i < 6 ? ' po' : i < 10 ? ' pi' : ''}" onclick="mzToggleCal('${r.id}',this)"><span class="rk">${bxEsc(r.s.playoffSeed)}</span><span class="l">${mlLogo(r.ab, 22)}<b>${bxEsc(r.ab)}</b>${MZ_CAL_IC}</span><span>${bxEsc(r.s.wins)}</span><span>${bxEsc(r.s.losses)}</span><span class="pj">${mzProj(r)}</span><span>${bxEsc(r.s.differential)}</span><span class="${sk[0] === 'G' ? 'w' : 'lo'}">${bxEsc(sk)}</span><span>${bxEsc(r.s['Last Ten Games'] || '-')}</span></div><div class="mzp-cal" hidden></div>`;
         });
-        h += '</div><div class="mzp-leg"><span><i style="background:#34C77B"></i>Clasificados (1–6)</span><span><i style="background:#F2C94C"></i>Play-In (7–10)</span></div><p class="mz-hint">Proy. = victorias proyectadas a 82 juegos al ritmo actual (no es un pronóstico). Toca un equipo para ver sus últimos 5 resultados y sus próximos 5 partidos. Fuente: ESPN.</p>';
+        h += '</div><div class="mzp-leg"><span><i style="background:#34C77B"></i>Clasificados (1–6)</span><span><i style="background:#F2C94C"></i>Play-In (7–10)</span></div><p class="mz-hint">Proy. = victorias proyectadas a 82 juegos al ritmo actual (no es un pronóstico). Fuente: ESPN.</p>';
         box.innerHTML = h;
       }).catch(() => { box.innerHTML = '<div class="mz-empty">No pudimos cargar las posiciones ahora.<br><button type="button" class="mz-mini mz-retry" onclick="mzRetryHub()">↻ Reintentar</button></div>'; });
     }
@@ -7465,7 +7465,7 @@
         const v = (p, key) => { const x = Number(p.stats && p.stats[key] && p.stats[key].valor); return isNaN(x) ? 0 : x; };
         const jug = Object.values(NBA_INDEX).filter((p, i, a) => { const x = mzTeam(p.equipo || ''); return x && x[0] === t[0] && a.findIndex((q) => q.nombre === p.nombre) === i; }).sort((a, b) => v(b, 'PTS') - v(a, 'PTS')).slice(0, 6);
         const lid = jug.map((p) => `<button type="button" class="eq-p" onclick="mzEquipoCerrar();mzBusqAbrirNombre('${bxEsc(p.nombre).replace(/'/g, '&#39;')}')"><span><b>${bxEsc(p.nombre)}</b><small>${p.pj} PJ · ${p.min} min</small></span><em><i>${v(p, 'PTS').toFixed(1)}</i><u>PTS</u> ${v(p, 'REB').toFixed(1)}<u>REB</u> ${v(p, 'AST').toFixed(1)}<u>AST</u></em></button>`).join('');
-        ov.querySelector('.eq-in').innerHTML = `${head(rec)}<div class="eq-body"><div class="eq-g4">${resumen}</div><div class="eq-h">Promedios por partido</div><div class="eq-g3">${prom}</div>${lid ? `<div class="eq-h">Jugadores del equipo</div><div class="eq-ps">${lid}</div>` : ''}<div class="eq-h">Calendario</div><div class="mzp-r eq-hid"></div><div class="mzp-cal" hidden></div><p class="mz-hint">Fuente: ESPN y NBA.com. Toca un jugador para ver su tarjeta.</p></div>`;
+        ov.querySelector('.eq-in').innerHTML = `${head(rec)}<div class="eq-body"><div class="eq-g4">${resumen}</div><div class="eq-h">Calendario</div><div class="mzp-r eq-hid"></div><div class="mzp-cal" hidden></div><div class="eq-h">Promedios por partido</div><div class="eq-g3">${prom}</div>${lid ? `<div class="eq-h">Jugadores del equipo</div><div class="eq-ps">${lid}</div>` : ''}<p class="mz-hint">Fuente: ESPN y NBA.com. Toca un jugador para ver su tarjeta.</p></div>`;
         mzToggleCal(tm.id, ov.querySelector('.eq-hid'));
       } catch (e) {
         ov.querySelector('.eq-body').innerHTML = '<div class="mz-empty">No pudimos cargar el equipo ahora. Inténtalo de nuevo en un momento.</div>';
@@ -7501,11 +7501,13 @@
         const line = (g) => `<div class="mzp-g"><span class="dt">${bxEsc(fmtD(g.d))}</span><span class="o">${mlLogo(g.opp, 20)}<b>${g.home ? 'vs' : '@'} ${bxEsc(g.opp)}</b></span>${g.done ? `<span class="rs"><i class="${g.w ? 'W' : 'L'}">${g.w ? 'G' : 'P'}</i>${bxEsc(g.a)}–${bxEsc(g.b)}</span>` : `<span class="rs h">${bxEsc(g.d.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }))}</span>`}</div>`;
         const past = ev.list.filter((g) => g.done).slice(-5).reverse(), next = ev.list.filter((g) => !g.done).slice(0, 5);
         panel.innerHTML = mzCalAcciones(id, ev) + `<div class="mzp-gt">Últimos 5</div>${past.map(line).join('') || '<div class="mz-empty">Sin partidos jugados.</div>'}<div class="mzp-gt">Próximos 5</div>${next.map(line).join('') || '<div class="mz-empty">Sin partidos programados.</div>'}`;
+        if (!row.classList.contains('eq-hid')) { const acc = panel.querySelector('.mzcal-acc') || panel; const rr = acc.getBoundingClientRect(); if (rr.bottom > innerHeight - 90) acc.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }); }
       } catch (e) { panel.innerHTML = '<div class="mz-empty">No pudimos cargar el calendario ahora. Toca el equipo otra vez para reintentar.</div>'; }
     }
     /* ---------- v249: CALENDARIO DEL MES (imagen 1080×1350) Y «AGREGAR A MI CALENDARIO» (.ics) ----------
        Datos: calendario oficial del equipo en ESPN. Cada partido va en su día de la NBA (hora del Este) y muestra la hora del teléfono;
        si en el teléfono ya es el día siguiente (pasada la medianoche) lleva un asterisco. */
+    const MZ_CAL_IC = '<svg class="mzp-ci" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
     const MZ_MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
     const mzYmdEn = (d, tz) => d.toLocaleDateString('en-CA', tz ? { timeZone: tz } : undefined);   // 'AAAA-MM-DD'
     let mzCalCur = null;
@@ -8150,17 +8152,17 @@
       box.innerHTML = mzSk('Cargando posiciones…', 8);
       mzGetStand().then((st) => {
         if (mzTab !== 'fav' || mzFavView !== 'pos' || !document.getElementById('mzf-view')) return;
-        let h = '<div class="mzp-t"><div class="mzp-h"><span>#</span><span class="l">Equipo</span><span>G</span><span>P</span><span title="Victorias proyectadas a 82 juegos al ritmo actual">Proy.</span><span>DIF</span><span>Rach.</span><span>U10</span></div>';
+        let h = `<p class="mzp-cah">${MZ_CAL_IC}Toca un equipo para ver su calendario, descargarlo en imagen o agregarlo a tu calendario.</p>` + '<div class="mzp-t"><div class="mzp-h"><span>#</span><span class="l">Equipo</span><span>G</span><span>P</span><span title="Victorias proyectadas a 82 juegos al ritmo actual">Proy.</span><span>DIF</span><span>Rach.</span><span>U10</span></div>';
         [['E', 'Este'], ['W', 'Oeste']].forEach(([c, nm]) => {
           const rows = st[c].filter((r) => { const t = mzTeam(r.ab); return t && keys.has(t[0]); });
           if (!rows.length) return;
           h += `<div class="mzp-sep">${nm}</div>`;
           rows.forEach((r) => {
             const i = (+r.s.playoffSeed) - 1, sk = mzPosRach(r.s.streak);
-            h += `<div class="mzp-r${i < 6 ? ' po' : i < 10 ? ' pi' : ''}" onclick="mzToggleCal('${r.id}',this)"><span class="rk">${bxEsc(r.s.playoffSeed)}</span><span class="l">${mlLogo(r.ab, 22)}<b>${bxEsc(r.ab)}</b></span><span>${bxEsc(r.s.wins)}</span><span>${bxEsc(r.s.losses)}</span><span class="pj">${mzProj(r)}</span><span>${bxEsc(r.s.differential)}</span><span class="${sk[0] === 'G' ? 'w' : 'lo'}">${bxEsc(sk)}</span><span>${bxEsc(r.s['Last Ten Games'] || '-')}</span></div><div class="mzp-cal" hidden></div>`;
+            h += `<div class="mzp-r${i < 6 ? ' po' : i < 10 ? ' pi' : ''}" onclick="mzToggleCal('${r.id}',this)"><span class="rk">${bxEsc(r.s.playoffSeed)}</span><span class="l">${mlLogo(r.ab, 22)}<b>${bxEsc(r.ab)}</b>${MZ_CAL_IC}</span><span>${bxEsc(r.s.wins)}</span><span>${bxEsc(r.s.losses)}</span><span class="pj">${mzProj(r)}</span><span>${bxEsc(r.s.differential)}</span><span class="${sk[0] === 'G' ? 'w' : 'lo'}">${bxEsc(sk)}</span><span>${bxEsc(r.s['Last Ten Games'] || '-')}</span></div><div class="mzp-cal" hidden></div>`;
           });
         });
-        h += '</div><div class="mzp-leg"><span><i style="background:#34C77B"></i>Clasificados (1–6)</span><span><i style="background:#F2C94C"></i>Play-In (7–10)</span></div><p class="mz-hint">Proy. = victorias proyectadas a 82 juegos al ritmo actual (no es un pronóstico). Toca un equipo para ver sus últimos 5 resultados y sus próximos 5 partidos. Fuente: ESPN.</p>';
+        h += '</div><div class="mzp-leg"><span><i style="background:#34C77B"></i>Clasificados (1–6)</span><span><i style="background:#F2C94C"></i>Play-In (7–10)</span></div><p class="mz-hint">Proy. = victorias proyectadas a 82 juegos al ritmo actual (no es un pronóstico). Fuente: ESPN.</p>';
         box.innerHTML = h;
       }).catch(() => { box.innerHTML = '<div class="mz-empty">No pudimos cargar las posiciones ahora.<br><button type="button" class="mz-mini mz-retry" onclick="mzRetryHub()">↻ Reintentar</button></div>'; });
     }
@@ -8260,9 +8262,9 @@
           h += '<div class="mzp-t"><div class="mzp-h"><span>#</span><span class="l">Equipo</span><span>G</span><span>P</span><span title="Victorias proyectadas a 82 juegos al ritmo actual">Proy.</span><span>DIF</span><span>Rach.</span><span>U10</span></div>';
           st[mzlConf].slice(0, 6).forEach((r) => {
             const sk = mzPosRach(r.s.streak), t = mzTeam(r.ab);
-            h += `<div class="mzp-r po${t && favs.has(t[0]) ? ' fv' : ''}"><span class="rk">${bxEsc(r.s.playoffSeed)}</span><span class="l">${mlLogo(r.ab, 22)}<b>${bxEsc(r.ab)}</b></span><span>${bxEsc(r.s.wins)}</span><span>${bxEsc(r.s.losses)}</span><span class="pj">${mzProj(r)}</span><span>${bxEsc(r.s.differential)}</span><span class="${sk[0] === 'G' ? 'w' : 'lo'}">${bxEsc(sk)}</span><span>${bxEsc(r.s['Last Ten Games'] || '-')}</span></div>`;
+            h += `<div class="mzp-r po${t && favs.has(t[0]) ? ' fv' : ''}" onclick="mzToggleCal('${r.id}',this)"><span class="rk">${bxEsc(r.s.playoffSeed)}</span><span class="l">${mlLogo(r.ab, 22)}<b>${bxEsc(r.ab)}</b>${MZ_CAL_IC}</span><span>${bxEsc(r.s.wins)}</span><span>${bxEsc(r.s.losses)}</span><span class="pj">${mzProj(r)}</span><span>${bxEsc(r.s.differential)}</span><span class="${sk[0] === 'G' ? 'w' : 'lo'}">${bxEsc(sk)}</span><span>${bxEsc(r.s['Last Ten Games'] || '-')}</span></div><div class="mzp-cal" hidden></div>`;
           });
-          box.innerHTML = h + '</div><p class="mz-hint" style="margin:8px 0 0">Los 6 primeros de cada conferencia. Proy. = victorias proyectadas a 82 juegos al ritmo actual. Tus equipos van marcados con ★. Fuente: ESPN.</p>';
+          box.innerHTML = h + '</div><p class="mz-hint" style="margin:8px 0 0">Toca un equipo para ver su calendario y descargarlo. Los 6 primeros de cada conferencia. Proy. = victorias proyectadas a 82 juegos al ritmo actual. Tus equipos van marcados con ★. Fuente: ESPN.</p>';
         } else if (mzlView === 'top') {
           box.innerHTML = '<div class="bxsk" style="padding:4px 0"><div class="l"></div><div class="l"></div><div class="l"></div><div class="l"></div><div class="l"></div><div class="l"></div></div>';
           const res = await mzTopNight(); if (tok !== mzlTok) return;
