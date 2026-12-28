@@ -7487,20 +7487,118 @@
           const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/${encodeURIComponent(id)}/schedule`);
           if (!r.ok) throw new Error('sched');
           const j = await r.json();
-          ev = mzCalCache[id] = { t: Date.now(), list: (j.events || []).map((e) => {
+          ev = mzCalCache[id] = { t: Date.now(), ab: (j.team && j.team.abbreviation) || '', nom: (j.team && (j.team.shortDisplayName || j.team.name)) || '', list: (j.events || []).map((e) => {
             const c = e.competitions && e.competitions[0]; if (!c) return null;
             const me = c.competitors.find((x) => String(x.team.id) === String(id)), op = c.competitors.find((x) => String(x.team.id) !== String(id));
             if (!me || !op) return null;
             const sc = (x) => { const v = x.score; return v && typeof v === 'object' ? v.displayValue : v; };
-            return { d: new Date(e.date), home: me.homeAway === 'home', opp: op.team.abbreviation, done: !!(c.status && c.status.type && c.status.type.completed), w: !!me.winner, a: sc(me), b: sc(op) };
+            return { d: new Date(e.date), home: me.homeAway === 'home', opp: op.team.abbreviation, done: !!(c.status && c.status.type && c.status.type.completed), w: !!me.winner, a: sc(me), b: sc(op),
+              id: String(e.id || ''), oppNom: op.team.shortDisplayName || op.team.name || op.team.abbreviation, venue: (c.venue && c.venue.fullName) || '' };
           }).filter(Boolean) };
         }
         if (panel.hidden) return;
         const fmtD = (d) => d.toLocaleDateString('es', { weekday: 'short', day: 'numeric', month: 'short' }).replace('.', '');
         const line = (g) => `<div class="mzp-g"><span class="dt">${bxEsc(fmtD(g.d))}</span><span class="o">${mlLogo(g.opp, 20)}<b>${g.home ? 'vs' : '@'} ${bxEsc(g.opp)}</b></span>${g.done ? `<span class="rs"><i class="${g.w ? 'W' : 'L'}">${g.w ? 'G' : 'P'}</i>${bxEsc(g.a)}–${bxEsc(g.b)}</span>` : `<span class="rs h">${bxEsc(g.d.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }))}</span>`}</div>`;
         const past = ev.list.filter((g) => g.done).slice(-5).reverse(), next = ev.list.filter((g) => !g.done).slice(0, 5);
-        panel.innerHTML = `<div class="mzp-gt">Últimos 5</div>${past.map(line).join('') || '<div class="mz-empty">Sin partidos jugados.</div>'}<div class="mzp-gt">Próximos 5</div>${next.map(line).join('') || '<div class="mz-empty">Sin partidos programados.</div>'}`;
+        panel.innerHTML = mzCalAcciones(id, ev) + `<div class="mzp-gt">Últimos 5</div>${past.map(line).join('') || '<div class="mz-empty">Sin partidos jugados.</div>'}<div class="mzp-gt">Próximos 5</div>${next.map(line).join('') || '<div class="mz-empty">Sin partidos programados.</div>'}`;
       } catch (e) { panel.innerHTML = '<div class="mz-empty">No pudimos cargar el calendario ahora. Toca el equipo otra vez para reintentar.</div>'; }
+    }
+    /* ---------- v249: CALENDARIO DEL MES (imagen 1080×1350) Y «AGREGAR A MI CALENDARIO» (.ics) ----------
+       Datos: calendario oficial del equipo en ESPN. Cada partido va en su día de la NBA (hora del Este) y muestra la hora del teléfono;
+       si en el teléfono ya es el día siguiente (pasada la medianoche) lleva un asterisco. */
+    const MZ_MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+    const mzYmdEn = (d, tz) => d.toLocaleDateString('en-CA', tz ? { timeZone: tz } : undefined);   // 'AAAA-MM-DD'
+    let mzCalCur = null;
+    function mzCalAcciones(id, ev) {
+      const hoy = mzYmdEn(new Date(), 'America/New_York').slice(0, 7);
+      const meses = [...new Set(ev.list.map((g) => mzYmdEn(g.d, 'America/New_York').slice(0, 7)))].filter((m) => m >= hoy).slice(0, 2);
+      const futuros = ev.list.filter((g) => !g.done).length;
+      if (!meses.length && !futuros) return '';
+      const cal = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
+      return `<div class="mzcal-acc"><div class="mzcal-ms">${meses.map((m) => `<button type="button" onclick="mzCalAbrir('${bxEsc(id)}','${m}',this)">${cal}Calendario de ${MZ_MESES[+m.slice(5) - 1]}</button>`).join('')}</div>`
+        + (futuros ? `<button type="button" class="mzcal-ics" onclick="mzCalIcs('${bxEsc(id)}',this)">${cal}Agregar a mi calendario</button>` : '')
+        + '<p class="mzcal-msg" aria-live="polite"></p></div><div class="mzcal-prev" hidden></div>';
+    }
+    function mzCalColores(ab) {
+      const t = mzTeam(ab), cc = (t && CX_COL[t[0]]) || ['#333333', '#F2C94C'];
+      const luz = (h) => { const x = String(h || '').replace('#', ''); if (x.length !== 6) return 0; const [r, g, b] = [0, 2, 4].map((i) => parseInt(x.slice(i, i + 2), 16)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      return { t, c1: cc[0], c2: luz(cc[1]) > 70 ? cc[1] : '#F2C94C' };
+    }
+    function mzCalBuild(ev, ym) {
+      const { t, c1, c2 } = mzCalColores(ev.ab);
+      const nom = (t && t[1]) || ev.nom, ciudad = t ? mzEqNombre(t).replace(new RegExp('\\s*' + t[1] + '$'), '') : '';
+      const lg = (ab, w) => { const x = mzTeam(ab); return x ? mzLgUrl(x[3], w) : ''; };
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone, enChile = /^America\/(Santiago|Punta_Arenas)$/.test(tz || '');
+      const dias = new Set(ev.list.map((g) => mzYmdEn(g.d, 'America/New_York')));
+      const mes = {}; ev.list.forEach((g) => { const k = mzYmdEn(g.d, 'America/New_York'); if (k.slice(0, 7) === ym) mes[k] = g; });
+      const [Y, M] = ym.split('-').map(Number), primero = new Date(Y, M - 1, 1), ult = new Date(Y, M, 0).getDate();
+      const ini = new Date(Y, M - 1, 1 - ((primero.getDay() + 6) % 7)), celdas = [];
+      const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      let seg = 0, casa = 0;
+      for (let d = new Date(ini); ; d.setDate(d.getDate() + 1)) {
+        if (d.getMonth() !== M - 1 && d > primero && d.getDay() === 1) break;
+        const k = ymd(d), g = mes[k];
+        if (!g) { celdas.push(`<div class="c${d.getMonth() !== M - 1 ? ' fuera' : ''}"><b class="n">${d.getDate()}</b></div>`); continue; }
+        const ayer = new Date(d); ayer.setDate(d.getDate() - 1);
+        const esSeg = dias.has(ymd(ayer)); if (esSeg) seg++; if (g.home) casa++;
+        const hora = g.d.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+        const madr = mzYmdEn(g.d) > k;
+        const pie = g.done ? `<span class="h ${g.w ? 'gw' : 'gl'}">${g.w ? 'G' : 'P'} ${bxEsc(g.a)}-${bxEsc(g.b)}</span>` : `<span class="h${madr ? ' m' : ''}">${hora}</span>`;
+        celdas.push(`<div class="c g ${g.home ? 'casa' : 'visita'}"><b class="n">${d.getDate()}</b>${esSeg ? '<i class="seg">Seguido</i>' : ''}<img src="${lg(g.opp, 160)}" crossorigin="anonymous" alt=""><span class="r">${g.home ? 'vs' : '@'} ${bxEsc(g.opp)}</span>${pie}</div>`);
+      }
+      const n = Object.keys(mes).length, filas = celdas.length / 7;
+      return { n, casa, seg, nom, mesTxt: MZ_MESES[M - 1], Y, html: `<div id="cal-capture" class="mzcal-cap" style="--c1:${c1};--c2:${c2};--fil:${filas}">
+        <div class="card"><img class="wm" src="${lg(ev.ab, 500)}" crossorigin="anonymous" alt="">
+        <div class="top"><img class="tl" src="${lg(ev.ab, 320)}" crossorigin="anonymous" alt=""><h1><small>${bxEsc(ciudad)}</small>${bxEsc(nom)}</h1><div class="mes"><b>${MZ_MESES[M - 1]}</b><span>${Y}</span></div></div>
+        <div class="dias">${['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB', 'DOM'].map((x) => `<span>${x}</span>`).join('')}</div>
+        <div class="grid">${celdas.join('')}</div>
+        <div class="pie"><div><div class="res"><b>${n} partido${n === 1 ? '' : 's'}</b> · ${casa} en casa · ${n - casa} de visita</div>
+        <div class="ley"><span><i class="lc"></i>En casa</span><span><i class="lv"></i>De visita</span>${seg ? `<span><i class="ls"></i>Seguido: jugó el día anterior (${seg})</span>` : ''}</div>
+        <div class="nota">${enChile ? 'Hora de Chile' : 'Hora de tu teléfono'}. * Pasada la medianoche: se juega la madrugada siguiente.</div></div>
+        <div class="firma"><div><b>MANZANA NBA</b><span>@manzanaNBA</span><span>manzanabasket.com</span></div><img src="icon-192.png" alt=""></div></div></div></div>` };
+    }
+    function mzCalAbrir(id, ym, btn) {
+      const ev = mzCalCache[id], panel = btn && btn.closest('.mzp-cal'), box = panel && panel.querySelector('.mzcal-prev');
+      if (!ev || !box) return;
+      document.querySelectorAll('.mzcal-prev').forEach((b) => { if (b !== box) { b.hidden = true; b.innerHTML = ''; } });
+      panel.querySelectorAll('.mzcal-ms button').forEach((b) => b.classList.toggle('on', b === btn));
+      const r = mzCalBuild(ev, ym);
+      mzCalCur = r; box.hidden = false;
+      const sc = mlShowPreview(box, r.html, 'mzCalExport');
+      const hint = box.querySelector('.mz-hint'); if (hint) hint.textContent = 'Los logos tardan unos segundos en aparecer. Al compartir, el texto también se copia: solo pégalo.';
+      Promise.resolve(mlPrepare('cal-capture')).catch(() => {});
+      setTimeout(() => sc.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60);
+    }
+    function mzCalTexto() {
+      const r = mzCalCur; if (!r) return '';
+      return `📅 ${r.nom}: calendario de ${r.mesTxt} ${r.Y}\n\n${r.n} partidos · ${r.casa} en casa · ${r.n - r.casa} de visita${r.seg ? ` · ${r.seg} en días seguidos` : ''}\n\n📊 manzanabasket.com\n#NBA #NBAenEspañol #ManzanaNBA`;
+    }
+    function mzCalExport(share) { const r = mzCalCur; if (!r) return; return mlSend('cal-capture', `manzana_calendario_${nbaNorm(r.nom).replace(/[^a-z0-9]+/g, '_')}_${r.mesTxt}_${r.Y}.png`, `${r.nom} · ${r.mesTxt} ${r.Y} · Manzana NBA`, mzCalTexto(), share, 'mzCalExport-msg'); }
+    function mzCalExportCopiar() { return mlCopyText(mzCalTexto(), 'mzCalExport-msg'); }
+    // Archivo .ics con los partidos que faltan: se abre con Google Calendar o el calendario del teléfono (aviso 30 min antes)
+    function mzCalIcs(id, btn) {
+      const ev = mzCalCache[id]; if (!ev) return;
+      const msg = btn && btn.parentElement.querySelector('.mzcal-msg');
+      const { t } = mzCalColores(ev.ab), nom = (t && t[1]) || ev.nom;
+      const f = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+      const esc = (x) => String(x || '').replace(/\\/g, '\\\\').replace(/[,;]/g, (m) => '\\' + m).replace(/\n/g, '\\n');
+      const ahora = f(new Date()), fut = ev.list.filter((g) => !g.done && g.d > new Date(Date.now() - 3 * 3600e3));
+      if (!fut.length) { if (msg) msg.textContent = 'No quedan partidos por jugar esta temporada.'; return; }
+      const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Manzana NBA//Calendario//ES', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${esc(nom)} · Manzana NBA`];
+      fut.forEach((g) => {
+        const fin = new Date(g.d.getTime() + 150 * 60000);
+        L.push('BEGIN:VEVENT', `UID:${g.id || f(g.d) + '-' + g.opp}@manzanabasket.com`, `DTSTAMP:${ahora}`, `DTSTART:${f(g.d)}`, `DTEND:${f(fin)}`,
+          `SUMMARY:${esc(`🏀 ${nom} ${g.home ? 'vs' : '@'} ${g.oppNom || g.opp}`)}`, ...(g.venue ? [`LOCATION:${esc(g.venue)}`] : []),
+          `DESCRIPTION:${esc('Previa, marcador en vivo y boxscore en español: https://manzanabasket.com')}`, 'URL:https://manzanabasket.com',
+          'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-PT30M', `DESCRIPTION:${esc(`${nom} juega en 30 minutos`)}`, 'END:VALARM', 'END:VEVENT');
+      });
+      L.push('END:VCALENDAR');
+      // Líneas de máximo 75 bytes (norma de los calendarios): las largas siguen en la línea de abajo con un espacio al inicio
+      const te = new TextEncoder(), doblar = (l) => { const out = []; let cur = '', n = 0; for (const ch of l) { const w = te.encode(ch).length; if (n + w > (out.length ? 74 : 75)) { out.push(cur); cur = ''; n = 0; } cur += ch; n += w; } out.push(cur); return out.join('\r\n '); };
+      const blob = new Blob([L.map(doblar).join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `manzana_${nbaNorm(nom).replace(/[^a-z0-9]+/g, '_')}_calendario.ics`;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      if (msg) msg.textContent = `Listo: abre el archivo descargado y tu calendario sumará los ${fut.length} partidos que faltan, con aviso 30 minutos antes. Si la NBA cambia un horario, descárgalo de nuevo.`;
     }
     // Filas de «Calientes y fríos»: acierto de los últimos 5 partidos frente al promedio de la temporada
     function mzHotRows() {
