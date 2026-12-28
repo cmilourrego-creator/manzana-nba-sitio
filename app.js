@@ -7546,7 +7546,7 @@
         const hora = g.d.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
         const madr = mzYmdEn(g.d) > k;
         const pie = g.done ? `<span class="h ${g.w ? 'gw' : 'gl'}">${g.w ? 'G' : 'P'} ${bxEsc(g.a)}-${bxEsc(g.b)}</span>` : `<span class="h${madr ? ' m' : ''}">${hora}</span>`;
-        celdas.push(`<div class="c g ${g.home ? 'casa' : 'visita'}"><b class="n">${d.getDate()}</b>${esSeg ? '<i class="seg">Seguido</i>' : ''}<img src="${lg(g.opp, 160)}" crossorigin="anonymous" alt=""><span class="r">${g.home ? 'vs' : '@'} ${bxEsc(g.opp)}</span>${pie}</div>`);
+        celdas.push(`<div class="c g ${g.home ? 'casa' : 'visita'}"><b class="n">${d.getDate()}</b>${esSeg ? '<i class="seg">Seguido</i>' : ''}<img src="${lg(g.opp, 160)}" crossorigin="anonymous" alt=""><span class="r">${g.home ? 'vs' : '@'} ${bxEsc(g.opp)}</span>${pie}<em class="lv-b">${g.home ? 'LOCAL' : 'VISITA'}</em></div>`);
       }
       const n = Object.keys(mes).length, filas = celdas.length / 7;
       return { n, casa, seg, nom, mesTxt: MZ_MESES[M - 1], Y, html: `<div id="cal-capture" class="mzcal-cap" style="--c1:${c1};--c2:${c2};--fil:${filas}">
@@ -7554,8 +7554,8 @@
         <div class="top"><img class="tl" src="${lg(ev.ab, 320)}" crossorigin="anonymous" alt=""><h1><small>${bxEsc(ciudad)}</small>${bxEsc(nom)}</h1><div class="mes"><b>${MZ_MESES[M - 1]}</b><span>${Y}</span></div></div>
         <div class="dias">${['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB', 'DOM'].map((x) => `<span>${x}</span>`).join('')}</div>
         <div class="grid">${celdas.join('')}</div>
-        <div class="pie"><div><div class="res"><b>${n} partido${n === 1 ? '' : 's'}</b> · ${casa} en casa · ${n - casa} de visita</div>
-        <div class="ley"><span><i class="lc"></i>En casa</span><span><i class="lv"></i>De visita</span>${seg ? `<span><i class="ls"></i>Seguido: jugó el día anterior (${seg})</span>` : ''}</div>
+        <div class="pie"><div><div class="res"><b>${n} partido${n === 1 ? '' : 's'}</b> · ${casa} de local · ${n - casa} de visita</div>
+        ${seg ? `<div class="ley"><span><i class="ls"></i>Seguido: jugó el día anterior (${seg})</span></div>` : ''}
         <div class="nota">${enChile ? 'Hora de Chile' : 'Hora de tu teléfono'}. * Pasada la medianoche: se juega la madrugada siguiente.</div></div>
         <div class="firma"><div><b>MANZANA NBA</b><span>@manzanaNBA</span><span>manzanabasket.com</span></div><img src="icon-192.png" alt=""></div></div></div></div>` };
     }
@@ -7573,7 +7573,7 @@
     }
     function mzCalTexto() {
       const r = mzCalCur; if (!r) return '';
-      return `📅 ${r.nom}: calendario de ${r.mesTxt} ${r.Y}\n\n${r.n} partidos · ${r.casa} en casa · ${r.n - r.casa} de visita${r.seg ? ` · ${r.seg} en días seguidos` : ''}\n\n📊 manzanabasket.com\n#NBA #NBAenEspañol #ManzanaNBA`;
+      return `📅 ${r.nom}: calendario de ${r.mesTxt} ${r.Y}\n\n${r.n} partidos · ${r.casa} de local · ${r.n - r.casa} de visita${r.seg ? ` · ${r.seg} en días seguidos` : ''}\n\n📊 manzanabasket.com\n#NBA #NBAenEspañol #ManzanaNBA`;
     }
     function mzCalExport(share) { const r = mzCalCur; if (!r) return; return mlSend('cal-capture', `manzana_calendario_${nbaNorm(r.nom).replace(/[^a-z0-9]+/g, '_')}_${r.mesTxt}_${r.Y}.png`, `${r.nom} · ${r.mesTxt} ${r.Y} · Manzana NBA`, mzCalTexto(), share, 'mzCalExport-msg'); }
     function mzCalExportCopiar() { return mlCopyText(mzCalTexto(), 'mzCalExport-msg'); }

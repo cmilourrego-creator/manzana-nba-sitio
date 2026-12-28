@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v250">
+  <link rel="preload" as="script" href="app.js?v=v251">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -1529,12 +1529,19 @@
     .mzcal-cap .grid { display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(var(--fil), 1fr); gap: 10px; flex: 1; min-height: 0; }
     .mzcal-cap .c { position: relative; border-radius: 16px; background: #111116; border: 1px solid #1E1E25; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 4px 10px; min-height: 0; }
     .mzcal-cap .c.fuera { opacity: .25; }
+    /* v251: franja LOCAL / VISITA al pie de cada partido (se entiende sin saber qué es «vs» o «@») */
+    .mzcal-cap .c.g { padding: 30px 0 0; overflow: hidden; }
+    .mzcal-cap .c.g .h { margin-bottom: 6px; }
+    .mzcal-cap .lv-b { display: block; align-self: stretch; text-align: center; font: 800 13px/1 'Inter', sans-serif; font-style: normal; letter-spacing: .08em; padding: 5px 0; }
+    .mzcal-cap .c.casa .lv-b { background: var(--c2); color: #111; }
+    .mzcal-cap .c.visita .lv-b { background: #34343E; color: #E6E9EF; }
     .mzcal-cap .c .n { position: absolute; left: 11px; top: 8px; font: 700 21px 'Inter', sans-serif; color: #6B7280; }
     .mzcal-cap .c.g .n { color: #fff; }
     .mzcal-cap .c.casa { background: linear-gradient(160deg, var(--c1) 0%, color-mix(in srgb, var(--c1) 66%, transparent) 60%, #15151B 100%); border: 2px solid var(--c2); }
     .mzcal-cap .c.visita { border: 2px solid #34343E; }
-    .mzcal-cap .c img { width: 74px; height: 74px; margin-bottom: 6px; object-fit: contain; }
-    .mzcal-cap[style*="--fil:6"] .c img { width: 58px; height: 58px; margin-bottom: 3px; }
+    .mzcal-cap .c img { width: 60px; height: 60px; margin-bottom: 4px; object-fit: contain; }
+    .mzcal-cap[style*="--fil:6"] .c img { width: 44px; height: 44px; margin-bottom: 2px; }
+    .mzcal-cap[style*="--fil:6"] .c.g { padding-top: 28px; }
     .mzcal-cap .c .r { font: 700 19px 'Inter', sans-serif; letter-spacing: .01em; }
     .mzcal-cap .c .h { font: 700 18px 'Inter', sans-serif; color: #F2C94C; margin-top: 2px; }
     .mzcal-cap .c .h.m::after { content: "*"; color: #F59E1B; }
@@ -3625,7 +3632,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
-      <p class="mzf-ver"><span id="app-ver">v250</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v251</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3857,7 +3864,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v250"></script>
+  <script src="app.js?v=v251"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
