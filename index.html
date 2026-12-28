@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v248">
+  <link rel="preload" as="script" href="app.js?v=v249">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -1495,6 +1495,57 @@
     .mzp-leg i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
     .mzp-cal { background: #0A0A0C; border-bottom: 1px solid #1B1B1B; padding: 4px 0 6px; }
     .mzp-gt { padding: 8px 12px 4px; font-size: 11px; font-weight: 800; letter-spacing: 0; text-transform: none; color: #6F6F78; }
+    /* v249: botones del calendario del equipo (imagen del mes y «Agregar a mi calendario») */
+    .mzcal-acc { padding: 8px 12px 4px; display: grid; gap: 8px; }
+    .mzcal-ms { display: flex; gap: 8px; flex-wrap: wrap; }
+    .mzcal-acc button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; padding: 6px 12px; border-radius: 10px; font: 700 12.5px 'Inter', sans-serif; cursor: pointer; }
+    .mzcal-ms button { flex: 1 1 0; background: #15151A; border: 1px solid #2A2A31; color: #EDE9DF; }
+    .mzcal-ms button.on { border-color: #F59E1B; color: #F59E1B; }
+    .mzcal-ics { background: #F59E1B; border: 0; color: #1A1100; }
+    .mzcal-acc button:focus-visible { outline: 2px solid #F59E1B; outline-offset: 2px; }
+    .mzcal-msg { margin: 0; font-size: 11.5px; color: #A7B0C0; }
+    .mzcal-msg:empty { display: none; }
+    .mzcal-prev { padding: 4px 12px 10px; }
+    /* Imagen del calendario: 1080×1350, fondo negro y tarjeta oscura con la franja de 4 colores */
+    .mzcal-cap { position: relative; width: 1080px; height: 1350px; overflow: hidden; background: #000; color: #F4F7FB; font-family: 'Inter', sans-serif; }
+    .mzcal-cap .card { position: absolute; inset: 36px; border-radius: 34px; background: radial-gradient(120% 60% at 100% 0%, color-mix(in srgb, var(--c1) 80%, transparent) 0, transparent 60%), #0B0B0E; border: 1px solid #23232A; overflow: hidden; padding: 40px 40px 34px; display: flex; flex-direction: column; }
+    .mzcal-cap .card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 8px; background: linear-gradient(90deg, #E5484D 0 25%, #F59E1B 25% 50%, #F2C94C 50% 75%, #2FB86B 75%); }
+    .mzcal-cap .wm { position: absolute; right: -70px; top: -40px; width: 430px; height: 430px; opacity: .13; }
+    .mzcal-cap .top { display: flex; align-items: center; gap: 26px; position: relative; }
+    .mzcal-cap .top .tl { width: 132px; height: 132px; flex: none; object-fit: contain; }
+    .mzcal-cap h1 { margin: 0; font: 400 118px/.86 'Bebas Neue', sans-serif; letter-spacing: .01em; color: #fff; }
+    .mzcal-cap h1 small { display: block; font: 700 26px/1 'Inter', sans-serif; color: #C9CED8; margin-bottom: 10px; }
+    .mzcal-cap .mes { margin-left: auto; text-align: right; }
+    .mzcal-cap .mes b { display: block; font: 400 92px/.9 'Bebas Neue', sans-serif; color: var(--c2); text-transform: uppercase; }
+    .mzcal-cap .mes span { font: 700 30px 'Inter', sans-serif; color: #EDE9DF; }
+    .mzcal-cap .dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; margin: 34px 0 10px; }
+    .mzcal-cap .dias span { text-align: center; font: 700 20px 'Inter', sans-serif; color: #8B93A3; }
+    .mzcal-cap .grid { display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(var(--fil), 1fr); gap: 10px; flex: 1; min-height: 0; }
+    .mzcal-cap .c { position: relative; border-radius: 16px; background: #111116; border: 1px solid #1E1E25; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 4px 10px; min-height: 0; }
+    .mzcal-cap .c.fuera { opacity: .25; }
+    .mzcal-cap .c .n { position: absolute; left: 11px; top: 8px; font: 700 21px 'Inter', sans-serif; color: #6B7280; }
+    .mzcal-cap .c.g .n { color: #fff; }
+    .mzcal-cap .c.casa { background: linear-gradient(160deg, var(--c1) 0%, color-mix(in srgb, var(--c1) 66%, transparent) 60%, #15151B 100%); border: 2px solid var(--c2); }
+    .mzcal-cap .c.visita { border: 2px solid #34343E; }
+    .mzcal-cap .c img { width: 74px; height: 74px; margin-bottom: 6px; object-fit: contain; }
+    .mzcal-cap[style*="--fil:6"] .c img { width: 58px; height: 58px; margin-bottom: 3px; }
+    .mzcal-cap .c .r { font: 700 19px 'Inter', sans-serif; letter-spacing: .01em; }
+    .mzcal-cap .c .h { font: 700 18px 'Inter', sans-serif; color: #F2C94C; margin-top: 2px; }
+    .mzcal-cap .c .h.m::after { content: "*"; color: #F59E1B; }
+    .mzcal-cap .c .h.gw { color: #2FB86B; } .mzcal-cap .c .h.gl { color: #E5484D; }
+    .mzcal-cap .seg { position: absolute; right: 7px; top: 8px; font: 700 12px/1 'Inter', sans-serif; font-style: normal; padding: 4px 6px; border-radius: 99px; background: #F59E1B; color: #1A1100; }
+    .mzcal-cap .pie { display: flex; align-items: flex-end; justify-content: space-between; margin-top: 26px; gap: 20px; }
+    .mzcal-cap .res { font: 700 22px/1.45 'Inter', sans-serif; color: #C9CED8; }
+    .mzcal-cap .res b { color: #fff; }
+    .mzcal-cap .ley { display: flex; gap: 18px; margin-top: 8px; font: 600 18px 'Inter', sans-serif; color: #A7B0C0; align-items: center; flex-wrap: wrap; }
+    .mzcal-cap .ley i { display: inline-block; width: 20px; height: 20px; border-radius: 6px; vertical-align: -4px; margin-right: 7px; }
+    .mzcal-cap .ley .lc { background: var(--c1); border: 2px solid var(--c2); } .mzcal-cap .ley .lv { background: #111116; border: 2px solid #34343E; }
+    .mzcal-cap .ley .ls { background: #F59E1B; border-radius: 99px; width: 30px; height: 16px; vertical-align: -2px; }
+    .mzcal-cap .nota { font: 600 16px 'Inter', sans-serif; color: #6B7280; margin-top: 10px; }
+    .mzcal-cap .firma { text-align: right; display: flex; align-items: center; gap: 14px; }
+    .mzcal-cap .firma img { width: 62px; height: 62px; }
+    .mzcal-cap .firma b { display: block; font: 400 34px/1 'Bebas Neue', sans-serif; letter-spacing: .03em; color: #fff; }
+    .mzcal-cap .firma span { display: block; font: 700 18px 'Inter', sans-serif; color: #A7B0C0; }
     .mzp-g { display: grid; grid-template-columns: 78px 1fr auto; align-items: center; gap: 8px; padding: 6px 12px; font-size: 12px; color: #C9C9CF; }
     .mzp-g .dt { font-size: 11px; color: #8E8E96; font-weight: 700; text-transform: capitalize; }
     .mzp-g .o { display: flex; align-items: center; gap: 7px; } .mzp-g .o b { font-family: 'Bebas Neue', var(--font-display); font-size: 17px; font-weight: 400; color: #fff; letter-spacing: .03em; }
@@ -3568,7 +3619,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
-      <p class="mzf-ver"><span id="app-ver">v248</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v249</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3800,7 +3851,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v248"></script>
+  <script src="app.js?v=v249"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
