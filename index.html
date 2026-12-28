@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v247">
+  <link rel="preload" as="script" href="app.js?v=v248">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -2533,6 +2533,14 @@ small.mz-sb .mz-ago { font-style: normal; margin-left: 8px; opacity: .7; white-s
     .mznc-h span { font: 600 12px 'Inter', sans-serif; color: #8B93A3; }
     .mznc-l { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; height: 256px; padding-bottom: 2px; }
     .mznc-l::-webkit-scrollbar { display: none; }
+    /* v248: flechas para pasar los partidos con el mouse (en el computador no se podía: la barra está oculta y arrastrar no mueve) */
+    .mznc-h #mznc-d { margin-left: auto; }
+    .mznc-fl { display: flex; gap: 6px; }
+    .mznc-fl[hidden] { display: none; }
+    .mznc-fl button { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: #0E0E11; border: 1px solid #2A2A31; color: #EDE9DF; cursor: pointer; }
+    .mznc-fl button:hover:not(:disabled) { background: #1A1A20; border-color: #3A3A44; }
+    .mznc-fl button:focus-visible { outline: 2px solid #F59E1B; outline-offset: 2px; }
+    .mznc-fl button:disabled { opacity: .3; cursor: default; }
     .mznc-c { flex: none; width: 282px; height: 254px; scroll-snap-align: start; position: relative; overflow: hidden; text-align: left; background: #0E0E11; border: 1px solid #23232A; border-radius: 14px; padding: 12px 14px 12px; color: #F4F7FB; font: 500 13px/1.35 'Inter', sans-serif; cursor: pointer; display: flex; flex-direction: column; gap: 7px; }
     .mznc-c::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--tc, #F59E1B); }
     .mznc-c:focus-visible { outline: 2px solid #F59E1B; outline-offset: 2px; }
@@ -2633,6 +2641,7 @@ small.mz-sb .mz-ago { font-style: normal; margin-left: 8px; opacity: .7; white-s
     .mzc-vp { height: 100%; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent); }
     .mzc-pista { display: flex; align-items: center; height: 100%; width: max-content; padding-top: 2px; }
     .mzc-pista.anda { animation: mzc-anda var(--dur, 60s) linear infinite; }
+    .mzc-pista:not(.anda) { margin: 0 auto; }   /* v248: con pocos partidos la cinta cabe entera y queda quieta: va al centro (antes pegada a la izquierda) */
     /* v232: en el teléfono el «hover» y el foco quedan pegados al botón tocado y la cinta no volvía a moverse.
        Pausa con el mouse encima (solo en computador), con el teclado (foco visible) o 5 s después de tocarla. */
     .mzcinta.quieta .mzc-pista, .mzcinta:has(.mzc-it:focus-visible) .mzc-pista { animation-play-state: paused; }
@@ -3150,7 +3159,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       <!-- v213: acceso a la tarjeta de percentiles, debajo de los partidos (los marcadores quedan arriba, limpios) -->
       <button id="mztj-add" type="button" class="mztj-add" onclick="mzTarjeta()"><span class="ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2 12v2h2v-2H7zm4-4v6h2v-6h-2zm4-4v10h2V7h-2z"/></svg></span><span class="tx"><b>Crea la tarjeta de un jugador</b><small>Sus percentiles, listos para compartir</small></span><span class="go">Crear</span></button>
       <!-- La noche en corto: cada partido de anoche en dos líneas (datos de la jornada de ESPN) -->
-      <section id="mznc" class="mznc" aria-labelledby="mznc-t"><div class="mznc-h"><h2 id="mznc-t">La noche en corto</h2><span id="mznc-d"></span></div><div class="mznc-l" id="mznc-l"><div class="mznc-c sk"></div><div class="mznc-c sk"></div><div class="mznc-c sk"></div></div></section>
+      <section id="mznc" class="mznc" aria-labelledby="mznc-t"><div class="mznc-h"><h2 id="mznc-t">La noche en corto</h2><span id="mznc-d"></span><span class="mznc-fl" id="mznc-fl" hidden><button type="button" data-d="-1" aria-label="Partidos anteriores"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" data-d="1" aria-label="Más partidos"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></span></div><div class="mznc-l" id="mznc-l"><div class="mznc-c sk"></div><div class="mznc-c sk"></div><div class="mznc-c sk"></div></div></section>
 
       <!-- Atajos: Centro Manzana -->
       <div id="mz-toolbar" class="mz-toolbar">
@@ -3559,7 +3568,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
-      <p class="mzf-ver"><span id="app-ver">v247</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v248</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3791,7 +3800,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v247"></script>
+  <script src="app.js?v=v248"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {

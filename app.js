@@ -8652,12 +8652,28 @@
           <div class="mznc-m">${fila(aw, aw === g)}${fila(hm, hm === g)}</div>
           <div class="mznc-tit">${bxEsc(tit)}</div>${fig}${otro}${dato ? `<div class="mznc-dato"><i></i>${bxEsc(dato)}</div>` : ''}</button>`;
       }
+      // v248: flechas ‹ › para pasar los partidos en el computador (con mouse); en el teléfono se desliza con el dedo
+      function mzNcFlechas() {
+        const l = document.getElementById('mznc-l'), fl = document.getElementById('mznc-fl'); if (!l || !fl) return;
+        const [ant, sig] = fl.querySelectorAll('button');
+        const ver = () => { const hay = matchMedia('(hover: hover) and (pointer: fine)').matches && l.scrollWidth > l.clientWidth + 4; fl.hidden = !hay;
+          ant.disabled = l.scrollLeft <= 4; sig.disabled = l.scrollLeft + l.clientWidth >= l.scrollWidth - 4; };
+        if (!fl.dataset.ok) {
+          fl.dataset.ok = '1';
+          fl.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const c = l.querySelector('.mznc-c'); const paso = c ? c.getBoundingClientRect().width + 10 : 292;
+            l.scrollBy({ left: Number(b.dataset.d) * Math.max(paso, Math.floor(l.clientWidth / paso) * paso), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
+          l.addEventListener('scroll', () => requestAnimationFrame(ver), { passive: true });
+          addEventListener('resize', ver, { passive: true });
+        }
+        ver();
+      }
       function pintar(data, d) {
         const l = document.getElementById('mznc-l'); if (!l) return;
         document.getElementById('mznc-d').textContent = d.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'short' }).replace('.', '');
         const evs = (data?.events || []).slice().sort((x, y) => new Date(x.date) - new Date(y.date));
         const html = evs.map(tarjeta).join('');
         l.innerHTML = html || '<div class="mznc-vacio">Anoche no hubo partidos NBA.</div>';
+        try { mzNcFlechas(); } catch (e) { /* sin flechas: se desliza como siempre */ }
       }
       async function iniciar() {
         const d = ayerNY(), k = ymd(d);
