@@ -2235,7 +2235,7 @@
           const statusType = ev.status?.type || {};
           const isCompleted = statusType.completed === true;
           const isInProgress = statusType.state === 'in';
-          const statusShort = (statusType.state === 'pre' && mzGameTimeEs(ev.date)) || mzStatusEs(statusType.shortDetail || statusType.detail || 'Programado');
+          const statusShort = (statusType.state === 'pre' && mzGameTimeEs(ev.date)) || mzStatusEs(mzDetFix(ev.status, statusType.shortDetail || statusType.detail || 'Programado'));
 
           const awayScore = away.score ?? '0';
           const homeScore = home.score ?? '0';
@@ -2600,6 +2600,14 @@
     }
     // Estado compacto en español: "1:40 - 4th Quarter" → "Q4 1:40"
     /* Estado del partido en español (mismo formato que el boxscore): "8:15 - 4th" -> "Q4 8:15", "End of 3rd" -> "Fin Q3", "Halftime" -> "Descanso" */
+    /* v246: ESPN a veces deja el texto del estado atrasado respecto del reloj («End of 3rd» con 8:20 en el reloj del 3.er cuarto).
+       Si dice fin de cuarto o descanso pero el reloj no está en cero, el texto se arma con el reloj y el cuarto. */
+    function mzOrdQ(per, clk) { return per > 4 ? `${clk} - ${per - 4 > 1 ? per - 4 + ' ' : ''}OT` : `${clk} - ${per}${['st', 'nd', 'rd', 'th'][per - 1]} Quarter`; }
+    function mzDetFix(status, det) {
+      const t = String(det || ''), clk = String(status?.displayClock || ''), per = Number(status?.period) || 0;
+      if (status?.type?.state !== 'in' || !per || !clk || !/^(end of|halftime)/i.test(t.trim()) || bxClockSecs(clk) <= 0) return t;
+      return mzOrdQ(per, clk);
+    }
     function mzStatusEs(d) {
       const t = String(d || '').trim();
       let m = t.match(/^(\d+:\d+(?:\.\d)?|\d+\.\d)\s*-\s*(\d)(?:st|nd|rd|th)(?:\s*quarter)?$/i);
@@ -3810,7 +3818,19 @@
         const comps = headerComp.competitors || [];
         const away = comps.find((c) => c.homeAway === 'away') || comps[0] || {};
         const home = comps.find((c) => c.homeAway === 'home') || comps[1] || {};
-        const statusDetail = (headerComp.status?.type?.state === 'pre' && mzGameTimeEs(headerComp.date)) || headerComp.status?.type?.detail || 'Partido NBA';
+        // v246: si la jugada a jugada va más adelante que el encabezado de ESPN (pasa: el marcador se queda en el descanso
+        // mientras las jugadas siguen), el marcador y el reloj salen de la última jugada
+        try {
+          const pls = data.plays || [], lp = pls[pls.length - 1], hs = headerComp.status;
+          if (lp && hs && hs.type?.state === 'in' && lp.awayScore != null && lp.homeScore != null
+            && bxElapsed(lp) > bxElapsed({ period: { number: Number(hs.period) || 1 }, clock: { displayValue: hs.displayClock || '12:00' } })) {
+            const per = Number(lp.period?.number) || 1, clk = String(lp.clock?.displayValue || '0:00');
+            const det = bxClockSecs(clk) > 0 ? mzOrdQ(per, clk) : per === 2 ? 'Halftime' : per > 4 ? 'End of OT' : `End of ${per}${['st', 'nd', 'rd', 'th'][per - 1]} Quarter`;
+            away.score = String(lp.awayScore); home.score = String(lp.homeScore);
+            hs.period = per; hs.displayClock = clk; hs.type = Object.assign({}, hs.type, { detail: det, shortDetail: det });
+          }
+        } catch (e) { /* se queda el encabezado de ESPN */ }
+        const statusDetail = (headerComp.status?.type?.state === 'pre' && mzGameTimeEs(headerComp.date)) || mzDetFix(headerComp.status, headerComp.status?.type?.detail) || 'Partido NBA';
 
         boxscoreIsLive = headerComp.status?.type?.state === 'in';
         title.innerHTML = boxscoreIsLive ? '<span class="bx-pill live"><i></i>EN VIVO</span>' : `<span class="bx-pill">${bxEsc(bxStatus(statusDetail))}</span>`;
@@ -3971,7 +3991,7 @@
         const home = comps.find((c) => c.homeAway === 'home') || comps[1] || {};
         const base = {
           eventId,
-          statusText: mzStatusEs(headerComp.status?.type?.shortDetail || 'EN VIVO'),
+          statusText: mzStatusEs(mzDetFix(headerComp.status, headerComp.status?.type?.shortDetail) || 'EN VIVO'),
           scoreText: `${away.team?.abbreviation || 'VIS'} ${away.score ?? 0} - ${home.team?.abbreviation || 'LOC'} ${home.score ?? 0}`
         };
 
@@ -8537,7 +8557,7 @@
           medio = `<span class="es hora">${bxEsc(h)}</span>`;
         } else {
           const a = +aw.score || 0, b = +hm.score || 0, fin = est === 'post';
-          medio = `<span class="pt${fin && a < b ? ' pierde' : ''}">${a}</span><span class="es${fin ? '' : ' vivo'}">${fin ? 'Final' : bxEsc(mzStatusEs(st.shortDetail) || 'En vivo')}</span><span class="pt${fin && b < a ? ' pierde' : ''}">${b}</span>`;
+          medio = `<span class="pt${fin && a < b ? ' pierde' : ''}">${a}</span><span class="es${fin ? '' : ' vivo'}">${fin ? 'Final' : bxEsc(mzStatusEs(mzDetFix(ev.status, st.shortDetail)) || 'En vivo')}</span><span class="pt${fin && b < a ? ' pierde' : ''}">${b}</span>`;
         }
         const hint = JSON.stringify([aw.team?.abbreviation, hm.team?.abbreviation, est]).replace(/"/g, '&quot;');
         return `<button type="button" class="mzc-it${fav ? ' fv' : ''}" onclick="mzCinta.abrir('${bxEsc(ev.id)}', ${hint})" aria-label="${bxEsc((aw.team?.displayName || '') + ' contra ' + (hm.team?.displayName || ''))}">${lg(aw)}${ab(aw)}${medio}${ab(hm)}${lg(hm)}</button>`;
