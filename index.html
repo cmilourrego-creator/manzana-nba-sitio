@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v249">
+  <link rel="preload" as="script" href="app.js?v=v250">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -1495,6 +1495,12 @@
     .mzp-leg i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
     .mzp-cal { background: #0A0A0C; border-bottom: 1px solid #1B1B1B; padding: 4px 0 6px; }
     .mzp-gt { padding: 8px 12px 4px; font-size: 11px; font-weight: 800; letter-spacing: 0; text-transform: none; color: #6F6F78; }
+    /* v250: el calendario se encuentra desde cualquier tabla de posiciones */
+    .mzp-r .mzp-ci { flex: none; color: #F59E1B; opacity: .75; margin-left: -2px; }
+    .mzp-r.open .mzp-ci { opacity: 1; }
+    @media (max-width: 374px) { .mzp-r .mzp-ci { display: none; } }
+    .mzp-cah { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 8px 11px; border-radius: 10px; background: rgba(245,158,27,.09); border: 1px solid rgba(245,158,27,.28); color: #EDE9DF; font-size: 12px; font-weight: 600; line-height: 1.35; }
+    .mzp-cah .mzp-ci { flex: none; color: #F59E1B; width: 16px; height: 16px; }
     /* v249: botones del calendario del equipo (imagen del mes y «Agregar a mi calendario») */
     .mzcal-acc { padding: 8px 12px 4px; display: grid; gap: 8px; }
     .mzcal-ms { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -1549,7 +1555,7 @@
     .mzp-g { display: grid; grid-template-columns: 78px 1fr auto; align-items: center; gap: 8px; padding: 6px 12px; font-size: 12px; color: #C9C9CF; }
     .mzp-g .dt { font-size: 11px; color: #8E8E96; font-weight: 700; text-transform: capitalize; }
     .mzp-g .o { display: flex; align-items: center; gap: 7px; } .mzp-g .o b { font-family: 'Bebas Neue', var(--font-display); font-size: 17px; font-weight: 400; color: #fff; letter-spacing: .03em; }
-    .mzp-g .rs { font-weight: 800; font-variant-numeric: tabular-nums; } .mzp-g .rs.h { color: #8E8E96; font-weight: 700; }
+    .mzp-g .rs { display: block; padding: 0; gap: 0; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; } .mzp-g .rs.h { color: #8E8E96; font-weight: 700; }
     .mzp-g .rs i { font-style: normal; display: inline-block; width: 18px; height: 18px; line-height: 18px; border-radius: 5px; text-align: center; margin-right: 6px; font-size: 11px; }
     .mzp-g .rs i.W { background: #0F2B1F; color: #2FB86B; } .mzp-g .rs i.L { background: #2B1016; color: #E5484D; }
     .mzp-seg4 { display: grid !important; grid-template-columns: repeat(4, 1fr); width: 100%; } .mzp-seg4 button, .mzp-seg3 button { min-width: 0; padding: 9px 0 !important; font-size: 11.5px; letter-spacing: 0 !important; white-space: nowrap; }
@@ -1609,7 +1615,7 @@
     .mzl .mzp-seg3 { margin-bottom: 10px; }
     .mzl-body { min-height: 390px; }
     .mzl-cf { margin-bottom: 8px; }
-    .mzl .mzp-r { cursor: default; } .mzl .mzp-r.fv { background: rgba(242,201,76,.08); } .mzl .mzp-r.fv b::after { content: ' ★'; color: #F2C94C; font-size: 11px; }
+    .mzl .mzp-r { cursor: pointer; } .mzl .mzp-r.fv { background: rgba(242,201,76,.08); } .mzl .mzp-r.fv b::after { content: ' ★'; color: #F2C94C; font-size: 11px; }
     .mzl .mzp-hc { cursor: pointer; }
     .mzp-ttl { font-family: 'Bebas Neue', var(--font-display); font-size: 20px; letter-spacing: .06em; color: #fff; margin: 14px 0 8px; }
     .mzp-box { padding: 0; overflow: hidden; }
@@ -3619,7 +3625,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
-      <p class="mzf-ver"><span id="app-ver">v249</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v250</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3851,7 +3857,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v249"></script>
+  <script src="app.js?v=v250"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
