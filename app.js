@@ -6313,7 +6313,7 @@
         } else if (h) h.remove();
         c.querySelectorAll('.sbc-t').forEach((t) => { const b = t.querySelector('b'), tm = b && mzTeam(b.textContent); t.classList.toggle('fvt', !!(tm && keys.has(tm[0]))); });
       });
-      // Orden: primero los partidos EN VIVO, luego los que faltan y al final los terminados.
+      // Orden: primero los partidos EN VIVO; el resto (terminados y por jugar) en su horario, como ESPN.
       // Dentro de cada grupo: tus equipos, luego el partido de la noche, luego el resto en su horario.
       // Al quitar un favorito, su partido vuelve a su lugar sin recargar.
       if (mzFavFirst && st) {
@@ -6322,7 +6322,7 @@
         const evs = lastScoreboardEvents || [];
         const ord = new Map(evs.map((ev, i) => [String(ev.id), i]));
         const est = new Map(evs.map((ev) => [String(ev.id), (ev.status && ev.status.type && ev.status.type.state) || '']));
-        const gr = (c) => { const e = est.get(c.dataset.ev); return c.dataset.live === '1' || e === 'in' ? 0 : e === 'post' ? 2 : 1; };
+        const gr = (c) => { const e = est.get(c.dataset.ev); return c.dataset.live === '1' || e === 'in' ? 0 : 1; };
         const rk = (c) => (c.classList.contains('fv') ? 0 : c.classList.contains('star') ? 1 : 2);
         const want = cards.slice().sort((a, b) => gr(a) - gr(b) || rk(a) - rk(b) || (ord.get(a.dataset.ev) ?? 99) - (ord.get(b.dataset.ev) ?? 99));
         if (want.some((c, i) => cards[i] !== c)) st.append(...want);
@@ -8544,7 +8544,7 @@
       }
       function pintar(data) {
         const p = pista(); if (!p || !data) return;
-        const evs = (data.events || []).slice().sort((x, y) => { const o = { in: 0, pre: 1, post: 2 }; return (o[x.status?.type?.state] ?? 3) - (o[y.status?.type?.state] ?? 3) || new Date(x.date) - new Date(y.date); });
+        const evs = (data.events || []).slice().sort((x, y) => { const o = { in: 0, pre: 1, post: 1 }; return (o[x.status?.type?.state] ?? 3) - (o[y.status?.type?.state] ?? 3) || new Date(x.date) - new Date(y.date); });
         const html = evs.map(item).filter(Boolean).join('<span class="mzc-sep"></span>');
         const firma = html; if (firma === ult) return; ult = firma;
         if (!html) { p.className = 'mzc-pista'; p.innerHTML = '<span class="mzc-vacio">Hoy no hay partidos NBA</span>'; return; }
