@@ -696,6 +696,92 @@
       return (NBA_POOL && currentNbaPlayer()) ? NBA_POOL : (currentCardData.totalPlayers || 273);
     }
 
+    // ===== v262: Totales de la temporada (ESPN /stats) con el puesto entre los jugadores comparados =====
+    const MZ_TOT = { modo: 'prom', c: {} };
+    function mzTotDatos(id) {
+      if (MZ_TOT.c[id]) return MZ_TOT.c[id];
+      const p = fetch(`https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/${id}/stats?_cb=${Math.floor(Date.now() / 600000)}`)
+        .then((r) => (r.ok ? r.json() : null)).then((d) => {
+          const cats = (d && d.categories) || [];
+          const cat = (n) => cats.find((c) => c.name === n);
+          const tot = cat('totals'), avg = cat('averages'), misc = cat('miscellaneous');
+          if (!tot || !avg || !(tot.statistics || []).length) return null;
+          const anio = Math.max(...tot.statistics.map((s) => s.season?.year || 0));
+          // Filas de esta temporada (una por equipo si lo cambiaron de equipo); se suman
+          const filas = (c) => ((c && c.statistics) || []).filter((s) => s.season?.year === anio);
+          const col = (c, lab) => c.labels.indexOf(lab);
+          const num = (v) => { const n = parseFloat(String(v).replace(/,/g, '')); return isFinite(n) ? n : 0; };
+          const made = (v) => num(String(v).split('-')[0]), att = (v) => num(String(v).split('-')[1]);
+          const o = { anio, temporada: filas(tot)[0]?.season?.displayName || '', PTS: 0, REB: 0, AST: 0, BLK: 0, STL: 0, FG3M: 0, FG3A: 0, FTM: 0, GP: 0, MIN: 0, DD2: 0, TD3: 0 };
+          filas(tot).forEach((f) => {
+            const g = (lab) => f.stats[col(tot, lab)];
+            o.PTS += num(g('PTS')); o.REB += num(g('REB')); o.AST += num(g('AST')); o.BLK += num(g('BLK')); o.STL += num(g('STL'));
+            o.FG3M += made(g('3PT')); o.FG3A += att(g('3PT')); o.FTM += made(g('FT'));
+          });
+          filas(avg).forEach((f) => { const gp = num(f.stats[col(avg, 'GP')]); o.GP += gp; o.MIN += gp * num(f.stats[col(avg, 'MIN')]); });
+          if (misc) filas(misc).forEach((f) => { o.DD2 += num(f.stats[col(misc, 'DD2')]); o.TD3 += num(f.stats[col(misc, 'TD3')]); });
+          o.MIN = Math.round(o.MIN);
+          return o.GP > 0 ? o : null;
+        }).catch(() => null);
+      MZ_TOT.c[id] = p;
+      p.then((v) => { if (!v && MZ_TOT.c[id] === p) delete MZ_TOT.c[id]; });
+      return p;
+    }
+    // Total aproximado de otro jugador con sus promedios de NBA.com (promedio × partidos)
+    const MZ_TOT_K = [
+      ['PTS', 'Puntos', (x) => x.stats?.PTS?.valor * x.pj],
+      ['REB', 'Rebotes', (x) => x.stats?.REB?.valor * x.pj],
+      ['AST', 'Asistencias', (x) => x.stats?.AST?.valor * x.pj],
+      ['BLK', 'Bloqueos', (x) => x.stats?.BLK?.valor * x.pj],
+      ['STL', 'Robos', (x) => x.stats?.STL?.valor * x.pj],
+      ['MIN', 'Minutos', (x) => x.min * x.pj],
+      ['FG3M', 'Triples anotados', (x) => x.stats?.FG3A?.valor * (x.stats?.FG3_PCT?.valor || 0) / 100 * x.pj],
+      ['FG3A', 'Triples intentados', (x) => x.stats?.FG3A?.valor * x.pj],
+      ['FTM', 'Libres convertidos', (x) => x.stats?.FTM?.valor * x.pj],
+      ['PM', '+/- en cancha', (x) => x.stats?.PLUS_MINUS?.valor * x.pj]
+    ];
+    function mzTotPuesto(i, val) {
+      const yo = currentNbaPlayer(), f = MZ_TOT_K[i][2];
+      const vals = (NBA_POOL_LIST || []).filter((x) => x !== yo).map(f).filter((v) => isFinite(v));
+      if (vals.length < 50) return null;
+      const puesto = 1 + vals.filter((v) => v > val + 0.5).length, n = vals.length + 1;
+      return { puesto, n, pct: Math.max(1, Math.min(99, Math.round(100 * (n - puesto) / (n - 1)))) };
+    }
+    function mzTotModo(m) {
+      MZ_TOT.modo = m === 'tot' ? 'tot' : 'prom';
+      document.querySelectorAll('.mc-modo button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === MZ_TOT.modo)));
+      if (MZ_TOT.modo === 'prom') { renderCard(); return; }
+      mzTotPintar();
+    }
+    async function mzTotPintar() {
+      document.querySelectorAll('.mc-modo button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === MZ_TOT.modo)));
+      const notaEl = document.querySelector('#stat-card-capture .mc-note span');
+      if (notaEl && !notaEl.dataset.prom) notaEl.dataset.prom = notaEl.textContent;
+      if (MZ_TOT.modo !== 'tot') { if (notaEl) notaEl.textContent = notaEl.dataset.prom; return; }
+      const id = String(currentCardData?.id || ''), grid = document.getElementById('stats-grid-container');
+      if (!id || !grid) return;
+      const d = await mzTotDatos(id);
+      if (MZ_TOT.modo !== 'tot' || String(currentCardData?.id || '') !== id) return;
+      const sub = document.getElementById('card-comparison-subtitle'), nota = document.querySelector('#stat-card-capture .mc-note span');
+      if (!d) { if (sub) sub.textContent = 'Totales no disponibles ahora'; return; }
+      const pmProm = parseFloat(String((currentCardData.stats || []).find((s) => s.key === 'PLUS_MINUS')?.display || '').replace('+', '').replace(',', '.'));
+      const val = { PTS: d.PTS, REB: d.REB, AST: d.AST, BLK: d.BLK, STL: d.STL, MIN: d.MIN, FG3M: d.FG3M, FG3A: d.FG3A, FTM: d.FTM, PM: isFinite(pmProm) ? Math.round(pmProm * d.GP) : null };
+      const fmt = (v) => Math.round(v).toLocaleString('es-CL');
+      let n = 0;
+      grid.innerHTML = MZ_TOT_K.map(([k, lab], i) => {
+        const v = val[k], r = v == null ? null : mzTotPuesto(i, v); if (r) n = r.n;
+        const lvl = r ? colorPercentil(r.pct) : null;
+        const txt = v == null ? '—' : (k === 'PM' && v > 0 ? '+' : '') + fmt(v) + (k === 'FG3M' ? `<span class="mc-de">de ${fmt(d.FG3A)}</span>` : '');
+        return `<div class="mc-tile${r && r.puesto <= 10 ? ' elite' : ''}" tabindex="0" aria-label="${lab}: ${v == null ? 'sin dato' : fmt(v)}${r ? `, puesto ${r.puesto} de ${r.n}` : ''}">
+          <div class="mc-val ${String(v == null ? '' : fmt(v)).length >= 5 ? 'long' : ''}">${txt}</div>
+          <div class="mc-lab">${lab}</div>
+          ${mzBarra(r ? r.pct : null, 'mc-track')}
+          <div class="mc-chip" style="background:${lvl ? lvl.color : '#1E1E1E'};color:${lvl ? lvl.texto : '#93A1BC'}">${r ? `Puesto <b>${r.puesto}</b>` : 'Sin dato'}</div></div>`;
+      }).join('');
+      if (sub) sub.textContent = `Suma de ${d.GP} partidos${d.DD2 ? ` · ${d.DD2} ${d.DD2 === 1 ? 'doble‑doble' : 'dobles‑dobles'}` : ''}${d.TD3 ? ` · ${d.TD3} ${d.TD3 === 1 ? 'triple‑doble' : 'triples‑dobles'}` : ''}`;
+      if (nota) nota.textContent = `Puesto 1 = el que más acumula entre los ${n || poolSize()} jugadores comparados.`;
+    }
+
     function renderCard() {
       try { if (window.mzShareReset) window.mzShareReset(); } catch (e) { /* idem */ }
       try { mzCardInjYa(); } catch (e) { /* la franja de lesión no afecta a la tarjeta */ }
@@ -810,6 +896,8 @@
         gridContainer.appendChild(cardEl);
       });
 
+      // v262: vista de totales de la temporada (si está elegida)
+      mzTotPintar();
       // Render embedded Last 5 Games inside the card (if toggled) and Right Column Game Log Suite
       renderEmbeddedCardGameLog();
       renderGameLogSuite();
@@ -5381,7 +5469,7 @@
               ...(fontCSS ? { fontEmbedCSS: fontCSS } : {}),
               backgroundColor: '#050506',
               // ignora imágenes sin src (ej. el logo personalizado vacío), que rompen la exportación
-              filter: (node) => !(node.tagName === 'IMG' && !node.getAttribute('src'))
+              filter: (node) => !(node.tagName === 'IMG' && !node.getAttribute('src')) && !(node.classList && node.classList.contains('mc-modo'))
             });
           } catch (e1) {
             console.warn('html-to-image falló, uso html2canvas:', e1);
@@ -5390,6 +5478,7 @@
         // 2) Respaldo: html2canvas
         if (!dataUrl) {
           const canvas = await html2canvas(cardEl, {
+            ignoreElements: (el) => !!(el.classList && el.classList.contains('mc-modo')),
             scale: 2,
             useCORS: true,
             allowTaint: true,
