@@ -7781,14 +7781,22 @@
     }
     // v252: en listas (Lesiones, Líderes, Mis equipos…) cada foto se busca y descarga cuando su fila se acerca a la pantalla:
     // Lesiones pedía ~140 fotos de una vez. Las imágenes para descargar (Líderes, Comparar) siguen cargándolas todas antes.
-    let mlIO = null;
+    // v253: el margen se mide contra el panel que hace scroll (Lesiones, Líderes…), no contra la pantalla: así las fotos
+    // se piden ~2 pantallas antes de llegar a ellas y ya están cuando la fila aparece. Las 8 primeras se piden al tiro.
+    const mlIOs = new Map();
+    function mlScrollRoot(el) {
+      for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) { const o = getComputedStyle(e).overflowY; if ((o === 'auto' || o === 'scroll') && e.clientHeight < e.scrollHeight + 1) return e; }
+      return null;
+    }
     function mlFillPhotos(el) {
       if (!el) return;
       const boxes = [...el.querySelectorAll('[data-hs]')];
       const ahora = !('IntersectionObserver' in window) || /capture|cmp-card/.test(el.id || '');
       if (!ahora) {
-        if (!mlIO) mlIO = new IntersectionObserver((en) => en.forEach((x) => { if (x.isIntersecting) { mlIO.unobserve(x.target); mlFillOne(x.target); } }), { rootMargin: '600px 0px' });
-        boxes.forEach((b) => mlIO.observe(b));
+        const root = mlScrollRoot(el);
+        let io = mlIOs.get(root);
+        if (!io) { io = new IntersectionObserver((en) => en.forEach((x) => { if (x.isIntersecting) { io.unobserve(x.target); mlFillOne(x.target); } }), { root, rootMargin: '1600px 0px' }); mlIOs.set(root, io); }
+        boxes.forEach((b, i) => { if (i < 8) mlFillOne(b); else io.observe(b); });
         el._mlReady = Promise.resolve();
         return;
       }
