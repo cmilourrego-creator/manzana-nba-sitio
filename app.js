@@ -1195,7 +1195,8 @@
       // Cancha (pies; aro en 25,0; fondo en -5,25). Números en etiquetas sobre el eje central
       const k = 23.75, cy = Math.sqrt(k * k - 22 * 22).toFixed(2), arc = `M3 -5.25 V${cy} A${k} ${k} 0 0 0 47 ${cy} V-5.25`;
       const capa = (z, d, op2) => `<path d="${d}" fill="#0B0B0E"/><path d="${d}" fill="${Z[z].col}" fill-opacity="${op2}"/>`;
-      const pill = (z, y, ch) => { const w = ch ? 7.2 : 8.6, h = ch ? 2.9 : 3.4; return `<g class="zt-p"><rect x="${25 - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="#0B0B0E" fill-opacity=".9" stroke="${Z[z].col}" stroke-width=".22"/><text x="25" y="${y + (ch ? 0.75 : 0.88)}" text-anchor="middle" fill="${Z[z].poco ? '#8A93A3' : Z[z].col}" font-size="${ch ? 2.1 : 2.5}">${Z[z].poco ? '—' : f0(Z[z].p)}</text></g>`; };
+      // v256: los números van como texto HTML encima de la cancha (mismo tamaño y letra que la tabla), no dentro del SVG que se estira
+      const pill = (z, y) => `<span class="zt-l${Z[z].poco ? ' mu' : ''}" style="top:${(((y + 5.75) / 36.5) * 100).toFixed(1)}%"><i style="background:${Z[z].col}"></i><b>${Z[z].poco ? '—' : `${Math.round(Z[z].p * 100)}<small>%</small>`}</b></span>`;
       const svg = `<svg viewBox="-0.5 -5.75 51 36.5" class="zt-c" role="img" aria-label="Zonas de tiro de ${ape}">
         <rect x="0" y="-5.25" width="50" height="35.5" fill="${Z.f3.col}" fill-opacity=".28"/>
         <rect x="0" y="-5.25" width="3" height="${(+cy + 5.25).toFixed(2)}" fill="#0B0B0E"/><rect x="47" y="-5.25" width="3" height="${(+cy + 5.25).toFixed(2)}" fill="#0B0B0E"/>
@@ -1203,11 +1204,12 @@
         ${capa('med', arc + ' Z', '.28')}${capa('pin', 'M17 -5.25 H33 V13.75 H17 Z', '.32')}${capa('ra', 'M21 -5.25 V0 A4 4 0 0 0 29 0 V-5.25 Z', '.5')}
         <g fill="none" stroke="#3A3A3A" stroke-width=".3"><rect x="0" y="-5.25" width="50" height="35.5"/><path d="${arc}"/><rect x="17" y="-5.25" width="16" height="19"/><circle cx="25" cy="13.75" r="6"/><path d="M21 0 A4 4 0 0 0 29 0"/></g>
         <line x1="22" y1="-1.25" x2="28" y2="-1.25" stroke="#8A8F98" stroke-width=".4"/><circle cx="25" cy="0" r=".75" fill="none" stroke="#F59E1B" stroke-width=".35"/>
-        ${pill('ra', -3.3, 1)}${pill('pin', 8.6)}${pill('med', 21.75)}${pill('f3', 27.6)}</svg>`;
+        </svg>`;
+      const etiquetas = `${pill('ra', -3.4)}${pill('pin', 8.6)}${pill('med', 21.6)}${pill('f3', 27.4)}`;
       const fila = ([z, nm]) => { const x = Z[z]; return `<div class="zt-r"><span class="zt-zn"><i style="background:${x.col}"></i>${nm}</span>
         <span class="zt-v"><b>${x.poco ? '—' : f1(x.p)}</b><small>${x.poco ? `solo ${x.n} tiro${x.n === 1 ? '' : 's'}` : `${mzKf(x.pg)} por partido`}</small></span>
         <span class="zt-v"><b style="color:${colR(x.r)}">${x.r}.º</b><small>permite ${f1(x.po)}</small></span></div>`; };
-      return `<div class="zt"><div class="zt-h"><b>Zonas de tiro vs. la defensa</b></div><p class="zt-k">${clave}</p>${svg}
+      return `<div class="zt"><div class="zt-h"><b>Zonas de tiro vs. la defensa</b></div><p class="zt-k">${clave}</p><div class="zt-cw">${svg}${etiquetas}</div>
         <div class="zt-ley"><span>Acierto de ${ape} frente a la liga:</span><span><i style="background:#E5484D"></i>Bajo</span><span><i style="background:#F59E1B"></i>Medio</span><span><i style="background:#F2C94C"></i>Bueno</span><span><i style="background:#2FB86B"></i>Muy bueno</span></div>
         <div class="zt-t"><div class="zt-r zt-hd"><span>Zona</span><span>${ape0.length > 11 ? 'Jugador' : ape}</span><span>${nomRival}</span></div>${MZ_ZN.map(fila).join('')}</div>
         <p class="zt-pie">Puesto de 30 (1.º = el que menos acierto permite): rojo, le cuesta más; verde, más fácil. Tiros de campo de la temporada, ubicación oficial de ESPN.</p></div>`;
