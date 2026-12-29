@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v261">
+  <link rel="preload" as="script" href="app.js?v=v262">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -1792,6 +1792,15 @@
     .mc-sec h2 { font-family: 'Bebas Display', 'Bebas Neue', 'Inter', sans-serif; font-size: 17px; font-weight: 400; margin: 0; }
     .mc-sec h2 span { color: #F59E1B; }
     .mc-sec p { font-size: 11px; color: #93A1BC; font-weight: 500; margin: 0; }
+    /* v262: Por partido / Totales */
+    .mc-sec { align-items: center; gap: 12px; }
+    .mc-sec h2 { white-space: nowrap; flex: none; }
+    .mc-sec p { margin-left: auto; text-align: right; }
+    .mc-modo { display: inline-flex; background: #141417; border: 1px solid #26262B; border-radius: 999px; padding: 2px; flex: none; }
+    .mc-modo button { font: 600 11px/1 'Inter', sans-serif; color: #93A1BC; background: none; border: 0; border-radius: 999px; padding: 6px 11px; cursor: pointer; }
+    .mc-modo button[aria-pressed="true"] { background: #F2F2F2; color: #050506; }
+    .mc-modo button:focus-visible { outline: 2px solid #F2C94C; outline-offset: 1px; }
+    .mc-tile .mc-de { font-family: 'Inter', sans-serif; text-transform: none; font-size: 12px; color: #93A1BC; font-weight: 600; margin-left: 3px; letter-spacing: 0; }
     #stats-grid-container { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 0; }
     .mc-tile { min-width: 0; background: #0E0E11; border: 1px solid #1B1B1B; border-radius: 14px; padding: 11px 8px 9px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; height: 128px; cursor: pointer; transition: box-shadow .15s; }
     .mc-tile:hover { box-shadow: 0 0 0 2px #2FB86B99; }
@@ -3462,6 +3471,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
 
               <div class="mc-sec">
                 <h2>Temporada <span id="card-season-label">2026-27</span></h2>
+                <div class="mc-modo" role="group" aria-label="Ver la temporada"><button type="button" data-m="prom" aria-pressed="true" onclick="mzTotModo('prom')">Por partido</button><button type="button" data-m="tot" aria-pressed="false" onclick="mzTotModo('tot')">Totales</button></div>
                 <p id="card-comparison-subtitle">Promedios por partido · comparado con 273 jugadores</p>
               </div>
 
@@ -3699,7 +3709,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
-      <p class="mzf-ver"><span id="app-ver">v261</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v262</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -4005,7 +4015,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
   render();   // v259: va antes de app.js (el aviso ya está en el HTML): aparece al pintar la página, sin esperar al código
 })();
 </script>
-  <script src="app.js?v=v261"></script>
+  <script src="app.js?v=v262"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
