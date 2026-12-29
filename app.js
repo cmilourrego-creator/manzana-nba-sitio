@@ -2330,7 +2330,7 @@
         strip.querySelectorAll('.sbc[data-ev]').forEach((c) => { if (c._mz) antes[c.dataset.ev] = c._mz; });
         const prevStripScroll = strip.scrollLeft;
         strip.innerHTML = '';
-        events.forEach((ev) => {
+        events.forEach((ev, evI) => {
           const comp = ev.competitions?.[0] || {};
           const competitors = comp.competitors || [];
           const away = competitors.find((c) => c.homeAway === 'away') || competitors[0] || {};
@@ -2367,7 +2367,8 @@
           const cA = sbCol(away), cH = sbCol(home);
           const sbLg = (t) => { const tm = mzTeam(t.team?.abbreviation || ''); return tm ? `url(https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/${tm[3]}.png&w=120&h=120)` : 'none'; };   // marca de agua tenue de 120: misma imagen que el escudo de la tarjeta (una sola descarga) px: se pide reducida
           card.style.cssText = `--awc:${cA};--awc2:${mlMix(cA, 45, '#0E0E0E')};--hmc:${cH};--hmc2:${mlMix(cH, 45, '#0E0E0E')}`;
-          card._wm = [sbLg(away), sbLg(home)]; mzWmWatch(card);
+          card._wm = [sbLg(away), sbLg(home)];
+          if (evI < 4) mzWmSet(card); else mzWmWatch(card);   // v259: las primeras tarjetas (a la vista) piden su logo al tiro
           // Máximo anotador: ESPN lo entrega por equipo (competitors[].leaders)
           let sbBest = null;
           if (isCompleted || isInProgress) [away, home].forEach((c) => (c.leaders || []).filter((l) => l.name === 'points').forEach((l) => {
