@@ -1171,8 +1171,32 @@
       }
       return mzZonasP;
     }
+    let mzZtCtx = null;
+    // v257: elegir cualquier rival en «Zonas de tiro» (la cancha es del jugador y no cambia; cambian la frase, la columna del rival y los puestos)
+    function mzZtAbrir(b) {
+      const p = document.getElementById('zt-eqs'); if (!p) return;
+      const abre = p.hidden; p.hidden = !abre; b.setAttribute('aria-expanded', String(abre));
+      if (abre) { const on = p.querySelector('.on') || p.querySelector('button'); if (on) on.focus({ preventScroll: true }); }
+    }
+    function mzZtSel(t) {
+      const z = document.querySelector('.zt'); if (!z || !mzZtCtx) return;
+      const tm = mzTeam(t), nom = bxEsc(tm ? bxShort(tm[1]) : t);
+      const h = mzZonasHtml(mzZtCtx.zn, mzZtCtx.pid, t, nom, tm ? MZ_K_SING.has(bxShort(tm[1])) : false, mzZtCtx.prox);
+      if (!h) return;
+      const y = z.getBoundingClientRect().top;
+      z.outerHTML = h;
+      const n = document.querySelector('.zt'); if (!n) return;
+      const d = n.getBoundingClientRect().top - y; if (Math.abs(d) > 1) window.scrollBy(0, d);   // que no salte la página
+      const sel = n.querySelector('.zt-sel'); if (sel) sel.focus({ preventScroll: true });
+      const rv = document.getElementById('mzk-rv'), cid = String(currentCardData?.id || ''); if (rv && cid && typeof mzKRv !== 'undefined') mzKRv[cid] = rv.innerHTML;   // que un redibujo no vuelva al próximo rival
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return; const p = document.getElementById('zt-eqs');
+      if (p && !p.hidden) { p.hidden = true; const b = document.querySelector('.zt-sel'); if (b) { b.setAttribute('aria-expanded', 'false'); b.focus(); } }
+    });
     const MZ_ZN = [['ra', 'Bajo el aro', 'bajo el aro'], ['pin', 'Pintura', 'en la pintura'], ['med', 'Media distancia', 'de media distancia'], ['c3', 'Triple de esquina', 'de triple de esquina'], ['f3', 'Triple frontal', 'de triple frontal']];
-    function mzZonasHtml(zn, pid, op, nomRival, sing) {
+    function mzZonasHtml(zn, pid, op, nomRival, sing, prox) {
+      mzZtCtx = { zn, pid, prox: prox || op };
       const j = zn && zn.j && zn.j[pid], o = zn && zn.eq && zn.eq[op];
       if (!j || !o || !zn.liga) return '';
       const tot = MZ_ZN.reduce((t, [z]) => t + j[z][0], 0);
@@ -1209,7 +1233,7 @@
       const fila = ([z, nm]) => { const x = Z[z]; return `<div class="zt-r"><span class="zt-zn"><i style="background:${x.col}"></i>${nm}</span>
         <span class="zt-v"><b>${x.poco ? '—' : f1(x.p)}</b><small>${x.poco ? `solo ${x.n} tiro${x.n === 1 ? '' : 's'}` : `${mzKf(x.pg)} por partido`}</small></span>
         <span class="zt-v"><b style="color:${colR(x.r)}">${x.r}.º</b><small>permite ${f1(x.po)}</small></span></div>`; };
-      return `<div class="zt"><div class="zt-h"><b>Zonas de tiro vs. la defensa</b></div><p class="zt-k">${clave}</p><div class="zt-cw">${svg}${etiquetas}</div>
+      return `<div class="zt"><div class="zt-h"><b>Zonas de tiro vs. la defensa</b><button type="button" class="zt-sel" aria-expanded="false" aria-controls="zt-eqs" onclick="mzZtAbrir(this)" aria-label="Cambiar equipo rival (ahora ${nomRival})"><img src="https://a.espncdn.com/i/teamlogos/nba/500/${bxEsc(op.toLowerCase())}.png" alt="" width="20" height="20" loading="lazy">${nomRival}<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div><p class="zt-sub">${op === (prox || op) ? 'Próximo partido' : `Elegido por ti · <button type="button" class="zt-vol" onclick="mzZtSel('${bxEsc(prox)}')">Volver al próximo rival</button>`}</p><div class="zt-eqs" id="zt-eqs" hidden>${Object.keys(zn.eq).map((t) => [t, mzTeam(t)]).sort((x, y) => (x[1] ? bxShort(x[1][1]) : x[0]).localeCompare(y[1] ? bxShort(y[1][1]) : y[0], 'es')).map(([t, tm]) => `<button type="button" class="${t === op ? 'on' : ''}" onclick="mzZtSel('${bxEsc(t)}')" aria-pressed="${t === op}"><img src="https://a.espncdn.com/i/teamlogos/nba/500/${bxEsc(t.toLowerCase())}.png" alt="" width="26" height="26" loading="lazy"><span>${bxEsc(tm ? bxShort(tm[1]) : t)}</span>${t === (prox || op) ? '<em>Próximo</em>' : ''}</button>`).join('')}</div><p class="zt-k">${clave}</p><div class="zt-cw">${svg}${etiquetas}</div>
         <div class="zt-ley"><span>Acierto de ${ape} frente a la liga:</span><span><i style="background:#E5484D"></i>Bajo</span><span><i style="background:#F59E1B"></i>Medio</span><span><i style="background:#F2C94C"></i>Bueno</span><span><i style="background:#2FB86B"></i>Muy bueno</span></div>
         <div class="zt-t"><div class="zt-r zt-hd"><span>Zona</span><span>${ape0.length > 11 ? 'Jugador' : ape}</span><span>${nomRival}</span></div>${MZ_ZN.map(fila).join('')}</div>
         <p class="zt-pie">Puesto de 30 (1.º = el que menos acierto permite): rojo, le cuesta más; verde, más fácil. Tiros de campo de la temporada, ubicación oficial de ESPN.</p></div>`;
@@ -1244,7 +1268,7 @@
       const ca = H.length >= 3 && A.length >= 3
         ? `<div><small>Juega ${ng.home ? 'en casa' : 'de visita'}</small><b>${mzKf(mzKavg(ng.home ? H : A, 'pts'))} pts ${ng.home ? 'en casa' : 'de visita'}<br><span class="mu">${mzKf(mzKavg(ng.home ? A : H, 'pts'))} ${ng.home ? 'de visita' : 'en casa'}</span></b></div>` : '';
       return `<div class="lb"><b>El rival: ${ng.home ? 'vs' : '@'} ${nom}</b><small>${bxEsc(mzCuando(ng.date))}</small></div>${ring}${tiles}
-        <div class="mzk-mi"><div><small>Contra ${tm ? `${MZ_K_SING.has(bxShort(tm[1])) ? 'el' : 'los'} ${nom}` : op} este año${vs.length > 1 ? ` (${vs.length})` : ''}</small><b>${vsTx}</b></div>${ca}</div>${zn ? mzZonasHtml(zn, String(currentCardData?.id || ''), ng.op, nom, tm ? MZ_K_SING.has(bxShort(tm[1])) : false) : ''}`;
+        <div class="mzk-mi"><div><small>Contra ${tm ? `${MZ_K_SING.has(bxShort(tm[1])) ? 'el' : 'los'} ${nom}` : op} este año${vs.length > 1 ? ` (${vs.length})` : ''}</small><b>${vsTx}</b></div>${ca}</div>${zn ? mzZonasHtml(zn, String(currentCardData?.id || ''), ng.op, nom, tm ? MZ_K_SING.has(bxShort(tm[1])) : false, ng.op) : ''}`;
     }
     function mzClaveHtml(jug, id) {
       const ord = jug.slice().sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
