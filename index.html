@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v251">
+  <link rel="preload" as="script" href="app.js?v=v252">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -1495,6 +1495,8 @@
     .mzp-leg i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
     .mzp-cal { background: #0A0A0C; border-bottom: 1px solid #1B1B1B; padding: 4px 0 6px; }
     .mzp-gt { padding: 8px 12px 4px; font-size: 11px; font-weight: 800; letter-spacing: 0; text-transform: none; color: #6F6F78; }
+    /* v252: el mensaje de estado tiene ancho fijo: al cambiar el texto («Listo», «Cargando datos del jugador…») la fila de arriba ya no se corre */
+    #api-status-text { display: inline-block; width: 24ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
     /* v250: el calendario se encuentra desde cualquier tabla de posiciones */
     .mzp-r .mzp-ci { flex: none; color: #F59E1B; opacity: .75; margin-left: -2px; }
     .mzp-r.open .mzp-ci { opacity: 1; }
@@ -2951,7 +2953,8 @@ select option { background: #0A0A0A; color: #F3F3F3; }
             <input 
               id="player-search-input"
               type="text" 
-              placeholder="Buscar jugador o equipo"
+              aria-label="Buscar jugador o equipo"
+              placeholder="Buscar jugador o equipo…"
               autocomplete="off"
               class="w-full pl-9 pr-20 py-2 bg-slate-800/90 border border-slate-700 rounded-xl text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition"
             />
@@ -3469,9 +3472,9 @@ select option { background: #0A0A0A; color: #F3F3F3; }
 
             <div class="mza-lbl">Marca a superar</div>
             <div class="flex items-center">
-              <button id="prop-line-minus" type="button" class="px-2.5 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-l-xl text-xs font-bold text-slate-300">-</button>
+              <button id="prop-line-minus" type="button" aria-label="Bajar la marca" class="px-2.5 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-l-xl text-xs font-bold text-slate-300">-</button>
               <input id="prop-line-input" aria-label="Marca a superar" type="number" step="0.5" value="22.5" class="w-full py-2 bg-slate-950 border-y border-slate-700 text-center text-xs font-black text-emerald-400 focus:outline-none" />
-              <button id="prop-line-plus" type="button" class="px-2.5 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-r-xl text-xs font-bold text-slate-300">+</button>
+              <button id="prop-line-plus" type="button" aria-label="Subir la marca" class="px-2.5 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-r-xl text-xs font-bold text-slate-300">+</button>
             </div>
 
             <div class="mza-lbl">Período <em>toca uno para verlo en el gráfico</em></div>
@@ -3632,7 +3635,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
-      <p class="mzf-ver"><span id="app-ver">v251</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v252</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3864,7 +3867,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v251"></script>
+  <script src="app.js?v=v252"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
