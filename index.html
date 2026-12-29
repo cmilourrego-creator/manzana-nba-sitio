@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v253">
+  <link rel="preload" as="script" href="app.js?v=v254">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -2503,6 +2503,29 @@ small.mz-sb .mz-ago { font-style: normal; margin-left: 8px; opacity: .7; white-s
 .mzask-s .si:disabled { opacity: .6; }
 .mzask-s .no { display: block; width: 100%; height: 46px; margin-top: 6px; border: 0; border-radius: 14px; background: none; color: #B4BCCB; font-size: 15px; font-weight: 700; cursor: pointer; }
 .mzask-s .m { color: #F2C94C; font-size: 14px; margin: 10px 0 0; min-height: 0; }
+/* v254: Sugerencias */
+.mzsg { width: 100%; max-width: 420px; margin: 0 auto 4px; box-sizing: border-box; background: #111; border: 1px solid #242424; border-radius: 18px; overflow: hidden; text-align: left; }
+.mzsg-f { display: flex; height: 4px; } .mzsg-f i { flex: 1; }
+.mzsg-in { display: flex; align-items: center; gap: 12px; padding: 14px 14px 14px 16px; }
+.mzsg-in .tx { flex: 1; min-width: 0; }
+.mzsg-in b { display: block; color: #fff; font-size: 15px; font-weight: 800; }
+.mzsg-in small { display: block; color: #93A1BC; font-size: 12.5px; font-weight: 600; line-height: 1.35; margin-top: 2px; }
+.mzsg-in button { flex: none; height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: #F59E1B; color: #0B0B0B; font-size: 14px; font-weight: 800; cursor: pointer; }
+.mzsg-s .tp { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 0 12px; }
+.mzsg-s .tp button { height: 44px; border-radius: 12px; border: 1px solid #2A2A2A; background: #181818; color: #C9D1DF; font-size: 14px; font-weight: 800; cursor: pointer; }
+.mzsg-s .tp button.on { background: #F3F5F9; color: #0B0B0B; border-color: #F3F5F9; }
+.mzsg-s textarea, .mzsg-s input { display: block; width: 100%; box-sizing: border-box; border-radius: 14px; border: 1px solid #2A2A2A; background: #0B0B0B; color: #F3F5F9; font-family: inherit; font-weight: 600; font-size: 16px; line-height: 1.45; padding: 12px 14px; }
+.mzsg-s textarea { height: 120px; resize: none; }
+.mzsg-s input { height: 48px; margin-top: 8px; }
+.mzsg-s textarea:focus, .mzsg-s input:focus { outline: 2px solid #F59E1B; outline-offset: 1px; border-color: transparent; }
+.mzsg-s .cnt { text-align: right; color: #6F7B91; font-size: 12px; font-weight: 700; margin: 4px 2px 0; }
+.mzsg-s .nt { color: #7D889C !important; font-size: 12.5px !important; line-height: 1.4 !important; margin: 10px 2px 14px !important; }
+.mzsg-ok { text-align: center; padding: 8px 0 4px; }
+.mzsg-ok .ck { width: 64px; height: 64px; margin: 6px auto 8px; border-radius: 50%; background: rgba(47,184,107,.14); border: 2px solid #2FB86B; display: grid; place-items: center; color: #2FB86B; font-size: 30px; font-weight: 900; }
+.mzsg-s .mzsg-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.mzsg-s .m.err { color: #F87171; }
+.mzsg-av { display: inline-block; margin-left: 10px; background: none !important; border: 0 !important; color: #93A1BC !important; text-decoration: underline; font-weight: 700 !important; font-size: 13px !important; padding: 0 !important; min-height: 44px; cursor: pointer; }
+
 /* v206: destello en el marcador del equipo que acaba de anotar */
     .sbc-s > span.mz-anota { border-radius: 8px; animation: mzAnota 1.6s ease-out 1; }
     @keyframes mzAnota {
@@ -3627,6 +3650,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
   <footer class="mzf">
     <div class="mzf-in">
       <div class="mzf-brand"><img src="icon-192.png" alt="" width="40" height="40"><div><b>MANZANA <span>NBA</span></b><small>Estadísticas, percentiles y lesiones de la NBA en español</small></div></div>
+      <div class="mzsg"><div class="mzsg-f" aria-hidden="true"><i style="background:#E5484D"></i><i style="background:#F59E1B"></i><i style="background:#F2C94C"></i><i style="background:#2FB86B"></i></div><div class="mzsg-in"><div class="tx"><b>¿Una idea o un error?</b><small>Cuéntanos qué le falta a Manzana NBA. Lo leemos todo.</small></div><button type="button" onclick="mzSugAbrir()">Escribir</button></div></div>
       <div class="mzf-soc">
         <a href="https://t.me/manzana_nba_reportinjury" target="_blank" rel="noopener" class="tg" title="Canal de Telegram: lesiones y resultados"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.78 15.17l-.4 4.16c.57 0 .82-.25 1.12-.54l2.69-2.57 5.57 4.08c1.02.57 1.74.27 2-.94l3.62-16.97c.33-1.5-.54-2.08-1.53-1.72L1.57 10.9C.1 11.48.12 12.3 1.32 12.67l5.46 1.7 12.67-8c.6-.4 1.14-.18.69.22"/></svg>Canal</a>
         <a href="https://t.me/manzana_nba_comunidad" target="_blank" rel="noopener" class="tgc" title="Comunidad de Telegram: debate y encuestas de la NBA"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.78 15.17l-.4 4.16c.57 0 .82-.25 1.12-.54l2.69-2.57 5.57 4.08c1.02.57 1.74.27 2-.94l3.62-16.97c.33-1.5-.54-2.08-1.53-1.72L1.57 10.9C.1 11.48.12 12.3 1.32 12.67l5.46 1.7 12.67-8c.6-.4 1.14-.18.69.22"/></svg>Comunidad</a>
@@ -3635,7 +3659,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
-      <p class="mzf-ver"><span id="app-ver">v253</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v254</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3867,7 +3891,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v253"></script>
+  <script src="app.js?v=v254"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {

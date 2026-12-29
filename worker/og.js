@@ -6,6 +6,7 @@ import { manejarVotos } from './votos.js';
 import { revisar } from './cron.js';
 import { manejarOgPartido, datosPartido } from './ogpartido.js';
 import { manejarSinEl, manejarDefPos } from './sinel.js';
+import { manejarSugerencias } from './sugerencias.js';
 const LECTORES = /facebookexternalhit|facebot|meta-externalagent|twitterbot|whatsapp|telegrambot|slackbot|discordbot|linkedinbot|skypeuripreview|pinterest|redditbot|applebot|embedly|iframely|vkshare|mastodon|bluesky|cardyb|snapchat|threads|instagram|viber|line\/|kakaotalk|signal/i;
 const SITIO = 'https://manzanabasket.com';
 let indiceMem = null, indiceT = 0;
@@ -88,6 +89,7 @@ export default {
     const url = new URL(request.url);
     const ua = request.headers.get('user-agent') || '';
     if (url.pathname.startsWith('/api/votos/')) { try { return await manejarVotos(request, env); } catch (e) { return new Response('{"ok":false}', { status: 500, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': request.headers.get('Origin') || '*' } }); } }
+    if (url.pathname === '/api/sugerencia') { try { return await manejarSugerencias(request, env); } catch (e) { return new Response('{"ok":false}', { status: 500, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': request.headers.get('Origin') || '*', 'Vary': 'Origin' } }); } }
     if (url.pathname.startsWith('/api/push/')) { try { return await manejarAvisos(request, env); } catch (e) { return new Response('{"ok":false}', { status: 500, headers: { 'Content-Type': 'application/json' } }); } }
     if (url.pathname === '/api/defpos.json') { try { return await manejarDefPos(request, env); } catch (e) { return new Response('{"ok":false}', { status: 500, headers: { 'Content-Type': 'application/json' } }); } }
     if (url.pathname === '/api/sinel.json') { try { return await manejarSinEl(request, env); } catch (e) { return new Response('{"ok":false}', { status: 500, headers: { 'Content-Type': 'application/json' } }); } }
