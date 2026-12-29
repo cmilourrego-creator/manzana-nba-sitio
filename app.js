@@ -3860,7 +3860,8 @@
         console.warn('Boxscore modal error:', e);
         // En una actualización automática se conserva el último boxscore en pantalla
         if (!silent) {
-          body.innerHTML = `<div class="bxerr">No se pudo cargar el partido.<br><button type="button" onclick="openGameBoxscoreModal('${String(eventId).replace(/[^0-9]/g, '')}', false)">Reintentar</button></div>`;
+          if (currentBoxscoreEventId === eventId) title.innerHTML = '<span class="bx-pill">Partido</span>';
+          body.innerHTML = `<div class="bxerr">No se pudo cargar el partido.<br><button type="button" onclick="openGameBoxscoreModal('${String(eventId).replace(/[^0-9]/g, '')}', false)">Reintentar</button>${mzSugAviso('Partido ' + String(eventId).replace(/[^0-9]/g, '') + ': no cargó')}</div>`;
         }
       }
     }
@@ -4515,7 +4516,7 @@
       const n = bxEsc(String(nombre || 'el jugador').toLowerCase().replace(/(^|\s)\S/g, (x) => x.toUpperCase()));
       if (estado === 'error') {
         sk.className = 'err';
-        sk.innerHTML = `<div class="csk-err" role="alert"><b>No pudimos cargar a ${n}</b><span>ESPN no respondió. Revisa tu conexión e inténtalo de nuevo.</span><div><button type="button" class="csk-retry">↻ Reintentar</button><button type="button" class="csk-back">Volver</button></div></div>`;
+        sk.innerHTML = `<div class="csk-err" role="alert"><b>No pudimos cargar a ${n}</b><span>ESPN no respondió. Revisa tu conexión e inténtalo de nuevo.</span><div><button type="button" class="csk-retry">↻ Reintentar</button><button type="button" class="csk-back">Volver</button></div>${mzSugAviso('Jugador ' + String(nombre || '').slice(0, 40) + ': no cargó')}</div>`;
         sk.querySelector('.csk-retry').onclick = reintentar;
         sk.querySelector('.csk-back').onclick = () => { mzLoadTok++; mzCardLoading('off'); try { mzCardInj(); } catch (e) { /* v233: franja del jugador que queda */ } if (mzLoadPrevWelcome) { try { mzPlayerFirst(false); } catch (e) { /* idem */ } b.classList.add('welcome'); } };
         return;
@@ -5883,7 +5884,7 @@
         box().innerHTML = mzDestItems.map((h, i) => mzDestCard(h, i)).join('');
       } catch (e) {
         console.warn('Destacados:', e);
-        if (box()) box().innerHTML = '<div class="mz-empty">No pude cargar los partidos desde ESPN en este momento.<br><button type="button" class="mz-mini mz-retry" onclick="mzRetryHub()">↻ Reintentar</button></div>';
+        if (box()) box().innerHTML = '<div class="mz-empty">No pude cargar los partidos desde ESPN en este momento.<br><button type="button" class="mz-mini mz-retry" onclick="mzRetryHub()">↻ Reintentar</button>' + mzSugAviso((MZ_SUG_TAB[mzTab] || 'Centro') + ': no cargó') + '</div>';
       }
     }
     function mzDestCard(h, i) {
@@ -6244,6 +6245,83 @@
       if (msg && mzPushMsg) msg.textContent = mzPushMsg;
       return false;
     }
+    /* ---------- v254: SUGERENCIAS (ideas y errores de los usuarios → Telegram de Manzana NBA, worker/sugerencias.js) ---------- */
+    const MZ_SUG_API = (/(^|\.)manzanabasket\.com$/.test(location.hostname) ? '' : 'https://manzanabasket.com') + '/api/sugerencia';
+    const MZ_SUG_TAB = { dest: 'Destacados', inj: 'Lesiones', lead: 'Líderes', cmp: 'Comparar', fav: 'Mis equipos' };
+    let mzSugPrev = null;
+    const mzSugEsc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); mzSugCerrar(); } };
+    function mzSugSeccion() {
+      try {
+        const bx = document.getElementById('boxscore-modal');
+        if (bx && !bx.classList.contains('hidden') && currentBoxscoreEventId) return 'Partido ' + currentBoxscoreEventId;
+        const ov = document.getElementById('mz-overlay');
+        if (ov && ov.classList.contains('open')) return MZ_SUG_TAB[mzTab] || 'Centro';
+        const j = new URLSearchParams(location.search).get('j');
+        if (j) return 'Jugador ' + j.replace(/^\d+-?/, '').replace(/-/g, ' ').slice(0, 40);
+      } catch (e) { /* sin sección */ }
+      return 'Inicio';
+    }
+    function mzSugCerrar() {
+      const o = document.getElementById('mzsg'); if (!o || o.hidden) return;
+      o.hidden = true; document.documentElement.style.overflow = ''; document.removeEventListener('keydown', mzSugEsc, true);
+      if (mzSugPrev && mzSugPrev.focus) { try { mzSugPrev.focus({ preventScroll: true }); } catch (e) { /* nada */ } }
+    }
+    // tipo: 'idea' | 'error' | 'otro'; sec: dónde estaba (si viene de un error, ya va marcado)
+    function mzSugAbrir(tipo, sec) {
+      mzSugPrev = document.activeElement;
+      const seccion = sec || mzSugSeccion();
+      let o = document.getElementById('mzsg');
+      if (!o) {
+        o = document.createElement('div'); o.id = 'mzsg'; o.className = 'mzask'; o.hidden = true;
+        o.addEventListener('click', (e) => { if (e.target === o) mzSugCerrar(); });
+        document.body.appendChild(o);
+      }
+      const F = '<div class="mzask-f" aria-hidden="true"><i style="background:#E5484D"></i><i style="background:#F59E1B"></i><i style="background:#F2C94C"></i><i style="background:#2FB86B"></i></div>';
+      const t0 = ['idea', 'error', 'otro'].includes(tipo) ? tipo : 'idea';
+      o.innerHTML = `<div class="mzask-s mzsg-s" role="dialog" aria-modal="true" aria-labelledby="mzsg-h">${F}
+        <form novalidate>
+        <h3 id="mzsg-h">Tu sugerencia</h3>
+        <p>Una idea, algo que no funciona o lo que quieras contarnos.</p>
+        <div class="tp" role="radiogroup" aria-label="Tipo de mensaje">${[['idea', '💡 Idea'], ['error', '🐞 Error'], ['otro', '💬 Otro']].map(([k, t]) => `<button type="button" role="radio" data-t="${k}" aria-checked="${k === t0}" class="${k === t0 ? 'on' : ''}">${t}</button>`).join('')}</div>
+        <textarea name="texto" aria-label="Tu mensaje" maxlength="600" placeholder="${t0 === 'error' ? 'Cuéntanos qué pasó: qué tocaste y qué salió en pantalla…' : 'Por ejemplo: me gustaría ver los récords de cada jugador contra un equipo…'}"></textarea>
+        <div class="cnt" aria-hidden="true">0 / 600</div>
+        <input type="text" name="contacto" maxlength="80" autocomplete="off" aria-label="Tu contacto (opcional)" placeholder="Tu Instagram, X o correo (opcional)">
+        <input type="text" name="web" class="mzsg-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <p class="nt">Se envía junto con la versión del sitio, la sección donde estás, si usas celular o computador y tu zona horaria, para ubicar errores. Nada más.</p>
+        <button type="submit" class="si">Enviar</button><button type="button" class="no">Cancelar</button>
+        <p class="m" aria-live="polite"></p>
+        </form></div>`;
+      const fm = o.querySelector('form'), ta = fm.querySelector('textarea'), cnt = fm.querySelector('.cnt'), msg = fm.querySelector('.m'), si = fm.querySelector('.si');
+      let tipoSel = t0;
+      fm.querySelectorAll('.tp button').forEach((b) => { b.onclick = () => { tipoSel = b.dataset.t; fm.querySelectorAll('.tp button').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); }); }; });
+      ta.oninput = () => { cnt.textContent = `${ta.value.length} / 600`; msg.textContent = ''; msg.classList.remove('err'); };
+      fm.querySelector('.no').onclick = mzSugCerrar;
+      fm.onsubmit = async (e) => {
+        e.preventDefault();
+        const texto = ta.value.trim();
+        if (texto.length < 3) { msg.textContent = 'Escribe tu mensaje antes de enviar.'; msg.classList.add('err'); ta.focus(); return; }
+        si.disabled = true; si.textContent = 'Enviando…'; msg.textContent = ''; msg.classList.remove('err');
+        const ctx = { v: (document.getElementById('app-ver') || {}).textContent || '', sec: seccion, disp: matchMedia('(pointer: coarse)').matches || innerWidth < 760 ? 'cel' : 'pc', tz: (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (x) { return ''; } })() };
+        let err = 'No pudimos enviarlo ahora. Revisa tu conexión e inténtalo de nuevo en un momento.';
+        try {
+          const ctrl = new AbortController(), tm = setTimeout(() => ctrl.abort(), 12000);
+          const r = await fetch(MZ_SUG_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo: tipoSel, texto, contacto: fm.contacto.value.trim(), web: fm.web.value, ctx }), signal: ctrl.signal });
+          clearTimeout(tm);
+          const j = await r.json().catch(() => ({}));
+          if (r.ok && j.ok) {
+            o.querySelector('.mzask-s').innerHTML = `${F}<div class="mzsg-ok"><div class="ck" aria-hidden="true">✓</div><h3 id="mzsg-h" tabindex="-1">¡Gracias! Llegó tu mensaje</h3><p>Lo vamos a leer. Si dejaste contacto y hace falta, te respondemos por ahí.</p></div><button type="button" class="si">Listo</button>`;
+            o.querySelector('.si').onclick = mzSugCerrar; o.querySelector('h3').focus();
+            return;
+          }
+          if (r.status === 429) err = 'Ya enviaste varios mensajes en la última hora. Inténtalo de nuevo más tarde.';
+        } catch (x) { /* sin conexión o sin respuesta */ }
+        si.disabled = false; si.textContent = 'Enviar'; msg.textContent = err; msg.classList.add('err');
+      };
+      o.hidden = false; document.documentElement.style.overflow = 'hidden'; document.addEventListener('keydown', mzSugEsc, true);
+      setTimeout(() => ta.focus({ preventScroll: true }), 60);
+    }
+    // Enlace «Avisar del error» para los mensajes de error (abre Sugerencias ya marcado como error)
+    const mzSugAviso = (sec) => `<button type="button" class="mzsg-av" onclick="mzSugAbrir('error', ${bxEsc(JSON.stringify(sec || ''))})">Avisar del error</button>`;
     function mzAskVentana() {
       let o = document.getElementById('mzask');
       if (!o) {
@@ -7416,7 +7494,7 @@
         });
         h += '</div><div class="mzp-leg"><span><i style="background:#34C77B"></i>Clasificados (1–6)</span><span><i style="background:#F2C94C"></i>Play-In (7–10)</span></div><p class="mz-hint">Proy. = victorias proyectadas a 82 juegos al ritmo actual (no es un pronóstico). Fuente: ESPN.</p>';
         box.innerHTML = h;
-      }).catch(() => { box.innerHTML = '<div class="mz-empty">No pudimos cargar las posiciones ahora.<br><button type="button" class="mz-mini mz-retry" onclick="mzRetryHub()">↻ Reintentar</button></div>'; });
+      }).catch(() => { box.innerHTML = '<div class="mz-empty">No pudimos cargar las posiciones ahora.<br><button type="button" class="mz-mini mz-retry" onclick="mzRetryHub()">↻ Reintentar</button>' + mzSugAviso((MZ_SUG_TAB[mzTab] || 'Centro') + ': no cargó') + '</div>'; });
     }
     const mzCalCache = {};
     /* ---------------- FICHA DE EQUIPO (desde el buscador) ---------------- */
@@ -8186,7 +8264,7 @@
         });
         h += '</div><div class="mzp-leg"><span><i style="background:#34C77B"></i>Clasificados (1–6)</span><span><i style="background:#F2C94C"></i>Play-In (7–10)</span></div><p class="mz-hint">Proy. = victorias proyectadas a 82 juegos al ritmo actual (no es un pronóstico). Fuente: ESPN.</p>';
         box.innerHTML = h;
-      }).catch(() => { box.innerHTML = '<div class="mz-empty">No pudimos cargar las posiciones ahora.<br><button type="button" class="mz-mini mz-retry" onclick="mzRetryHub()">↻ Reintentar</button></div>'; });
+      }).catch(() => { box.innerHTML = '<div class="mz-empty">No pudimos cargar las posiciones ahora.<br><button type="button" class="mz-mini mz-retry" onclick="mzRetryHub()">↻ Reintentar</button>' + mzSugAviso((MZ_SUG_TAB[mzTab] || 'Centro') + ': no cargó') + '</div>'; });
     }
     function mzFavInj(box) {
       box.innerHTML = mzSk('Cargando reportes del canal…');
@@ -8202,7 +8280,7 @@
             + '<button type="button" class="mzf-all" onclick="mzChFilter = \'mine\'; try { localStorage.setItem(\'mz_ch_filter\', \'mine\'); } catch (e) {} setManzanaTab(\'inj\')">Ver todas las lesiones de la liga</button>';
           mlFillPhotos(box);
         } catch (e) {
-          if (document.getElementById('mzf-view')) box.innerHTML = '<div class="mz-empty">No pudimos cargar las lesiones ahora.<br><button type="button" class="mz-mini mz-retry" onclick="mzRetryHub()">↻ Reintentar</button></div>';
+          if (document.getElementById('mzf-view')) box.innerHTML = '<div class="mz-empty">No pudimos cargar las lesiones ahora.<br><button type="button" class="mz-mini mz-retry" onclick="mzRetryHub()">↻ Reintentar</button>' + mzSugAviso((MZ_SUG_TAB[mzTab] || 'Centro') + ': no cargó') + '</div>';
         }
       })();
     }
