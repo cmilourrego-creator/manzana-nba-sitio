@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v256">
+  <link rel="preload" as="script" href="app.js?v=v257">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -2505,7 +2505,22 @@ small.mz-sb .mz-ago { font-style: normal; margin-left: 8px; opacity: .7; white-s
 .mzask-s .m { color: #F2C94C; font-size: 14px; margin: 10px 0 0; min-height: 0; }
 /* v255: Zonas de tiro vs. la defensa (dentro del cuadro «El rival») */
 .zt { margin-top: 14px; padding-top: 14px; border-top: 1px solid #1F1F1F; color: #F3F5F9; }
+.zt-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.zt-h b { padding-top: 7px; }
 .zt-h b { font-size: 15px; font-weight: 800; }
+.zt-sel { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 10px 4px 6px; border-radius: 999px; border: 1px solid #2A2F3A; background: #15171C; color: #F3F5F9; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+.zt-sel img { border-radius: 50%; background: #fff1; }
+.zt-sel svg { color: #93A1BC; transition: transform .15s; }
+.zt-sel[aria-expanded="true"] svg { transform: rotate(180deg); }
+.zt-sel:focus-visible, .zt-eqs button:focus-visible, .zt-vol:focus-visible { outline: 2px solid #F2C94C; outline-offset: 2px; }
+.zt-sub { margin: 2px 0 0; font-size: 11.5px; color: #7D889C; font-weight: 600; }
+.zt-vol { background: none; border: 0; padding: 0; color: #F2C94C; font: inherit; font-weight: 800; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.zt-eqs { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; margin: 10px 0 4px; padding: 8px; border-radius: 12px; background: #0B0B0E; border: 1px solid #1F1F1F; max-height: 300px; overflow-y: auto; overscroll-behavior: contain; }
+.zt-eqs[hidden] { display: none; }
+.zt-eqs button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 58px; padding: 7px 3px 5px; border-radius: 10px; border: 1px solid transparent; background: #15171C; color: #C9D1DF; font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+.zt-eqs button.on { border-color: #F2C94C; color: #F3F5F9; }
+.zt-eqs button em { position: absolute; top: 3px; right: 4px; font-style: normal; font-size: 9px; font-weight: 800; color: #2FB86B; }
+@media (prefers-reduced-motion: reduce) { .zt-sel svg { transition: none; } }
 .zt-k { margin: 6px 0 10px; font-size: 14px; line-height: 1.45; color: #C9D1DF; font-weight: 600; }
 .zt-k em { font-style: normal; font-weight: 800; }
 .zt-c { display: block; width: 100%; height: auto; border-radius: 10px; background: #0B0B0E; aspect-ratio: 51 / 36.5; }
@@ -2525,7 +2540,8 @@ small.mz-sb .mz-ago { font-style: normal; margin-left: 8px; opacity: .7; white-s
 .zt-zn i { flex: none; width: 9px; height: 9px; border-radius: 3px; }
 .zt-v { text-align: right; display: flex; flex-direction: column; }
 .zt-v b { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.zt-v small { font-size: 11px; color: #7D889C; font-weight: 600; }
+.zt-v small { font-size: 11px; color: #7D889C; font-weight: 600; white-space: nowrap; }
+@media (max-width: 380px) { .zt-r { grid-template-columns: 1.15fr 1fr 1fr; gap: 6px; } .zt-v small { font-size: 10.5px; } .zt-zn { font-size: 12.5px; } }
 .zt-pie { margin: 8px 2px 0; font-size: 11.5px; line-height: 1.4; color: #7D889C; }
 /* v254: Sugerencias */
 .mzsg { width: 100%; max-width: 420px; margin: 0 auto 4px; box-sizing: border-box; background: #111; border: 1px solid #242424; border-radius: 18px; overflow: hidden; text-align: left; }
@@ -3683,7 +3699,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
-      <p class="mzf-ver"><span id="app-ver">v256</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v257</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3915,7 +3931,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v256"></script>
+  <script src="app.js?v=v257"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
