@@ -13,6 +13,10 @@ cp index.html app.js privacidad.html robots.txt sitemap.xml tailwind.css sw.js m
 # defpos.json y zonas.json: copias fijas de respaldo («Cómo defiende el rival» 25-dic, zonas de tiro 29-dic) por si /api/ no responde
 cp .well-known/assetlinks.json dist/.well-known/
 echo "Listo: $(ls dist | wc -l) archivos en dist/"
+# v261: código y estilos comprimidos (más liviano en el celular); si falla, se publica sin comprimir
+bash scripts/minificar.sh dist
+# En Vercel (copia de prueba) no se generan las vistas previas de compartir: las sirve solo manzanabasket.com
+if [ -n "$VERCEL" ]; then echo "Vercel: listo sin vistas previas"; exit 0; fi
 
 # Vista previa al compartir: una imagen por jugador (dist/og/j/<id>.jpg) y el índice dist/og/datos.json.
 # Si algo falla aquí, el sitio se publica igual con la vista previa general de siempre.
