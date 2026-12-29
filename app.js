@@ -1211,11 +1211,24 @@
       MZ_ZN.forEach(([z]) => { const p = pct(j[z]), poco = j[z][0] < 15; Z[z] = { p, poco, n: j[z][0], pg: j[z][0] / Math.max(j.g, 1), sh: j[z][0] / tot, col: poco ? '#5B6472' : colJ((p - pct(zn.liga[z])) * 100), r: rk(z), po: pct(o[z]) }; });
       const ape0 = String(currentCardData?.lastName || currentCardData?.name || 'El jugador');
       const ape = bxEsc(ape0 === ape0.toUpperCase() ? ape0.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()) : ape0);
-      // La clave: la zona donde más tira
-      const top = MZ_ZN.map(([z, , t]) => [z, t]).sort((a, b) => Z[b[0]].n - Z[a[0]].n)[0];
-      const T = Z[top[0]], dif = T.r <= 8 ? 'que menos permite' : T.r >= 23 ? 'que más permite' : null;
-      const clave = `${ape} hace el ${Math.round(T.sh * 100)} % de sus tiros ${top[1]} y acierta ${f1(T.p)} (la liga, ${f1(pct(zn.liga[top[0]]))}). `
-        + (dif ? `<em style="color:${colR(T.r)}">${sing ? 'El' : 'Los'} ${nomRival} ${sing ? 'es' : 'son'} ${(T.r <= 8 ? T.r : 31 - T.r) === 1 ? 'la defensa' : `la ${T.r <= 8 ? T.r : 31 - T.r}.ª defensa`} ${dif} ahí.</em>` : `${sing ? 'El' : 'Los'} ${nomRival} ${sing ? 'es' : 'son'} ${T.r}.º de 30 ahí: permite ${f1(T.po)}.`);
+      // La clave (v258): la zona más interesante, no la de más tiros. Entre las zonas donde tira bastante (25 tiros y 15 % de los suyos),
+      // pesa cuánto se aleja su acierto del de la liga (por el volumen) y qué tan extremo es el rival ahí. Así no sale siempre el triple frontal.
+      const LOC = { ra: 'bajo el aro', pin: 'en la pintura', med: 'en la media distancia', c3: 'en el triple de esquina', f3: 'en el triple frontal' };
+      const cands = MZ_ZN.map(([z]) => z).filter((z) => Z[z].n >= 25 && Z[z].sh >= 0.15);
+      const sc = (z) => (Math.abs((Z[z].p - pct(zn.liga[z])) * 100) / 6) * Math.sqrt(Z[z].sh / 0.2) + Math.abs(Z[z].r - 15.5) / 14.5;
+      const kz = cands.length ? cands.sort((a, b) => sc(b) - sc(a))[0] : MZ_ZN.map(([z]) => z).sort((a, b) => Z[b].n - Z[a].n)[0];
+      const T = Z[kz], lg = pct(zn.liga[kz]), d = (T.p - lg) * 100, sh = Math.round(T.sh * 100);
+      const fuerte = d >= 3, flojo = d <= -3;
+      const p1 = fuerte ? `${ape} es fuerte ${LOC[kz]}: acierta ${f1(T.p)} (la liga, ${f1(lg)}) y ahí va el ${sh} % de sus tiros.`
+        : flojo ? `A ${ape} le cuesta tirar ${LOC[kz]}: acierta ${f1(T.p)} (la liga, ${f1(lg)}), con el ${sh} % de sus tiros.`
+        : `${ape} hace el ${sh} % de sus tiros ${LOC[kz]} y acierta ${f1(T.p)}, casi igual que la liga (${f1(lg)}).`;
+      const Los = sing ? 'El' : 'Los', son = sing ? 'es' : 'son', esta = sing ? 'está' : 'están';
+      const n2 = T.r <= 8 ? T.r : 31 - T.r, ord = n2 === 1 ? 'la defensa' : `la ${n2}.ª defensa`;
+      const et = T.r <= 8 ? (fuerte ? 'Choque: ' : flojo ? 'Más difícil aún: ' : '') : T.r >= 23 ? (fuerte ? 'Ventaja: ' : flojo ? 'A su favor: ' : '') : '';
+      const p2 = T.r <= 8 || T.r >= 23
+        ? `<em style="color:${colR(T.r)}">${et}${et ? Los.toLowerCase() : Los} ${nomRival} ${son} ${ord} que ${T.r <= 8 ? 'menos' : 'más'} permite ahí.</em>`
+        : `${Los} ${nomRival} ${esta} en la mitad: ${T.r}.º de 30 (permite${sing ? '' : 'n'} ${f1(T.po)}).`;
+      const clave = `${p1} ${p2}`;
       // Cancha (pies; aro en 25,0; fondo en -5,25). Números en etiquetas sobre el eje central
       const k = 23.75, cy = Math.sqrt(k * k - 22 * 22).toFixed(2), arc = `M3 -5.25 V${cy} A${k} ${k} 0 0 0 47 ${cy} V-5.25`;
       const capa = (z, d, op2) => `<path d="${d}" fill="#0B0B0E"/><path d="${d}" fill="${Z[z].col}" fill-opacity="${op2}"/>`;
