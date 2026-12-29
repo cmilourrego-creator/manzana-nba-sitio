@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v258">
+  <link rel="preload" as="script" href="app.js?v=v260">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -3699,7 +3699,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
-      <p class="mzf-ver"><span id="app-ver">v258</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v260</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3931,69 +3931,6 @@ select option { background: #0A0A0A; color: #F3F3F3; }
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v258"></script>
-  <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
-  <script>
-    (function () {
-      var TABS = { destacados: 'dest', lesionados: 'inj', lesiones: 'inj', lideres: 'lead', comparar: 'cmp', equipos: 'fav', favoritos: 'fav' };
-      function openTab(name) {
-        try {
-          var t = TABS[String(name || '').toLowerCase()];
-          if (t && typeof openManzanaHub === 'function') openManzanaHub(t);
-        } catch (e) { console.warn('TAB:', e); }
-      }
-      function fromQuery() {
-        try { return new URLSearchParams(location.search).get('tab'); } catch (e) { return null; }
-      }
-      function initTG() {
-        var tg = window.Telegram && window.Telegram.WebApp;
-        if (!tg) return;
-        var ok = function (v) { try { return tg.isVersionAtLeast(v); } catch (e) { return false; } };
-        try { tg.ready(); } catch (e) {}
-        try { tg.expand(); } catch (e) {}
-        try { if (ok('6.1')) { tg.setHeaderColor('#000000'); tg.setBackgroundColor('#000000'); } } catch (e) {}
-        try { if (ok('7.7')) tg.disableVerticalSwipes(); } catch (e) {}
-        // Botón "atrás" de Telegram: aparece mientras el Centro Manzana está abierto y lo cierra
-        try {
-          if (ok('6.1') && tg.BackButton) {
-            tg.BackButton.onClick(function () { if (typeof closeManzanaHub === 'function') closeManzanaHub(); });
-            var ovWatch = function () {
-              var o = document.getElementById('mz-overlay');
-              var open = !!(o && o.classList.contains('open'));
-              try { open ? tg.BackButton.show() : tg.BackButton.hide(); } catch (e) {}
-            };
-            new MutationObserver(ovWatch).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true });
-            ovWatch();
-          }
-        } catch (e) { console.warn('TG back:', e); }
-        // los enlaces a t.me se abren dentro de Telegram
-        document.addEventListener('click', function (ev) {
-          try {
-            var a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
-            if (!a) return;
-            var href = a.getAttribute('href') || '';
-            if (/^https?:\/\/(t\.me|telegram\.me)\//i.test(href)) { ev.preventDefault(); tg.openTelegramLink(href); }
-          } catch (e) { console.warn('TG link:', e); }
-        }, true);
-        // t.me/TU_BOT/app?startapp=lesionados abre directo esa sección
-        var sp = '';
-        try { sp = (tg.initDataUnsafe && tg.initDataUnsafe.start_param) || ''; } catch (e) {}
-        if (sp) openTab(sp);
-      }
-      try {
-        var inTG = /tgWebApp/.test(location.hash) || !!window.TelegramWebviewProxy || /Telegram/i.test(navigator.userAgent);
-        if (inTG) {
-          document.documentElement.classList.add('in-telegram');
-          var s = document.createElement('script');
-          s.src = 'https://telegram.org/js/telegram-web-app.js';
-          s.onload = function () { try { initTG(); } catch (e) { console.warn('TG:', e); } };
-          s.onerror = function () { console.warn('TG: script no disponible'); };
-          document.head.appendChild(s);
-        }
-      } catch (e) { console.warn('TG:', e); }
-      window.addEventListener('load', function () { var q = fromQuery(); if (q) openTab(q); });
-    })();
-  </script>
 <script>
 /* Aviso para instalar como app */
 (function(){
@@ -4065,9 +4002,72 @@ select option { background: #0A0A0A; color: #F3F3F3; }
   window.addEventListener('appinstalled',function(){ dp=null; mzInstallDismiss(); });
   // Android/Chrome: si la app ya está instalada, no mostrar el aviso en el navegador
   try{ if(navigator.getInstalledRelatedApps) navigator.getInstalledRelatedApps().then(function(a){ if(a && a.length){ lsSet('mzInst','1'); render(); } }).catch(function(){}); }catch(e){}
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',render); else render();
+  render();   // v259: va antes de app.js (el aviso ya está en el HTML): aparece al pintar la página, sin esperar al código
 })();
 </script>
+  <script src="app.js?v=v260"></script>
+  <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
+  <script>
+    (function () {
+      var TABS = { destacados: 'dest', lesionados: 'inj', lesiones: 'inj', lideres: 'lead', comparar: 'cmp', equipos: 'fav', favoritos: 'fav' };
+      function openTab(name) {
+        try {
+          var t = TABS[String(name || '').toLowerCase()];
+          if (t && typeof openManzanaHub === 'function') openManzanaHub(t);
+        } catch (e) { console.warn('TAB:', e); }
+      }
+      function fromQuery() {
+        try { return new URLSearchParams(location.search).get('tab'); } catch (e) { return null; }
+      }
+      function initTG() {
+        var tg = window.Telegram && window.Telegram.WebApp;
+        if (!tg) return;
+        var ok = function (v) { try { return tg.isVersionAtLeast(v); } catch (e) { return false; } };
+        try { tg.ready(); } catch (e) {}
+        try { tg.expand(); } catch (e) {}
+        try { if (ok('6.1')) { tg.setHeaderColor('#000000'); tg.setBackgroundColor('#000000'); } } catch (e) {}
+        try { if (ok('7.7')) tg.disableVerticalSwipes(); } catch (e) {}
+        // Botón "atrás" de Telegram: aparece mientras el Centro Manzana está abierto y lo cierra
+        try {
+          if (ok('6.1') && tg.BackButton) {
+            tg.BackButton.onClick(function () { if (typeof closeManzanaHub === 'function') closeManzanaHub(); });
+            var ovWatch = function () {
+              var o = document.getElementById('mz-overlay');
+              var open = !!(o && o.classList.contains('open'));
+              try { open ? tg.BackButton.show() : tg.BackButton.hide(); } catch (e) {}
+            };
+            new MutationObserver(ovWatch).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true });
+            ovWatch();
+          }
+        } catch (e) { console.warn('TG back:', e); }
+        // los enlaces a t.me se abren dentro de Telegram
+        document.addEventListener('click', function (ev) {
+          try {
+            var a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
+            if (!a) return;
+            var href = a.getAttribute('href') || '';
+            if (/^https?:\/\/(t\.me|telegram\.me)\//i.test(href)) { ev.preventDefault(); tg.openTelegramLink(href); }
+          } catch (e) { console.warn('TG link:', e); }
+        }, true);
+        // t.me/TU_BOT/app?startapp=lesionados abre directo esa sección
+        var sp = '';
+        try { sp = (tg.initDataUnsafe && tg.initDataUnsafe.start_param) || ''; } catch (e) {}
+        if (sp) openTab(sp);
+      }
+      try {
+        var inTG = /tgWebApp/.test(location.hash) || !!window.TelegramWebviewProxy || /Telegram/i.test(navigator.userAgent);
+        if (inTG) {
+          document.documentElement.classList.add('in-telegram');
+          var s = document.createElement('script');
+          s.src = 'https://telegram.org/js/telegram-web-app.js';
+          s.onload = function () { try { initTG(); } catch (e) { console.warn('TG:', e); } };
+          s.onerror = function () { console.warn('TG: script no disponible'); };
+          document.head.appendChild(s);
+        }
+      } catch (e) { console.warn('TG:', e); }
+      window.addEventListener('load', function () { var q = fromQuery(); if (q) openTab(q); });
+    })();
+  </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "f48368c8ead64f53877c702edef9fb9e"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>
