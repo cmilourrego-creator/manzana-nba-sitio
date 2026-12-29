@@ -3937,13 +3937,25 @@
     let bxPre = null;
     const bxMem = new Map();
     // Con límite de tiempo (9 s) y un reintento: si ESPN no responde, el partido no se queda cargando para siempre
-    function bxGetJson(url, tries = 2) {
+    // v263: 3 intentos (9, 11 y 13 s), con una pausa corta entre ellos: una conexión lenta del momento se recupera sola
+    function bxGetJson(url, tries = 3, n = 0) {
       const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 9000);
+      const t = setTimeout(() => ctrl.abort(), [9000, 11000, 13000][n] || 13000);
       return fetch(url, { signal: ctrl.signal })
-        .then((r) => { if (!r.ok) throw new Error('Summary error'); return r.json(); })
+        .then((r) => { if (!r.ok) { const e = new Error('Summary error'); e.mzHttp = r.status; throw e; } return r.json(); })
         .finally(() => clearTimeout(t))
-        .catch((e) => (tries > 1 ? bxGetJson(url.replace(/_cb=\d+/, '_cb=' + Date.now()), tries - 1) : Promise.reject(e)));
+        .catch((e) => (tries > 1
+          ? new Promise((ok) => setTimeout(ok, 1200)).then(() => bxGetJson(url.replace(/_cb=\d+/, '_cb=' + Date.now()), tries - 1, n + 1))
+          : Promise.reject(e)));
+    }
+    // v263: motivo corto del fallo para el reporte de «Avisar del error» (el buzón guarda hasta 80 caracteres)
+    function bxMotivo(e) {
+      if (navigator.onLine === false) return 'sin internet';
+      if (e && e.name === 'AbortError') return 'ESPN no respondió a tiempo';
+      if (e && e.mzHttp) return 'ESPN respondió ' + e.mzHttp;
+      if (e && e.name === 'SyntaxError') return 'ESPN mandó datos incompletos';
+      if (e && e.name === 'TypeError' && /fetch|network|load failed/i.test(e.message || '')) return 'sin conexión con ESPN';
+      return 'página: ' + String((e && (e.message || e.name)) || e).slice(0, 34);
     }
     function bxRemember(eventId, p) {
       p.then((d) => { const st = d?.header?.competitions?.[0]?.status?.type?.state; if (st === 'post' || st === 'pre') bxMem.set(String(eventId), { t: Date.now(), st, d }); }).catch(() => {});
@@ -4055,7 +4067,7 @@
         // En una actualización automática se conserva el último boxscore en pantalla
         if (!silent) {
           if (currentBoxscoreEventId === eventId) title.innerHTML = '<span class="bx-pill">Partido</span>';
-          body.innerHTML = `<div class="bxerr">No se pudo cargar el partido.<br><button type="button" onclick="openGameBoxscoreModal('${String(eventId).replace(/[^0-9]/g, '')}', false)">Reintentar</button>${mzSugAviso('Partido ' + String(eventId).replace(/[^0-9]/g, '') + ': no cargó')}</div>`;
+          body.innerHTML = `<div class="bxerr">No se pudo cargar el partido.<br><button type="button" onclick="openGameBoxscoreModal('${String(eventId).replace(/[^0-9]/g, '')}', false)">Reintentar</button>${mzSugAviso('Partido ' + String(eventId).replace(/[^0-9]/g, '') + ': no cargó · ' + bxMotivo(e))}</div>`;
         }
       }
     }
