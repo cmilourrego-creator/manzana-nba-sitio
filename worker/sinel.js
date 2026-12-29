@@ -1,5 +1,5 @@
 // «Sin él» (Lesiones) y «defensa por posición» (tarjeta del jugador): datos que calcula cada mañana el bot bot/sin-el.mjs (GitHub Actions).
-// PUT /api/sinel.json o /api/defpos.json con ENVIO_TOKEN los guarda en el KV AVISOS; GET los entrega a la página (y a la copia de prueba).
+// PUT /api/sinel.json, /api/defpos.json o /api/zonas.json con ENVIO_TOKEN los guarda en el KV AVISOS; GET los entrega a la página (y a la copia de prueba).
 const ORIGENES = ['https://manzanabasket.com', 'https://www.manzanabasket.com', 'https://manzana-nba-sitio.vercel.app'];
 const MAX = 600 * 1024;
 const enc = new TextEncoder();
@@ -10,9 +10,12 @@ async function iguales(a, b) {
 const VALIDAR = {
   sinel: (d) => d && typeof d.j === 'object' && Object.keys(d.j).length >= 20,
   defpos: (d) => d && d.equipos && typeof d.equipos === 'object' && Object.keys(d.equipos).length >= 28 && d.liga && ['G', 'F', 'C'].every((p) => d.liga[p]),
+  // v255: zonas de tiro (bot/sin-el.mjs): liga, lo que permite cada equipo y cada jugador por zona
+  zonas: (d) => d && d.eq && typeof d.eq === 'object' && Object.keys(d.eq).length >= 28 && d.j && Object.keys(d.j).length >= 100 && d.liga && ['ra', 'pin', 'med', 'c3', 'f3'].every((z) => Array.isArray(d.liga[z])),
 };
 export function manejarSinEl(request, env) { return servirDatos(request, env, 'sinel'); }
 export function manejarDefPos(request, env) { return servirDatos(request, env, 'defpos'); }
+export function manejarZonas(request, env) { return servirDatos(request, env, 'zonas'); }
 async function servirDatos(request, env, clave) {
   const o = request.headers.get('Origin') || '';
   const cors = ORIGENES.includes(o) ? { 'Access-Control-Allow-Origin': o, 'Vary': 'Origin' } : {};
@@ -26,7 +29,7 @@ async function servirDatos(request, env, clave) {
     let d; try { d = JSON.parse(txt); } catch (e) { return json({ ok: false, error: 'json' }, 400); }
     if (txt.length > MAX || !VALIDAR[clave](d)) return json({ ok: false, error: 'datos' }, 400);
     await env.AVISOS.put(clave, txt);
-    return json({ ok: true, [clave === 'sinel' ? 'jugadores' : 'equipos']: Object.keys(clave === 'sinel' ? d.j : d.equipos).length, bytes: txt.length }, 200);
+    return json({ ok: true, [clave === 'defpos' ? 'equipos' : 'jugadores']: Object.keys(clave === 'defpos' ? d.equipos : d.j).length, bytes: txt.length }, 200);
   }
   if (request.method !== 'GET' && request.method !== 'HEAD') return json({ ok: false, error: 'metodo' }, 405);
   const txt = await env.AVISOS.get(clave);

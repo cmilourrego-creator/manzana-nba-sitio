@@ -1158,7 +1158,61 @@
       prueba('ha', H, A);
       return best;
     }
-    function mzKrival(ng, jug, grp, dp) {
+    // v255: «Zonas de tiro vs. la defensa» (zonas.json, bot/sin-el.mjs): acierto del jugador por zona frente a la liga
+    // y lo que el próximo rival permite en cada zona, con su puesto de 30. Solo estadística.
+    let mzZonas = null, mzZonasP = null;
+    function mzZonasLoad() {
+      if (mzZonas) return Promise.resolve(mzZonas);
+      if (!mzZonasP) {
+        const get = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+        mzZonasP = get('https://manzanabasket.com/api/zonas.json')
+          .then((d) => (d && d.eq ? d : get('zonas.json')))
+          .then((d) => { mzZonas = d && d.eq && d.j ? d : null; if (!mzZonas) mzZonasP = null; return mzZonas; });
+      }
+      return mzZonasP;
+    }
+    const MZ_ZN = [['ra', 'Bajo el aro', 'bajo el aro'], ['pin', 'Pintura', 'en la pintura'], ['med', 'Media distancia', 'de media distancia'], ['c3', 'Triple de esquina', 'de triple de esquina'], ['f3', 'Triple frontal', 'de triple frontal']];
+    function mzZonasHtml(zn, pid, op, nomRival, sing) {
+      const j = zn && zn.j && zn.j[pid], o = zn && zn.eq && zn.eq[op];
+      if (!j || !o || !zn.liga) return '';
+      const tot = MZ_ZN.reduce((t, [z]) => t + j[z][0], 0);
+      if (tot < 40) return '';
+      const pct = (a) => (a && a[0] ? a[1] / a[0] : null);
+      const f1 = (v) => (v * 100).toFixed(1).replace('.', ',') + ' %', f0 = (v) => Math.round(v * 100) + ' %';
+      const eqs = Object.keys(zn.eq);
+      const rk = (z) => 1 + eqs.filter((t) => pct(zn.eq[t][z]) < pct(o[z])).length;
+      const colJ = (d) => (d <= -4 ? '#E5484D' : d < 0 ? '#F59E1B' : d < 4 ? '#F2C94C' : '#2FB86B');
+      const colR = (r) => (r <= 8 ? '#E5484D' : r <= 15 ? '#F59E1B' : r <= 23 ? '#F2C94C' : '#2FB86B');   // igual que «El rival»
+      const Z = {};
+      MZ_ZN.forEach(([z]) => { const p = pct(j[z]), poco = j[z][0] < 15; Z[z] = { p, poco, n: j[z][0], pg: j[z][0] / Math.max(j.g, 1), sh: j[z][0] / tot, col: poco ? '#5B6472' : colJ((p - pct(zn.liga[z])) * 100), r: rk(z), po: pct(o[z]) }; });
+      const ape0 = String(currentCardData?.lastName || currentCardData?.name || 'El jugador');
+      const ape = bxEsc(ape0 === ape0.toUpperCase() ? ape0.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()) : ape0);
+      // La clave: la zona donde más tira
+      const top = MZ_ZN.map(([z, , t]) => [z, t]).sort((a, b) => Z[b[0]].n - Z[a[0]].n)[0];
+      const T = Z[top[0]], dif = T.r <= 8 ? 'que menos permite' : T.r >= 23 ? 'que más permite' : null;
+      const clave = `${ape} hace el ${Math.round(T.sh * 100)} % de sus tiros ${top[1]} y acierta ${f1(T.p)} (la liga, ${f1(pct(zn.liga[top[0]]))}). `
+        + (dif ? `<em style="color:${colR(T.r)}">${sing ? 'El' : 'Los'} ${nomRival} ${sing ? 'es' : 'son'} ${(T.r <= 8 ? T.r : 31 - T.r) === 1 ? 'la defensa' : `la ${T.r <= 8 ? T.r : 31 - T.r}.ª defensa`} ${dif} ahí.</em>` : `${sing ? 'El' : 'Los'} ${nomRival} ${sing ? 'es' : 'son'} ${T.r}.º de 30 ahí: permite ${f1(T.po)}.`);
+      // Cancha (pies; aro en 25,0; fondo en -5,25). Números en etiquetas sobre el eje central
+      const k = 23.75, cy = Math.sqrt(k * k - 22 * 22).toFixed(2), arc = `M3 -5.25 V${cy} A${k} ${k} 0 0 0 47 ${cy} V-5.25`;
+      const capa = (z, d, op2) => `<path d="${d}" fill="#0B0B0E"/><path d="${d}" fill="${Z[z].col}" fill-opacity="${op2}"/>`;
+      const pill = (z, y, ch) => { const w = ch ? 7.2 : 8.6, h = ch ? 2.9 : 3.4; return `<g class="zt-p"><rect x="${25 - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="#0B0B0E" fill-opacity=".9" stroke="${Z[z].col}" stroke-width=".22"/><text x="25" y="${y + (ch ? 0.75 : 0.88)}" text-anchor="middle" fill="${Z[z].poco ? '#8A93A3' : Z[z].col}" font-size="${ch ? 2.1 : 2.5}">${Z[z].poco ? '—' : f0(Z[z].p)}</text></g>`; };
+      const svg = `<svg viewBox="-0.5 -5.75 51 36.5" class="zt-c" role="img" aria-label="Zonas de tiro de ${ape}">
+        <rect x="0" y="-5.25" width="50" height="35.5" fill="${Z.f3.col}" fill-opacity=".28"/>
+        <rect x="0" y="-5.25" width="3" height="${(+cy + 5.25).toFixed(2)}" fill="#0B0B0E"/><rect x="47" y="-5.25" width="3" height="${(+cy + 5.25).toFixed(2)}" fill="#0B0B0E"/>
+        <rect x="0" y="-5.25" width="3" height="${(+cy + 5.25).toFixed(2)}" fill="${Z.c3.col}" fill-opacity=".28"/><rect x="47" y="-5.25" width="3" height="${(+cy + 5.25).toFixed(2)}" fill="${Z.c3.col}" fill-opacity=".28"/>
+        ${capa('med', arc + ' Z', '.28')}${capa('pin', 'M17 -5.25 H33 V13.75 H17 Z', '.32')}${capa('ra', 'M21 -5.25 V0 A4 4 0 0 0 29 0 V-5.25 Z', '.5')}
+        <g fill="none" stroke="#3A3A3A" stroke-width=".3"><rect x="0" y="-5.25" width="50" height="35.5"/><path d="${arc}"/><rect x="17" y="-5.25" width="16" height="19"/><circle cx="25" cy="13.75" r="6"/><path d="M21 0 A4 4 0 0 0 29 0"/></g>
+        <line x1="22" y1="-1.25" x2="28" y2="-1.25" stroke="#8A8F98" stroke-width=".4"/><circle cx="25" cy="0" r=".75" fill="none" stroke="#F59E1B" stroke-width=".35"/>
+        ${pill('ra', -3.3, 1)}${pill('pin', 8.6)}${pill('med', 21.75)}${pill('f3', 27.6)}</svg>`;
+      const fila = ([z, nm]) => { const x = Z[z]; return `<div class="zt-r"><span class="zt-zn"><i style="background:${x.col}"></i>${nm}</span>
+        <span class="zt-v"><b>${x.poco ? '—' : f1(x.p)}</b><small>${x.poco ? `solo ${x.n} tiro${x.n === 1 ? '' : 's'}` : `${mzKf(x.pg)} por partido`}</small></span>
+        <span class="zt-v"><b style="color:${colR(x.r)}">${x.r}.º</b><small>permite ${f1(x.po)}</small></span></div>`; };
+      return `<div class="zt"><div class="zt-h"><b>Zonas de tiro vs. la defensa</b></div><p class="zt-k">${clave}</p>${svg}
+        <div class="zt-ley"><span>Acierto de ${ape} frente a la liga:</span><span><i style="background:#E5484D"></i>Bajo</span><span><i style="background:#F59E1B"></i>Medio</span><span><i style="background:#F2C94C"></i>Bueno</span><span><i style="background:#2FB86B"></i>Muy bueno</span></div>
+        <div class="zt-t"><div class="zt-r zt-hd"><span>Zona</span><span>${ape0.length > 11 ? 'Jugador' : ape}</span><span>${nomRival}</span></div>${MZ_ZN.map(fila).join('')}</div>
+        <p class="zt-pie">Puesto de 30 (1.º = el que menos acierto permite): rojo, le cuesta más; verde, más fácil. Tiros de campo de la temporada, ubicación oficial de ESPN.</p></div>`;
+    }
+    function mzKrival(ng, jug, grp, dp, zn) {
       const lg = (a) => `https://a.espncdn.com/i/teamlogos/nba/500/${bxEsc(a.toLowerCase())}.png`;
       if (!ng) return '<p class="mzk-sin">Sin próximo partido en el calendario.</p>';
       const op = bxEsc(ng.op), tm = mzTeam(ng.op), nom = bxEsc(tm ? bxShort(tm[1]) : ng.op);
@@ -1188,7 +1242,7 @@
       const ca = H.length >= 3 && A.length >= 3
         ? `<div><small>Juega ${ng.home ? 'en casa' : 'de visita'}</small><b>${mzKf(mzKavg(ng.home ? H : A, 'pts'))} pts ${ng.home ? 'en casa' : 'de visita'}<br><span class="mu">${mzKf(mzKavg(ng.home ? A : H, 'pts'))} ${ng.home ? 'de visita' : 'en casa'}</span></b></div>` : '';
       return `<div class="lb"><b>El rival: ${ng.home ? 'vs' : '@'} ${nom}</b><small>${bxEsc(mzCuando(ng.date))}</small></div>${ring}${tiles}
-        <div class="mzk-mi"><div><small>Contra ${tm ? `${MZ_K_SING.has(bxShort(tm[1])) ? 'el' : 'los'} ${nom}` : op} este año${vs.length > 1 ? ` (${vs.length})` : ''}</small><b>${vsTx}</b></div>${ca}</div>`;
+        <div class="mzk-mi"><div><small>Contra ${tm ? `${MZ_K_SING.has(bxShort(tm[1])) ? 'el' : 'los'} ${nom}` : op} este año${vs.length > 1 ? ` (${vs.length})` : ''}</small><b>${vsTx}</b></div>${ca}</div>${zn ? mzZonasHtml(zn, String(currentCardData?.id || ''), ng.op, nom, tm ? MZ_K_SING.has(bxShort(tm[1])) : false) : ''}`;
     }
     function mzClaveHtml(jug, id) {
       const ord = jug.slice().sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
@@ -1307,7 +1361,7 @@
       if (kHtml) {
         const pinta = (h) => { mzKRv[id] = h; const n = document.getElementById('mzk-rv'); if (n && String(currentCardData?.id || '') === id) n.innerHTML = h; };
         if (!ab) pinta(mzKrival(null, jug, grp, null));
-        else Promise.all([mzDefPosLoad(), mzNextGame(ab)]).then(([dp, ng]) => { if (String(currentCardData?.id || '') === id) pinta(mzKrival(ng, jug, grp, dp)); }).catch(() => pinta(mzKrival(null, jug, grp, null)));
+        else Promise.all([mzDefPosLoad(), mzNextGame(ab), Promise.race([mzZonasLoad(), new Promise((r) => setTimeout(() => r(null), 6000))])]).then(([dp, ng, zn]) => { if (String(currentCardData?.id || '') === id) pinta(mzKrival(ng, jug, grp, dp, zn)); }).catch(() => pinta(mzKrival(null, jug, grp, null)));
       }
       const nx = document.getElementById('mznx');
       if (!ab) { if (nx) nx.hidden = true; paint('', true); return; }
@@ -3276,7 +3330,8 @@
         if (!p.shootingPlay || x == null || x < -100 || y < -100) { x = null; y = null; }
         return { s: !!p.shootingPlay, q: p.period?.number || 1, t: p.clock?.displayValue || '', tm: String(p.team?.id || ''), x, y, v: p.scoreValue || 0, ok: !!p.scoringPlay, a: p.awayScore, h: p.homeScore, tx: p.text || '', pid: p.participants?.[0]?.athlete?.id || '' };
       }
-      const punto = (p) => { let x = p.x, y = p.y; if (x == null) { x = 25; y = 19; } return p.tm === homeId ? [y * 10, x * 10] : [940 - y * 10, 500 - x * 10]; };
+      // v255: ESPN mide la ubicación desde el aro (5,25 pies de la línea de fondo); sin ubicación (libres), en la línea de libres
+      const punto = (p) => { let x = p.x, y = p.y; if (x == null) { x = 25; y = 13.75; } y += 5.25; return p.tm === homeId ? [y * 10, x * 10] : [940 - y * 10, 500 - x * 10]; };
       const aro = (p) => (p.tm === homeId ? [52.5, 250] : [887.5, 250]);
       const clave = (p) => (p.ok && (p.v === 3 || /dunk|alley/i.test(p.tx))) || /blocks/.test(p.tx) || (p.q >= 4 && /^[0-2]:|^\d+\.\d/.test(p.t) && Math.abs(p.h - p.a) <= 6 && p.v > 0);
       const usar = () => { lista = P.slice(0, conocidas).filter((p) => p.s && (filtro === 'todas' ? true : filtro === 'canastas' ? p.ok : clave(p))); };
