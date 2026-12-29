@@ -1,0 +1,5 @@
+{
+  "buildCommand": "bash cf-build.sh",
+  "outputDirectory": "dist",
+  "installCommand": "true"
+}
