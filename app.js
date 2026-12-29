@@ -2157,10 +2157,9 @@
             currentScoreboardDate = new Date();
           }
         } catch (e) { /* sin copia guardada */ }
-        const pY = fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${ymdY}&_cb=${Date.now()}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+        const pY = mzSbGet(ymdY);
         let d = null;
-        if (window.__sbEarly && window.__sbEarly.ymd === hoy) d = await window.__sbEarly.p;
-        else { const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${hoy}&_cb=${Date.now()}`); d = r.ok ? await r.json() : null; }
+        d = await mzSbGet(hoy);
         if (d) window.__sbLast = { ymd: hoy, data: d, t: Date.now() };   // fetchNBAScoreboard lo reutiliza una vez (evita pedir lo mismo dos veces)
         const evs = d?.events || [];
         // Abre siempre en «Hoy». Solo muestra anoche si un partido de anoche sigue en vivo
@@ -2181,6 +2180,19 @@
       fetchNBAScoreboard();
     }
 
+    // v259: marcador de ESPN compartido. Al abrir, varias partes (lista de partidos, cinta, «Anoche», línea en vivo) pedían
+    // el mismo día por separado (hasta 5 pedidos de 100–180 KB). Ahora el mismo día se pide una vez y se reparte durante 15 s.
+    function mzSbGet(ymd, maxAge = 15000) {
+      const M = (window.__mzSbMem ||= {}), k = ymd || 'hoy-espn', c = M[k];
+      if (c && Date.now() - c.t < maxAge) return c.p;
+      let p;
+      const e = window.__sbEarly;
+      if (ymd && e && e.ymd === ymd && !e.usado) { e.usado = 1; p = e.p; }   // el pedido que hizo index.html al abrir
+      else p = fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?${ymd ? `dates=${ymd}&` : ''}_cb=${Date.now()}`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      M[k] = { t: Date.now(), p };
+      p.then((d) => { if (!d && M[k] && M[k].p === p) delete M[k]; });   // si falló, el próximo lo vuelve a pedir
+      return p;
+    }
     function setScoreboardToday() {
       currentScoreboardDate = new Date();
       const picker = document.getElementById('scoreboard-date-picker');
@@ -2260,9 +2272,8 @@
 
         // If selected date has 0 games and user just opened the app, fallback to default active NBA scoreboard day
         if ((!data?.events || data.events.length === 0) && !customYYYYMMDD && ymd === formatYYYYMMDD(new Date())) {
-          const defaultRes = await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?_cb=${cacheBuster}`);
-          if (defaultRes.ok) {
-            const defaultData = await defaultRes.json();
+          const defaultData = await mzSbGet('');
+          if (defaultData) {
             if (defaultData?.events?.length > 0) {
               data = defaultData;
               const firstDate = new Date(defaultData.events[0].date);
@@ -4146,9 +4157,8 @@
       livePollBusy = true;
       let rerun = false;
       try {
-        const res = await fetchWithTimeout(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?_cb=${Date.now()}`);
-        if (!res.ok) throw new Error('scoreboard http ' + res.status);
-        const data = await res.json();
+        const data = await Promise.race([mzSbGet(''), new Promise((ok) => setTimeout(() => ok(null), 12000))]);
+        if (!data) throw new Error('scoreboard sin respuesta');
         const liveEvents = (data.events || []).filter((ev) => ev.status?.type?.state === 'in');
         liveLastFound = liveEvents.length > 0;
 
@@ -5325,8 +5335,13 @@
       return '';
     }
     // Precalienta las fuentes en segundo plano para que la primera descarga también salga bien
+    // v259: solo cuando la tarjeta del jugador está a la vista (en Inicio no se descargan las librerías del PNG: ~90 KB menos al abrir)
     window.addEventListener('load', () => {
-      setTimeout(() => { const el = document.getElementById('stat-card-capture'); if (el) getCardFontCSS(el).catch(() => {}); }, 4000);
+      const el = document.getElementById('stat-card-capture'); if (!el) return;
+      const go = () => setTimeout(() => getCardFontCSS(el).catch(() => {}), 1500);
+      if (!('IntersectionObserver' in window)) { setTimeout(go, 2500); return; }
+      const io = new IntersectionObserver((en) => { if (en.some((x) => x.isIntersecting) && !document.body.classList.contains('welcome')) { io.disconnect(); go(); } });
+      io.observe(el);
     });
 
     // PNG de la tarjeta en alta resolución (lo usan «Descargar» y «Compartir»). Devuelve un data URL.
@@ -8876,8 +8891,8 @@
       }
       async function cargar() {
         try {
-          const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${ymdNY()}`, { cache: 'no-store' });
-          if (r.ok) pintar(await r.json());
+          const d = await mzSbGet(ymdNY());
+          if (d) pintar(d);
         } catch (e) { /* sin red: queda lo último */ }
       }
       function iniciar() {
@@ -8973,8 +8988,8 @@
         const d = ayerNY(), k = ymd(d);
         try { const c = JSON.parse(localStorage.getItem('mz_noche') || 'null'); if (c && c.k === k) { pintar(c.data, d); return; } } catch (e) { /* sin copia */ }
         try {
-          const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${k}`);
-          if (!r.ok) return; const data = await r.json(); pintar(data, d);
+          const data = await mzSbGet(k, 60000);
+          if (!data) return; pintar(data, d);
           if ((data.events || []).every((e) => e.status?.type?.state === 'post')) {
             const min = { events: (data.events || []).map((e) => ({ id: e.id, date: e.date, status: { type: { state: e.status?.type?.state } }, competitions: [{ competitors: (e.competitions?.[0]?.competitors || []).map((x) => ({ homeAway: x.homeAway, winner: x.winner, score: x.score, linescores: x.linescores, leaders: x.leaders, team: { abbreviation: x.team?.abbreviation, shortDisplayName: x.team?.shortDisplayName, name: x.team?.name, color: x.team?.color, alternateColor: x.team?.alternateColor } })) }] })) };
             try { localStorage.setItem('mz_noche', JSON.stringify({ k, data: min })); } catch (e) { /* sin espacio */ }
