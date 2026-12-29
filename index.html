@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v254">
+  <link rel="preload" as="script" href="app.js?v=v255">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -2503,6 +2503,25 @@ small.mz-sb .mz-ago { font-style: normal; margin-left: 8px; opacity: .7; white-s
 .mzask-s .si:disabled { opacity: .6; }
 .mzask-s .no { display: block; width: 100%; height: 46px; margin-top: 6px; border: 0; border-radius: 14px; background: none; color: #B4BCCB; font-size: 15px; font-weight: 700; cursor: pointer; }
 .mzask-s .m { color: #F2C94C; font-size: 14px; margin: 10px 0 0; min-height: 0; }
+/* v255: Zonas de tiro vs. la defensa (dentro del cuadro «El rival») */
+.zt { margin-top: 14px; padding-top: 14px; border-top: 1px solid #1F1F1F; color: #F3F5F9; }
+.zt-h b { font-size: 15px; font-weight: 800; }
+.zt-k { margin: 6px 0 10px; font-size: 14px; line-height: 1.45; color: #C9D1DF; font-weight: 600; }
+.zt-k em { font-style: normal; font-weight: 800; }
+.zt-c { display: block; width: 100%; height: auto; border-radius: 10px; background: #0B0B0E; aspect-ratio: 51 / 36.5; }
+.zt-p text { font-family: inherit; font-weight: 800; font-variant-numeric: tabular-nums; }
+.zt-ley { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 8px 2px 10px; font-size: 11.5px; color: #93A1BC; font-weight: 600; }
+.zt-ley i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+.zt-t { border-top: 1px solid #1F1F1F; }
+.zt-r { display: grid; grid-template-columns: 1.35fr 1fr 1fr; align-items: center; gap: 8px; padding: 8px 2px; border-bottom: 1px solid #1A1A1A; }
+.zt-hd { color: #7D889C; font-size: 11px; font-weight: 800; padding: 6px 2px; }
+.zt-hd span:not(:first-child) { text-align: right; }
+.zt-zn { font-size: 13px; font-weight: 700; color: #E4E7EC; display: flex; align-items: center; gap: 7px; }
+.zt-zn i { flex: none; width: 9px; height: 9px; border-radius: 3px; }
+.zt-v { text-align: right; display: flex; flex-direction: column; }
+.zt-v b { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.zt-v small { font-size: 11px; color: #7D889C; font-weight: 600; }
+.zt-pie { margin: 8px 2px 0; font-size: 11.5px; line-height: 1.4; color: #7D889C; }
 /* v254: Sugerencias */
 .mzsg { width: 100%; max-width: 420px; margin: 0 auto 4px; box-sizing: border-box; background: #111; border: 1px solid #242424; border-radius: 18px; overflow: hidden; text-align: left; }
 .mzsg-f { display: flex; height: 4px; } .mzsg-f i { flex: 1; }
@@ -3659,7 +3678,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
-      <p class="mzf-ver"><span id="app-ver">v254</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v255</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -3891,7 +3910,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
   <!-- ===================================================================== -->
   <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT                        -->
   <!-- ===================================================================== -->
-  <script src="app.js?v=v254"></script>
+  <script src="app.js?v=v255"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {

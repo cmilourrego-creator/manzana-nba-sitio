@@ -9,8 +9,8 @@ rm -rf dist
 mkdir -p dist/.well-known
 cp index.html app.js privacidad.html robots.txt sitemap.xml tailwind.css sw.js manifest.json datos_nba.json _headers \
    favicon.ico icon-192.png icon-512.png icon-maskable-512.png \
-   apple-touch-icon.png apple-touch-icon-precomposed.png og-manzana.png defpos.json dist/
-# defpos.json: copia fija de «Cómo defiende el rival» (25-dic) hasta que el bot la sirva en /api/defpos.json
+   apple-touch-icon.png apple-touch-icon-precomposed.png og-manzana.png defpos.json zonas.json dist/
+# defpos.json y zonas.json: copias fijas de respaldo («Cómo defiende el rival» 25-dic, zonas de tiro 29-dic) por si /api/ no responde
 cp .well-known/assetlinks.json dist/.well-known/
 echo "Listo: $(ls dist | wc -l) archivos en dist/"
 

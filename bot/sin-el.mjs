@@ -3,7 +3,8 @@
 // a bases/escoltas (G), aleros (F) y pívots (C), con su puesto de 30. Se sube a /api/defpos.json (tarjeta del jugador).
 // Baja de ESPN todos los partidos terminados de la temporada regular, calcula y sube el resultado (~50 KB) a
 // manzanabasket.com/api/sinel.json (worker/sinel.js, KV AVISOS). La página lo usa en Lesiones.
-// Uso: node bot/sin-el.mjs [--carpeta <dir>]   (con --carpeta solo guarda sinel.json y defpos.json, sin subir; para probar)
+// También las «zonas de tiro» (zonas.json, v255): acierto de cada jugador por zona y lo que permite cada equipo; se sube a /api/zonas.json.
+// Uso: node bot/sin-el.mjs [--carpeta <dir>]   (con --carpeta solo guarda sinel.json, defpos.json y zonas.json, sin subir; para probar)
 // Necesita ENVIO_TOKEN para subir. Sin dependencias.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -30,11 +31,34 @@ for (let d = new Date(INICIO + 'T12:00:00Z'); d < new Date(); d = new Date(d.get
 }
 if (diasMal > 2) throw new Error(`ESPN no respondió ${diasMal} días de la agenda: no se sube nada`);
 
+// Zonas de tiro (v255): ubicación oficial de cada tiro de campo en la jugada a jugada de ESPN. El aro está en (25, 0), en pies.
+// ra = bajo el aro (< 4 pies) · pin = resto de la pintura · med = media distancia · c3 = triple de esquina · f3 = triple frontal
+const ZN = ['ra', 'pin', 'med', 'c3', 'f3'];
+const zLiga = Object.fromEntries(ZN.map((z) => [z, [0, 0]])), zEq = {}, zJug = {};
+const zona = (x, y, pa) => (pa === 3 ? (y < 8.95 ? 'c3' : 'f3') : Math.hypot(x - 25, y) < 4 ? 'ra' : Math.abs(x - 25) < 8 && y < 13.75 ? 'pin' : 'med');
+const zNuevo = () => ({ g: 0, ...Object.fromEntries(ZN.map((z) => [z, [0, 0]])) });
+function zTiros(s, c) {
+  const ab = {}; (c?.competitors || []).forEach((t) => { ab[String(t.team?.id)] = t.team?.abbreviation; });
+  const eqs = Object.values(ab); if (eqs.length !== 2) return;
+  const vistos = new Set();
+  for (const p of s.plays || []) {
+    const pa = Number(p.pointsAttempted), x = p.coordinate?.x, y = p.coordinate?.y;
+    if (!p.shootingPlay || pa < 2 || x == null || y == null || x < 0 || x > 50 || y < -10 || y > 45) continue;
+    const yo = ab[String(p.team?.id)], rival = eqs.find((e) => e !== yo), pid = p.participants?.[0]?.athlete?.id;
+    if (!yo || !rival) continue;
+    const z = zona(x, y, pa), ok = p.scoringPlay ? 1 : 0;
+    zLiga[z][0]++; zLiga[z][1] += ok;
+    const e = (zEq[rival] ||= zNuevo()); e[z][0]++; e[z][1] += ok; if (!vistos.has('e' + rival)) { vistos.add('e' + rival); e.g++; }
+    if (pid) { const j = (zJug[pid] ||= zNuevo()); j[z][0]++; j[z][1] += ok; if (!vistos.has(pid)) { vistos.add(pid); j.g++; } }
+  }
+}
+
 // 2) Boxscore de cada partido: quién jugó y cuántos tiros intentó
 const juegos = [], cola = [...ids];
 let fallos = 0;
 await Promise.all([...Array(6)].map(async () => { while (cola.length) { const id = cola.shift(); const s = await get(`${API}/summary?event=${id}`); const c = s?.header?.competitions?.[0];
   if (!c || !(s.boxscore?.players || []).length) { fallos++; continue; }
+  zTiros(s, c);
   juegos.push({ id, fecha: c.date, eq: c.competitors.map((t) => ({ ab: t.team.abbreviation, ha: t.homeAway, pts: +t.score, gano: !!t.winner })),
     jug: s.boxscore.players.map((t) => { const st = t.statistics?.[0] || {}, k = st.keys || [];
       const iF = k.indexOf('fieldGoalsMade-fieldGoalsAttempted'), iP = k.indexOf('points'), iM = k.indexOf('minutes');
@@ -99,7 +123,14 @@ const dpTxt = JSON.stringify(dp);
 console.log(`defensa por posición: ${Object.keys(dp.equipos).length} equipos · ${dpTxt.length} bytes`);
 if (Object.keys(dp.equipos).length < 28) throw new Error('Defensa por posición: faltan equipos, no se sube');
 
-if (CARPETA) { fs.mkdirSync(CARPETA, { recursive: true }); fs.writeFileSync(path.join(CARPETA, 'sinel.json'), txt); fs.writeFileSync(path.join(CARPETA, 'defpos.json'), dpTxt); process.exit(0); }
+// 6) Zonas de tiro: por jugador (sus tiros de campo) y por equipo (lo que permite a sus rivales); solo jugadores con 20 tiros o más
+const zj = {}; for (const pid in zJug) { const j = zJug[pid]; if (ZN.reduce((t, z) => t + j[z][0], 0) >= 20) zj[pid] = j; }
+const zn = { generado: res.generado, partidos: juegos.length, liga: zLiga, eq: zEq, j: zj };
+const znTxt = JSON.stringify(zn);
+console.log(`zonas de tiro: ${Object.keys(zEq).length} equipos · ${Object.keys(zj).length} jugadores · ${ZN.reduce((t, z) => t + zLiga[z][0], 0)} tiros · ${znTxt.length} bytes`);
+if (Object.keys(zEq).length < 28 || Object.keys(zj).length < 100) throw new Error('Zonas de tiro: faltan datos, no se sube');
+
+if (CARPETA) { fs.mkdirSync(CARPETA, { recursive: true }); fs.writeFileSync(path.join(CARPETA, 'sinel.json'), txt); fs.writeFileSync(path.join(CARPETA, 'defpos.json'), dpTxt); fs.writeFileSync(path.join(CARPETA, 'zonas.json'), znTxt); process.exit(0); }
 if (!process.env.ENVIO_TOKEN) throw new Error('Falta ENVIO_TOKEN');
 const subir = async (archivo, cuerpo) => {
   const r = await fetch(`${SITIO}/api/${archivo}`, { method: 'PUT', headers: { Authorization: `Bearer ${process.env.ENVIO_TOKEN}`, 'Content-Type': 'application/json' }, body: cuerpo, signal: AbortSignal.timeout(20000) });
@@ -109,3 +140,4 @@ const subir = async (archivo, cuerpo) => {
 };
 await subir('sinel.json', txt);
 await subir('defpos.json', dpTxt);
+await subir('zonas.json', znTxt);
