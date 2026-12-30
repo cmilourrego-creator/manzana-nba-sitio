@@ -806,6 +806,8 @@
       kalshiLogoImg.onerror = function () { this.onerror = null; this.src = fallbackLogo; };
       teamLogoImg.src = currentCardData.teamLogo || fallbackLogo;
       kalshiLogoImg.src = currentCardData.teamLogo || fallbackLogo;
+      // v266: agente libre: logo de la NBA en vez del de su último equipo
+      if (currentCardData.libre) { teamLogoImg.src = fallbackLogo; kalshiLogoImg.src = fallbackLogo; }
 
       // Dynamic Font Size for Long Names
       const firstNameEl = document.getElementById('card-first-name');
@@ -818,7 +820,8 @@
 
       // 6 Bio Pills
       document.getElementById('pill-pos').textContent = fmtPos(currentCardData.pos);
-      document.getElementById('pill-secondary').textContent = fmtPpg(currentCardData.secondaryPill);
+      document.getElementById('pill-secondary').textContent = currentCardData.libre
+        ? `Sin equipo${currentCardData.ultimoEquipo ? ` · último: ${currentCardData.ultimoEquipo}` : ''}` : fmtPpg(currentCardData.secondaryPill);
       document.getElementById('pill-age').textContent = fmtAge(currentCardData.age);
       document.getElementById('pill-height').textContent = fmtHeight(currentCardData.height);
       document.getElementById('pill-weight').textContent = fmtWeight(currentCardData.weight);
@@ -1108,6 +1111,7 @@
     function propIsHome(g) { return typeof g.isHome === 'boolean' ? g.isHome : String(g.opp || '').toLowerCase().startsWith('vs'); }
     function propOppAbbr(g) { return String(g.opp || '').replace(/^(vs|@)\s*/i, '').trim().toUpperCase(); }
     function propTeamAbbr() {
+      if (currentCardData?.libre) return '';   // v266: sin equipo, sin próximo partido ni rival
       const m = /teamlogos\/nba\/500\/([a-z]+)\.png/i.exec(currentCardData?.teamLogo || '');
       return m ? m[1].toUpperCase() : '';
     }
@@ -1342,7 +1346,7 @@
     }
     function mzKrival(ng, jug, grp, dp, zn) {
       const lg = (a) => `https://a.espncdn.com/i/teamlogos/nba/500/${bxEsc(a.toLowerCase())}.png`;
-      if (!ng) return '<p class="mzk-sin">Sin próximo partido en el calendario.</p>';
+      if (!ng) return currentCardData?.libre ? '<p class="mzk-sin">Sin equipo por ahora: no tiene próximo partido.</p>' : '<p class="mzk-sin">Sin próximo partido en el calendario.</p>';
       const op = bxEsc(ng.op), tm = mzTeam(ng.op), nom = bxEsc(tm ? bxShort(tm[1]) : ng.op);
       const POS = { G: 'bases y escoltas', F: 'aleros', C: 'pívots' }[grp];
       const t = dp && grp && dp.equipos[ng.op] && dp.equipos[ng.op][grp];
@@ -4876,6 +4880,9 @@
           avatarBg: TEAM_PASTEL_COLORS[teamAbbr] || '#e2e8f0',
           headshot,
           teamLogo,
+          // v266: agente libre (cortado o sin contrato): ESPN lo marca así pero le deja su último equipo
+          libre: athlete.status?.type === 'free-agent',
+          ultimoEquipo: team.name || team.shortDisplayName || '',
           sourceText: 'Datos vía ESPN / NBA.com',
           stats: [
             buildStatEntry('PTS', rawPts),
