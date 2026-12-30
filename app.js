@@ -13,10 +13,18 @@
         const m = /^https:\/\/(site\.api|site\.web\.api)\.espn\.com\/(apis\/.*)$/.exec(u);
         if (!m || (init && init.method && String(init.method).toUpperCase() !== 'GET')) return nat(input, init);
         if (Date.now() < hasta) return alt(m, init).catch(() => nat(input, init));
-        return nat(input, init).catch((e) => {
-          hasta = Date.now() + 300000;
-          if (init && init.signal && init.signal.aborted) throw e;   // se acabó el tiempo: la próxima ya va por el respaldo
-          return alt(m, init).catch(() => { throw e; });
+        // v277: si ESPN no contesta en 6 s (red lenta o colgada), se prueba el respaldo en paralelo y gana el primero que responda bien
+        return new Promise((ok, ko) => {
+          let listo = false, pend = 1, err0 = null, altIniciado = false;
+          const fin = (r) => { if (!listo) { listo = true; clearTimeout(t); ok(r); } };
+          const falla = (e) => { err0 = err0 || e; if (--pend === 0 && !listo) { listo = true; ko(err0); } };
+          const probarAlt = () => { if (listo || altIniciado) return; altIniciado = true; pend++; hasta = Date.now() + 300000; alt(m, init).then((r) => (r.ok ? fin(r) : falla(new Error('respaldo ' + r.status)))).catch(falla); };
+          const t = setTimeout(probarAlt, 6000);
+          nat(input, init).then(fin).catch((e) => {
+            hasta = Date.now() + 300000;
+            if (!(init && init.signal && init.signal.aborted)) probarAlt();   // si se acabó el tiempo, la próxima ya va por el respaldo
+            falla(e);
+          });
         });
       };
     })();
