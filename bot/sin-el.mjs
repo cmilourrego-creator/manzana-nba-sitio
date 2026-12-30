@@ -65,7 +65,7 @@ await Promise.all([...Array(6)].map(async () => { while (cola.length) { const id
       const iR = k.indexOf('rebounds'), iA = k.indexOf('assists'), i3 = k.indexOf('threePointFieldGoalsMade-threePointFieldGoalsAttempted'), iS = k.indexOf('steals'), iB = k.indexOf('blocks');
       return { ab: t.team.abbreviation, a: (st.athletes || []).map((a) => { const v = a.stats || [];
         return { id: a.athlete.id, n: a.athlete.displayName, jugo: !a.didNotPlay && v.length > 0 && +v[iM] > 0, fga: +String(v[iF] || '0-0').split('-')[1] || 0, pts: +v[iP] || 0,
-          pos: a.athlete.position?.abbreviation || '', min: +v[iM] || 0, reb: +v[iR] || 0, ast: +v[iA] || 0, tp: +String(v[i3] || '0-0').split('-')[0] || 0, stl: +v[iS] || 0, blk: +v[iB] || 0 }; }) }; }) });
+          pos: a.athlete.position?.abbreviation || '', tit: a.starter ? 1 : 0, min: +v[iM] || 0, reb: +v[iR] || 0, ast: +v[iA] || 0, tp: +String(v[i3] || '0-0').split('-')[0] || 0, stl: +v[iS] || 0, blk: +v[iB] || 0 }; }) }; }) });
 } }));
 if (fallos > ids.length * 0.03) throw new Error(`Faltan ${fallos} de ${ids.length} boxscores: no se sube nada`);
 juegos.sort((a, b) => a.fecha.localeCompare(b.fecha));
@@ -76,7 +76,7 @@ for (const g of juegos) for (const t of g.jug) {
   const yo = g.eq.find((e) => e.ab === t.ab), rival = g.eq.find((e) => e.ab !== t.ab);
   if (!yo || !rival) continue;
   const fila = { f: g.fecha, gano: yo.gano, pf: yo.pts, pc: rival.pts, riv: rival.ab, casa: yo.ha === 'home', jug: {} };
-  for (const a of t.a) if (a.jugo) { fila.jug[a.id] = a.fga; (fila.st ||= {})[a.id] = [a.pts, a.reb, a.ast]; nombre[a.id] = a.n; ultimoEq[a.id] = t.ab; (puntos[a.id] ||= []).push(a.pts); }
+  for (const a of t.a) if (a.jugo) { fila.jug[a.id] = a.fga; (fila.st ||= {})[a.id] = [a.pts, a.reb, a.ast, a.min, a.tit]; nombre[a.id] = a.n; ultimoEq[a.id] = t.ab; (puntos[a.id] ||= []).push(a.pts); }
   (porEq[t.ab] ||= []).push(fila);
 }
 
@@ -95,12 +95,22 @@ for (const pid in ultimoEq) {
   const sa = (xs, i) => r1(avg(xs.map((x) => x[i])));
   const tiran = Object.entries(comp).filter(([, c]) => c.con.length >= MIN && c.sin.length >= MIN)
     .map(([q, c]) => ({ id: q, n: nombre[q], con: r1(avg(c.con)), sin: r1(avg(c.sin)), pj: c.sin.length, d: r1(avg(c.sin) - avg(c.con)),
-      p: [sa(c.scon, 0), sa(c.ssin, 0)], r: [sa(c.scon, 1), sa(c.ssin, 1)], a: [sa(c.scon, 2), sa(c.ssin, 2)] }))
+      p: [sa(c.scon, 0), sa(c.ssin, 0)], r: [sa(c.scon, 1), sa(c.ssin, 1)], a: [sa(c.scon, 2), sa(c.ssin, 2)], m: [sa(c.scon, 3), sa(c.ssin, 3)] }))
     // v268: entra quien sube 1+ tiro o 1,5+ puntos; orden por cuántos puntos sube (antes solo por tiros)
     .filter((x) => x.d >= 1 || x.p[1] - x.p[0] >= 1.5).sort((a, b) => (b.p[1] - b.p[0]) - (a.p[1] - a.p[0]) || b.d - a.d).slice(0, 3);
+  // v268: quién entra de titular cuando él falta: el compañero que más sube su % de titularidad (titular en la mitad o más de los partidos sin él)
+  let reemplazo = null;
+  for (const [q, c] of Object.entries(comp)) {
+    if (c.ssin.length < MIN) continue;
+    const tc = c.scon.filter((x) => x[4]).length, ts = c.ssin.filter((x) => x[4]).length, nc = Math.max(1, c.scon.length), sube = ts / c.ssin.length - tc / nc;
+    if (ts / c.ssin.length < 0.5 || sube < 0.3 || (reemplazo && sube <= reemplazo._s)) continue;
+    reemplazo = { _s: sube, id: q, n: nombre[q], tit: [tc, c.scon.length, ts, c.ssin.length], t: [r1(avg(c.con.length ? c.con : [0])), r1(avg(c.sin))],
+      p: [c.scon.length ? sa(c.scon, 0) : 0, sa(c.ssin, 0)], r: [c.scon.length ? sa(c.scon, 1) : 0, sa(c.ssin, 1)], a: [c.scon.length ? sa(c.scon, 2) : 0, sa(c.ssin, 2)], m: [c.scon.length ? sa(c.scon, 3) : 0, sa(c.ssin, 3)] };
+  }
+  if (reemplazo) delete reemplazo._s;
   out[pid] = { n: nombre[pid], eq: ultimoEq[pid], ppg: r1(avg(puntos[pid])),
     con: { r: rec(con), pf: prom(con, 'pf'), pc: prom(con, 'pc') }, sin: { r: rec(sin), pf: prom(sin, 'pf'), pc: prom(sin, 'pc') },
-    tiran, ult: sin.slice(-5).reverse().map((g) => [g.gano ? 1 : 0, g.pf, g.pc, g.riv, g.casa ? 1 : 0, fechaEU(g.f)]) };
+    tiran, reemplazo, ult: sin.slice(-5).reverse().map((g) => [g.gano ? 1 : 0, g.pf, g.pc, g.riv, g.casa ? 1 : 0, fechaEU(g.f)]) };
 }
 const res = { generado: new Date().toISOString(), desde: fechaEU(juegos[0].fecha), partidos: juegos.length, j: out };
 const txt = JSON.stringify(res);

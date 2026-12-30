@@ -3951,7 +3951,8 @@
         return `<div class="pv-sin"><div class="pv-sin-h"><img src="${bxEsc(logoOf(tm))}" alt=""><span><b>${bxEsc(tm ? bxShort(tm[1]) : ab)} sin ${bxEsc(v.n)}</b><em>${mzSeF(v.ppg)} pts por partido · baja hoy</em></span></div>`
           + `<div class="mzse-v"><div><small>Con él</small><b>${mzSeRec(v.con.r)}</b><em>${mzSeF(v.con.pf)} a favor</em></div><div class="s"><small>Sin él</small><b class="${dif <= -0.1 ? 'p' : dif >= 0.1 ? 'g' : ''}">${mzSeRec(v.sin.r)}</b><em>${mzSeF(v.sin.pf)} a favor</em></div></div>`
           + (sinN < 5 ? `<p class="mzse-mc">Muestra chica: solo ${sinN} partidos sin él.</p>` : '')
-          + ((v.tiran || []).length ? '<p class="mzse-h">Quién sube sin él</p>' + mzSeSuben(v, 2, otros) : '') + '</div>';
+          + mzSeTitular(v, otros)
+          + (mzSeSuben(v, 2, otros) ? `<p class="mzse-h">${mzSeTitular(v, otros) ? 'Quién más sube sin él' : 'Quién sube sin él'}</p>` + mzSeSuben(v, 2, otros) : '') + '</div>';
       };
       const sinA = sinCol(A, tmA), sinH = sinCol(H, tmH);
       const sinHtml = sinA || sinH ? `<div class="pv-card"><div class="pv-ct"><h3>Juegan sin su figura</h3><span>esta temporada</span></div>${sinA}${sinH}<p class="pv-nt">Récord y promedios de esta temporada en los partidos sin él. También influyen los rivales y otras bajas.</p></div>` : '';
@@ -7495,8 +7496,22 @@
     const mzSeRec = (r) => `${r[0]}-${r[1]}`;
     // v268: quién sube sin él (puntos, tiros, rebotes, asistencias con → sin) y sus últimos partidos sin él
     const mzSeF = (x) => String(x).replace('.', ',');
+    const mzSeChips = (t) => [['Min', t.m], ['Pts', t.p], ['Tiros', t.t || [t.con, t.sin]], ['Reb', t.r], ['Ast', t.a]].filter(([, a]) => Array.isArray(a)).map(([k, a]) => {
+      const d = Math.round((a[1] - a[0]) * 10) / 10;
+      return `<span class="${d >= 0.5 ? 'g' : d <= -0.5 ? 'r' : ''}"><small>${k}</small>${mzSeF(a[0])}<i>→</i><b>${mzSeF(a[1])}</b></span>`;
+    }).join('');
+    // v268: quién entra de titular cuando él falta (y cuánto promedia sin él)
+    function mzSeTitular(v, excluir) {
+      const t = v.reemplazo;
+      if (!t || (excluir && excluir.has(mzSeK(t.n)))) return '';
+      const dp = Math.round((t.p[1] - t.p[0]) * 10) / 10;
+      return `<p class="mzse-h">Entra de titular</p><div class="mzse-t mzse-tit"><img src="https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${encodeURIComponent(t.id)}.png&w=96&h=70" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`
+        + `<span><b>${bxEsc(t.n)}</b><em>Titular en ${t.tit[2]} de ${t.tit[3]} partidos sin él${t.tit[1] ? ` (con él: ${t.tit[0]} de ${t.tit[1]})` : ''}</em><i class="mzse-st">${mzSeChips(t)}</i></span>`
+        + `<strong class="${dp >= 0 ? '' : 'r'}">${dp >= 0 ? '+' : '−'}${mzSeF(Math.abs(dp))}<small>pts/partido</small></strong></div>`;
+    }
     function mzSeSuben(v, max, excluir) {
-      return (v.tiran || []).filter((t) => !excluir || !excluir.has(mzSeK(t.n))).slice(0, max).map((t) => {
+      const tit = v.reemplazo && !(excluir && excluir.has(mzSeK(v.reemplazo.n))) ? v.reemplazo.id : '';
+      return (v.tiran || []).filter((t) => (!excluir || !excluir.has(mzSeK(t.n))) && t.id !== tit).slice(0, max).map((t) => {
         const chips = [['Pts', t.p], ['Tiros', [t.con, t.sin]], ['Reb', t.r], ['Ast', t.a]].filter(([, a]) => Array.isArray(a)).map(([k, a]) => {
           const d = Math.round((a[1] - a[0]) * 10) / 10;
           return `<span class="${d >= 0.5 ? 'g' : d <= -0.5 ? 'r' : ''}"><small>${k}</small>${mzSeF(a[0])}<i>→</i><b>${mzSeF(a[1])}</b></span>`;
@@ -7533,7 +7548,8 @@
       row.insertAdjacentHTML('afterend', `<div class="mzse-p"><div class="mzse-v"><div><small>Con él</small><b>${mzSeRec(v.con.r)}</b><em>${f1(v.con.pf)} a favor<br>${f1(v.con.pc)} en contra</em></div>`
         + `<div class="s"><small>Sin él</small><b>${mzSeRec(v.sin.r)}</b><em>${f1(v.sin.pf)} a favor<br>${f1(v.sin.pc)} en contra</em></div></div>`
         + (sinN < 5 ? `<p class="mzse-mc">Muestra chica: solo ${sinN} partidos sin él.</p>` : '')
-        + (tir.length ? `<p class="mzse-h">Quién sube sin él</p>` + mzSeSuben(v, 3, bajasHoy) : '')
+        + mzSeTitular(v, bajasHoy)
+        + (mzSeSuben(v, 3, bajasHoy) ? `<p class="mzse-h">${mzSeTitular(v, bajasHoy) ? 'Quién más sube sin él' : 'Quién sube sin él'}</p>` + mzSeSuben(v, 3, bajasHoy) : '')
         + mzSeUlt(v)
         + `<p class="mzse-n">Récord de su equipo esta temporada. También influyen los rivales y otras bajas.</p></div>`);
     }
