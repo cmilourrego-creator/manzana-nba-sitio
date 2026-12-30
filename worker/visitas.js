@@ -34,6 +34,23 @@ export async function tablas(env) {
   tablasOk = true;
 }
 
+// v273: un error queda anotado por hora (Chile). Lo usan la página (fallas y «no cargó») y los reportes de error de la gente.
+const horaTx = (ms) => diaCL(ms) + ' ' + String(horaCL(ms)).padStart(2, '0');
+export async function anotarError(env, msg, ahora = Date.now()) {
+  if (!env.VOTOS) return;
+  await tablas(env);
+  await env.VOTOS.prepare('INSERT INTO errores (hora, msg, n) VALUES (?, ?, 1) ON CONFLICT (hora, msg) DO UPDATE SET n = n + 1').bind(horaTx(ahora), String(msg).slice(0, 120)).run();
+}
+// v273: errores de las últimas 24 h (para la revisión de cada 3 h: antes no los miraba)
+export async function errores24(env, ahora = Date.now()) {
+  if (!env.VOTOS) return null;
+  try {
+    await tablas(env);
+    const r = await env.VOTOS.prepare('SELECT msg, SUM(n) AS n FROM errores WHERE hora >= ? GROUP BY msg ORDER BY n DESC LIMIT 8').bind(horaTx(ahora - 864e5)).all();
+    return r.results || [];
+  } catch (e) { return null; }
+}
+
 // ---------- POST /api/visita ----------
 export async function manejarVisita(request, env, ahora = Date.now()) {
   if (request.method !== 'POST') return new Response(null, { status: 405 });
@@ -60,8 +77,7 @@ export async function manejarVisita(request, env, ahora = Date.now()) {
   } else if (b.err !== undefined) {
     const msg = String(b.err).replace(/\s+/g, ' ').trim().slice(0, 120);
     if (msg.length < 3) return new Response(null, { status: 400 });
-    const hora = dia + ' ' + String(horaCL(ahora)).padStart(2, '0');
-    await env.VOTOS.prepare('INSERT INTO errores (hora, msg, n) VALUES (?, ?, 1) ON CONFLICT (hora, msg) DO UPDATE SET n = n + 1').bind(hora, msg).run();
+    await anotarError(env, msg, ahora);
   } else return new Response(null, { status: 400 });
   return new Response(null, { status: 204 });
 }

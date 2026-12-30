@@ -21,6 +21,8 @@ async function resumen(txt) {
   return [...new Uint8Array(b)].slice(0, 12).map((x) => x.toString(16).padStart(2, '0')).join('');
 }
 
+import { anotarError } from './visitas.js';
+
 export async function manejarSugerencias(request, env) {
   const origen = request.headers.get('Origin') || '';
   const h = ORIGENES.includes(origen) ? cors(origen) : {};
@@ -56,6 +58,8 @@ export async function manejarSugerencias(request, env) {
     body: JSON.stringify({ chat_id: env.SUG_CHAT_ID, text: msg, disable_web_page_preview: true }),
     signal: AbortSignal.timeout(8000),
   });
+  // v273: el reporte de error también queda anotado (solo «reporte de usuario» y la sección; ni el texto ni el contacto)
+  if (tipo === 'error') { try { await anotarError(env, `reporte de usuario · ${sec || 'sin sección'}`); } catch (e) { /* el reporte ya llegó a Telegram */ } }
   if (!r.ok) return resp({ ok: false, error: 'envio' }, 502, h);
   return resp({ ok: true }, 200, h);
 }
