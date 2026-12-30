@@ -73,8 +73,11 @@ try:
   d=json.load(sys.stdin); e=d.get('errores24')
   if e is None: print('· errores de la gente (24 h): aún no publicado'); raise SystemExit
   rep=[x for x in e if str(x['msg']).startswith('reporte de usuario')]; tot=sum(x['n'] for x in e)
+  # «sin conexión» / «sin internet» = la señal del teléfono de esa persona (máx. 3 avisos por visita): alarma solo si son muchos
+  red=sum(x['n'] for x in e if 'sin conexión' in str(x['msg']) or 'sin internet' in str(x['msg'])); otros=tot-red
   lista='; '.join('%s ×%d'%(x['msg'],x['n']) for x in e)[:300]
-  if rep or tot>=3: print('⚠️ errores de la gente (24 h): %d · %s'%(tot,lista))
+  if rep or otros>=3 or red>=12: print('⚠️ errores de la gente (24 h): %d · %s'%(tot,lista))
+  elif red and not otros: print('✅ errores de la gente (24 h): solo %d de señal del teléfono · %s'%(red,lista))
   elif tot: print('✅ errores de la gente (24 h): %d suelto(s) · %s'%(tot,lista))
   else: print('✅ errores de la gente (24 h): ninguno')
 except SystemExit: pass
