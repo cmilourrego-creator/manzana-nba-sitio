@@ -3252,7 +3252,11 @@
       return `<div class="rs-card rt" id="${id}"><div class="rs-h"><span>Ritmo del partido</span><em>${final ? 'final' : 'en vivo'}</em></div>`
         + `<div class="rt-big"><b>${f1(ritmo)}</b><span>posesiones cada 48 minutos</span><em class="rt-tag"></em></div><div class="rt-esc"></div>`
         + fila(abA, colA, pA, sA) + fila(abH, colH, pH, sH)
-        + `<p class="rt-n">Posesiones estimadas con tiros de campo, rebotes ofensivos, pérdidas y tiros libres. «Cada 100» = puntos por cada 100 posesiones (eficiencia).</p></div>`;
+        + `<details class="mz-gl"><summary>¿Cómo se lee?</summary><dl>`
+        + `<dt>Posesión</dt><dd>Cada vez que un equipo tiene la pelota, hasta que tira, la pierde o el rival toma el rebote.</dd>`
+        + `<dt>Ritmo</dt><dd>Cuántas posesiones tiene cada equipo en 48 minutos. Más posesiones = partido más rápido, con más ataques. Hoy en la NBA lo normal es cerca de 100.</dd>`
+        + `<dt>Pts cada 100</dt><dd>Cuántos puntos mete un equipo cada 100 ataques. Sirve para comparar quién atacó mejor, aunque el partido sea rápido o lento.</dd>`
+        + `<dt>Cómo se calcula</dt><dd>Con tiros de campo, rebotes ofensivos, pérdidas y tiros libres del partido.</dd></dl></details></div>`;
     }
     // CLAVES DEL PARTIDO: barras enfrentadas con los números de equipo que ESPN trae y la página no mostraba
     function bxClavesHtml(c, abA, abH, nmA, nmH, colA, colH, final) {
@@ -3995,7 +3999,7 @@
         const otros = new Set(injOf(ab).filter((i) => /out/i.test(String(i.status || ''))).map((i) => mzSeK(i.athlete?.displayName || '')));
         const pct = (r) => r[0] / Math.max(1, r[0] + r[1]), dif = pct(v.sin.r) - pct(v.con.r), sinN = v.sin.r[0] + v.sin.r[1];
         return `<div class="pv-sin"><div class="pv-sin-h"><img src="${bxEsc(logoOf(tm))}" alt=""><span><b>${bxEsc(tm ? bxShort(tm[1]) : ab)} sin ${bxEsc(v.n)}</b><em>${mzSeF(v.ppg)} pts por partido · baja hoy</em></span></div>`
-          + `<div class="mzse-v"><div><small>Con él</small><b>${mzSeRec(v.con.r)}</b><em>${mzSeF(v.con.pf)} a favor</em></div><div class="s"><small>Sin él</small><b class="${dif <= -0.1 ? 'p' : dif >= 0.1 ? 'g' : ''}">${mzSeRec(v.sin.r)}</b><em>${mzSeF(v.sin.pf)} a favor</em></div></div>`
+          + `<div class="mzse-v"><div><small>Con él</small><b>${mzSeRec(v.con.r)}</b><em>ganados-perdidos<br>Anota ${mzSeF(v.con.pf)} por partido</em></div><div class="s"><small>Sin él</small><b class="${dif <= -0.1 ? 'p' : dif >= 0.1 ? 'g' : ''}">${mzSeRec(v.sin.r)}</b><em>ganados-perdidos<br>Anota ${mzSeF(v.sin.pf)} por partido</em></div></div>`
           + (sinN < 5 ? `<p class="mzse-mc">Muestra chica: solo ${sinN} partidos sin él.</p>` : '')
           + mzSeLey() + mzSeTitular(v, otros)
           + (mzSeSuben(v, 2, otros) ? `<p class="mzse-h">${mzSeTitular(v, otros) ? 'Quién más sube sin él' : 'Quién sube sin él'}</p>` + mzSeSuben(v, 2, otros) : '') + '</div>';
@@ -7546,12 +7550,40 @@
     // v268: quién sube sin él (puntos, tiros, rebotes, asistencias con → sin) y sus últimos partidos sin él
     const mzSeF = (x) => String(x).replace('.', ',');
     // v269: barras (como las de percentiles): gris = con él; verde = lo que sube sin él; rojo = lo que baja
-    function mzSeLey() { return '<p class="mzse-ley"><span><i></i>Con él</span><span><i class="g"></i>Lo que sube sin él</span><span><i class="r"></i>Lo que baja</span></p>'; }
+    function mzSeLey() { return '<p class="mzse-ley"><span><i></i>Con él</span><span><i class="g"></i>Lo que sube sin él</span><span><i class="r"></i>Lo que baja</span></p>' + mzSeGlosa(); }
+    // v275: «¿Cómo se lee?»: glosario corto que se abre al tocarlo (pedido de Camilo: la estadística era confusa)
+    function mzSeGlosa() {
+      return '<details class="mz-gl"><summary>¿Cómo se lee?</summary><dl>'
+        + '<dt>Con él / Sin él</dt><dd>Partidos de esta temporada en que jugó o faltó.</dd>'
+        + '<dt>Récord</dt><dd>Partidos ganados y perdidos: 10-14 es 10 ganados y 14 perdidos.</dd>'
+        + '<dt>Anota / Recibe</dt><dd>Puntos por partido del equipo y del rival.</dd>'
+        + '<dt>Con él → sin él</dt><dd>El promedio de cada jugador: 7,8 → 11,9 es que pasa de 7,8 a 11,9. En verde lo que sube y en rojo lo que baja.</dd>'
+        + '<dt>Número grande</dt><dd>Cuántos puntos más (o menos) por partido mete ese jugador sin él.</dd>'
+        + '<dt>Tiros</dt><dd>Tiros de campo intentados por partido (sin contar los tiros libres).</dd>'
+        + '<dt>Titular</dt><dd>Empezó el partido en cancha.</dd>'
+        + '</dl></details>';
+    }
+    // v275: una frase simple con lo que más cambia («Sin Smith juega 7,8 minutos más y mete 4,1 puntos más.»)
+    function mzSeFrase(t, ape) {
+      const d = (a) => (Array.isArray(a) ? Math.round((a[1] - a[0]) * 10) / 10 : 0);
+      const parte = (x, sing, plu) => `${mzSeF(Math.abs(x))} ${Math.abs(x) === 1 ? sing : plu} ${x > 0 ? 'más' : 'menos'}`;
+      const l = [];
+      const dm = d(t.m), dp = d(t.p), dr = d(t.r), da = d(t.a);
+      if (Math.abs(dm) >= 1) l.push(`juega ${parte(dm, 'minuto', 'minutos')}`);
+      if (Math.abs(dp) >= 0.5) l.push(`mete ${parte(dp, 'punto', 'puntos')}`);
+      const otro = Math.abs(dr) >= Math.abs(da) ? (Math.abs(dr) >= 1 ? `toma ${parte(dr, 'rebote', 'rebotes')}` : '') : (Math.abs(da) >= 1 ? `da ${parte(da, 'asistencia', 'asistencias')}` : '');
+      if (otro) l.push(otro);
+      if (!l.length) return '';
+      const txt = l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] : l[0];
+      return `<p class="mzse-fr">Sin ${bxEsc(ape)} ${txt} por partido.</p>`;
+    }
+    const mzSeApe = (v) => String(v.n || '').split(' ').slice(1).join(' ') || v.n;
     const MZ_SE_TOPE = { Min: 40, Pts: 32, Tiros: 24, Reb: 13, Ast: 11 };
+    const MZ_SE_NOM = { Min: 'Minutos', Pts: 'Puntos', Tiros: 'Tiros', Reb: 'Rebotes', Ast: 'Asistencias' };
     const mzSeBars = (t, tiros) => '<div class="mzse-b">' + [['Min', t.m], ['Pts', t.p], ['Tiros', tiros], ['Reb', t.r], ['Ast', t.a]].filter(([, a]) => Array.isArray(a)).map(([k, a]) => {
       const top = Math.max(MZ_SE_TOPE[k], a[0], a[1]), w = (x) => Math.max(0, Math.min(100, (x / top) * 100)).toFixed(1);
       const d = Math.round((a[1] - a[0]) * 10) / 10, cl = d >= 0.5 ? 'g' : d <= -0.5 ? 'r' : '';
-      return `<div class="mzse-br ${cl}"><span class="k">${k}</span><span class="tr"><i style="width:${w(Math.min(a[0], a[1]))}%"></i><i class="d" style="width:${w(Math.abs(a[1] - a[0]))}%"></i></span>`
+      return `<div class="mzse-br ${cl}"><span class="k">${MZ_SE_NOM[k]}</span><span class="tr"><i style="width:${w(Math.min(a[0], a[1]))}%"></i><i class="d" style="width:${w(Math.abs(a[1] - a[0]))}%"></i></span>`
         + `<span class="v">${mzSeF(a[0])}<i>→</i><b>${mzSeF(a[1])}</b></span></div>`;
     }).join('') + '</div>';
     // v268: quién entra de titular cuando él falta (y cuánto promedia sin él)
@@ -7594,7 +7626,7 @@
       const dp = Math.round((t.p[1] - t.p[0]) * 10) / 10;
       return `<p class="mzse-h">Entra de titular</p><div class="mzse-t mzse-tit"><img src="https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${encodeURIComponent(t.id)}.png&w=96&h=70" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`
         + `<span><b>${bxEsc(t.n)}</b><em>Titular en ${t.tit[2]} de ${t.tit[3]} partidos sin él${t.tit[1] ? ` (con él: ${t.tit[0]} de ${t.tit[1]})` : ''}</em></span>`
-        + `<strong class="${dp >= 0 ? '' : 'r'}">${dp >= 0 ? '+' : '−'}${mzSeF(Math.abs(dp))}<small>pts/partido</small></strong>${mzSeBars(t, t.t)}</div>`;
+        + `<strong class="${dp >= 0 ? '' : 'r'}">${dp >= 0 ? '+' : '−'}${mzSeF(Math.abs(dp))}<small>pts por partido</small></strong>${mzSeFrase(t, mzSeApe(v))}${mzSeBars(t, t.t)}</div>`;
     }
     function mzSeSuben(v, max, excluir) {
       const tit = v.reemplazo && !(excluir && excluir.has(mzSeK(v.reemplazo.n))) ? v.reemplazo.id : '';
@@ -7602,7 +7634,7 @@
         const dp = t.p ? Math.round((t.p[1] - t.p[0]) * 10) / 10 : null;
         return `<div class="mzse-t"><img src="https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${encodeURIComponent(t.id)}.png&w=96&h=70" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`
           + `<span><b>${bxEsc(t.n)}</b><em>${t.pj} partidos sin él</em></span>`
-          + (dp !== null ? `<strong class="${dp >= 0 ? '' : 'r'}">${dp >= 0 ? '+' : '−'}${mzSeF(Math.abs(dp))}<small>pts/partido</small></strong>` : `<strong>+${mzSeF(t.d)}<small>tiros/partido</small></strong>`) + mzSeBars(t, [t.con, t.sin]) + '</div>';
+          + (dp !== null ? `<strong class="${dp >= 0 ? '' : 'r'}">${dp >= 0 ? '+' : '−'}${mzSeF(Math.abs(dp))}<small>pts por partido</small></strong>` : `<strong>+${mzSeF(t.d)}<small>tiros por partido</small></strong>`) + mzSeFrase(t, mzSeApe(v)) + mzSeBars(t, [t.con, t.sin]) + '</div>';
       }).join('');
     }
     function mzSeUlt(v) {
@@ -7628,8 +7660,8 @@
       const bajasHoy = new Set([...document.querySelectorAll('#mz-inj .mz-ic')].filter((a) => a.querySelector('.mz-st.r')).map((a) => mzSeK(a.querySelector('.mz-icm b')?.textContent.replace('★', ''))));
       const tir = (v.tiran || []).filter((t) => !bajasHoy.has(mzSeK(t.n)));
       const sinN = v.sin.r[0] + v.sin.r[1];
-      row.insertAdjacentHTML('afterend', `<div class="mzse-p"><div class="mzse-v"><div><small>Con él</small><b>${mzSeRec(v.con.r)}</b><em>${f1(v.con.pf)} a favor<br>${f1(v.con.pc)} en contra</em></div>`
-        + `<div class="s"><small>Sin él</small><b>${mzSeRec(v.sin.r)}</b><em>${f1(v.sin.pf)} a favor<br>${f1(v.sin.pc)} en contra</em></div></div>`
+      row.insertAdjacentHTML('afterend', `<div class="mzse-p"><div class="mzse-v"><div><small>Con él</small><b>${mzSeRec(v.con.r)}</b><em>ganados-perdidos<br>Anota ${f1(v.con.pf)} · Recibe ${f1(v.con.pc)}</em></div>`
+        + `<div class="s"><small>Sin él</small><b>${mzSeRec(v.sin.r)}</b><em>ganados-perdidos<br>Anota ${f1(v.sin.pf)} · Recibe ${f1(v.sin.pc)}</em></div></div>`
         + (sinN < 5 ? `<p class="mzse-mc">Muestra chica: solo ${sinN} partidos sin él.</p>` : '')
         + mzSeLey() + mzSeTitular(v, bajasHoy)
         + (mzSeSuben(v, 3, bajasHoy) ? `<p class="mzse-h">${mzSeTitular(v, bajasHoy) ? 'Quién más sube sin él' : 'Quién sube sin él'}</p>` + mzSeSuben(v, 3, bajasHoy) : '')
