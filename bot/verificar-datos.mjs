@@ -83,8 +83,18 @@ async function main() {
   if (eqs.length < 30 || ids.size < 400) problemas.push(`ESPN: plantillas incompletas (${eqs.length} equipos, ${ids.size} jugadores)`);
 
   // 4) Cada jugador: NBA.com contra ESPN
+  // Los que no están en ninguna plantilla: se buscan en ESPN. Si son agentes libres (cortados) no se revisan; si tienen equipo, sí.
+  const sinEquipo = [];
+  for (const p of pool) {
+    if (ids.has(norm(p.nombre))) continue;
+    const r = await json(`https://site.web.api.espn.com/apis/common/v3/search?query=${encodeURIComponent(p.nombre)}&limit=3&type=player&sport=basketball&league=nba`).catch(() => null);
+    const it = (r?.items || []).find((x) => norm(x.displayName) === norm(p.nombre));
+    if (!it) continue;
+    const a = await json(`${ESPN_ATL}/${it.id}`).catch(() => null);
+    if (a?.athlete?.status?.type === 'free-agent') sinEquipo.push(p.nombre); else ids.set(norm(p.nombre), it.id);
+  }
   let revisados = 0, desfase = 0; const sinId = [];
-  const cola = pool.slice();
+  const cola = pool.slice().filter((p) => !sinEquipo.includes(p.nombre));
   async function trabajador() {
     for (let p; (p = cola.shift());) {
       const id = ids.get(norm(p.nombre)); if (!id) { sinId.push(p.nombre); continue; }
@@ -105,7 +115,7 @@ async function main() {
   }
   await Promise.all(Array.from({ length: 6 }, trabajador));
   if (sinId.length > 15) problemas.push(`${sinId.length} jugadores sin encontrar en ESPN (ej.: ${sinId.slice(0, 3).join(', ')})`);
-  if (revisados < pool.length * 0.8) problemas.push(`Solo se pudo revisar a ${revisados} de ${pool.length} jugadores`);
+  if (revisados < (pool.length - sinEquipo.length) * 0.8) problemas.push(`Solo se pudo revisar a ${revisados} de ${pool.length} jugadores`);
 
   const fecha = new Date().toLocaleDateString('es-CL', { timeZone: 'America/Santiago', day: 'numeric', month: 'short' });
   const lineas = [`🍎 Verificador de datos · ${fecha}`, ''];
@@ -114,8 +124,10 @@ async function main() {
     problemas.slice(0, 25).forEach((x) => lineas.push('• ' + x));
     if (problemas.length > 25) lineas.push(`… y ${problemas.length - 25} más`);
   } else lineas.push(`✅ Todo cuadra: ${revisados} jugadores revisados contra ESPN.`);
+  const cuando = (iso) => { const d = new Date(String(iso).replace(/\+00:00$/, 'Z')); return isNaN(d) ? String(iso || '¿?') : d.toLocaleString('es-CL', { timeZone: 'America/Santiago', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).replace('.', '') + ' (Chile)'; };
   lineas.push('', `Revisados: ${revisados} de ${pool.length} · al día con ESPN: ${revisados - desfase} · con un partido de desfase: ${desfase}`);
-  lineas.push(`Datos de NBA.com: ${datos.actualizado} · percentiles revisados en ${claves.length} estadísticas`);
+  lineas.push(`Datos de NBA.com: ${cuando(datos.actualizado)} · percentiles revisados en ${claves.length} estadísticas`);
+  if (sinEquipo.length) lineas.push(`Sin equipo ahora (no se revisa): ${sinEquipo.join(', ')}`);
   if (sinId.length) lineas.push(`Sin encontrar en ESPN: ${sinId.length}${sinId.length <= 5 ? ' (' + sinId.join(', ') + ')' : ''}`);
   const texto = lineas.join('\n');
   console.log(texto);
