@@ -2,6 +2,7 @@
 // Solo actúa en la portada con ?j= (jugador), ?cmp= (comparación) o ?partido= (partido, worker/ogpartido.js) y solo para los lectores de vista previa de las redes.
 // Todo lo demás (y cualquier error) pasa directo a los archivos del sitio, igual que antes.
 import { manejarEstadoBot } from './estado-ia.js';
+import { manejarEspn } from './espn.js';
 import { manejarAvisos } from './avisos.js';
 import { manejarVotos } from './votos.js';
 import { revisar } from './cron.js';
@@ -91,6 +92,7 @@ export default {
     const url = new URL(request.url);
     const ua = request.headers.get('user-agent') || '';
     if (url.pathname.startsWith('/api/votos/')) { try { return await manejarVotos(request, env); } catch (e) { return new Response('{"ok":false}', { status: 500, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': request.headers.get('Origin') || '*' } }); } }
+    if (url.pathname.startsWith('/api/espn/')) { try { return await manejarEspn(request, env); } catch (e) { return new Response('{"ok":false}', { status: 502 }); } }
     if (url.pathname.startsWith('/api/estado-bot')) { try { return await manejarEstadoBot(request, env, ctx); } catch (e) { return new Response('ok'); } }
     if (url.pathname === '/api/visita') { try { return await manejarVisita(request, env); } catch (e) { return new Response(null, { status: 500 }); } }
     if (url.pathname === '/api/visitas-admin') { try { return await manejarVisitasAdmin(request, env); } catch (e) { return new Response(JSON.stringify({ ok: false, error: String(e.message || e).slice(0, 120) }), { status: 500, headers: { 'Content-Type': 'application/json' } }); } }

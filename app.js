@@ -1,4 +1,25 @@
 /* Manzana NBA · código de la página (antes iba dentro de index.html). Se guarda en el teléfono y solo se revalida. */
+    // v276: respaldo de ESPN. Si el teléfono no logra conectarse con ESPN (su red, su DNS o un bloqueador), se pide lo mismo
+    // por manzanabasket.com/api/espn/ (worker/espn.js). Después de una falla, por 5 minutos va directo por el respaldo.
+    (function () {
+      if (!window.fetch) return;
+      const nat = window.fetch.bind(window);
+      const base = (/(^|\.)manzanabasket\.com$/.test(location.hostname) ? '' : 'https://manzanabasket.com') + '/api/espn/';
+      let hasta = 0, avisado = false;
+      const alt = (m, init) => nat(base + (m[1] === 'site.api' ? 's/' : 'w/') + m[2], init && init.signal ? { signal: init.signal } : undefined)
+        .then((r) => { if (!avisado) { avisado = true; try { if (typeof mzErrMide === 'function') mzErrMide('red: ESPN por respaldo'); } catch (e) { /* nada */ } } return r; });
+      window.fetch = function (input, init) {
+        const u = typeof input === 'string' ? input : (input && input.url) || '';
+        const m = /^https:\/\/(site\.api|site\.web\.api)\.espn\.com\/(apis\/.*)$/.exec(u);
+        if (!m || (init && init.method && String(init.method).toUpperCase() !== 'GET')) return nat(input, init);
+        if (Date.now() < hasta) return alt(m, init).catch(() => nat(input, init));
+        return nat(input, init).catch((e) => {
+          hasta = Date.now() + 300000;
+          if (init && init.signal && init.signal.aborted) throw e;   // se acabó el tiempo: la próxima ya va por el respaldo
+          return alt(m, init).catch(() => { throw e; });
+        });
+      };
+    })();
     /*************************************************************************
      * 1. STAT_DISTRIBUTIONS (22-BAR HISTOGRAMS & NBA LEAGUE NORMAL CURVES)
      * Explicitly defined first so no ReferenceError can ever happen.
