@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v269">
+  <link rel="preload" as="script" href="app.js?v=v270">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -2909,6 +2909,26 @@ select option { background: #0A0A0A; color: #F3F3F3; }
 .mzse-t strong.r { color: #FF8A8E; }
 .mzse-tit { padding: 9px 10px; margin: 2px 0 6px; border-radius: 12px; background: linear-gradient(90deg, rgba(242,201,76,.10), rgba(242,201,76,.02)); border: 1px solid rgba(242,201,76,.35); }
 .mzse-tit > span > em { color: #F2C94C; }
+/* v269: barras con él / sin él (reemplazan las flechitas) */
+.mzse-t { flex-wrap: wrap; }
+.mzse-b { flex-basis: 100%; display: grid; gap: 7px; padding: 4px 0 4px; }
+.mzse-br { display: grid; grid-template-columns: 40px 1fr 88px; align-items: center; gap: 9px; }
+.mzse-br .k { font: 700 12px/1 Inter, sans-serif; color: #8B93A1; }
+.mzse-br .tr { display: flex; height: 10px; border-radius: 5px; background: #19191E; overflow: hidden; }
+.mzse-br .tr i { display: block; height: 100%; background: #5B6375; }
+.mzse-br .tr i.d { background: transparent; }
+.mzse-br.g .tr i.d { background: #2FB86B; }
+.mzse-br.r .tr i.d { background: repeating-linear-gradient(135deg, rgba(229,72,77,.75) 0 3px, rgba(229,72,77,.35) 3px 6px); }
+.mzse-br .v { text-align: right; font: 600 12px/1 Inter, sans-serif; color: #8B93A1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mzse-br .v i { font-style: normal; color: #4A5163; margin: 0 4px; }
+.mzse-br .v b { font-size: 15px; font-weight: 800; color: #E8ECF3; }
+.mzse-br.g .v b { color: #4CD68B; } .mzse-br.r .v b { color: #FF8A8E; }
+.mzse-ley { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 12px 0 4px; font: 600 11px/1.3 Inter, sans-serif; color: #7D879B; }
+.mzse-ley span { display: inline-flex; align-items: center; gap: 5px; }
+.mzse-ley i { width: 14px; height: 8px; border-radius: 4px; background: #5B6375; }
+.mzse-ley i.g { background: #2FB86B; } .mzse-ley i.r { background: rgba(229,72,77,.7); }
+a.mz-home-a { color: inherit; text-decoration: none; border-radius: 12px; }
+a.mz-home-a:focus-visible { outline: 2px solid #F2F2F2; outline-offset: 3px; }
 .mzse-u { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; margin: 4px 0 8px; }
 .mzse-u span { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 6px; padding: 6px 8px; border-radius: 9px; background: #101013; border: 1px solid #1E1E23; color: #E8ECF3; font: 700 13px/1.25 Inter, sans-serif; }
 .mzse-u span b { font-size: 11px; padding: 1px 5px; border-radius: 5px; background: rgba(47,184,107,.18); color: #4CD68B; }
@@ -3033,7 +3053,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       <div class="flex flex-wrap items-center justify-between gap-2.5">
         
         <!-- Brand Logo: MANZANA NBA -->
-        <div class="flex items-center gap-2.5">
+        <a href="/" class="flex items-center gap-2.5 mz-home-a" onclick="event.preventDefault(); mzTbHome()" aria-label="Manzana NBA: ir al inicio">
           <div class="shrink-0 mz-logo-h" style="width:44px;height:44px"><span class="mz-tema-gorro" aria-hidden="true"><svg viewBox="0 0 40 32" width="30" height="24"><path d="M5 25 C7 14 14 5 25 4 C31 4 35 9 36 16 L32 16 C31 12 28 10 25 11 C19 13 15 19 14 25 Z" fill="#E5484D"/><path d="M5 25 C7 14 14 5 25 4 C27 4 29 5 30 6 C22 7 16 14 13 25 Z" fill="#B5282E" opacity=".55"/><rect x="2" y="23" width="25" height="7" rx="3.5" fill="#F3F3F3"/><circle cx="35" cy="18.5" r="4" fill="#F3F3F3"/></svg></span><span class="mz-tema-cono" aria-hidden="true"><svg viewBox="0 0 30 34" width="22" height="25"><path d="M15 2 L27 30 L3 30 Z" fill="#F2C94C"/><path d="M9 16 L21 16 M6.5 23 L23.5 23" stroke="#E5484D" stroke-width="3"/><path d="M11.3 9.5 L18.7 9.5" stroke="#2FB86B" stroke-width="2.6"/><circle cx="15" cy="3" r="3.2" fill="#F59E1B"/></svg></span><svg width="44" height="44" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" role="img"><path d="M20.27 17.56A44 44 0 0 1 79.73 17.56" fill="none" stroke="#E5484D" stroke-width="7" stroke-linecap="butt"/><path d="M82.44 20.27A44 44 0 0 1 82.44 79.73" fill="none" stroke="#F59E1B" stroke-width="7" stroke-linecap="butt"/><path d="M79.73 82.44A44 44 0 0 1 20.27 82.44" fill="none" stroke="#F2C94C" stroke-width="7" stroke-linecap="butt"/><path d="M17.56 79.73A44 44 0 0 1 17.56 20.27" fill="none" stroke="#2FB86B" stroke-width="7" stroke-linecap="butt"/><g transform="translate(15.00 13.60) scale(0.7)"><defs><clipPath id="mkb44"><path d="M50 28C42 21 22 20 14 42C6 64 20 92 36 94C43 95 47 91 50 91C53 91 57 95 64 94C80 92 94 64 86 42C78 20 58 21 50 28Z"/></clipPath></defs><g clip-path="url(#mkb44)"><g transform="rotate(-16 50 60)"><rect x="-30" y="-40" width="160" height="80" fill="#E5484D"/><rect x="-30" y="40" width="160" height="17" fill="#F59E1B"/><rect x="-30" y="57" width="160" height="17" fill="#F2C94C"/><rect x="-30" y="74" width="160" height="66" fill="#2FB86B"/></g></g><path d="M53 23C53 12 61 5 74 5C74 16 66 23 53 23Z" fill="#2FB86B"/><path d="M17 60H35L41 48L49 74L57 38L63 60H83" fill="none" stroke="#0D0D0D" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 60H35L41 48L49 74L57 38L63 60H83" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></g></svg></div>
           <div>
             <div class="flex items-center gap-2">
@@ -3041,7 +3061,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
             </div>
             <p class="mz-tagline">Percentiles, partidos, análisis y lesiones</p>
           </div>
-        </div>
+        </a>
 
 
         <!-- Botón Descargar app (se oculta dentro de la app instalada) -->
@@ -3756,7 +3776,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
-      <p class="mzf-ver"><span id="app-ver">v269</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v270</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -4062,7 +4082,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
   render();   // v259: va antes de app.js (el aviso ya está en el HTML): aparece al pintar la página, sin esperar al código
 })();
 </script>
-  <script src="app.js?v=v269"></script>
+  <script src="app.js?v=v270"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
