@@ -59,3 +59,24 @@ export async function manejarSugerencias(request, env) {
   if (!r.ok) return resp({ ok: false, error: 'envio' }, 502, h);
   return resp({ ok: true }, 200, h);
 }
+
+// v264: avisos internos para Camilo (el verificador diario de datos de GitHub Actions). Llegan al mismo chat del bot de Sugerencias.
+// POST /api/aviso-admin con «Authorization: Bearer ENVIO_TOKEN» y {"texto": "..."}. Sin el token correcto no se envía nada.
+async function igualesSug(a, b) {
+  const h = async (x) => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(x)));
+  const [x, y] = await Promise.all([h(a), h(b)]); let d = 0; for (let i = 0; i < x.length; i++) d |= x[i] ^ y[i]; return d === 0;
+}
+export async function manejarAvisoAdmin(request, env) {
+  if (request.method !== 'POST') return resp({ ok: false, error: 'metodo' }, 405, {});
+  const tok = (request.headers.get('Authorization') || '').replace(/^Bearer /, '');
+  if (!env.ENVIO_TOKEN || !tok || !(await igualesSug(tok, env.ENVIO_TOKEN))) return resp({ ok: false, error: 'token' }, 401, {});
+  if (!env.SUG_BOT_TOKEN || !env.SUG_CHAT_ID) return resp({ ok: false, error: 'sin-servicio' }, 503, {});
+  let d; try { const t = await request.text(); if (t.length > 8000) return resp({ ok: false, error: 'grande' }, 413, {}); d = JSON.parse(t); } catch (_) { return resp({ ok: false, error: 'json' }, 400, {}); }
+  const texto = limpio(d.texto, 3800, true);
+  if (texto.length < 3) return resp({ ok: false, error: 'corto' }, 400, {});
+  const r = await fetch(`https://api.telegram.org/bot${env.SUG_BOT_TOKEN}/sendMessage`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ chat_id: env.SUG_CHAT_ID, text: texto, disable_web_page_preview: true }),
+  });
+  return resp({ ok: r.ok }, r.ok ? 200 : 502, {});
+}

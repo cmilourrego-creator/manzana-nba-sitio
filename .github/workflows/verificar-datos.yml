@@ -1,0 +1,31 @@
+name: Verificador de datos
+
+# Compara cada día las estadísticas de la página (NBA.com) con ESPN y revisa los percentiles.
+# Si algo no cuadra, avisa a Camilo por Telegram (bot de Sugerencias). Si todo está bien, no manda nada.
+on:
+  schedule:
+    # 10:37 hora Chile (verano), después de que se actualizan los datos de NBA.com (09:00 UTC)
+    - cron: '37 13 * * *'
+  workflow_dispatch:
+    inputs:
+      siempre:
+        description: 'Mandar el resumen a Telegram aunque todo esté bien'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ENVIO_TOKEN: ${{ secrets.ENVIO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verificar estadísticas
+        run: node bot/verificar-datos.mjs ${{ (github.event_name == 'workflow_dispatch' && inputs.siempre) && '--siempre' || '' }}
