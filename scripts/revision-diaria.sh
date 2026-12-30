@@ -50,7 +50,17 @@ import sys,json
 try:
   u=json.load(sys.stdin).get('ultimo') or {}; e=u.get('errores') or []
   print(('✅' if not e else '⚠️'), 'avisos: revisión', u.get('t','?')[:16], '· errores', len(e), ('· '+'; '.join(map(str,e)))[:160] if e else '')
-except Exception as x: print('⚠️ avisos: no responde', x)"; fi
+except Exception as x: print('⚠️ avisos: no responde', x)"
+# 5b) Guardia del servidor (v267): problemas abiertos y visitas de ayer
+curl -s -m 20 -X POST -H "Authorization: Bearer $(cat $T)" "$M/api/push/ultimo" | python3 -c "
+import sys,json
+try:
+  d=json.load(sys.stdin); g=(d.get('guardia') or {}).get('p') or {}; v=d.get('visitas')
+  if 'guardia' not in d: print('· guardia: aún no publicada')
+  elif g: print('⚠️ guardia: ' + ' | '.join(x.get('txt','?') for x in g.values())[:300])
+  else: print('✅ guardia: sin problemas abiertos')
+  if v: print('· visitas %s: %s personas, %s visitas · canal %s'%(v.get('dia'),v.get('personas'),v.get('visitas'),v.get('canal')))
+except Exception as x: print('⚠️ guardia: no responde', x)"; fi
 # 6) Imágenes de partidos: finales de ayer con imagen
 DA=$(TZ=America/New_York date -d '-1 day' +%Y%m%d)
 IDS=$(curl -s -m 20 "$ESPN/scoreboard?dates=$DA" | python3 -c "import sys,json; print(','.join(e['id'] for e in json.load(sys.stdin)['events'] if e['status']['type'].get('completed')))" 2>/dev/null)
