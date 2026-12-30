@@ -136,7 +136,7 @@ export async function resumenDiario(env, ahora = Date.now(), f = fetch, forzar =
   const r = await armarResumen(env, ahora, f);
   const ok = await aTelegram(env, r.texto, f);
   if (ok) {
-    await env.AVISOS.put('cfg:resumen-dia', hoy);
+    if (!forzar) await env.AVISOS.put('cfg:resumen-dia', hoy);   // un envío a mano no reemplaza al de las 10:40
     await env.AVISOS.put('cfg:visitas-ayer', JSON.stringify({ dia: r.ayer.dia, personas: r.ayer.personas, visitas: r.ayer.visitas, canal: r.tg.canal }));
     if (Object.values(r.tg).some((v) => v != null)) await env.AVISOS.put('cfg:tg-prev', JSON.stringify(r.tg));
     // Se guardan 400 días de visitas; los errores, 30 días
