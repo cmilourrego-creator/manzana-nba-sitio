@@ -289,6 +289,12 @@ Antes de v156 (contexto): v143–v155 trajeron Jornada compacta (luego quitada e
 - Tarjetas de «Destacados»: la foto PNG del jugador la manda Camilo; datos de ESPN y NBA.com (skill `manzana-nba-destacado`).
 - Antes de monetizar: revisar el uso de logos/fotos de ESPN/NBA y las fuentes de datos.
 - Emojis animados de Telegram Premium: no por ahora.
+- **Fuentes alternas a ESPN (anotado 2026-12-30, pedido de Camilo).** Hoy: si el teléfono no llega a ESPN, va por el respaldo /api/espn/ (v276–v277). Si ESPN entero se cae, el respaldo también falla. Opciones, de más barata a más cara:
+  1. **Copia guardada en el servidor** (recomendada primero): el reloj de 5 min del Worker guarda en KV la última respuesta buena de marcadores, posiciones y lesiones; si ESPN no responde, /api/espn/ entrega esa copia con «datos de hace X min». Gratis; sirve para caídas cortas.
+  2. **NBA.com en vivo como segunda fuente:** cdn.nba.com/static/json/liveData/ (marcador del día, boxscore y jugadas en JSON público). Sirve para marcadores y boxscores en vivo si ESPN falla. Ojo: ids de partido distintos (cruzar por fecha y equipos); probar CORS y estabilidad antes. stats.nba.com no sirve (bloquea).
+  3. **Ya independiente de ESPN:** las estadísticas de temporada (datos_nba.json de la VM, NBA.com) y «Sin él».
+  4. **APIs pagadas** (API-Sports, balldontlie, SportsDataIO, Sportradar): estables y con soporte, desde planes de pocos dólares hasta cientos al mes; revisar precio, límites y licencia de uso público antes de decidir. Solo si el sitio crece o se monetiza.
+- **Bot de estado con IA:** publicado (v275); falta que Camilo cargue ANTHROPIC_API_KEY en Cloudflare y avise, para llamar /api/estado-bot/conectar.
 - Última línea de trabajo (v173 a v176): pulido de la ficha de equipo y de la cinta de favoritos. Si Camilo no dice otra cosa, el sitio está estable en v176.
 
 ---
