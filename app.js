@@ -707,8 +707,9 @@
           const tot = cat('totals'), avg = cat('averages'), misc = cat('miscellaneous');
           if (!tot || !avg || !(tot.statistics || []).length) return null;
           const anio = Math.max(...tot.statistics.map((s) => s.season?.year || 0));
-          // Filas de esta temporada (una por equipo si lo cambiaron de equipo); se suman
-          const filas = (c) => ((c && c.statistics) || []).filter((s) => s.season?.year === anio);
+          // Filas de esta temporada. v264: si cambió de equipo, ESPN manda una por equipo y otra con el total
+          // («2026-27 Totals», sin equipo): se usa solo la del total (antes se sumaban todas y salía el doble)
+          const filas = (c) => { const xs = ((c && c.statistics) || []).filter((s) => s.season?.year === anio), t = xs.filter((s) => !s.teamId); return t.length ? t : xs; };
           const col = (c, lab) => c.labels.indexOf(lab);
           const num = (v) => { const n = parseFloat(String(v).replace(/,/g, '')); return isFinite(n) ? n : 0; };
           const made = (v) => num(String(v).split('-')[0]), att = (v) => num(String(v).split('-')[1]);

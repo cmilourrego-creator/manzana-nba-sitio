@@ -19,6 +19,10 @@ Las tarjetas de resultados y proyecciones terminan con «🤖 Pregúntale al bot
 
 Las encuestas de un canal siempre son anónimas. Si Telegram falla, lo de X ya quedó publicado y el job queda en rojo para avisar.
 
+### Verificador de datos (privado, no publica nada)
+
+`verificar-datos.yml` corre todos los días a las **10:37** (Chile, verano): compara los promedios y partidos jugados de la página (NBA.com, `datos_nba.json`) con ESPN para todos los jugadores que se comparan en los percentiles, revisa que los percentiles estén en orden y que los totales de ESPN cuadren. Si algo no cuadra, le escribe a Camilo por el **bot de Sugerencias** (ruta `/api/aviso-admin` del Worker, con `ENVIO_TOKEN`). Si todo está bien, no manda nada. A mano (Actions → *Verificador de datos* → *Run workflow*) manda el resumen siempre.
+
 ### Cómo deciden la hora
 
 - **Previa**: corre cada 15 min entre las 11:00 y la 01:00. Lee en ESPN la hora del primer partido; cuando falta ≤ 1 h para «primer partido − 30 min», crea el hilo programado en Typefully a esa hora. Si después ESPN cambia el horario, **reprograma** la publicación. Si el primer partido ya empezó, no publica.
