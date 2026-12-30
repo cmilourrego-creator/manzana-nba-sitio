@@ -7807,11 +7807,32 @@
       else if (mzLeadView === 'hot') mzRenderHot(box);
       else mzRenderLeadStats(box);
     }
+    // v272: tabla de posiciones de ESPN con reintento y copia guardada en el teléfono (antes, si ESPN fallaba una vez,
+    // «Posiciones» y la hoja de cada equipo mostraban «No pudimos cargar»). La copia guarda solo lo que se usa (~40 KB).
+    const MZ_STAND_KEY = 'mz_stand_v1';
+    let mzStandRawP = null, mzStandRawAt = 0;
+    function mzStandRaw() {
+      if (mzStandRawP && Date.now() - mzStandRawAt < 600000) return mzStandRawP;
+      mzStandRawAt = Date.now();
+      const url = 'https://site.api.espn.com/apis/v2/sports/basketball/nba/standings';
+      const una = (q) => fetch(url + q, { signal: AbortSignal.timeout ? AbortSignal.timeout(9000) : undefined }).then((r) => { if (!r.ok) throw new Error('standings ' + r.status); return r.json(); })
+        .then((j) => { if (!(j && j.children && j.children.length)) throw new Error('standings vacio'); return j; });
+      mzStandRawP = una('').catch(() => new Promise((ok) => setTimeout(ok, 1200)).then(() => una('?_=' + Date.now()))).then((j) => {
+        try {
+          const lite = { children: j.children.map((c) => ({ name: c.name, standings: { entries: ((c.standings && c.standings.entries) || []).map((e) => ({ team: { id: e.team.id, abbreviation: e.team.abbreviation }, stats: (e.stats || []).map((x) => ({ name: x.name, type: x.type, value: x.value, displayValue: x.displayValue })) })) } })) };
+          localStorage.setItem(MZ_STAND_KEY, JSON.stringify({ t: Date.now(), j: lite }));
+        } catch (e) { /* sin copia */ }
+        return j;
+      }).catch((err) => {
+        mzStandRawP = null;
+        try { const c = JSON.parse(localStorage.getItem(MZ_STAND_KEY) || 'null'); if (c && c.j && Date.now() - c.t < 3 * 864e5) return { ...c.j, _copia: c.t }; } catch (e) { /* sin copia */ }
+        throw err;
+      });
+      return mzStandRawP;
+    }
     async function mzGetStand() {
       if (mzStandCache && Date.now() - mzStandAt < 600000) return mzStandCache;
-      const r = await fetch('https://site.api.espn.com/apis/v2/sports/basketball/nba/standings');
-      if (!r.ok) throw new Error('standings ' + r.status);
-      const j = await r.json(), out = {};
+      const j = await mzStandRaw(), out = {};
       (j.children || []).forEach((c) => {
         out[/^east/i.test(c.name) ? 'E' : 'W'] = c.standings.entries.map((e) => {
           const s = {}; e.stats.forEach((x) => { s[x.name] = x.displayValue; });
@@ -7819,6 +7840,7 @@
         }).sort((a, b) => (+a.s.playoffSeed) - (+b.s.playoffSeed));
       });
       if (!out.E || !out.W) throw new Error('standings vacio');
+      if (j._copia) { out._copia = j._copia; return out; }   // copia guardada: no se deja en caché, así el próximo intento vuelve a ESPN
       mzStandCache = out; mzStandAt = Date.now();
       return out;
     }
@@ -7866,7 +7888,7 @@
       const ab = t[3];
       try {
         const [stj, sj] = await Promise.all([
-          fetch('https://site.api.espn.com/apis/v2/sports/basketball/nba/standings').then((r) => (r.ok ? r.json() : null)),
+          mzStandRaw(),
           fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/${ab}/statistics`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
         ]);
         const abs = t[2].split(' ');
@@ -7893,7 +7915,7 @@
         ov.querySelector('.eq-in').innerHTML = `${head(rec)}<div class="eq-body"><div class="eq-g4">${resumen}</div><div class="eq-h">Calendario</div><div class="mzp-r eq-hid"></div><div class="mzp-cal" hidden></div><div class="eq-h">Promedios por partido</div><div class="eq-g3">${prom}</div>${lid ? `<div class="eq-h">Jugadores del equipo</div><div class="eq-ps">${lid}</div>` : ''}<p class="mz-hint">Fuente: ESPN y NBA.com. Toca un jugador para ver su tarjeta.</p></div>`;
         mzToggleCal(tm.id, ov.querySelector('.eq-hid'));
       } catch (e) {
-        ov.querySelector('.eq-body').innerHTML = '<div class="mz-empty">No pudimos cargar el equipo ahora. Inténtalo de nuevo en un momento.</div>';
+        ov.querySelector('.eq-body').innerHTML = `<div class="mz-empty">ESPN no respondió y no pudimos cargar el equipo.<br><button type="button" class="mz-mini mz-retry" onclick="mzEquipoAbrir('${bxEsc(k)}')">↻ Reintentar</button></div>`;
       }
     }
     function mzEquipoCerrar() { const ov = document.getElementById('mz-eq'); if (ov) ov.classList.remove('open'); document.body.classList.remove('mz-eq-open'); }
