@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v273">
+  <link rel="preload" as="script" href="app.js?v=v274">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -890,6 +890,21 @@
     .ck-v span { flex: 1; text-align: center; font-size: 12.5px; font-weight: 700; color: #94a3b8; }
     .ck-v b { min-width: 38px; font-size: 16px; font-weight: 900; color: #CBD5E1; font-variant-numeric: tabular-nums; } .ck-v b:last-child { text-align: right; }
     .ck-b { display: flex; gap: 3px; height: 6px; margin-top: 5px; } .ck-b i { border-radius: 99px; min-width: 3px; }
+    /* v274: ritmo del partido */
+    .rt-big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 2px 0 10px; }
+    .rt-big b { font: 400 40px/1 'Bebas Neue', Inter, sans-serif; color: #F2F2F2; letter-spacing: .01em; }
+    .rt-big span { font-size: 13px; font-weight: 700; color: #94a3b8; }
+    .rt-tag { flex-basis: 100%; font-style: normal; font-size: 12.5px; font-weight: 800; min-height: 16px; }
+    .rt-tag.rap { color: #F7B54A; } .rt-tag.len { color: #93C5FD; } .rt-tag.nor { color: #4CD68B; }
+    .rt-tr { position: relative; height: 10px; margin: 6px 4px 10px; border-radius: 5px; background: linear-gradient(90deg, #1B2A3D, #19191E 45%, #19191E 55%, #3A2A12); }
+    .rt-tr i { position: absolute; top: 1px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; box-shadow: 0 0 0 2px #0b0b0e; }
+    .rt-tr b { position: absolute; top: -4px; width: 4px; height: 18px; margin-left: -2px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 2px #000; }
+    .rt-lb { display: flex; justify-content: space-between; margin: -4px 4px 8px; font-size: 11px; font-weight: 700; color: #6F7A90; }
+    .rt-esc p { margin: 0 0 10px; font-size: 12px; line-height: 1.4; color: #8B93A1; }
+    .rt-f { display: grid; grid-template-columns: 48px 1fr auto; align-items: baseline; gap: 8px; padding: 7px 0; border-top: 1px solid #1B1B1B; }
+    .rt-f b { font-size: 13px; font-weight: 900; } .rt-f span { font-size: 14px; font-weight: 800; color: #E8ECF3; font-variant-numeric: tabular-nums; }
+    .rt-f em { font-style: normal; font-size: 13px; font-weight: 700; color: #CBD5E1; font-variant-numeric: tabular-nums; }
+    .rt-n { margin: 8px 0 0; font-size: 11.5px; line-height: 1.4; color: #6F7A90; }
     .ck-ft { margin-top: 8px; padding-top: 10px; border-top: 1px solid #1B1B1B; text-align: center; font-size: 12.5px; font-weight: 800; color: #cbd5e1; }
     .mzw { padding: 14px; }
     .mzw-gs { display: flex; gap: 8px; padding: 10px 12px 2px; }
@@ -3786,7 +3801,7 @@ a.mz-home-a:focus-visible { outline: 2px solid #F2F2F2; outline-offset: 3px; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
-      <p class="mzf-ver"><span id="app-ver">v273</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v274</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -4092,7 +4107,7 @@ a.mz-home-a:focus-visible { outline: 2px solid #F2F2F2; outline-offset: 3px; }
   render();   // v259: va antes de app.js (el aviso ya está en el HTML): aparece al pintar la página, sin esperar al código
 })();
 </script>
-  <script src="app.js?v=v273"></script>
+  <script src="app.js?v=v274"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
