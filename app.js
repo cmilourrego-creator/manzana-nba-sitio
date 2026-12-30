@@ -3746,7 +3746,7 @@
         window.open(u, '_blank', 'noopener');
       }
     }
-    async function bxRenderPreview(data, away, home, statusDetail, eventId) {
+    async function bxRenderPreview(data, away, home, statusDetail, eventId, repintado = false) {
       const body = document.getElementById('boxscore-modal-body');
       if (!body) return;
       const A = away.team?.abbreviation || '', H = home.team?.abbreviation || '';
@@ -3757,7 +3757,14 @@
       // Promedios de la temporada que trae la previa de ESPN
       const bt = (ab) => { const o = {}; ((data.boxscore?.teams || []).find((t) => t.team?.abbreviation === ab)?.statistics || []).forEach((x) => { o[x.name] = x.displayValue; }); return o; };
       const ext = (c, tm) => (tm ? bxTeamStats2(tm[3]) : c.team?.id ? bxTeamStats2(c.team.id) : Promise.resolve({}));
-      const [xa, xh, ra, rh] = await Promise.all([ext(away, tmA), ext(home, tmH), tmA ? mzRoster(tmA) : [], tmH ? mzRoster(tmH) : [], Promise.resolve(nbaDataReady).catch(() => null)]);
+      // v265: la previa espera como máximo 3,5 s a cada dato extra (estadísticas y plantillas de los equipos, datos de NBA.com).
+      // Si alguno tarda, se muestra igual con lo que hay y se vuelve a pintar sola cuando llega lo que faltaba.
+      let tarde = false;
+      const lim = (pr, v) => new Promise((ok) => { const t = setTimeout(() => { tarde = true; ok(v); }, 3500);
+        Promise.resolve(pr).then((x) => { clearTimeout(t); ok(x); }, () => { clearTimeout(t); ok(v); }); });
+      const extras = [ext(away, tmA), ext(home, tmH), tmA ? mzRoster(tmA) : [], tmH ? mzRoster(tmH) : [], Promise.resolve(nbaDataReady).catch(() => null)];
+      const [xa, xh, ra, rh] = await Promise.all([lim(extras[0], {}), lim(extras[1], {}), lim(extras[2], []), lim(extras[3], []), lim(extras[4], null)]);
+      if (tarde && !repintado) Promise.allSettled(extras).then(() => { if (currentBoxscoreEventId === eventId && !boxscoreIsLive) bxRenderPreview(data, away, home, statusDetail, eventId, true); });
       if (currentBoxscoreEventId !== eventId) return;
       const sa = Object.assign({}, xa, bt(A)), sh = Object.assign({}, xh, bt(H));
       const num = (v) => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isNaN(n) ? null : n; };
