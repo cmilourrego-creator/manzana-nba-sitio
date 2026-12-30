@@ -74,7 +74,8 @@ try:
   if e is None: print('· errores de la gente (24 h): aún no publicado'); raise SystemExit
   rep=[x for x in e if str(x['msg']).startswith('reporte de usuario')]; tot=sum(x['n'] for x in e)
   # «sin conexión» / «sin internet» = la señal del teléfono de esa persona (máx. 3 avisos por visita): alarma solo si son muchos
-  red=sum(x['n'] for x in e if 'sin conexión' in str(x['msg']) or 'sin internet' in str(x['msg'])); otros=tot-red
+  # v276: «red: ESPN por respaldo» = el teléfono no llegó a ESPN y la página usó el respaldo (funcionó): también es de señal
+  red=sum(x['n'] for x in e if 'sin conexión' in str(x['msg']) or 'sin internet' in str(x['msg']) or str(x['msg']).startswith('red:')); otros=tot-red
   lista='; '.join('%s ×%d'%(x['msg'],x['n']) for x in e)[:300]
   if rep or otros>=3 or red>=12: print('⚠️ errores de la gente (24 h): %d · %s'%(tot,lista))
   elif red and not otros: print('✅ errores de la gente (24 h): solo %d de señal del teléfono · %s'%(red,lista))
