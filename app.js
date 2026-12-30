@@ -645,6 +645,7 @@
       setTimeout(() => { inp.focus(); inp.dispatchEvent(new Event('focus')); }, 150);
     }
     function mzQuick(k) {
+      mzUso({ anl: 'analizador', cmp: 'comparador', pos: 'posiciones', hot: 'calientes' }[k]);
       if (k === 'anl') {
         const anl = document.getElementById('apply-pick-to-card-btn')?.closest('.rounded-2xl');
         if (!document.body.classList.contains('welcome') && anl && anl.offsetParent) { anl.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
@@ -749,6 +750,7 @@
       return { puesto, n, pct: Math.max(1, Math.min(99, Math.round(100 * (n - puesto) / (n - 1)))) };
     }
     function mzTotModo(m) {
+      if (m === 'tot') mzUso('totales');
       MZ_TOT.modo = m === 'tot' ? 'tot' : 'prom';
       document.querySelectorAll('.mc-modo button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === MZ_TOT.modo)));
       if (MZ_TOT.modo === 'prom') { renderCard(); return; }
@@ -3269,6 +3271,36 @@
         return d;
       } catch (e) { return null; }
     }
+    // v267: contador propio de visitas (anónimo, sin cookies). Solo en manzanabasket.com; se usa el mismo número al azar de los votos (mz_disp).
+    const MZ_MIDE = /(^|\.)manzanabasket\.com$/.test(location.hostname);
+    const mzUsados = new Set();
+    const MZ_NUEVO = (() => { try { return localStorage.getItem('mz_disp') ? 0 : 1; } catch (e) { return 0; } })();   // antes de que los votos creen el número
+    let mzErrN = 0;
+    function mzMide(o) {
+      if (!MZ_MIDE) return;
+      try {
+        const d = mzDisp(); if (!d) return;
+        const body = JSON.stringify(Object.assign({ d }, o));
+        if (!(navigator.sendBeacon && navigator.sendBeacon('/api/visita', new Blob([body], { type: 'text/plain' })))) fetch('/api/visita', { method: 'POST', body, keepalive: true }).catch(() => {});
+      } catch (e) { /* medir nunca rompe la página */ }
+    }
+    function mzUso(s) { if (!s || mzUsados.has(s)) return; mzUsados.add(s); setTimeout(() => mzMide({ s }), 400); }
+    function mzErrMide(m) { if (mzErrN >= 3 || !m) return; mzErrN++; mzMide({ err: String(m).slice(0, 120) }); }
+    setTimeout(() => {
+      if (!MZ_MIDE) return;
+      try { if (sessionStorage.getItem('mzVis')) return; sessionStorage.setItem('mzVis', '1'); } catch (e) { /* sin sessionStorage se cuenta igual */ }
+      const nv = MZ_NUEVO;
+      const q = location.search;
+      mzMide({ e: /[?&]partido=/.test(q) ? 'partido' : /[?&]j=/.test(q) ? 'jugador' : /[?&]cmp=/.test(q) ? 'comparar' : 'inicio', nv, app: matchMedia('(display-mode: standalone)').matches ? 1 : 0 });
+    }, 1500);
+    addEventListener('error', (ev) => {
+      if (!ev.message || /^Script error/i.test(ev.message) || (ev.filename && !/manzanabasket\.com/.test(ev.filename))) return;
+      mzErrMide('js: ' + ev.message);
+    });
+    addEventListener('unhandledrejection', (ev) => {
+      const m = ev.reason && (ev.reason.message || String(ev.reason));
+      if (m && !/abort|Failed to fetch|NetworkError|Load failed|network/i.test(m)) mzErrMide('promesa: ' + m);
+    });
     function mzVtPost(ruta, cuerpo) {
       return fetch(MZ_VT_API + ruta, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo), signal: AbortSignal.timeout(8000) }).then((r) => r.json());
     }
@@ -4009,6 +4041,7 @@
     }
     async function openGameBoxscoreModal(eventId, silent = false, hint) {
       currentBoxscoreEventId = eventId;
+      if (!silent) mzUso('partido');
       const modal = document.getElementById('boxscore-modal');
       const body = document.getElementById('boxscore-modal-body');
       const title = document.getElementById('boxscore-modal-title');
@@ -4076,6 +4109,7 @@
         renderBoxscoreView();
       } catch (e) {
         console.warn('Boxscore modal error:', e);
+        if (!silent) mzErrMide('partido: ' + bxMotivo(e));
         // En una actualización automática se conserva el último boxscore en pantalla
         if (!silent) {
           if (currentBoxscoreEventId === eventId) title.innerHTML = '<span class="bx-pill">Partido</span>';
@@ -4749,6 +4783,7 @@
 
     async function loadLivePlayerFromESPN(athleteId, fallbackItem = null) {
       const tok = ++mzLoadTok;
+      mzUso('ficha');
       try { mzCardLoading('on', fallbackItem?.displayName); } catch (e) { /* el esqueleto no debe frenar la carga */ }
       mzCardInjCarga = tok;
       try { mzCardInjYa({ nombre: fallbackItem?.displayName, id: athleteId }); } catch (e) { /* v233: la franja de lesión junto con el esqueleto */ }
@@ -5525,6 +5560,7 @@
     }
 
     document.getElementById('download-png-btn').addEventListener('click', async () => {
+      mzUso('descarga');
       const btn = document.getElementById('download-png-btn');
       const originalHtml = btn.innerHTML;
       btn.innerHTML = `<i class="ph ph-spinner animate-spin text-sm"></i><span>Exportando…</span>`;
@@ -5926,6 +5962,7 @@
     function openManzanaHub(tab) {
       try {
         if (tab) mzTab = tab;
+        mzUso({ inj: 'lesiones', dest: 'destacados', lead: 'lideres', fav: 'misequipos' }[mzTab]);
         const ov = document.getElementById('mz-overlay');
         if (!ov) { mzShowErr('No existe la ventana del Centro Manzana (mz-overlay).'); return; }
         ov.classList.add('open');

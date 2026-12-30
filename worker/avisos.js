@@ -73,7 +73,7 @@ export async function manejarAvisos(request, env) {
     const tok = (request.headers.get('Authorization') || '').replace(/^Bearer /, '');
     if (request.method !== 'POST') return resp({ ok: false, error: 'metodo' }, 405, {});
     if (!env.ENVIO_TOKEN || !tok || !(await iguales(tok, env.ENVIO_TOKEN))) return resp({ ok: false, error: 'token' }, 401, {});
-    if (url.pathname === '/api/push/ultimo') return resp({ ok: true, ultimo: JSON.parse((await env.AVISOS.get('cfg:ultimo')) || 'null') }, 200, {});
+    if (url.pathname === '/api/push/ultimo') return resp({ ok: true, ultimo: JSON.parse((await env.AVISOS.get('cfg:ultimo')) || 'null'), guardia: JSON.parse((await env.AVISOS.get('cfg:guardia')) || 'null'), visitas: JSON.parse((await env.AVISOS.get('cfg:visitas-ayer')) || 'null') }, 200, {});
     return resp({ ok: true, ...(await revisar(env, { ensayo: true })) }, 200, {});
   }
   const origen = request.headers.get('Origin') || '';

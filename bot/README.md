@@ -23,6 +23,13 @@ Las encuestas de un canal siempre son anónimas. Si Telegram falla, lo de X ya q
 
 `verificar-datos.yml` corre todos los días a las **10:37** (Chile, verano): compara los promedios y partidos jugados de la página (NBA.com, `datos_nba.json`) con ESPN para todos los jugadores que se comparan en los percentiles, revisa que los percentiles estén en orden y que los totales de ESPN cuadren. Si algo no cuadra, le escribe a Camilo por el **bot de Sugerencias** (ruta `/api/aviso-admin` del Worker, con `ENVIO_TOKEN`). Si todo está bien, no manda nada. A mano (Actions → *Verificador de datos* → *Run workflow*) manda el resumen siempre.
 
+### Visitas, resumen diario y guardia (servidor de Cloudflare, `worker/visitas.js`)
+
+- **Visitas:** la página (solo en manzanabasket.com) avisa a `/api/visita` una vez por sesión y qué secciones usa; se guarda en D1 (tablas `visitas`, `usos`, `errores`) con el número al azar del teléfono, sin IP.
+- **Resumen diario:** ~10:40 (Chile) llega al chat del bot de Sugerencias: personas, visitas, nuevos, celular/app, países, lo más usado, suscriptores del canal y la comunidad (leídos de t.me) y errores.
+- **Guardia:** cada 10 min revisa página, ESPN, datos de NBA.com, lesiones, el revisor de avisos y errores repetidos. Avisa una vez al mismo chat y otra cuando se arregla. Estado en KV `cfg:guardia` (lo lee la revisión de Claude cada 3 h).
+- **A mano:** `POST /api/visitas-admin` con `ENVIO_TOKEN` (`?ver=1` muestra, `?enviar=1` envía, `?guardia=1` corre los chequeos).
+
 ### Cómo deciden la hora
 
 - **Previa**: corre cada 15 min entre las 11:00 y la 01:00. Lee en ESPN la hora del primer partido; cuando falta ≤ 1 h para «primer partido − 30 min», crea el hilo programado en Typefully a esa hora. Si después ESPN cambia el horario, **reprograma** la publicación. Si el primer partido ya empezó, no publica.
