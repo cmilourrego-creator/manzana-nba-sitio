@@ -1,0 +1,152 @@
+// v275: «Estado con IA»: Camilo le pregunta al bot de Sugerencias (solo su chat) cómo está la página y Claude responde
+// con los mismos datos de la guardia. SOLO LEE: no publica, no cambia nada, no toca los bots.
+//  - POST /api/estado-bot: lo llama Telegram (webhook) con la cabecera secreta X-Telegram-Bot-Api-Secret-Token.
+//    Se ignora todo lo que no venga del chat SUG_CHAT_ID.
+//  - POST /api/estado-bot/conectar (Bearer ENVIO_TOKEN): registra el webhook en Telegram (una vez).
+// Secretos de Cloudflare (nunca en el código): ANTHROPIC_API_KEY, SUG_BOT_TOKEN, SUG_CHAT_ID, ENVIO_TOKEN.
+// Modelo: Claude Haiku 5.5 con esfuerzo bajo (rápido y barato; para revisar el estado alcanza).
+// Topes: 40 preguntas al día y 6 vueltas de herramientas por pregunta. Anthropic guarda las preguntas 30 días.
+import Anthropic from '@anthropic-ai/sdk';
+import { betaTool } from '@anthropic-ai/sdk/helpers/beta/json-schema';
+import { chequeos, datosDia, errores24, diaCL } from './visitas.js';
+
+const SITIO = 'https://manzanabasket.com';
+const DATOS = 'https://raw.githubusercontent.com/cmilourrego-creator/manzana-nba-datos/main/';
+const MODELO = 'claude-haiku-5-5';
+const TOPE_DIA = 40;
+
+const SISTEMA = `Eres el asistente interno de Manzana NBA (manzanabasket.com), un sitio de estadísticas NBA en español.
+Solo hablas con Camilo, el dueño, por Telegram desde el celular. Tu trabajo: decirle cómo está la página y qué conviene hacer.
+Reglas:
+- Responde en español, corto y claro: 2 a 6 líneas. Sin tablas ni markdown pesado (Telegram en texto simple). Puedes usar ✅ ⚠️ 🚨.
+- Usa las herramientas para mirar datos reales antes de responder. No inventes números; si una herramienta falla, dilo.
+- Solo puedes mirar. No puedes publicar, cambiar archivos, reiniciar bots ni enviar mensajes a nadie. Si algo hay que arreglar,
+  di qué revisar y que Claude Code lo hace con su sí.
+- Errores «sin conexión / sin internet» en pocas visitas suelen ser la señal del teléfono de la persona, no una falla del sitio.
+- La guardia revisa cada 10 min; la VM sube los datos de NBA.com ~06:00 de Chile; el bot de lesiones traduce reportes de ESPN.
+- Nada de apuestas, picks ni Over/Under.
+- Horas en hora de Chile.`;
+
+const json = (x) => JSON.stringify(x);
+const leer = async (env, k) => { try { return JSON.parse((await env.AVISOS.get(k)) || 'null'); } catch (e) { return null; } };
+async function getJson(f, url, ms = 10000) { const r = await f(url, { signal: AbortSignal.timeout(ms) }); if (!r.ok) throw new Error('respondió ' + r.status); return r.json(); }
+const horaChile = (ms) => new Date(ms).toLocaleString('es-CL', { timeZone: 'America/Santiago', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+
+// Herramientas: todas de solo lectura
+export function herramientas(env, ahora = Date.now(), f = fetch) {
+  return [
+    betaTool({
+      name: 'revisar_pagina',
+      description: 'Revisa ahora la página y sus fuentes: versión publicada, ESPN (marcadores), datos de NBA.com, lesiones, revisor de avisos y errores repetidos de la última hora. Devuelve cada punto como null (bien) o el texto del problema, más el estado de la guardia.',
+      inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+      run: async () => {
+        const out = { hora: horaChile(ahora) };
+        try { const h = await (await env.ASSETS.fetch(new Request(SITIO + '/'))).text(); out.version = (/id="app-ver">(v\d+)/.exec(h) || [])[1] || null; } catch (e) { out.version = 'no se pudo leer'; }
+        out.chequeos = await chequeos(env, ahora, f, true);
+        const g = await leer(env, 'cfg:guardia');
+        out.guardia = g ? { revisada: g.t ? horaChile(Date.parse(g.t)) : null, problemas_abiertos: Object.values(g.p || {}).map((x) => ({ texto: x.txt, desde: horaChile(x.desde), avisado: x.avisado })) } : null;
+        return json(out);
+      },
+    }),
+    betaTool({
+      name: 'visitas',
+      description: 'Visitas de la página de un día (hora de Chile): personas, visitas, nuevas, celular, app, países, secciones más usadas y errores del día.',
+      inputSchema: { type: 'object', properties: { dia: { type: 'string', description: '«hoy», «ayer» o una fecha AAAA-MM-DD' } }, required: ['dia'], additionalProperties: false },
+      run: async ({ dia }) => {
+        const d = dia === 'ayer' ? diaCL(ahora - 864e5) : /^\d{4}-\d{2}-\d{2}$/.test(dia || '') ? dia : diaCL(ahora);
+        return json(await datosDia(env, d));
+      },
+    }),
+    betaTool({
+      name: 'errores_24h',
+      description: 'Errores que vio la gente en la página en las últimas 24 horas (mensaje y cuántas veces). «reporte de usuario · sección» es alguien que tocó «Reportar un error».',
+      inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+      run: async () => json(await errores24(env, ahora)),
+    }),
+    betaTool({
+      name: 'datos_y_bots',
+      description: 'Cuándo se actualizaron los datos que usan la página y los bots: datos_nba.json (VM, NBA.com), lesiones.json (bot traductor), «Sin él» y el último revisor de avisos.',
+      inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+      run: async () => {
+        const out = {};
+        const hace = (t) => { const ms = Date.parse(t); return Number.isFinite(ms) ? `${horaChile(ms)} (hace ${Math.round((ahora - ms) / 36e5)} h)` : null; };
+        try { const d = await getJson(f, DATOS + 'datos_nba.json'); out.datos_nba = { actualizado: hace(String(d.actualizado).replace(/\+00:00$/, 'Z')), jugadores: (d.jugadores || []).length }; } catch (e) { out.datos_nba = 'no se pudo leer: ' + e.message; }
+        try { const l = await getJson(f, DATOS + 'lesiones.json'); out.lesiones = { generado: hace(l.generado) }; } catch (e) { out.lesiones = 'no se pudo leer: ' + e.message; }
+        const s = await leer(env, 'sinel'); out.sin_el = s ? { generado: s.generado ? hace(s.generado) : null, jugadores: Object.keys(s.j || {}).length, partidos: s.partidos } : 'sin datos';
+        const u = await leer(env, 'cfg:ultimo'); out.revisor_avisos = u ? { hora: hace(u.t), errores: u.errores || [] } : 'sin datos';
+        return json(out);
+      },
+    }),
+  ];
+}
+
+// Una pregunta → una respuesta (texto para Telegram)
+export async function responder(env, pregunta, historial = [], ahora = Date.now(), f = fetch, cliente = null) {
+  const client = cliente || new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+  const final = await client.beta.messages.toolRunner({
+    model: MODELO,
+    max_tokens: 2000,
+    max_iterations: 6,
+    output_config: { effort: 'low' },
+    system: SISTEMA,
+    tools: herramientas(env, ahora, f),
+    messages: [...historial, { role: 'user', content: `[${horaChile(ahora)}] ${pregunta}` }],
+  });
+  if (final.stop_reason === 'refusal') return { texto: 'No pude responder eso. Prueba con otra pregunta sobre el estado de la página.', uso: final.usage };
+  const texto = (final.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
+  return { texto: texto || 'No obtuve respuesta. Intenta de nuevo.', uso: final.usage };
+}
+
+async function secreto(env) {
+  const b = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('estado-bot:' + env.ENVIO_TOKEN)));
+  return [...b].map((x) => x.toString(16).padStart(2, '0')).join('').slice(0, 48);
+}
+async function iguales(a, b) {
+  const h = async (s) => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(s))));
+  const [x, y] = [await h(a), await h(b)]; let d = 0; for (let i = 0; i < x.length; i++) d |= x[i] ^ y[i]; return d === 0;
+}
+const tg = (env, metodo, cuerpo, f = fetch) => f(`https://api.telegram.org/bot${env.SUG_BOT_TOKEN}/${metodo}`, {
+  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo), signal: AbortSignal.timeout(10000),
+});
+const ok = () => new Response('ok');
+
+export async function manejarEstadoBot(request, env, ctx, ahora = Date.now(), f = fetch) {
+  const url = new URL(request.url);
+  if (request.method !== 'POST') return new Response(null, { status: 405 });
+  if (!env.ENVIO_TOKEN || !env.SUG_BOT_TOKEN || !env.SUG_CHAT_ID) return new Response(null, { status: 503 });
+  if (url.pathname === '/api/estado-bot/conectar') {
+    const tok = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+    if (!tok || !(await iguales(tok, env.ENVIO_TOKEN))) return new Response('{"ok":false}', { status: 401 });
+    const r = await tg(env, 'setWebhook', { url: SITIO + '/api/estado-bot', secret_token: await secreto(env), allowed_updates: ['message'], drop_pending_updates: true }, f);
+    return new Response(JSON.stringify({ ok: r.ok, telegram: await r.json().catch(() => null), ia: !!env.ANTHROPIC_API_KEY }), { headers: { 'Content-Type': 'application/json' } });
+  }
+  if (url.pathname !== '/api/estado-bot') return new Response(null, { status: 404 });
+  const sec = request.headers.get('x-telegram-bot-api-secret-token') || '';
+  if (!sec || !(await iguales(sec, await secreto(env)))) return new Response(null, { status: 401 });
+  let up; try { up = await request.json(); } catch (e) { return ok(); }
+  const m = up && up.message;
+  // Solo el chat de Camilo; cualquier otro se ignora en silencio
+  if (!m || String(m.chat && m.chat.id) !== String(env.SUG_CHAT_ID) || typeof m.text !== 'string') return ok();
+  const texto = m.text.trim().slice(0, 600);
+  const enviar = (t) => tg(env, 'sendMessage', { chat_id: env.SUG_CHAT_ID, text: t.slice(0, 3900), disable_web_page_preview: true, reply_to_message_id: m.message_id }, f).catch(() => null);
+  if (/^\/(start|ayuda|help)\b/i.test(texto)) { await enviar('Pregúntame por la página: «¿cómo está todo?», «¿cuántas visitas van hoy?», «¿hubo errores?», «¿se actualizaron los datos?». Solo miro, no cambio nada.'); return ok(); }
+  if (texto.startsWith('/')) return ok();
+  const trabajo = (async () => {
+    if (!env.ANTHROPIC_API_KEY) { await enviar('Falta la clave de Anthropic en Cloudflare (ANTHROPIC_API_KEY).'); return; }
+    const kN = 'ia:n:' + diaCL(ahora), n = Number((await env.AVISOS.get(kN)) || 0);
+    if (n >= TOPE_DIA) { await enviar(`Llegué al tope de ${TOPE_DIA} preguntas de hoy. Mañana sigo.`); return; }
+    await env.AVISOS.put(kN, String(n + 1), { expirationTtl: 2 * 86400 });
+    tg(env, 'sendChatAction', { chat_id: env.SUG_CHAT_ID, action: 'typing' }, f).catch(() => null);
+    // Memoria corta: las últimas 3 preguntas y respuestas (solo texto), por 1 hora
+    const hist = (await leer(env, 'ia:hist')) || [];
+    try {
+      const r = await responder(env, texto, hist.flatMap((x) => [{ role: 'user', content: x.p }, { role: 'assistant', content: x.r }]), ahora, f);
+      await enviar(r.texto);
+      await env.AVISOS.put('ia:hist', JSON.stringify([...hist, { p: texto, r: r.texto }].slice(-3)), { expirationTtl: 3600 });
+    } catch (e) {
+      await enviar('No pude revisar ahora (' + String((e && e.status) || (e && e.message) || e).slice(0, 80) + '). Intenta en un rato.');
+    }
+  })();
+  if (ctx && ctx.waitUntil) ctx.waitUntil(trabajo); else await trabajo;
+  return ok();
+}
