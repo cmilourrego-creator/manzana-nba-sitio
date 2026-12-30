@@ -15,6 +15,11 @@ try:
   st=[e['status']['type']['state'] for e in json.load(sys.stdin)['events']]
   print('✅ ESPN hoy: %d partidos (%d en vivo, %d finales, %d por jugar)'%(len(st),st.count('in'),st.count('post'),st.count('pre')))
 except Exception as e: print('⚠️ ESPN no responde:', e)"
+# 2b) v273: las otras fuentes de ESPN que usa la página (antes solo se miraba el marcador)
+for X in "posiciones|https://site.api.espn.com/apis/v2/sports/basketball/nba/standings|entries" "lesiones|$ESPN/injuries|injuries"; do
+  N=${X%%|*}; U=${X#*|}; U=${U%|*}; K=${X##*|}
+  C=$(curl -s -m 20 -o /tmp/mz-espn-x.json -w "%{http_code}" "$U"); grep -q "\"$K\"" /tmp/mz-espn-x.json 2>/dev/null && [ "$C" = 200 ] && ok "ESPN $N responde" || mal "ESPN $N: respuesta $C (la página reintenta y usa la copia guardada)"
+done
 # 3) Bots de GitHub: fallos en 24 h
 DESDE=$(date -u -d '-24 hours' +%Y-%m-%dT%H:%M:%SZ)
 F=$(gh api "repos/$R/manzana-nba-sitio/actions/runs?per_page=100&created=>$DESDE" --jq '[.workflow_runs[]|select(.conclusion=="failure" or .conclusion=="timed_out")|.name]|group_by(.)|map(.[0]+" ×"+(length|tostring))|join(", ")' 2>/dev/null)
@@ -61,6 +66,19 @@ try:
   else: print('✅ guardia: sin problemas abiertos')
   if v: print('· visitas %s: %s personas, %s visitas · canal %s'%(v.get('dia'),v.get('personas'),v.get('visitas'),v.get('canal')))
 except Exception as x: print('⚠️ guardia: no responde', x)"; fi
+# 5c) v273: lo que vio la gente en 24 h: «no cargó», fallas de la página y reportes de error enviados con el botón
+if [ -f $T ]; then curl -s -m 20 -X POST -H "Authorization: Bearer $(cat $T)" "$M/api/push/ultimo" | python3 -c "
+import sys,json
+try:
+  d=json.load(sys.stdin); e=d.get('errores24')
+  if e is None: print('· errores de la gente (24 h): aún no publicado'); raise SystemExit
+  rep=[x for x in e if str(x['msg']).startswith('reporte de usuario')]; tot=sum(x['n'] for x in e)
+  lista='; '.join('%s ×%d'%(x['msg'],x['n']) for x in e)[:300]
+  if rep or tot>=3: print('⚠️ errores de la gente (24 h): %d · %s'%(tot,lista))
+  elif tot: print('✅ errores de la gente (24 h): %d suelto(s) · %s'%(tot,lista))
+  else: print('✅ errores de la gente (24 h): ninguno')
+except SystemExit: pass
+except Exception as x: print('⚠️ errores de la gente: no responde', x)"; fi
 # 6) Imágenes de partidos: finales de ayer con imagen
 DA=$(TZ=America/New_York date -d '-1 day' +%Y%m%d)
 IDS=$(curl -s -m 20 "$ESPN/scoreboard?dates=$DA" | python3 -c "import sys,json; print(','.join(e['id'] for e in json.load(sys.stdin)['events'] if e['status']['type'].get('completed')))" 2>/dev/null)
