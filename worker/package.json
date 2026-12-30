@@ -1,0 +1,9 @@
+{
+  "name": "manzana-worker",
+  "private": true,
+  "type": "module",
+  "description": "Dependencias del programa de Cloudflare (worker/). Las instala cf-build.sh antes de publicar.",
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.25.0"
+  }
+}

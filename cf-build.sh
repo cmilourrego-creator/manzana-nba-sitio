@@ -15,6 +15,8 @@ cp .well-known/assetlinks.json dist/.well-known/
 echo "Listo: $(ls dist | wc -l) archivos en dist/"
 # v261: código y estilos comprimidos (más liviano en el celular); si falla, se publica sin comprimir
 bash scripts/minificar.sh dist
+# v275: dependencias del programa de Cloudflare (SDK de Anthropic para el bot de estado). Se reintenta una vez.
+if [ -z "$VERCEL" ]; then (cd worker && (npm ci --no-audit --no-fund --loglevel=error || (sleep 5 && npm ci --no-audit --no-fund --loglevel=error))); fi
 # En Vercel (copia de prueba) no se generan las vistas previas de compartir: las sirve solo manzanabasket.com
 if [ -n "$VERCEL" ]; then echo "Vercel: listo sin vistas previas"; exit 0; fi
 
