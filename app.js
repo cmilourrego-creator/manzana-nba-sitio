@@ -3798,8 +3798,8 @@
       let tarde = false;
       const lim = (pr, v) => new Promise((ok) => { const t = setTimeout(() => { tarde = true; ok(v); }, 3500);
         Promise.resolve(pr).then((x) => { clearTimeout(t); ok(x); }, () => { clearTimeout(t); ok(v); }); });
-      const extras = [ext(away, tmA), ext(home, tmH), tmA ? mzRoster(tmA) : [], tmH ? mzRoster(tmH) : [], Promise.resolve(nbaDataReady).catch(() => null)];
-      const [xa, xh, ra, rh] = await Promise.all([lim(extras[0], {}), lim(extras[1], {}), lim(extras[2], []), lim(extras[3], []), lim(extras[4], null)]);
+      const extras = [ext(away, tmA), ext(home, tmH), tmA ? mzRoster(tmA) : [], tmH ? mzRoster(tmH) : [], Promise.resolve(nbaDataReady).catch(() => null), mzSinElLoad()];
+      const [xa, xh, ra, rh] = await Promise.all([lim(extras[0], {}), lim(extras[1], {}), lim(extras[2], []), lim(extras[3], []), lim(extras[4], null), lim(extras[5], null)]);
       if (tarde && !repintado) Promise.allSettled(extras).then(() => { if (currentBoxscoreEventId === eventId && !boxscoreIsLive) bxRenderPreview(data, away, home, statusDetail, eventId, true); });
       if (currentBoxscoreEventId !== eventId) return;
       const sa = Object.assign({}, xa, bt(A)), sh = Object.assign({}, xh, bt(H));
@@ -3941,6 +3941,20 @@
         if (!l.length) return '<div class="pv-ij"><em>Sin bajas reportadas</em></div>';
         return `<div class="pv-ij">${l.map((i) => { const o = /out/i.test(String(i.status || '')); return `<div><b>${bxEsc(i.athlete?.displayName || '')}</b><span class="${o ? 'o' : 'd'}">${o ? 'Baja' : 'Duda'}</span></div>`; }).join('')}</div>`;
       };
+      // v268: «Juegan sin…»: la baja más importante de cada equipo con datos de «Sin él»
+      const sinCol = (ab, tm) => {
+        if (!mzSinEl) return '';
+        const vs = injOf(ab).filter((i) => /out/i.test(String(i.status || ''))).map((i) => mzSinEl.por[mzSeK(i.athlete?.displayName || '')]).filter((v) => v && v.ppg >= 12).sort((x, y) => y.ppg - x.ppg);
+        const v = vs[0]; if (!v) return '';
+        const otros = new Set(injOf(ab).filter((i) => /out/i.test(String(i.status || ''))).map((i) => mzSeK(i.athlete?.displayName || '')));
+        const pct = (r) => r[0] / Math.max(1, r[0] + r[1]), dif = pct(v.sin.r) - pct(v.con.r), sinN = v.sin.r[0] + v.sin.r[1];
+        return `<div class="pv-sin"><div class="pv-sin-h"><img src="${bxEsc(logoOf(tm))}" alt=""><span><b>${bxEsc(tm ? bxShort(tm[1]) : ab)} sin ${bxEsc(v.n)}</b><em>${mzSeF(v.ppg)} pts por partido · baja hoy</em></span></div>`
+          + `<div class="mzse-v"><div><small>Con él</small><b>${mzSeRec(v.con.r)}</b><em>${mzSeF(v.con.pf)} a favor</em></div><div class="s"><small>Sin él</small><b class="${dif <= -0.1 ? 'p' : dif >= 0.1 ? 'g' : ''}">${mzSeRec(v.sin.r)}</b><em>${mzSeF(v.sin.pf)} a favor</em></div></div>`
+          + (sinN < 5 ? `<p class="mzse-mc">Muestra chica: solo ${sinN} partidos sin él.</p>` : '')
+          + ((v.tiran || []).length ? '<p class="mzse-h">Quién sube sin él</p>' + mzSeSuben(v, 2, otros) : '') + '</div>';
+      };
+      const sinA = sinCol(A, tmA), sinH = sinCol(H, tmH);
+      const sinHtml = sinA || sinH ? `<div class="pv-card"><div class="pv-ct"><h3>Juegan sin su figura</h3><span>esta temporada</span></div>${sinA}${sinH}<p class="pv-nt">Récord y promedios de esta temporada en los partidos sin él. También influyen los rivales y otras bajas.</p></div>` : '';
       const injHtml = `<div class="pv-card"><div class="pv-ct"><h3>Lesionados</h3><span>reporte de ESPN</span></div><div class="pv-two">${injCol(A)}${injCol(H)}</div></div>`;
 
       // Descanso: días libres desde su último partido (días de calendario en hora del Este, como la NBA)
@@ -3967,7 +3981,7 @@
       const gDate = data.header?.competitions?.[0]?.date;
       const remHtml = gDate && new Date(gDate).getTime() > Date.now() ? `<button type="button" class="pv-rem" onclick="mzRemind('${bxEsc(String(eventId))}')"><i class="ph ph-bell" aria-hidden="true"></i> Recordarme 20 min antes <i>se agrega a tu calendario</i></button>` : '';
       mzRemData[String(eventId)] = { d: gDate, a: away.team?.shortDisplayName || away.team?.abbreviation || '', h: home.team?.shortDisplayName || home.team?.abbreviation || '' };
-      body.innerHTML = `<div class="bx pv">${head}${mzVotoCard(eventId, data.header?.competitions?.[0]?.date, false, A, H, bxShort(away.team?.shortDisplayName || away.team?.name || A), bxShort(home.team?.shortDisplayName || home.team?.name || H), bxMix(cA, '#ffffff', 0.25), bxMix(cH, '#ffffff', 0.25))}${remHtml}${ssHtml}${restHtml}${tblHtml}${l5Html}${duelSk}${injHtml}<p class="pv-nt c">Solo estadísticas, sin cuotas ni líneas de apuesta</p></div>`;
+      body.innerHTML = `<div class="bx pv">${head}${mzVotoCard(eventId, data.header?.competitions?.[0]?.date, false, A, H, bxShort(away.team?.shortDisplayName || away.team?.name || A), bxShort(home.team?.shortDisplayName || home.team?.name || H), bxMix(cA, '#ffffff', 0.25), bxMix(cH, '#ffffff', 0.25))}${remHtml}${ssHtml}${sinHtml}${restHtml}${tblHtml}${l5Html}${duelSk}${injHtml}<p class="pv-nt c">Solo estadísticas, sin cuotas ni líneas de apuesta</p></div>`;
       let duel = '';
       try { const [la, lh] = await Promise.all([lastStarters(A, ra), lastStarters(H, rh)]); duel = duelOf(la, lh); } catch (e) { duel = ''; }
       if (currentBoxscoreEventId !== eventId) return;
@@ -7479,6 +7493,25 @@
     // Se pide con la página ya quieta (12 KB), para que al abrir Lesiones ya esté
     window.addEventListener('load', () => setTimeout(() => { try { mzSinElLoad(); } catch (e) { /* sin «Sin él» */ } }, 3500));
     const mzSeRec = (r) => `${r[0]}-${r[1]}`;
+    // v268: quién sube sin él (puntos, tiros, rebotes, asistencias con → sin) y sus últimos partidos sin él
+    const mzSeF = (x) => String(x).replace('.', ',');
+    function mzSeSuben(v, max, excluir) {
+      return (v.tiran || []).filter((t) => !excluir || !excluir.has(mzSeK(t.n))).slice(0, max).map((t) => {
+        const chips = [['Pts', t.p], ['Tiros', [t.con, t.sin]], ['Reb', t.r], ['Ast', t.a]].filter(([, a]) => Array.isArray(a)).map(([k, a]) => {
+          const d = Math.round((a[1] - a[0]) * 10) / 10;
+          return `<span class="${d >= 0.5 ? 'g' : d <= -0.5 ? 'r' : ''}"><small>${k}</small>${mzSeF(a[0])}<i>→</i><b>${mzSeF(a[1])}</b></span>`;
+        }).join('');
+        const dp = t.p ? Math.round((t.p[1] - t.p[0]) * 10) / 10 : null;
+        return `<div class="mzse-t"><img src="https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${encodeURIComponent(t.id)}.png&w=96&h=70" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`
+          + `<span><b>${bxEsc(t.n)}</b><em>${t.pj} partidos sin él</em><i class="mzse-st">${chips}</i></span>`
+          + (dp !== null ? `<strong class="${dp >= 0 ? '' : 'r'}">${dp >= 0 ? '+' : '−'}${mzSeF(Math.abs(dp))}<small>pts/partido</small></strong>` : `<strong>+${mzSeF(t.d)}<small>tiros/partido</small></strong>`) + '</div>';
+      }).join('');
+    }
+    function mzSeUlt(v) {
+      if (!(v.ult || []).length) return '';
+      const f = (d) => { const x = new Date(d + 'T12:00:00Z'); return isNaN(x) ? '' : x.toLocaleDateString('es-CL', { day: 'numeric', month: 'short', timeZone: 'UTC' }).replace('.', ''); };
+      return `<p class="mzse-h">Últimos partidos sin él</p><div class="mzse-u">${v.ult.map(([g, pf, pc, riv, casa, d]) => `<span class="${g ? 'g' : 'p'}"><b>${g ? 'G' : 'P'}</b>${pf}-${pc}<em>${casa ? 'vs' : '@'} ${bxEsc(riv)} · ${f(d)}</em></span>`).join('')}</div>`;
+    }
     function mzSinElRow(it) {
       if (!mzSinEl || it.estado !== 'baja' || !it.jugador) return '';
       const v = mzSinEl.por[mzSeK(it.jugador)];
@@ -7495,13 +7528,13 @@
       if (!ab) { if (row.nextElementSibling?.classList.contains('mzse-p')) row.nextElementSibling.remove(); return; }
       const f1 = (x) => String(x).replace('.', ',');
       const bajasHoy = new Set([...document.querySelectorAll('#mz-inj .mz-ic')].filter((a) => a.querySelector('.mz-st.r')).map((a) => mzSeK(a.querySelector('.mz-icm b')?.textContent.replace('★', ''))));
-      const tir = (v.tiran || []).filter((t) => !bajasHoy.has(mzSeK(t.n))).slice(0, 2);
+      const tir = (v.tiran || []).filter((t) => !bajasHoy.has(mzSeK(t.n)));
       const sinN = v.sin.r[0] + v.sin.r[1];
       row.insertAdjacentHTML('afterend', `<div class="mzse-p"><div class="mzse-v"><div><small>Con él</small><b>${mzSeRec(v.con.r)}</b><em>${f1(v.con.pf)} a favor<br>${f1(v.con.pc)} en contra</em></div>`
         + `<div class="s"><small>Sin él</small><b>${mzSeRec(v.sin.r)}</b><em>${f1(v.sin.pf)} a favor<br>${f1(v.sin.pc)} en contra</em></div></div>`
         + (sinN < 5 ? `<p class="mzse-mc">Muestra chica: solo ${sinN} partidos sin él.</p>` : '')
-        + (tir.length ? `<p class="mzse-h">Quién asume más tiros sin él</p>` + tir.map((t) => `<div class="mzse-t"><img src="https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${encodeURIComponent(t.id)}.png&w=96&h=70" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('i'),{className:'ph'}))">`
-          + `<span><b>${bxEsc(t.n)}</b><em>${f1(t.con)} → ${f1(t.sin)} tiros · ${t.pj} PJ sin él</em></span><strong>+${f1(t.d)}<small>tiros/partido</small></strong></div>`).join('') : '')
+        + (tir.length ? `<p class="mzse-h">Quién sube sin él</p>` + mzSeSuben(v, 3, bajasHoy) : '')
+        + mzSeUlt(v)
         + `<p class="mzse-n">Récord de su equipo esta temporada. También influyen los rivales y otras bajas.</p></div>`);
     }
     // Quintetos: lista vertical con foto, posición y nombre completo (plantilla de ESPN)
@@ -8504,10 +8537,60 @@
       const logos = teams.map((t) => `<span>${mlLogo(t.ab, 30)}<em>${bxEsc(t.ab)}</em></span>`).join('');
       const pchips = pls.length ? `<div class="mzf-pl"><small>Jugadores que sigues</small>${pls.map((x) => `<button type="button" onclick="mzLoadByName('${bxEsc(x.n).replace(/&#39;/g, '')}')">${bxEsc(x.n)}</button>`).join('')}</div>` : '';
       body.innerHTML = `<div class="mz-card mzf-top"><div class="mzf-h"><b>Tus equipos<em>${teams.length}/${MZ_FAV_MAX}</em></b><span class="mzf-bt"><button type="button" class="mzf-ed mzf-bell" id="mzf-bell" onclick="mzFavOpen()" aria-label="Avisos de tus equipos"><i class="ph ph-bell" aria-hidden="true"></i> Avisos</button><button type="button" class="mzf-ed" onclick="mzFavOpen()"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Editar</button></span></div>${teams.length ? `<div class="mzf-g">${logos}</div>` : '<p class="mz-hint" style="margin:0">Aún no sigues equipos. Toca «Editar» para elegirlos.</p>'}${pchips}</div>
+        <div class="mz-card mzsem" id="mzf-sem"></div>
         <div class="mz-seg mzp-seg mzp-seg3">${MZ_FV.map(([k, l]) => `<button type="button" class="${k === mzFavView ? 'on' : ''}" onclick="mzSetFavView('${k}')">${l}</button>`).join('')}</div><div id="mzf-view"></div>`;
       mzBellPaint();
+      try { mzFavSemana(document.getElementById('mzf-sem')); } catch (e) { /* v268: sin semana, el resto sigue */ }
       const box = document.getElementById('mzf-view');
       if (mzFavView === 'inj') mzFavInj(box); else if (mzFavView === 'hot') mzFavHot(box); else mzFavPos(box);
+    }
+    // v268: «Tu semana»: lunes a domingo (hora de Chile) de cada equipo favorito: resultado, en vivo o la hora
+    const mzSemCache = {};
+    const mzDiaCL = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago' }).format(new Date(ms));
+    function mzSemSched(lg) {
+      const c = mzSemCache[lg];
+      if (c && Date.now() - c.t < 6e5) return c.p;
+      const p = fetch(`${MZ_API}/teams/${encodeURIComponent(lg)}/schedule`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      mzSemCache[lg] = { t: Date.now(), p };
+      return p;
+    }
+    async function mzFavSemana(el) {
+      if (!el) return;
+      const teams = mzFavGet();
+      if (!teams.length) { el.hidden = true; return; }
+      const base = Date.parse(mzDiaCL(Date.now()) + 'T12:00:00Z'), dow = (new Date(base).getUTCDay() + 6) % 7, lunes = base - dow * 864e5;
+      const dias = [...Array(7)].map((_, i) => mzDiaCL(lunes + i * 864e5)), hoy = mzDiaCL(Date.now());
+      const nd = (d) => +d.slice(8, 10), mes = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('es-CL', { month: 'short', timeZone: 'UTC' }).replace('.', '');
+      const L = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+      const cab = `<div class="mzsem-h"><b>Tu semana</b><span>${nd(dias[0])} ${mes(dias[0])} – ${nd(dias[6])} ${mes(dias[6])}</span></div>`
+        + `<div class="mzsem-g mzsem-d"><span></span>${dias.map((d, i) => `<span class="${d === hoy ? 'hoy' : ''}">${L[i]}<b>${nd(d)}</b></span>`).join('')}</div>`;
+      el.hidden = false;
+      el.innerHTML = cab + teams.map((t) => `<div class="mzsem-g"><span class="eq">${mlLogo(t.ab, 24)}</span>${dias.map(() => '<span class="c sk"></span>').join('')}</div>`).join('');
+      const filas = await Promise.all(teams.map(async (t) => {
+        const d = await mzSemSched(t.lg);
+        const porDia = {};
+        (d?.events || []).forEach((e) => { const k = mzDiaCL(Date.parse(e.date)); if (dias.includes(k)) porDia[k] = e; });
+        let g = 0, p = 0;
+        const celdas = dias.map((k) => {
+          const e = porDia[k];
+          if (!e) return `<span class="c v${k === hoy ? ' hoy' : ''}">·</span>`;
+          const c = e.competitions?.[0] || {}, cs = c.competitors || [];
+          const me = cs.find((x) => String(x.team?.abbreviation || '').toLowerCase() === String(t.lg).toLowerCase()) || cs.find((x) => mzTeam(x.team?.abbreviation)?.[0] === t.k) || cs[0];
+          const op = cs.find((x) => x !== me) || {};
+          const sc = (x) => { const v = x?.score; return v && typeof v === 'object' ? v.displayValue : v; };
+          const st = c.status?.type?.state || (Date.parse(e.date) > Date.now() ? 'pre' : 'post');
+          const vivo = (lastScoreboardEvents || []).find((x) => String(x.id) === String(e.id));
+          const lg = mlLogo(String(op.team?.abbreviation || ''), 20), donde = me?.homeAway === 'home' ? 'vs' : '@';
+          let tx, cl = '';
+          if (st === 'post' || vivo?.status?.type?.completed) { const w = !!me?.winner; w ? g++ : p++; cl = w ? 'g' : 'p'; tx = `<b>${w ? 'G' : 'P'}</b><em>${bxEsc(sc(me) || '')}-${bxEsc(sc(op) || '')}</em>`; }
+          else if (st === 'in' || vivo?.status?.type?.state === 'in') { const vc = vivo?.competitions?.[0]?.competitors || []; const vm = vc.find((x) => x.team?.abbreviation === me?.team?.abbreviation), vo = vc.find((x) => x !== vm); cl = 'in'; tx = `<b>VIVO</b><em>${vm ? bxEsc(vm.score) + '-' + bxEsc(vo?.score || '') : ''}</em>`; }
+          else { tx = `<b class="h">${new Date(e.date).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Santiago' })}</b><em>${donde}</em>`; }
+          return `<button type="button" class="c ${cl}${k === hoy ? ' hoy' : ''}" onclick="openGameBoxscoreModal('${bxEsc(String(e.id))}')" aria-label="${bxEsc(t.ab)} ${donde} ${bxEsc(op.team?.abbreviation || '')}">${lg}${tx}</button>`;
+        });
+        return `<div class="mzsem-g"><span class="eq">${mlLogo(t.ab, 24)}<em>${g || p ? `${g}-${p}` : ''}</em></span>${celdas.join('')}</div>`;
+      }));
+      if (!el.isConnected) return;
+      el.innerHTML = cab + filas.join('') + '<p class="mzsem-n">Toca un partido para ver la previa o el resultado. Al lado del logo, cómo va la semana (G-P).</p>';
     }
     function mzFavPos(box) {
       const keys = new Set(mzFavGet().map((t) => t.k));

@@ -76,7 +76,7 @@ for (const g of juegos) for (const t of g.jug) {
   const yo = g.eq.find((e) => e.ab === t.ab), rival = g.eq.find((e) => e.ab !== t.ab);
   if (!yo || !rival) continue;
   const fila = { f: g.fecha, gano: yo.gano, pf: yo.pts, pc: rival.pts, riv: rival.ab, casa: yo.ha === 'home', jug: {} };
-  for (const a of t.a) if (a.jugo) { fila.jug[a.id] = a.fga; nombre[a.id] = a.n; ultimoEq[a.id] = t.ab; (puntos[a.id] ||= []).push(a.pts); }
+  for (const a of t.a) if (a.jugo) { fila.jug[a.id] = a.fga; (fila.st ||= {})[a.id] = [a.pts, a.reb, a.ast]; nombre[a.id] = a.n; ultimoEq[a.id] = t.ab; (puntos[a.id] ||= []).push(a.pts); }
   (porEq[t.ab] ||= []).push(fila);
 }
 
@@ -90,10 +90,14 @@ for (const pid in ultimoEq) {
   const rec = (a) => [a.filter((g) => g.gano).length, a.filter((g) => !g.gano).length];
   const prom = (a, k) => r1(avg(a.map((g) => g[k])));
   const comp = {};
-  for (const g of desde) for (const q in g.jug) { if (q === pid) continue; const c = (comp[q] ||= { con: [], sin: [] }); (pid in g.jug ? c.con : c.sin).push(g.jug[q]); }
+  for (const g of desde) for (const q in g.jug) { if (q === pid) continue; const c = (comp[q] ||= { con: [], sin: [], scon: [], ssin: [] }); (pid in g.jug ? c.con : c.sin).push(g.jug[q]); (pid in g.jug ? c.scon : c.ssin).push(g.st[q]); }
+  // v268: también puntos, rebotes y asistencias con y sin él (p, r, a = [con, sin])
+  const sa = (xs, i) => r1(avg(xs.map((x) => x[i])));
   const tiran = Object.entries(comp).filter(([, c]) => c.con.length >= MIN && c.sin.length >= MIN)
-    .map(([q, c]) => ({ id: q, n: nombre[q], con: r1(avg(c.con)), sin: r1(avg(c.sin)), pj: c.sin.length, d: r1(avg(c.sin) - avg(c.con)) }))
-    .filter((x) => x.d >= 1).sort((a, b) => b.d - a.d).slice(0, 3);
+    .map(([q, c]) => ({ id: q, n: nombre[q], con: r1(avg(c.con)), sin: r1(avg(c.sin)), pj: c.sin.length, d: r1(avg(c.sin) - avg(c.con)),
+      p: [sa(c.scon, 0), sa(c.ssin, 0)], r: [sa(c.scon, 1), sa(c.ssin, 1)], a: [sa(c.scon, 2), sa(c.ssin, 2)] }))
+    // v268: entra quien sube 1+ tiro o 1,5+ puntos; orden por cuántos puntos sube (antes solo por tiros)
+    .filter((x) => x.d >= 1 || x.p[1] - x.p[0] >= 1.5).sort((a, b) => (b.p[1] - b.p[0]) - (a.p[1] - a.p[0]) || b.d - a.d).slice(0, 3);
   out[pid] = { n: nombre[pid], eq: ultimoEq[pid], ppg: r1(avg(puntos[pid])),
     con: { r: rec(con), pf: prom(con, 'pf'), pc: prom(con, 'pc') }, sin: { r: rec(sin), pf: prom(sin, 'pf'), pc: prom(sin, 'pc') },
     tiran, ult: sin.slice(-5).reverse().map((g) => [g.gano ? 1 : 0, g.pf, g.pc, g.riv, g.casa ? 1 : 0, fechaEU(g.f)]) };
