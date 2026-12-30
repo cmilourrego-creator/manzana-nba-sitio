@@ -1346,8 +1346,9 @@
         <div class="zt-t"><div class="zt-r zt-hd"><span>Zona</span><span>${ape0.length > 11 ? 'Jugador' : ape}</span><span>${nomRival}</span></div>${MZ_ZN.map(fila).join('')}</div>
         <p class="zt-pie">Puesto de 30 (1.º = el que menos acierto permite): rojo, le cuesta más; verde, más fácil. Tiros de campo de la temporada, ubicación oficial de ESPN.</p></div>`;
     }
-    function mzKrival(ng, jug, grp, dp, zn) {
+    function mzKrival(ng, jug, grp, dp, zn, se) {
       const lg = (a) => `https://a.espncdn.com/i/teamlogos/nba/500/${bxEsc(a.toLowerCase())}.png`;
+      if (se) return se + mzKrival(ng, jug, grp, dp, zn);
       if (!ng) return currentCardData?.libre ? '<p class="mzk-sin">Sin equipo por ahora: no tiene próximo partido.</p>' : '<p class="mzk-sin">Sin próximo partido en el calendario.</p>';
       const op = bxEsc(ng.op), tm = mzTeam(ng.op), nom = bxEsc(tm ? bxShort(tm[1]) : ng.op);
       const POS = { G: 'bases y escoltas', F: 'aleros', C: 'pívots' }[grp];
@@ -1495,7 +1496,7 @@
       if (kHtml) {
         const pinta = (h) => { mzKRv[id] = h; const n = document.getElementById('mzk-rv'); if (n && String(currentCardData?.id || '') === id) n.innerHTML = h; };
         if (!ab) pinta(mzKrival(null, jug, grp, null));
-        else Promise.all([mzDefPosLoad(), mzNextGame(ab), Promise.race([mzZonasLoad(), new Promise((r) => setTimeout(() => r(null), 6000))])]).then(([dp, ng, zn]) => { if (String(currentCardData?.id || '') === id) pinta(mzKrival(ng, jug, grp, dp, zn)); }).catch(() => pinta(mzKrival(null, jug, grp, null)));
+        else Promise.all([mzDefPosLoad(), mzNextGame(ab), Promise.race([mzZonasLoad(), new Promise((r) => setTimeout(() => r(null), 6000))]), Promise.race([mzSinElFicha(ab, id).catch(() => ''), new Promise((r) => setTimeout(() => r(''), 6000))])]).then(([dp, ng, zn, se]) => { if (String(currentCardData?.id || '') === id) pinta(mzKrival(ng, jug, grp, dp, zn, se)); }).catch(() => pinta(mzKrival(null, jug, grp, null)));
       }
       const nx = document.getElementById('mznx');
       if (!ab) { if (nx) nx.hidden = true; paint('', true); return; }
@@ -7506,6 +7507,39 @@
         + `<span class="v">${mzSeF(a[0])}<i>→</i><b>${mzSeF(a[1])}</b></span></div>`;
     }).join('') + '</div>';
     // v268: quién entra de titular cuando él falta (y cuánto promedia sin él)
+    // v271 (opción C): en la ficha del compañero: si la figura de su equipo está de baja o en duda, cuánto promedia él sin esa figura
+    async function mzInjGet() {
+      if (!mzInjCache || Date.now() - mzInjCache.t > 600000) {
+        const r = await fetch(`${MZ_API}/injuries`);
+        if (!r.ok) return null;
+        const teams = mzParseInjuries(await r.json());
+        if (teams.length) mzInjCache = { t: Date.now(), teams };
+      }
+      return mzInjCache;
+    }
+    async function mzSinElFicha(ab, pid) {
+      const [se, inj] = await Promise.all([mzSinElLoad(), mzInjGet().catch(() => null)]);
+      if (!se || !inj || !ab || !pid) return '';
+      const est = {};
+      inj.teams.forEach((t) => t.list.forEach((x) => { est[mzSeK(x.name)] = /^out$/i.test(x.status) ? 'baja' : /day-to-day|questionable|doubtful/i.test(x.status) ? 'en duda' : ''; }));
+      let best = null;
+      Object.values(se.por).forEach((v) => {
+        if (String(v.eq || '').toUpperCase() !== String(ab).toUpperCase() || String(v.id) === String(pid) || !est[mzSeK(v.n)]) return;
+        const t = v.reemplazo && String(v.reemplazo.id) === String(pid) ? { ...v.reemplazo, tit: v.reemplazo.tit } : (v.tiran || []).find((x) => String(x.id) === String(pid));
+        if (t && (!best || v.ppg > best.v.ppg)) best = { v, t, e: est[mzSeK(v.n)] };
+      });
+      if (!best) return '';
+      const { v, t, e } = best, ape = bxEsc(String(v.n).split(' ').slice(1).join(' ') || v.n);
+      const yo = bxEsc(String(currentCardData?.lastName || '').toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()) || 'Él');
+      const p = t.p || null, dp = p ? Math.round((p[1] - p[0]) * 10) / 10 : null;
+      const frase = Array.isArray(t.tit)
+        ? `Sin ${ape}, ${yo} fue titular en ${t.tit[2]} de ${t.tit[3]} partidos${p ? ` y promedia <strong>${mzSeF(p[1])} pts</strong> (${dp >= 0 ? '+' : '−'}${mzSeF(Math.abs(dp))})` : ''}.`
+        : p ? `Sin ${ape}, ${yo} promedia <strong>${mzSeF(p[1])} pts</strong> (${dp >= 0 ? '+' : '−'}${mzSeF(Math.abs(dp))}) en ${t.pj} partidos.` : `Sin ${ape}, ${yo} tira ${mzSeF(t.sin)} veces por partido (${mzSeF(t.con)} con él).`;
+      return `<div class="mzk-se"><div class="mzk-se-h"><img src="https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${encodeURIComponent(v.id)}.png&w=96&h=70" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`
+        + `<div><b>Su equipo juega sin ${bxEsc(v.n)}</b><em class="${e === 'baja' ? 'r' : 'y'}">${e === 'baja' ? 'Baja' : 'En duda'} · ${mzSeF(v.ppg)} pts por partido</em></div></div>`
+        + `<p class="mzk-se-f">${frase}</p>${mzSeBars(t, t.t || [t.con, t.sin])}${mzSeLey()}`
+        + `<p class="mzk-dn">Esta temporada. Récord del equipo sin él: ${mzSeRec(v.sin.r)} (con él: ${mzSeRec(v.con.r)}).</p></div>`;
+    }
     function mzSeTitular(v, excluir) {
       const t = v.reemplazo;
       if (!t || (excluir && excluir.has(mzSeK(t.n)))) return '';
