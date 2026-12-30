@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v274">
+  <link rel="preload" as="script" href="app.js?v=v275">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -2927,7 +2927,7 @@ select option { background: #0A0A0A; color: #F3F3F3; }
 /* v269: barras con él / sin él (reemplazan las flechitas) */
 .mzse-t { flex-wrap: wrap; }
 .mzse-b { flex-basis: 100%; display: grid; gap: 7px; padding: 4px 0 4px; }
-.mzse-br { display: grid; grid-template-columns: 40px 1fr 88px; align-items: center; gap: 9px; }
+.mzse-br { display: grid; grid-template-columns: 74px 1fr 88px; align-items: center; gap: 9px; }
 .mzse-br .k { font: 700 12px/1 Inter, sans-serif; color: #8B93A1; }
 .mzse-br .tr { display: flex; height: 10px; border-radius: 5px; background: #19191E; overflow: hidden; }
 .mzse-br .tr i { display: block; height: 100%; background: #5B6375; }
@@ -2938,6 +2938,16 @@ select option { background: #0A0A0A; color: #F3F3F3; }
 .mzse-br .v i { font-style: normal; color: #4A5163; margin: 0 4px; }
 .mzse-br .v b { font-size: 15px; font-weight: 800; color: #E8ECF3; }
 .mzse-br.g .v b { color: #4CD68B; } .mzse-br.r .v b { color: #FF8A8E; }
+.mzse-fr { flex-basis: 100%; margin: 2px 0 2px; font-size: 13px; line-height: 1.4; font-weight: 600; color: #D6DCE6; }
+.mz-gl { display: block; flex-basis: 100%; width: 100%; margin: 6px 0 2px; }
+.mz-gl summary { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; cursor: pointer; font: 700 12.5px/1.2 Inter, sans-serif; color: #F2C94C; list-style: none; }
+.mz-gl summary::-webkit-details-marker { display: none; }
+.mz-gl summary::before { content: '?'; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid currentColor; font-size: 11px; font-weight: 900; }
+.mz-gl[open] summary::after { content: '▴'; font-size: 10px; } .mz-gl:not([open]) summary::after { content: '▾'; font-size: 10px; }
+.mz-gl summary:focus-visible { outline: 2px solid #F2C94C; outline-offset: 2px; border-radius: 6px; }
+.mz-gl dl { margin: 4px 0 6px; padding: 10px 12px; border-radius: 12px; background: #121216; border: 1px solid #22222A; }
+.mz-gl dt { font: 800 12.5px/1.35 Inter, sans-serif; color: #E8ECF3; } .mz-gl dt + dd { margin-top: 1px; } .mz-gl dd + dt { margin-top: 8px; }
+.mz-gl dd { margin: 0; font: 500 12.5px/1.4 Inter, sans-serif; color: #A7B0C0; }
 .mzse-ley { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 12px 0 4px; font: 600 11px/1.3 Inter, sans-serif; color: #7D879B; }
 .mzse-ley span { display: inline-flex; align-items: center; gap: 5px; }
 .mzse-ley i { width: 14px; height: 8px; border-radius: 4px; background: #5B6375; }
@@ -3801,7 +3811,7 @@ a.mz-home-a:focus-visible { outline: 2px solid #F2F2F2; outline-offset: 3px; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
-      <p class="mzf-ver"><span id="app-ver">v274</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v275</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -4107,7 +4117,7 @@ a.mz-home-a:focus-visible { outline: 2px solid #F2F2F2; outline-offset: 3px; }
   render();   // v259: va antes de app.js (el aviso ya está en el HTML): aparece al pintar la página, sin esperar al código
 })();
 </script>
-  <script src="app.js?v=v274"></script>
+  <script src="app.js?v=v275"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
