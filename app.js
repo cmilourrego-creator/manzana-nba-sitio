@@ -3210,6 +3210,50 @@
       (data?.boxscore?.teams || []).forEach((t) => { const m = {}; (t.statistics || []).forEach((x) => { m[x.name] = x.displayValue; }); if (t.team?.id) o[String(t.team.id)] = m; });
       return o;
     }
+    // v274: RITMO DEL PARTIDO: posesiones estimadas (tiros de campo − rebotes ofensivos + pérdidas + 0,44 × tiros libres), cada 48 minutos,
+    // y puntos cada 100 posesiones. Se compara con lo que suele jugar cada equipo esta temporada. Es estadística, no una proyección del marcador.
+    const mzRtCache = {};
+    function mzRtTemporada(id) {
+      if (!mzRtCache[id]) mzRtCache[id] = fetch(`${MZ_API}/teams/${encodeURIComponent(id)}/statistics`).then((r) => (r.ok ? r.json() : null)).then((d) => {
+        const v = {}; ((d && d.results && d.results.stats && d.results.stats.categories) || []).forEach((c) => (c.stats || []).forEach((x) => { if (!(x.name in v)) v[x.name] = Number(x.value); }));
+        const p = v.avgFieldGoalsAttempted - v.avgOffensiveRebounds + (v.avgTotalTurnovers || v.avgTurnovers) + 0.44 * v.avgFreeThrowsAttempted;
+        return Number.isFinite(p) && p > 70 ? p : null;
+      }).catch(() => { delete mzRtCache[id]; return null; });
+      return mzRtCache[id];
+    }
+    function bxRitmoHtml(c, abA, abH, nmA, nmH, colA, colH, final) {
+      const A = (c.ts || {})[String(c.away.team?.id || '')], H = (c.ts || {})[String(c.home.team?.id || '')];
+      if (!A || !H) return '';
+      const n = (v, i = 0) => { const x = parseFloat(String(v ?? '').split('-')[i]); return Number.isFinite(x) ? x : NaN; };
+      const pos = (T) => n(T['fieldGoalsMade-fieldGoalsAttempted'], 1) - n(T.offensiveRebounds) + n(T.totalTurnovers ?? T.turnovers) + 0.44 * n(T['freeThrowsMade-freeThrowsAttempted'], 1);
+      const pA = pos(A), pH = pos(H);
+      const ult = (c.plays || []).length ? bxElapsed(c.plays[c.plays.length - 1]) : 0;
+      const min = final ? Math.max(48, ult / 60) : ult / 60;
+      if (!(pA > 0 && pH > 0) || !(min >= 6)) return '';
+      const ritmo = ((pA + pH) / 2 / min) * 48;
+      const ef = (pts, p) => Math.round((pts / p) * 1000) / 10;
+      const sA = Number(c.away.score) || 0, sH = Number(c.home.score) || 0;
+      const f1 = (x) => (Math.round(x * 10) / 10).toFixed(1).replace('.', ',');
+      const id = 'rt' + String(currentBoxscoreEventId || Math.random()).replace(/\D/g, '');
+      const fila = (ab, col, p, pts) => `<div class="rt-f"><b style="color:${col}">${bxEsc(ab)}</b><span>${Math.round(p)} posesiones</span><em>${f1(ef(pts, p))} pts cada 100</em></div>`;
+      const idA = String(c.away.team?.id || ''), idH = String(c.home.team?.id || '');
+      setTimeout(() => {
+        Promise.all([mzRtTemporada(idA), mzRtTemporada(idH)]).then(([tA, tH]) => {
+          const el = document.getElementById(id); if (!el || !tA || !tH) return;
+          const prom = (tA + tH) / 2, d = ritmo - prom;
+          const nv = d >= 3 ? ['rap', 'Más rápido de lo que suelen jugar'] : d <= -3 ? ['len', 'Más lento de lo que suelen jugar'] : ['nor', 'Parecido a lo que suelen jugar'];
+          const lo = Math.min(90, Math.floor(Math.min(ritmo, tA, tH) - 2)), hi = Math.max(110, Math.ceil(Math.max(ritmo, tA, tH) + 2)), x = (v) => (((v - lo) / (hi - lo)) * 100).toFixed(1);
+          el.querySelector('.rt-tag').className = 'rt-tag ' + nv[0];
+          el.querySelector('.rt-tag').textContent = nv[1];
+          el.querySelector('.rt-esc').innerHTML = `<div class="rt-tr"><i class="a" style="left:${x(tA)}%;background:${colA}"></i><i class="h" style="left:${x(tH)}%;background:${colH}"></i><b style="left:${x(ritmo)}%"></b></div><div class="rt-lb"><span>Más lento</span><span>Más rápido</span></div>`
+            + `<p>${bxEsc(nmA)} suele jugar a ${f1(tA)} posesiones por partido y ${bxEsc(nmH)} a ${f1(tH)}. La marca blanca es este partido.</p>`;
+        });
+      }, 0);
+      return `<div class="rs-card rt" id="${id}"><div class="rs-h"><span>Ritmo del partido</span><em>${final ? 'final' : 'en vivo'}</em></div>`
+        + `<div class="rt-big"><b>${f1(ritmo)}</b><span>posesiones cada 48 minutos</span><em class="rt-tag"></em></div><div class="rt-esc"></div>`
+        + fila(abA, colA, pA, sA) + fila(abH, colH, pH, sH)
+        + `<p class="rt-n">Posesiones estimadas con tiros de campo, rebotes ofensivos, pérdidas y tiros libres. «Cada 100» = puntos por cada 100 posesiones (eficiencia).</p></div>`;
+    }
     // CLAVES DEL PARTIDO: barras enfrentadas con los números de equipo que ESPN trae y la página no mostraba
     function bxClavesHtml(c, abA, abH, nmA, nmH, colA, colH, final) {
       const A = (c.ts || {})[String(c.away.team?.id || '')], H = (c.ts || {})[String(c.home.team?.id || '')];
@@ -3416,6 +3460,7 @@
       }
       if (an.pts.length > 3) html += `<div class="rs-card"><div class="rs-h"><span>Ventaja en el marcador</span><em>diferencia de puntos</em></div>${bxChart(an, colA, colH, abA, abH)}</div>`;
       html += bxClavesHtml(c, abA, abH, nmA, nmH, colA, colH, final);
+      try { html += bxRitmoHtml(c, abA, abH, nmA, nmH, colA, colH, final); } catch (e) { /* sin ritmo, el resto sigue */ }
       // mejor jugador (PTS+REB+AST)
       let best = null; c.teams.forEach((t) => t.players.forEach((q) => { const v = q.pts + q.reb + q.ast; if (!best || v > best.v) best = { v, q, t }; }));
       if (best && best.v > 0) {
