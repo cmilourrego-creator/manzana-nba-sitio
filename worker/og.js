@@ -7,6 +7,7 @@ import { revisar } from './cron.js';
 import { manejarOgPartido, datosPartido } from './ogpartido.js';
 import { manejarSinEl, manejarDefPos, manejarZonas } from './sinel.js';
 import { manejarSugerencias, manejarAvisoAdmin } from './sugerencias.js';
+import { manejarVisita, manejarVisitasAdmin, resumenDiario, vigilar } from './visitas.js';
 const LECTORES = /facebookexternalhit|facebot|meta-externalagent|twitterbot|whatsapp|telegrambot|slackbot|discordbot|linkedinbot|skypeuripreview|pinterest|redditbot|applebot|embedly|iframely|vkshare|mastodon|bluesky|cardyb|snapchat|threads|instagram|viber|line\/|kakaotalk|signal/i;
 const SITIO = 'https://manzanabasket.com';
 let indiceMem = null, indiceT = 0;
@@ -89,6 +90,8 @@ export default {
     const url = new URL(request.url);
     const ua = request.headers.get('user-agent') || '';
     if (url.pathname.startsWith('/api/votos/')) { try { return await manejarVotos(request, env); } catch (e) { return new Response('{"ok":false}', { status: 500, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': request.headers.get('Origin') || '*' } }); } }
+    if (url.pathname === '/api/visita') { try { return await manejarVisita(request, env); } catch (e) { return new Response(null, { status: 500 }); } }
+    if (url.pathname === '/api/visitas-admin') { try { return await manejarVisitasAdmin(request, env); } catch (e) { return new Response(JSON.stringify({ ok: false, error: String(e.message || e).slice(0, 120) }), { status: 500, headers: { 'Content-Type': 'application/json' } }); } }
     if (url.pathname === '/api/aviso-admin') { try { return await manejarAvisoAdmin(request, env); } catch (e) { return new Response('{"ok":false}', { status: 500, headers: { 'Content-Type': 'application/json' } }); } }
     if (url.pathname === '/api/sugerencia') { try { return await manejarSugerencias(request, env); } catch (e) { return new Response('{"ok":false}', { status: 500, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': request.headers.get('Origin') || '*', 'Vary': 'Origin' } }); } }
     if (url.pathname.startsWith('/api/push/')) { try { return await manejarAvisos(request, env); } catch (e) { return new Response('{"ok":false}', { status: 500, headers: { 'Content-Type': 'application/json' } }); } }
@@ -116,6 +119,9 @@ export default {
   },
   // Reloj de Cloudflare (wrangler.jsonc → triggers.crons): avisos de lesión y de partido
   async scheduled(event, env, ctx) {
+    // v267: resumen diario de visitas (~10:40 Chile) y guardia de fallas (cada 10 min)
+    ctx.waitUntil(resumenDiario(env).catch(() => null));
+    ctx.waitUntil(vigilar(env).catch(() => null));
     ctx.waitUntil(revisar(env).catch((e) => env.AVISOS && env.AVISOS.put('cfg:ultimo', JSON.stringify({ t: new Date().toISOString(), errores: ['cron: ' + e.message] }))));
   },
 };

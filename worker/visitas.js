@@ -1,0 +1,241 @@
+// v267: visitas propias (anónimas, sin cookies), resumen diario por Telegram y guardia de fallas.
+//  - POST /api/visita: la página avisa 1 vez por sesión (y qué secciones usa, y errores). Se guarda en D1 (binding VOTOS)
+//    con un número al azar del teléfono (mz_disp), país (de Cloudflare) y si es celular. Nada de IP ni datos personales.
+//  - Resumen: todos los días ~10:40 (Chile) llega al chat del bot de Sugerencias con las visitas de ayer y el canal de Telegram.
+//  - Guardia: cada 10 min revisa página, ESPN, datos de NBA.com, lesiones, avisos y errores de la página.
+//    Si algo falla avisa UNA vez al mismo chat y otra vez cuando se arregla. El estado queda en KV (cfg:guardia).
+//  - POST /api/visitas-admin (Bearer ENVIO_TOKEN): ?ver=1 muestra el resumen sin enviarlo; ?enviar=1 lo envía ahora.
+
+const SITIO = 'https://manzanabasket.com';
+const DATOS = 'https://raw.githubusercontent.com/cmilourrego-creator/manzana-nba-datos/main/';
+const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/';
+const CANALES = [['canal', 'manzana_nba_reportinjury', 'Canal de Telegram'], ['comunidad', 'manzana_nba_comunidad', 'Comunidad']];
+const SECCIONES = { ficha: 'Fichas de jugador', partido: 'Partidos', lesiones: 'Lesiones', destacados: 'Destacados', lideres: 'Líderes',
+  misequipos: 'Mis equipos', analizador: 'Analizador', comparador: 'Comparador', posiciones: 'Posiciones', calientes: 'Calientes',
+  totales: 'Totales', descarga: 'Descargas de imagen' };
+const ENTRADAS = ['inicio', 'jugador', 'partido', 'comparar'];
+
+export const diaCL = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago' }).format(new Date(ms));
+const horaCL = (ms) => Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Santiago', hour: '2-digit', hour12: false }).format(new Date(ms))) % 24;
+const minCL = (ms) => new Date(ms).getUTCMinutes();
+const resp = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+const leerKV = async (env, k, def) => { try { const v = await env.AVISOS.get(k); return v ? JSON.parse(v) : def; } catch (e) { return def; } };
+const miles = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+
+let tablasOk = false;
+export async function tablas(env) {
+  if (tablasOk) return;
+  await env.VOTOS.batch([
+    env.VOTOS.prepare('CREATE TABLE IF NOT EXISTS visitas (dia TEXT NOT NULL, disp TEXT NOT NULL, pais TEXT, movil INTEGER, app INTEGER, entrada TEXT, nueva INTEGER, n INTEGER NOT NULL DEFAULT 1, PRIMARY KEY (dia, disp))'),
+    env.VOTOS.prepare('CREATE TABLE IF NOT EXISTS usos (dia TEXT NOT NULL, disp TEXT NOT NULL, sec TEXT NOT NULL, PRIMARY KEY (dia, disp, sec))'),
+    env.VOTOS.prepare('CREATE TABLE IF NOT EXISTS errores (hora TEXT NOT NULL, msg TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 1, PRIMARY KEY (hora, msg))'),
+  ]);
+  tablasOk = true;
+}
+
+// ---------- POST /api/visita ----------
+export async function manejarVisita(request, env, ahora = Date.now()) {
+  if (request.method !== 'POST') return new Response(null, { status: 405 });
+  const ori = request.headers.get('origin') || request.headers.get('referer') || '';
+  if (!/^https:\/\/(www\.)?manzanabasket\.com(\/|$)/.test(ori)) return new Response(null, { status: 403 });
+  if (!env.VOTOS) return new Response(null, { status: 503 });
+  const txt = await request.text();
+  if (txt.length > 600) return new Response(null, { status: 413 });
+  let b; try { b = JSON.parse(txt); } catch (e) { return new Response(null, { status: 400 }); }
+  const d = String(b.d || '');
+  if (!/^[A-Za-z0-9_-]{16,40}$/.test(d)) return new Response(null, { status: 400 });
+  await tablas(env);
+  const dia = diaCL(ahora);
+  if (b.e !== undefined) {
+    const ua = request.headers.get('user-agent') || '';
+    const pais = String(request.cf?.country || '').slice(0, 2).toUpperCase() || null;
+    const movil = /Mobi|Android|iPhone|iPad/i.test(ua) ? 1 : 0;
+    const entrada = ENTRADAS.includes(b.e) ? b.e : 'inicio';
+    await env.VOTOS.prepare('INSERT INTO visitas (dia, disp, pais, movil, app, entrada, nueva, n) VALUES (?, ?, ?, ?, ?, ?, ?, 1) ON CONFLICT (dia, disp) DO UPDATE SET n = n + 1, app = MAX(app, excluded.app)')
+      .bind(dia, d, pais, movil, b.app ? 1 : 0, entrada, b.nv ? 1 : 0).run();
+  } else if (b.s !== undefined) {
+    if (!SECCIONES[b.s]) return new Response(null, { status: 400 });
+    await env.VOTOS.prepare('INSERT OR IGNORE INTO usos (dia, disp, sec) VALUES (?, ?, ?)').bind(dia, d, b.s).run();
+  } else if (b.err !== undefined) {
+    const msg = String(b.err).replace(/\s+/g, ' ').trim().slice(0, 120);
+    if (msg.length < 3) return new Response(null, { status: 400 });
+    const hora = dia + ' ' + String(horaCL(ahora)).padStart(2, '0');
+    await env.VOTOS.prepare('INSERT INTO errores (hora, msg, n) VALUES (?, ?, 1) ON CONFLICT (hora, msg) DO UPDATE SET n = n + 1').bind(hora, msg).run();
+  } else return new Response(null, { status: 400 });
+  return new Response(null, { status: 204 });
+}
+
+// ---------- Telegram ----------
+async function aTelegram(env, texto, f = fetch) {
+  if (!env.SUG_BOT_TOKEN || !env.SUG_CHAT_ID) return false;
+  const r = await f(`https://api.telegram.org/bot${env.SUG_BOT_TOKEN}/sendMessage`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ chat_id: env.SUG_CHAT_ID, text: texto.slice(0, 3900), disable_web_page_preview: true }),
+    signal: AbortSignal.timeout(8000),
+  });
+  return r.ok;
+}
+// Suscriptores de un canal o grupo público: la página t.me/<nombre> dice «1 234 subscribers» o «210 members».
+export function leerSuscriptores(html) {
+  const m = /tgme_page_extra[^>]*>\s*([\d][\d\s.,\u00a0\u202f]*)\s*(subscribers?|members?|suscriptores|miembros)/i.exec(String(html || ''));
+  return m ? Number(m[1].replace(/[^\d]/g, '')) : null;
+}
+async function suscriptores(f) {
+  const out = {};
+  for (const [k, u] of CANALES) {
+    try { const r = await f(`https://t.me/${u}`, { signal: AbortSignal.timeout(8000), headers: { 'user-agent': 'Mozilla/5.0 (compatible; ManzanaNBA)' } }); out[k] = r.ok ? leerSuscriptores(await r.text()) : null; } catch (e) { out[k] = null; }
+  }
+  return out;
+}
+
+// ---------- Resumen diario ----------
+export async function datosDia(env, dia) {
+  await tablas(env);
+  const q = (sql, ...a) => env.VOTOS.prepare(sql).bind(...a);
+  const [tot, paises, usos, errs] = await env.VOTOS.batch([
+    q('SELECT COUNT(*) AS personas, COALESCE(SUM(n), 0) AS visitas, COALESCE(SUM(nueva), 0) AS nuevas, COALESCE(SUM(movil), 0) AS movil, COALESCE(SUM(app), 0) AS app FROM visitas WHERE dia = ?', dia),
+    q("SELECT COALESCE(pais, '?') AS pais, COUNT(*) AS n FROM visitas WHERE dia = ? GROUP BY pais ORDER BY n DESC LIMIT 4", dia),
+    q('SELECT sec, COUNT(*) AS n FROM usos WHERE dia = ? GROUP BY sec ORDER BY n DESC LIMIT 5', dia),
+    q('SELECT msg, SUM(n) AS n FROM errores WHERE hora LIKE ? GROUP BY msg ORDER BY n DESC LIMIT 3', dia + '%'),
+  ]);
+  return { dia, ...(tot.results[0] || { personas: 0, visitas: 0, nuevas: 0, movil: 0, app: 0 }), paises: paises.results, usos: usos.results, errores: errs.results };
+}
+const nombrePais = (c) => { if (!c || c === '?' || c === 'XX' || c === 'T1') return 'otro'; try { return new Intl.DisplayNames(['es'], { type: 'region' }).of(c) || c; } catch (e) { return c; } };
+const variacion = (a, b) => (b ? `${a >= b ? '+' : '−'}${Math.abs(Math.round(((a - b) / b) * 100))} %` : '');
+const fechaLarga = (dia) => new Date(dia + 'T15:00:00Z').toLocaleDateString('es-CL', { timeZone: 'America/Santiago', weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '');
+
+export async function armarResumen(env, ahora = Date.now(), f = fetch) {
+  const ayer = diaCL(ahora - 864e5), antes = diaCL(ahora - 2 * 864e5), semana = diaCL(ahora - 8 * 864e5);
+  const [a, b, c] = [await datosDia(env, ayer), await datosDia(env, antes), await datosDia(env, semana)];
+  const tg = await suscriptores(f), tgPrev = await leerKV(env, 'cfg:tg-prev', {});
+  const L = [`📊 Manzana NBA · visitas del ${fechaLarga(ayer)}`, ''];
+  const comp = [variacion(a.personas, b.personas) && `${variacion(a.personas, b.personas)} vs. día anterior`, variacion(a.personas, c.personas) && `${variacion(a.personas, c.personas)} vs. hace una semana`].filter(Boolean);
+  L.push(`👥 ${miles(a.personas)} personas${comp.length ? ` (${comp.join(' · ')})` : ''}`);
+  L.push(`🔁 ${miles(a.visitas)} visitas · 🆕 ${miles(a.nuevas)} por primera vez`);
+  if (a.personas) {
+    L.push(`📱 Celular ${pct(a.movil, a.personas)} % · 📲 Con la app instalada ${pct(a.app, a.personas)} %`);
+    const otros = a.personas - a.paises.reduce((s, p) => s + p.n, 0);
+    L.push('🌎 ' + a.paises.map((p) => `${nombrePais(p.pais)} ${pct(p.n, a.personas)} %`).join(' · ') + (otros > 0 ? ` · otros ${pct(otros, a.personas)} %` : ''));
+    if (a.usos.length) L.push('🏀 Lo más usado: ' + a.usos.map((u) => `${SECCIONES[u.sec] || u.sec} ${miles(u.n)}`).join(' · '));
+  }
+  const tgTx = CANALES.map(([k, , nom]) => { if (tg[k] == null) return null; const d = tgPrev[k] != null ? tg[k] - tgPrev[k] : null; return `${nom}: ${miles(tg[k])}${d ? ` (${d > 0 ? '+' : '−'}${miles(Math.abs(d))} desde el último resumen)` : ''}`; }).filter(Boolean);
+  if (tgTx.length) L.push('✈️ ' + tgTx.join(' · '));
+  const nErr = a.errores.reduce((s, e) => s + e.n, 0);
+  L.push(nErr ? `⚠️ Errores en la página: ${miles(nErr)} (${a.errores.map((e) => `${e.msg} ×${e.n}`).join('; ').slice(0, 300)})` : '✅ Sin errores en la página');
+  L.push('', 'Personas = teléfonos o computadores distintos (sin cookies ni datos personales).');
+  return { texto: L.join('\n'), ayer: a, tg };
+}
+
+// Llamado por el cron cada 5 min: envía el resumen una vez al día, a partir de las 10:40 de Chile.
+export async function resumenDiario(env, ahora = Date.now(), f = fetch, forzar = false) {
+  if (!env.VOTOS || !env.AVISOS) return null;
+  const hoy = diaCL(ahora);
+  if (!forzar && (horaCL(ahora) < 10 || (horaCL(ahora) === 10 && minCL(ahora) < 40))) return null;
+  if (!forzar && (await env.AVISOS.get('cfg:resumen-dia')) === hoy) return null;
+  const r = await armarResumen(env, ahora, f);
+  const ok = await aTelegram(env, r.texto, f);
+  if (ok) {
+    await env.AVISOS.put('cfg:resumen-dia', hoy);
+    await env.AVISOS.put('cfg:visitas-ayer', JSON.stringify({ dia: r.ayer.dia, personas: r.ayer.personas, visitas: r.ayer.visitas, canal: r.tg.canal }));
+    if (Object.values(r.tg).some((v) => v != null)) await env.AVISOS.put('cfg:tg-prev', JSON.stringify(r.tg));
+    // Se guardan 400 días de visitas; los errores, 30 días
+    if (!forzar) await env.VOTOS.batch([env.VOTOS.prepare('DELETE FROM visitas WHERE dia < ?').bind(diaCL(ahora - 400 * 864e5)),
+      env.VOTOS.prepare('DELETE FROM usos WHERE dia < ?').bind(diaCL(ahora - 400 * 864e5)), env.VOTOS.prepare('DELETE FROM errores WHERE hora < ?').bind(diaCL(ahora - 30 * 864e5))]).catch(() => {});
+  }
+  return { enviado: ok, texto: r.texto };
+}
+
+// ---------- Guardia ----------
+const NECESITA = { pagina: 2, espn: 2, datos: 1, lesiones: 1, avisos: 3, err: 1 };   // fallos seguidos antes de avisar
+async function getJson(f, url, ms = 10000) { const r = await f(url, { signal: AbortSignal.timeout(ms), cf: { cacheTtl: 60 } }); if (!r.ok) throw new Error('respondió ' + r.status); return r.json(); }
+const fechaNY = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(ms)).replace(/-/g, '');
+
+export async function chequeos(env, ahora = Date.now(), f = fetch, todo = false) {
+  const out = {};   // clave → texto del problema (null = bien). Claves ausentes = no se revisó esta vez.
+  const cadaHora = todo || minCL(ahora) < 10;
+  // 1. La página (archivos publicados)
+  try {
+    const r = await env.ASSETS.fetch(new Request(SITIO + '/'));
+    const h = r.ok ? await r.text() : '';
+    out.pagina = r.ok && /id="app-ver">v\d+/.test(h) ? null : `La página no carga bien (index.html respondió ${r.status})`;
+  } catch (e) { out.pagina = 'La página no carga (' + e.message + ')'; }
+  // 2. ESPN (marcadores)
+  try { const d = await getJson(f, ESPN + 'scoreboard?dates=' + fechaNY(ahora - 4 * 36e5)); out.espn = Array.isArray(d.events) ? null : 'ESPN responde sin partidos (datos raros)'; }
+  catch (e) { out.espn = 'ESPN no responde (marcadores): ' + e.message; }
+  if (cadaHora) {
+    // 3. Datos de NBA.com (los sube la VM ~09:00 UTC)
+    try {
+      const d = await getJson(f, DATOS + 'datos_nba.json');
+      const h = (ahora - Date.parse(String(d.actualizado).replace(/\+00:00$/, 'Z'))) / 36e5;
+      out.datos = h > 30 || isNaN(h) ? `Los datos de NBA.com no se actualizan hace ${isNaN(h) ? '¿?' : Math.round(h)} h (la VM los sube a las 06:00 de Chile)` : null;
+    } catch (e) { out.datos = 'No se puede leer datos_nba.json: ' + e.message; }
+    // 4. Lesiones: solo es problema si ESPN tiene reportes más nuevos que lo último del canal
+    try {
+      const les = await getJson(f, DATOS + 'lesiones.json');
+      const g = Date.parse(les.generado), min = (ahora - g) / 6e4;
+      if (min < 360) out.lesiones = null;
+      else {
+        const inj = await getJson(f, ESPN + 'injuries', 15000);
+        let ult = 0; (inj.injuries || []).forEach((t) => (t.injuries || []).forEach((i) => { const x = Date.parse(i.date); if (x > ult) ult = x; }));
+        out.lesiones = ult && (ult - g) / 6e4 >= 90 ? `lesiones.json sin cambios hace ${Math.round(min / 60)} h y ESPN tiene reportes nuevos (revisar la VM y el bot traductor)` : null;
+      }
+    } catch (e) { out.lesiones = 'No se puede revisar lesiones: ' + e.message; }
+  }
+  // 5. Revisor de avisos (cron.js)
+  const u = await leerKV(env, 'cfg:ultimo', null);
+  if (u) out.avisos = u.errores && u.errores.length ? 'El revisor de avisos tiene errores: ' + u.errores.join('; ').slice(0, 160) : null;
+  // 6. Errores de la página: el mismo error 8 veces o más en la hora actual y la anterior
+  if (env.VOTOS) {
+    try {
+      await tablas(env);
+      const h1 = diaCL(ahora) + ' ' + String(horaCL(ahora)).padStart(2, '0'), h0 = diaCL(ahora - 36e5) + ' ' + String(horaCL(ahora - 36e5)).padStart(2, '0');
+      const r = await env.VOTOS.prepare('SELECT msg, SUM(n) AS n FROM errores WHERE hora IN (?, ?) GROUP BY msg HAVING SUM(n) >= 8 ORDER BY n DESC LIMIT 3').bind(h0, h1).all();
+      out.err = r.results.length ? 'Errores repetidos en la página (última hora): ' + r.results.map((x) => `«${x.msg}» ×${x.n}`).join('; ') : null;
+    } catch (e) { /* sin D1: no se revisa */ }
+  }
+  return out;
+}
+
+export async function vigilar(env, ahora = Date.now(), f = fetch) {
+  if (!env.AVISOS || minCL(ahora) % 10 >= 5) return null;   // cada 10 min (el cron corre cada 5)
+  const st = await leerKV(env, 'cfg:guardia', { p: {} }), antes = JSON.stringify(st);
+  const res = await chequeos(env, ahora, f);
+  const nuevos = [], resueltos = [];
+  for (const [k, txt] of Object.entries(res)) {
+    const e = st.p[k];
+    if (txt) {
+      const x = e || { desde: ahora, fallos: 0, avisado: false };
+      x.fallos += 1; x.txt = txt;
+      if (!x.avisado && x.fallos >= (NECESITA[k] || 1)) { x.avisado = true; nuevos.push(txt); }
+      st.p[k] = x;
+    } else if (e) {
+      if (e.avisado) resueltos.push(`${e.txt.split(':')[0]} (duró ${Math.max(1, Math.round((ahora - e.desde) / 6e4))} min)`);
+      delete st.p[k];
+    }
+  }
+  st.t = new Date(ahora).toISOString();
+  if (nuevos.length) await aTelegram(env, `🚨 Manzana NBA · algo falla\n\n${nuevos.map((t) => '• ' + t).join('\n')}\n\nTe aviso cuando se arregle. Claude también lo revisa en la próxima revisión (cada 3 h).`, f).catch(() => {});
+  if (resueltos.length) await aTelegram(env, `✅ Manzana NBA · resuelto\n\n${resueltos.map((t) => '• ' + t).join('\n')}`, f).catch(() => {});
+  // Se guarda solo si cambió algo de los problemas (no el reloj), para gastar pocas escrituras de KV
+  const sinT = (o) => JSON.stringify({ p: o.p });
+  if (sinT(st) !== sinT(JSON.parse(antes))) await env.AVISOS.put('cfg:guardia', JSON.stringify(st));
+  return { res, nuevos, resueltos, st };
+}
+
+// ---------- POST /api/visitas-admin ----------
+async function iguales(a, b) {
+  const h = async (s) => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(s))));
+  const [x, y] = [await h(a), await h(b)]; let d = 0; for (let i = 0; i < x.length; i++) d |= x[i] ^ y[i]; return d === 0;
+}
+export async function manejarVisitasAdmin(request, env, ahora = Date.now(), f = fetch) {
+  if (request.method !== 'POST') return resp({ ok: false, error: 'metodo' }, 405);
+  const tok = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  if (!env.ENVIO_TOKEN || !tok || !(await iguales(tok, env.ENVIO_TOKEN))) return resp({ ok: false, error: 'token' }, 401);
+  if (!env.VOTOS || !env.AVISOS) return resp({ ok: false, error: 'sin-servicio' }, 503);
+  const url = new URL(request.url);
+  if (url.searchParams.has('enviar')) return resp({ ok: true, ...(await resumenDiario(env, ahora, f, true)) });
+  if (url.searchParams.has('guardia')) return resp({ ok: true, chequeos: await chequeos(env, ahora, f, true), estado: await leerKV(env, 'cfg:guardia', null) });
+  const r = await armarResumen(env, ahora, f);
+  return resp({ ok: true, texto: r.texto, hoy: await datosDia(env, diaCL(ahora)) });
+}
