@@ -59,6 +59,15 @@ async function avisar(texto) {
   return 'sin aviso';
 }
 
+// Prueba del aviso directo (sin pasar por Cloudflare): node bot/vigilante.mjs --prueba-directo
+if (process.argv.includes('--prueba-directo')) {
+  const { SUG_BOT_TOKEN: tk, SUG_CHAT_ID: chat } = process.env;
+  if (!tk || !chat) { console.log('⚠️ faltan secretos:', !tk ? 'SUG_BOT_TOKEN' : '', !chat ? 'SUG_CHAT_ID' : ''); process.exit(1); }
+  const r = await pedir(`https://api.telegram.org/bot${tk}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: chat, text: `🧪 Prueba del aviso directo (${hora()})\n\nEste mensaje llegó desde GitHub directo por Telegram, sin pasar por Cloudflare. Si Cloudflare entero se cae, el vigilante igual te avisa por aquí.` }) });
+  const d = await r.json().catch(() => ({}));
+  console.log(r.ok ? '✅ aviso directo enviado' : `⚠️ Telegram respondió ${r.status}: ${d.description || ''}`);
+  process.exit(r.ok ? 0 : 1);
+}
 let fallas = await revisar();
 if (fallas.length) {   // se confirma 60 s después, para no avisar por un tropiezo
   await new Promise((ok) => setTimeout(ok, Number(process.env.VIGILANTE_ESPERA ?? 60000)));
