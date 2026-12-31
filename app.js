@@ -3814,6 +3814,9 @@
         if (!playing) return;
         if (!raiz.isConnected || document.hidden) { playing = false; botonPlay(); return; }   // modal cerrado u otra pestaña: se detiene
         if (i >= lista.length - 1) { if (!terminado) vivo = true; playing = false; estado(); return; }
+        // v283: en vivo no se repasa lo atrasado (pasaba al volver de otra app: iba minutos detrás del marcador).
+        // Si hay más de 3 tiros pendientes, se salta casi al presente y se animan solo los 2 últimos.
+        if (vivo && lista.length - 1 - i > 3) { const k = lista.length - 3; ir(k); redibujar(k); }
         const p = lista[i + 1], tok = ++turno;
         leyenda(p);
         animar(p, vivo ? 1500 : 1500 / vel, () => { if (tok !== turno || !playing) { q('.jj-ball').style.display = 'none'; return; } ir(i + 1); redibujar(i); timer = setTimeout(siguiente, vivo ? 500 : 700 / vel); });
