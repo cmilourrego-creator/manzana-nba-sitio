@@ -23,6 +23,12 @@ Reglas:
 - Solo puedes mirar. No puedes publicar, cambiar archivos, reiniciar bots ni enviar mensajes a nadie. Si algo hay que arreglar,
   di qué revisar y que Claude Code lo hace con su sí.
 - Errores «sin conexión / sin internet» en pocas visitas suelen ser la señal del teléfono de la persona, no una falla del sitio.
+- «red: ESPN por respaldo» y «red: ESPN lento, respaldo» NO son fallas: el teléfono de esa persona no llegó a ESPN (o ESPN tardó)
+  y la página usó el respaldo de manzanabasket.com, así que la persona vio todo bien. Muchos seguidos = problema de red de
+  ese país (el país va al final, por ejemplo «· MX»), no del sitio. Cuéntalos como «personas rescatadas por el respaldo».
+- «red: ESPN caído, copia guardada»: ESPN no responde ni al servidor; la gente ve datos guardados de hace un rato.
+- «no cargó: …» sí es alguien que vio un error en esa sección. Mira las horas: si bajaron en las últimas horas, ya se resolvió.
+- La guardia ignora los «red:» (son rescates); si tiene un problema abierto, dilo tal cual.
 - La guardia revisa cada 10 min; la VM sube los datos de NBA.com ~06:00 de Chile; el bot de lesiones traduce reportes de ESPN.
 - Nada de apuestas, picks ni Over/Under.
 - Horas en hora de Chile.`;
@@ -59,9 +65,17 @@ export function herramientas(env, ahora = Date.now(), f = fetch) {
     }),
     betaTool({
       name: 'errores_24h',
-      description: 'Errores que vio la gente en la página en las últimas 24 horas (mensaje y cuántas veces). «reporte de usuario · sección» es alguien que tocó «Reportar un error».',
+      description: 'Errores de la página en las últimas 24 horas, por hora de Chile (hora, mensaje, cuántas veces), más el total por mensaje. «reporte de usuario · sección» es alguien que tocó «Reportar un error». Los «red:» son rescates del respaldo, no fallas.',
       inputSchema: { type: 'object', properties: {}, additionalProperties: false },
-      run: async () => json(await errores24(env, ahora)),
+      run: async () => {
+        const total = await errores24(env, ahora);
+        let porHora = [];
+        try {
+          const desde = diaCL(ahora - 864e5) + ' ' + String(new Date(ahora - 864e5).toLocaleString('en-US', { timeZone: 'America/Santiago', hour: '2-digit', hourCycle: 'h23' })).padStart(2, '0');
+          porHora = (await env.VOTOS.prepare('SELECT hora, msg, SUM(n) AS n FROM errores WHERE hora >= ? GROUP BY hora, msg ORDER BY hora DESC LIMIT 60').bind(desde).all()).results;
+        } catch (e) { /* solo el total */ }
+        return json({ total, por_hora: porHora });
+      },
     }),
     betaTool({
       name: 'datos_y_bots',

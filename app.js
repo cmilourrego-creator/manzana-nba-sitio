@@ -18,11 +18,12 @@
         document.body.appendChild(d);
         try { if (typeof mzErrMide === 'function') mzErrMide('red: ESPN caído, copia guardada'); } catch (e) { /* nada */ }
       };
-      const alt = (m, init) => nat(base + (m[1] === 'site.api' ? 's/' : 'w/') + m[2], init && init.signal ? { signal: init.signal } : undefined)
+      const alt = (m, init, lento) => nat(base + (m[1] === 'site.api' ? 's/' : 'w/') + m[2], init && init.signal ? { signal: init.signal } : undefined)
         .then((r) => {
           const c = Number(r.headers.get('X-Mz-Copia') || 0);
           if (c) { try { avisoCopia(c); } catch (e) { /* nada */ } }
-          else if (!avisado) { avisado = true; try { if (typeof mzErrMide === 'function') mzErrMide('red: ESPN por respaldo'); } catch (e) { /* nada */ } }
+          // v279: «lento» = ESPN no contestó en 6 s; «por respaldo» = el teléfono no llegó a ESPN
+          else if (!avisado && r.ok) { avisado = true; try { if (typeof mzErrMide === 'function') mzErrMide(lento ? 'red: ESPN lento, respaldo' : 'red: ESPN por respaldo'); } catch (e) { /* nada */ } }
           return r;
         });
       window.fetch = function (input, init) {
@@ -36,8 +37,8 @@
           const fin = (r) => { if (!listo) { listo = true; clearTimeout(t); ok(r); } };
           // si todo falla y ESPN había contestado con error (5xx), se entrega esa respuesta como antes
           const falla = (e) => { err0 = err0 || e; if (--pend === 0 && !listo) { listo = true; clearTimeout(t); if (malo) ok(malo); else ko(err0); } };
-          const probarAlt = () => { if (listo || altIniciado) return; altIniciado = true; pend++; hasta = Date.now() + 300000; alt(m, init).then((r) => (r.ok ? fin(r) : falla(new Error('respaldo ' + r.status)))).catch(falla); };
-          const t = setTimeout(probarAlt, 6000);
+          const probarAlt = (lento) => { if (listo || altIniciado) return; altIniciado = true; pend++; hasta = Date.now() + 300000; alt(m, init, lento === true).then((r) => (r.ok ? fin(r) : falla(new Error('respaldo ' + r.status)))).catch(falla); };
+          const t = setTimeout(() => probarAlt(true), 6000);
           nat(input, init).then((r) => {
             if (r.status < 500) return fin(r);
             malo = r; probarAlt(); falla(new Error('ESPN ' + r.status));   // v278: ESPN caído (5xx): se prueba el respaldo / la copia
