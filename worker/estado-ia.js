@@ -8,7 +8,7 @@
 // Topes: 40 preguntas al día y 6 vueltas de herramientas por pregunta. Anthropic guarda las preguntas 30 días.
 import Anthropic from '@anthropic-ai/sdk';
 import { betaTool } from '@anthropic-ai/sdk/helpers/beta/json-schema';
-import { chequeos, datosDia, errores24, diaCL } from './visitas.js';
+import { chequeos, datosDia, errores24, diaCL, contarAvisos } from './visitas.js';
 
 const SITIO = 'https://manzanabasket.com';
 const DATOS = 'https://raw.githubusercontent.com/cmilourrego-creator/manzana-nba-datos/main/';
@@ -79,7 +79,7 @@ export function herramientas(env, ahora = Date.now(), f = fetch) {
     }),
     betaTool({
       name: 'datos_y_bots',
-      description: 'Cuándo se actualizaron los datos que usan la página y los bots: datos_nba.json (VM, NBA.com), lesiones.json (bot traductor), «Sin él» y el último revisor de avisos.',
+      description: 'Cuándo se actualizaron los datos que usan la página y los bots: datos_nba.json (VM, NBA.com), lesiones.json (bot traductor), «Sin él», el último revisor de avisos y cuántos teléfonos tienen avisos de equipos activados (con los equipos más seguidos).',
       inputSchema: { type: 'object', properties: {}, additionalProperties: false },
       run: async () => {
         const out = {};
@@ -88,6 +88,7 @@ export function herramientas(env, ahora = Date.now(), f = fetch) {
         try { const l = await getJson(f, DATOS + 'lesiones.json'); out.lesiones = { generado: hace(l.generado) }; } catch (e) { out.lesiones = 'no se pudo leer: ' + e.message; }
         const s = await leer(env, 'sinel'); out.sin_el = s ? { generado: s.generado ? hace(s.generado) : null, jugadores: Object.keys(s.j || {}).length, partidos: s.partidos } : 'sin datos';
         const u = await leer(env, 'cfg:ultimo'); out.revisor_avisos = u ? { hora: hace(u.t), errores: u.errores || [] } : 'sin datos';
+        try { out.avisos_de_equipos = await contarAvisos(env); } catch (e) { out.avisos_de_equipos = 'no se pudo contar'; }
         return json(out);
       },
     }),
