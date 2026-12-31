@@ -75,8 +75,11 @@ export async function manejarVisita(request, env, ahora = Date.now()) {
     if (!SECCIONES[b.s]) return new Response(null, { status: 400 });
     await env.VOTOS.prepare('INSERT OR IGNORE INTO usos (dia, disp, sec) VALUES (?, ?, ?)').bind(dia, d, b.s).run();
   } else if (b.err !== undefined) {
-    const msg = String(b.err).replace(/\s+/g, ' ').trim().slice(0, 120);
+    let msg = String(b.err).replace(/\s+/g, ' ').trim().slice(0, 120);
     if (msg.length < 3) return new Response(null, { status: 400 });
+    // v279: en fallas de red se anota el país (de Cloudflare), para ver si es una compañía de internet de un país
+    const pais = String(request.cf?.country || '').slice(0, 2).toUpperCase();
+    if (pais && /^(red:|no cargó|partido: sin conexión)/.test(msg)) msg = msg + ' · ' + pais;
     await anotarError(env, msg, ahora);
   } else return new Response(null, { status: 400 });
   return new Response(null, { status: 204 });
@@ -206,7 +209,7 @@ export async function chequeos(env, ahora = Date.now(), f = fetch, todo = false)
     try {
       await tablas(env);
       const h1 = diaCL(ahora) + ' ' + String(horaCL(ahora)).padStart(2, '0'), h0 = diaCL(ahora - 36e5) + ' ' + String(horaCL(ahora - 36e5)).padStart(2, '0');
-      const r = await env.VOTOS.prepare('SELECT msg, SUM(n) AS n FROM errores WHERE hora IN (?, ?) GROUP BY msg HAVING SUM(n) >= 8 ORDER BY n DESC LIMIT 3').bind(h0, h1).all();
+      const r = await env.VOTOS.prepare("SELECT msg, SUM(n) AS n FROM errores WHERE hora IN (?, ?) AND msg NOT LIKE 'red:%' GROUP BY msg HAVING SUM(n) >= 8 ORDER BY n DESC LIMIT 3").bind(h0, h1).all();
       out.err = r.results.length ? 'Errores repetidos en la página (última hora): ' + r.results.map((x) => `«${x.msg}» ×${x.n}`).join('; ') : null;
     } catch (e) { /* sin D1: no se revisa */ }
   }
