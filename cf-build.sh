@@ -9,8 +9,8 @@ rm -rf dist
 mkdir -p dist/.well-known
 cp index.html app.js privacidad.html robots.txt sitemap.xml tailwind.css sw.js manifest.json datos_nba.json _headers \
    favicon.ico icon-192.png icon-512.png icon-maskable-512.png \
-   apple-touch-icon.png apple-touch-icon-precomposed.png og-manzana.png defpos.json zonas.json novatos.json dist/
-# defpos.json, zonas.json y novatos.json: copias fijas de respaldo («Cómo defiende el rival» 25-dic, zonas de tiro 29-dic, novatos 31-dic) por si /api/ no responde
+   apple-touch-icon.png apple-touch-icon-precomposed.png og-manzana.png defpos.json zonas.json novatos.json jugadores.json dist/
+# defpos.json, zonas.json y novatos.json: copias fijas de respaldo («Cómo defiende el rival» 25-dic, zonas de tiro 29-dic, novatos y números de jugadores para las caras 31-dic) por si /api/ no responde
 cp .well-known/assetlinks.json dist/.well-known/
 echo "Listo: $(ls dist | wc -l) archivos en dist/"
 # v261: código y estilos comprimidos (más liviano en el celular); si falla, se publica sin comprimir

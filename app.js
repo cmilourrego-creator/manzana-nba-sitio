@@ -8624,12 +8624,34 @@
       const it = list.find((a) => mlTok(a.displayName) === k || mlTok(a.fullName || '') === k);
       return it && it.id ? String(it.id) : '';
     }
+    // v288: lista de números de ESPN de todos los jugadores (bot/novatos.mjs, una vez al día, ~7 KB): las caras salen
+    // sin bajar la plantilla de cada equipo. Queda guardada 3 días en el teléfono; si no llega en 3 s, se sigue como antes.
+    let mzIdsP = null;
+    function mzIdsMapa() {
+      if (mzIdsP) return mzIdsP;
+      try { const c = JSON.parse(localStorage.getItem('mzIdsMapa') || 'null'); if (c && c.m && Date.now() - c.t < 3 * 864e5) return (mzIdsP = Promise.resolve(c.m)); } catch (e) { /* sin copia */ }
+      const una = (u) => fetch(u, { signal: AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined }).then((r) => { if (!r.ok) throw new Error('ids ' + r.status); return r.json(); })
+        .then((d) => { if (!d || !Array.isArray(d.j) || d.j.length < 300) throw new Error('ids vacio'); return d; });
+      mzIdsP = una('https://manzanabasket.com/api/jugadores.json').catch(() => una('jugadores.json')).then((d) => {
+        const m = {}; d.j.forEach((x) => { const k = nbaNorm(x[0]); if (k && x[1]) m[k] = x[1]; });
+        try { localStorage.setItem('mzIdsMapa', JSON.stringify({ t: Date.now(), m })); } catch (e) { /* lleno */ }
+        return m;
+      }).catch(() => null);
+      return mzIdsP;
+    }
     async function mlHeadshot(name, tmAbbr) {
       const k = nbaNorm(name);
       if (!k) return '';
       if (mlIdCache[k]) return mlUrl(mlIdCache[k].id);
       if (mlPending[k]) return mlPending[k];
       mlPending[k] = (async () => {
+        // 0) lista de números de jugadores (una sola descarga para todas las caras)
+        const mapa = await Promise.race([mzIdsMapa(), new Promise((ok) => setTimeout(() => ok(null), 3000))]);
+        if (mapa && mapa[k]) {
+          mlIdCache[k] = { id: mapa[k], d: Date.now() };
+          delete mlPending[k];
+          return mlUrl(mapa[k]);
+        }
         // 1) plantilla del equipo (una consulta por equipo, la misma conexión de los marcadores)
         let rid = '';
         try { rid = await mlRosterId(name, tmAbbr); } catch (e) { /* sigue con la búsqueda */ }
@@ -8678,8 +8700,13 @@
     }
     function mlFillOne(box) {
       return (async () => {
-        const url = await mlHeadshot(box.getAttribute('data-hs'), box.getAttribute('data-tm') || box.closest('[data-tm]')?.getAttribute('data-tm'));
+        // v288: caras chicas (hasta 64 px) con la foto de 192×140 (~29 KB en vez de ~98 KB); las imágenes para redes, con la grande
+        const w = box.offsetWidth || parseFloat(getComputedStyle(box).width) || 0;   // si el panel aún no se ve, el tamaño fijado en el CSS
+        const chica = w > 0 && w <= 64 && !box.closest('[id$="capture"], .ml-cap, .tt-cap, .cx-cap');
+        let url = await mlHeadshot(box.getAttribute('data-hs'), box.getAttribute('data-tm') || box.closest('[data-tm]')?.getAttribute('data-tm'));
         if (!url) return;
+        if (!box.isConnected) return;   // la lista se volvió a dibujar mientras se buscaba el número: esta caja ya no está
+        if (chica) url = url.replace('&w=350&h=254', '&w=192&h=140');
         await new Promise((ok) => {
           const im = new Image();
           im.crossOrigin = 'anonymous';
