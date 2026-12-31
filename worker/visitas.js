@@ -108,6 +108,22 @@ async function suscriptores(f) {
   return out;
 }
 
+// ---------- Avisos de equipos (v281) ----------
+// Cuenta los teléfonos con avisos activados leyendo solo la lista de claves s:… de KV (los equipos van en la metadata),
+// sin abrir ninguna suscripción. 1 lectura de lista cada 1000 teléfonos.
+export async function contarAvisos(env, maxPaginas = 10) {
+  if (!env.AVISOS) return null;
+  let cursor, total = 0; const porEq = {};
+  for (let i = 0; i < maxPaginas; i++) {
+    const l = await env.AVISOS.list({ prefix: 's:', limit: 1000, cursor });
+    for (const k of l.keys) { total++; for (const e of (k.metadata && k.metadata.eq) || []) porEq[e] = (porEq[e] || 0) + 1; }
+    if (l.list_complete || !l.cursor) break;
+    cursor = l.cursor;
+  }
+  const equipos = Object.entries(porEq).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([eq, n]) => ({ eq, n }));
+  return { dispositivos: total, equipos };
+}
+
 // ---------- Resumen diario ----------
 export async function datosDia(env, dia) {
   await tablas(env);
@@ -140,10 +156,18 @@ export async function armarResumen(env, ahora = Date.now(), f = fetch) {
   }
   const tgTx = CANALES.map(([k, , nom]) => { if (tg[k] == null) return null; const d = tgPrev[k] != null ? tg[k] - tgPrev[k] : null; return `${nom}: ${miles(tg[k])}${d ? ` (${d > 0 ? '+' : '−'}${miles(Math.abs(d))} desde el último resumen)` : ''}`; }).filter(Boolean);
   if (tgTx.length) L.push('✈️ ' + tgTx.join(' · '));
+  // v281: teléfonos con avisos de equipos activados (y cambio desde el último resumen)
+  let av = null;
+  try { av = await contarAvisos(env); } catch (e) { /* sin el dato */ }
+  if (av) {
+    const prev = (await leerKV(env, 'cfg:avisos-prev', {})).dispositivos, dif = prev != null ? av.dispositivos - prev : 0;
+    L.push(`🔔 Avisos de equipos: ${miles(av.dispositivos)} ${av.dispositivos === 1 ? 'teléfono' : 'teléfonos'}${dif ? ` (${dif > 0 ? '+' : '−'}${miles(Math.abs(dif))} desde el último resumen)` : ''}`
+      + (av.equipos.length ? ' · más seguidos: ' + av.equipos.map((x) => `${x.eq.toUpperCase()} ${x.n}`).join(' · ') : ''));
+  }
   const nErr = a.errores.reduce((s, e) => s + e.n, 0);
   L.push(nErr ? `⚠️ Errores en la página: ${miles(nErr)} (${a.errores.map((e) => `${e.msg} ×${e.n}`).join('; ').slice(0, 300)})` : '✅ Sin errores en la página');
   L.push('', 'Personas = teléfonos o computadores distintos (sin cookies ni datos personales).');
-  return { texto: L.join('\n'), ayer: a, tg };
+  return { texto: L.join('\n'), ayer: a, tg, av };
 }
 
 // Llamado por el cron cada 5 min: envía el resumen una vez al día, a partir de las 10:40 de Chile.
@@ -158,6 +182,7 @@ export async function resumenDiario(env, ahora = Date.now(), f = fetch, forzar =
     if (!forzar) await env.AVISOS.put('cfg:resumen-dia', hoy);   // un envío a mano no reemplaza al de las 10:40
     await env.AVISOS.put('cfg:visitas-ayer', JSON.stringify({ dia: r.ayer.dia, personas: r.ayer.personas, visitas: r.ayer.visitas, canal: r.tg.canal }));
     if (Object.values(r.tg).some((v) => v != null)) await env.AVISOS.put('cfg:tg-prev', JSON.stringify(r.tg));
+    if (r.av && !forzar) await env.AVISOS.put('cfg:avisos-prev', JSON.stringify({ dispositivos: r.av.dispositivos }));
     // Se guardan 400 días de visitas; los errores, 30 días
     if (!forzar) await env.VOTOS.batch([env.VOTOS.prepare('DELETE FROM visitas WHERE dia < ?').bind(diaCL(ahora - 400 * 864e5)),
       env.VOTOS.prepare('DELETE FROM usos WHERE dia < ?').bind(diaCL(ahora - 400 * 864e5)), env.VOTOS.prepare('DELETE FROM errores WHERE hora < ?').bind(diaCL(ahora - 30 * 864e5))]).catch(() => {});
