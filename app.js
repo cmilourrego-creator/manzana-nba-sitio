@@ -3774,8 +3774,9 @@
       }
       function redibujar(hasta) {
         const g = q('.jj-mk'); g.innerHTML = '';
+        hasta = Math.min(hasta, lista.length - 1);   // v285: si la lista se achicó (filtro o ESPN corrigió jugadas) no se sale del borde
         const qa = hasta >= 0 && lista[hasta] ? lista[hasta].q : 1;
-        for (let k = 0; k <= hasta; k++) { const e = marca(lista[k], lista[k].q === qa ? 1 : 0.28); if (e) g.appendChild(e); }
+        for (let k = 0; k <= hasta; k++) { if (!lista[k]) continue; const e = marca(lista[k], lista[k].q === qa ? 1 : 0.28); if (e) g.appendChild(e); }
       }
       function racha(hasta) {
         let tm = null, a = 0;
