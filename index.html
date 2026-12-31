@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v283">
+  <link rel="preload" as="script" href="app.js?v=v284">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -276,6 +276,33 @@
     #hl-open-btn:hover { filter: brightness(1.08); }
     #hl-open-btn .hl-star { color: #2B1A00; }
     @media (max-width: 399px) { body.welcome #telegram-btn .tg-pre { display: none; } }
+    /* v284: menú «Más» de la tarjeta. En computador no existe (los botones se ven en fila como antes) */
+    #ub-mas-btn, .ub-m { display: none; }
+    #ub-mas { display: contents; }
+    #ub-mas > * { order: -1; }
+    #ub-mas > #share-png-btn { order: 1; }
+    @media (max-width: 639px) {
+      body:not(.welcome) #util-btns { position: relative; flex-wrap: nowrap; }
+      body:not(.welcome) #util-btns #hl-open-btn, body:not(.welcome) #util-btns #download-png-btn { flex: 1 1 0 !important; min-width: 0; font-size: 14px !important; gap: 7px !important; padding-left: 6px !important; padding-right: 6px !important; }
+      body:not(.welcome) #util-btns > #share-png-btn { flex: 1 1 0 !important; }
+      /* «⋯» chico y naranja de la marca; las fila de Revisados recientemente, racha, sincronizar y limpiar no van en el celular (Recientes está en el buscador) */
+      body:not(.welcome) #header-bottom-row { display: none !important; }
+      body:not(.welcome) #ub-mas-btn { display: flex; order: 2; flex: 0 0 48px; width: 48px; align-items: center; justify-content: center; padding: 0; border-radius: 14px; border: 0; background: #F59E1B; color: #241500; cursor: pointer; box-shadow: 0 4px 14px rgba(245,158,27,.3); }
+      body:not(.welcome) #ub-mas-btn span { display: none; }
+      body:not(.welcome) #ub-mas-btn svg { width: 22px; height: 22px; }
+      body:not(.welcome) #ub-mas-btn[aria-expanded="true"] { background: #FFB443; box-shadow: 0 0 0 3px rgba(245,158,27,.35); }
+      body:not(.welcome) #ub-mas-btn:focus-visible { outline: 2px solid #F59E1B; outline-offset: 2px; }
+      body:not(.welcome) #util-btns #ub-mas { display: none; position: absolute; z-index: 70; top: calc(100% + 8px); right: 0; width: min(310px, 100%); height: auto !important; flex-direction: column; gap: 2px; padding: 6px; border-radius: 16px; background: #151515; border: 1px solid #2C2C2C; box-shadow: 0 18px 44px rgba(0,0,0,.7); }
+      body:not(.welcome) #util-btns #ub-mas.abierto { display: flex; }
+      body:not(.welcome) #util-btns #ub-mas > *, body:not(.welcome) #util-btns #ub-mas > #share-png-btn:not([hidden]) { order: 0; display: flex; flex: none !important; width: 100% !important; height: auto !important; min-height: 54px; align-items: center; justify-content: flex-start !important; gap: 12px !important; padding: 8px 12px !important; border: 0 !important; border-radius: 12px !important; background: transparent !important; box-shadow: none !important; color: #F1F5F9 !important; font-size: 14.5px !important; font-weight: 800 !important; text-align: left; white-space: normal; }
+      body:not(.welcome) #util-btns #ub-mas > [hidden] { display: none !important; }
+      body:not(.welcome) #util-btns #ub-mas > *:hover, body:not(.welcome) #util-btns #ub-mas > *:active { background: #222 !important; }
+      body:not(.welcome) #util-btns #ub-mas > *:focus-visible { outline: 2px solid var(--mz-or); outline-offset: -2px; }
+      body:not(.welcome) #util-btns #ub-mas > * > i, body:not(.welcome) #util-btns #ub-mas > * > svg, body:not(.welcome) #util-btns #ub-mas .mode-glyph { flex: none; width: 22px; text-align: center; font-size: 17px; color: var(--mz-or); }
+      body:not(.welcome) #util-btns #ub-mas .ub-l { display: none; }
+      body:not(.welcome) #util-btns #ub-mas .ub-m { display: flex; flex-direction: column; gap: 2px; line-height: 1.2; }
+      body:not(.welcome) #util-btns #ub-mas .ub-m small { font-size: 12.5px; font-weight: 600; color: #98A2B3; }
+    }
     /* Portada: sin botón Destacado; búsqueda resaltada y X / Telegram a la misma altura y mitad cada uno */
     #x-btn .x-lbl, .ub-l { display: none; }
     @media (max-width: 639px) {
@@ -290,7 +317,7 @@
       body:not(.welcome) #toggle-label-btn, body:not(.welcome) #util-btns label[for="custom-logo-upload"], body:not(.welcome) #open-editor-btn, body:not(.welcome) #share-link-btn { order: 2; flex: 1 1 0 !important; width: auto !important; gap: 7px !important; font-size: 13px !important; font-weight: 800 !important; color: #E2E8F0 !important; background: #0F0F0F !important; border-color: #242424 !important; }
       body:not(.welcome) .ub-l { display: inline; }
       /* Con «Compartir» disponible: Destacado | Descargar | Compartir, un tercio cada uno */
-      body:not(.welcome) #util-btns:has(#share-png-btn:not([hidden])) #hl-open-btn, body:not(.welcome) #util-btns:has(#share-png-btn:not([hidden])) #download-png-btn { flex: 1 1 calc(33.333% - 6px) !important; font-size: 13.5px !important; gap: 6px !important; padding-left: 4px !important; padding-right: 4px !important; }
+      body:not(.welcome) #util-btns:has(> #share-png-btn:not([hidden])) #hl-open-btn, body:not(.welcome) #util-btns:has(> #share-png-btn:not([hidden])) #download-png-btn { flex: 1 1 calc(33.333% - 6px) !important; font-size: 13.5px !important; gap: 6px !important; padding-left: 4px !important; padding-right: 4px !important; }
       body:not(.welcome) #share-png-btn { order: 1; flex: 1 1 calc(33.333% - 6px); min-width: 0; justify-content: center; white-space: nowrap; font-size: 13.5px; font-weight: 800; gap: 6px; padding: 0 4px; color: #E2E8F0; background: #0F0F0F; border-color: #242424; }
       #x-btn#x-btn, #telegram-btn#telegram-btn { box-sizing: border-box !important; flex: 0 0 calc(50% - 5px) !important; max-width: calc(50% - 5px) !important; width: auto !important; min-width: 0 !important; height: var(--mz-h-sub) !important; border-radius: var(--mz-r-ctl) !important; font-size: 13.5px !important; font-weight: 800 !important; gap: 8px !important; padding: 0 8px !important; }
       #x-btn { border-color: #323232; }
@@ -2362,6 +2389,9 @@ body.mz-eq-open #mz-tabbar { display: none !important; }
 .rs-h em { font-size: 12px; font-weight: 600; color: #8A8A8A; letter-spacing: 0; }
 .sb-date { font-size: 13px; font-weight: 700; }
 .mzsh-t { font-size: 12px; font-weight: 700; color: #A0A0A0; }
+.mzsh-t:has(.mzsh-x) { display: flex; align-items: center; justify-content: space-between; padding-right: 6px; }
+.mzsh-x { border: 0; background: none; color: #A0A0A0; font-size: 12px; font-weight: 700; padding: 6px 8px; border-radius: 8px; cursor: pointer; }
+.mzsh-x:hover, .mzsh-x:active { color: #E5484D; background: rgba(255,255,255,.05); }
 .mzp-sep { font-size: 11.5px; font-weight: 700; color: #A0A0A0; }
 .mzl-more { font-size: 13px; font-weight: 700; }
 .bx-rc b { font-size: 12.5px; font-weight: 700; letter-spacing: 0; color: #EDEDED; }
@@ -3162,54 +3192,6 @@ a.mz-home-a:focus-visible { outline: 2px solid #F2F2F2; outline-offset: 3px; }
 
         <!-- Utility Buttons -->
         <div id="util-btns" class="flex items-center gap-1.5 sm:gap-2">
-          <!-- Toggle Puesto vs Percentil -->
-          <button 
-            id="toggle-label-btn" 
-            type="button"
-            title="Cambiar cómo se ve en la tarjeta: «Percentil 79» o «Puesto 79.°»"
-            aria-label="Alternar Percentil / Puesto en la tarjeta"
-            class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition"
-          >
-            <span id="label-mode-glyph" class="mode-glyph">%</span>
-            <span class="ub-l">Percentil</span>
-            <span id="label-mode-text" class="hidden xl:inline">Modo: "Percentil X.°"</span>
-          </button>
-
-          <!-- Upload Custom Logo Button -->
-          <label 
-            for="custom-logo-upload"
-            title="Subir imagen de logo desde tu dispositivo"
-            class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 cursor-pointer transition"
-          >
-            <i class="ph ph-image-square text-sm text-sky-400"></i>
-            <span class="ub-l">Logo</span>
-            <span class="hidden lg:inline">Cambiar logo</span>
-            <input id="custom-logo-upload" type="file" accept="image/*" class="hidden" />
-          </label>
-
-          <!-- Edit Custom Data Modal Trigger -->
-          <button 
-            id="open-editor-btn"
-            type="button"
-            class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition"
-          >
-            <i class="ph ph-sliders-horizontal text-sm text-amber-400"></i>
-            <span class="ub-l">Editar</span>
-            <span class="hidden sm:inline">Editar</span>
-          </button>
-
-          <!-- Enlace directo al jugador abierto (manzanabasket.com/?j=...) -->
-          <button
-            id="share-link-btn"
-            type="button"
-            title="Compartir el enlace directo a este jugador"
-            class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition"
-          >
-            <svg class="mz-lk" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4L12 18.4"/></svg>
-            <span class="ub-l">Enlace</span>
-            <span class="hidden sm:inline">Enlace</span>
-          </button>
-
           <!-- Destacado de la jornada -->
           <button
             id="hl-open-btn"
@@ -3231,6 +3213,12 @@ a.mz-home-a:focus-visible { outline: 2px solid #F2F2F2; outline-offset: 3px; }
             <span>Descargar<span class="hidden sm:inline"> PNG</span></span>
           </button>
 
+          <!-- v284: en el celular, lo que no es Destacado ni Descargar va en «Más» (en computador se ve igual que antes) -->
+          <button id="ub-mas-btn" type="button" aria-expanded="false" aria-controls="ub-mas" aria-label="Más opciones de la tarjeta">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg>
+            <span>Más</span>
+          </button>
+          <div id="ub-mas" class="ub-mas" role="group" aria-label="Más opciones de la tarjeta">
           <!-- Compartir la imagen de la tarjeta (solo aparece en celulares que pueden compartir imágenes) -->
           <button
             id="share-png-btn"
@@ -3240,8 +3228,57 @@ a.mz-home-a:focus-visible { outline: 2px solid #F2F2F2; outline-offset: 3px; }
             class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-xs flex items-center gap-1.5 transition"
           >
             <svg class="mz-sh" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
-            <span class="ub-l">Compartir</span>
+            <span class="ub-l">Compartir</span><span class="ub-m">Compartir imagen<small>Instagram, X, WhatsApp o Telegram</small></span>
           </button>
+          <!-- Toggle Puesto vs Percentil -->
+          <button 
+            id="toggle-label-btn" 
+            type="button"
+            title="Cambiar cómo se ve en la tarjeta: «Percentil 79» o «Puesto 79.°»"
+            aria-label="Alternar Percentil / Puesto en la tarjeta"
+            class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition"
+          >
+            <span id="label-mode-glyph" class="mode-glyph">%</span>
+            <span class="ub-l">Percentil</span><span class="ub-m">Percentil o puesto<small>Cómo se ve el número en la tarjeta</small></span>
+            <span id="label-mode-text" class="hidden xl:inline">Modo: "Percentil X.°"</span>
+          </button>
+
+          <!-- Upload Custom Logo Button -->
+          <label 
+            for="custom-logo-upload"
+            title="Subir imagen de logo desde tu dispositivo"
+            class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 cursor-pointer transition"
+          >
+            <i class="ph ph-image-square text-sm text-sky-400"></i>
+            <span class="ub-l">Logo</span><span class="ub-m">Cambiar logo<small>Sube una imagen para la tarjeta</small></span>
+            <span class="hidden lg:inline">Cambiar logo</span>
+            <input id="custom-logo-upload" type="file" accept="image/*" class="hidden" />
+          </label>
+
+          <!-- Edit Custom Data Modal Trigger -->
+          <button 
+            id="open-editor-btn"
+            type="button"
+            class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition"
+          >
+            <i class="ph ph-sliders-horizontal text-sm text-amber-400"></i>
+            <span class="ub-l">Editar</span><span class="ub-m">Editar datos<small>Cambia números o textos de la tarjeta</small></span>
+            <span class="hidden sm:inline">Editar</span>
+          </button>
+
+          <!-- Enlace directo al jugador abierto (manzanabasket.com/?j=...) -->
+          <button
+            id="share-link-btn"
+            type="button"
+            title="Compartir el enlace directo a este jugador"
+            class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition"
+          >
+            <svg class="mz-lk" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4L12 18.4"/></svg>
+            <span class="ub-l">Enlace</span><span class="ub-m">Enlace del jugador<small>Comparte la página de este jugador</small></span>
+            <span class="hidden sm:inline">Enlace</span>
+          </button>
+
+          </div>
         </div>
       </div>
 
@@ -3832,7 +3869,7 @@ a.mz-home-a:focus-visible { outline: 2px solid #F2F2F2; outline-offset: 3px; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
-      <p class="mzf-ver"><span id="app-ver">v283</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v284</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -4138,7 +4175,7 @@ a.mz-home-a:focus-visible { outline: 2px solid #F2F2F2; outline-offset: 3px; }
   render();   // v259: va antes de app.js (el aviso ya está en el HTML): aparece al pintar la página, sin esperar al código
 })();
 </script>
-  <script src="app.js?v=v283"></script>
+  <script src="app.js?v=v284"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
