@@ -3686,7 +3686,20 @@
         if ((r = t.match(/^(.+?) (defensive|offensive) (team )?rebound$/))) return `Rebote ${r[2] === 'defensive' ? 'defensivo' : 'ofensivo'} de ${r[1]}`;
         if ((r = t.match(/^(.+?) enters the game for (.+)$/))) return `Cambio: entra ${r[1]} por ${r[2]}`;
         if (/turnover/i.test(t)) { r = t.match(/^(.+?) (?:bad pass|lost ball|out of bounds|traveling|shot clock|back court|offensive|kicked ball|step out|discontinue|double dribble|palming|3-second|turnover)/i); const st = (t.match(/\((.+?) steals\)/) || [])[1]; return `Pérdida${r ? ' de ' + r[1] : ''}${st ? ` · robo de ${st}` : ''}`; }
+        // v282: textos de ESPN que quedaban en inglés (técnicas, violaciones, revisiones, «foul» solo)
+        if ((r = t.match(/^(.+?) (?:defensive )?(?:technical|delay technical)( foul)?$/i))) return `Técnica a ${r[1]}`;
+        if ((r = t.match(/^(.+?) (?:defensive )?3-seconds?/i))) return `3 segundos defensivos de ${r[1]}`;
+        if ((r = t.match(/^(.+?) offensive charge$/i))) return `Falta en ataque de ${r[1]}`;
         if ((r = t.match(/^(.+?) (?:shooting |personal |offensive |loose ball |transition take |flagrant |away from play )?foul/i))) return `Falta de ${r[1]}`;
+        if (/^(personal |shooting |offensive |loose ball )?foul$/i.test(t)) return 'Falta';
+        if ((r = t.match(/REVIEW \((CALL OVERTURNED|REPLAY SUPPORTS CALL|CALL STANDS)\)/i))) return /OVERTURNED/i.test(r[1]) ? 'Revisión de video: cambian la decisión' : 'Revisión de video: se mantiene la decisión';
+        if ((r = t.match(/^(.+?) Coach's Challenge/i))) return `Desafío del entrenador de ${r[1]}`;
+        if ((r = t.match(/^(.+?) (?:defensive |offensive )?goaltending( violation)?$/i))) return `Interferencia de ${r[1]}`;
+        if (/^delay of game( violation)?$/i.test(t)) return 'Demora del juego';
+        if ((r = t.match(/^(.+?) kicked ball( violation)?$/i))) return `Pie de ${r[1]}`;
+        if ((r = t.match(/^(.+?) (?:defensive )?(?:3 second|three second)s?( violation)?$/i))) return `3 segundos de ${r[1]}`;
+        if ((r = t.match(/^(.+?) lane violation$/i))) return `Invasión de zona de ${r[1]}`;
+        if ((r = t.match(/^(.+?) (?:jump ball |double lane )?violation$/i))) return `Violación de ${r[1]}`;
         if (/timeout/i.test(t)) { const tm = Object.values(T).find((x) => x.nm && t.includes(x.nm)); return 'Tiempo muerto' + (tm ? ` de ${tm.ab}` : ''); }
         if ((r = t.match(/^End of the (\d)\w+ Quarter/i))) return `Fin del ${ORD[+r[1] - 1] || r[1]} cuarto`;
         if (/^End of Game/i.test(t)) return 'Final del partido';
