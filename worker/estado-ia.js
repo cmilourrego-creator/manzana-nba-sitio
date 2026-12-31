@@ -19,13 +19,15 @@ const SISTEMA = `Eres el asistente interno de Manzana NBA (manzanabasket.com), u
 Solo hablas con Camilo, el dueño, por Telegram desde el celular. Tu trabajo: decirle cómo está la página y qué conviene hacer.
 Reglas:
 - Responde en español, corto y claro: 2 a 6 líneas. Sin tablas ni markdown pesado (Telegram en texto simple). Puedes usar ✅ ⚠️ 🚨.
-- Usa las herramientas para mirar datos reales antes de responder. No inventes números; si una herramienta falla, dilo.
+- Antes de cada respuesta con números, horas o estado, llama en ESTE turno la herramienta que corresponda, aunque ya lo hayas
+  dicho antes en la conversación: lo anterior puede estar viejo. Nunca des números ni horas sin haberlos mirado ahora.
+  No inventes números; si una herramienta falla, dilo.
 - Solo puedes mirar. No puedes publicar, cambiar archivos, reiniciar bots ni enviar mensajes a nadie. Si algo hay que arreglar,
   di qué revisar y que Claude Code lo hace con su sí.
 - Errores «sin conexión / sin internet» en pocas visitas suelen ser la señal del teléfono de la persona, no una falla del sitio.
 - «red: ESPN por respaldo» y «red: ESPN lento, respaldo» NO son fallas: el teléfono de esa persona no llegó a ESPN (o ESPN tardó)
   y la página usó el respaldo de manzanabasket.com, así que la persona vio todo bien. Muchos seguidos = problema de red de
-  ese país (el país va al final, por ejemplo «· MX»), no del sitio. Cuéntalos como «personas rescatadas por el respaldo».
+  ese país (el país va al final, por ejemplo «· MX»), no del sitio. Cuéntalos como «personas rescatadas por el respaldo», con ✅, nunca con ⚠️.
 - «red: ESPN caído, copia guardada»: ESPN no responde ni al servidor; la gente ve datos guardados de hace un rato.
 - «no cargó: …» sí es alguien que vio un error en esa sección. Mira las horas: si bajaron en las últimas horas, ya se resolvió.
 - La guardia ignora los «red:» (son rescates); si tiene un problema abierto, dilo tal cual.
@@ -98,15 +100,24 @@ export function herramientas(env, ahora = Date.now(), f = fetch) {
 // Una pregunta → una respuesta (texto para Telegram)
 export async function responder(env, pregunta, historial = [], ahora = Date.now(), f = fetch, cliente = null) {
   const client = cliente || new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
-  const final = await client.beta.messages.toolRunner({
+  // v289: se cuenta si miró datos; si respondió con números u horas sin mirar nada, se le pide una vez que revise
+  let usadas = 0;
+  const tools = herramientas(env, ahora, f).map((t) => ({ ...t, run: async (x) => { usadas++; return t.run(x); } }));
+  const pedir = (msgs) => client.beta.messages.toolRunner({
     model: MODELO,
     max_tokens: 2000,
     max_iterations: 6,
     output_config: { effort: 'low' },
     system: SISTEMA,
-    tools: herramientas(env, ahora, f),
-    messages: [...historial, { role: 'user', content: `[${horaChile(ahora)}] ${pregunta}` }],
+    tools,
+    messages: msgs,
   });
+  const msgs = [...historial, { role: 'user', content: `[${horaChile(ahora)}] ${pregunta}` }];
+  let final = await pedir(msgs);
+  const txt0 = (final.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('\n');
+  if (!usadas && final.stop_reason !== 'refusal' && /\d/.test(txt0)) {
+    final = await pedir([...msgs, { role: 'assistant', content: final.content }, { role: 'user', content: 'Respondiste sin mirar los datos. Revisa ahora con las herramientas y responde de nuevo, solo con lo que veas.' }]);
+  }
   if (final.stop_reason === 'refusal') return { texto: 'No pude responder eso. Prueba con otra pregunta sobre el estado de la página.', uso: final.usage };
   const texto = (final.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
   return { texto: texto || 'No obtuve respuesta. Intenta de nuevo.', uso: final.usage };
