@@ -40,7 +40,9 @@
           const probarAlt = (lento) => { if (listo || altIniciado) return; altIniciado = true; pend++; hasta = Date.now() + 300000; alt(m, init, lento === true).then((r) => (r.ok ? fin(r) : falla(new Error('respaldo ' + r.status)))).catch(falla); };
           const t = setTimeout(() => probarAlt(true), 6000);
           nat(input, init).then((r) => {
-            if (r.status < 500) return fin(r);
+            // v280: se espera el contenido completo, no solo el «aquí voy»: si ESPN manda el partido gota a gota,
+            // a los 6 s igual entra el respaldo en paralelo (antes la página se quedaba esperando a ESPN)
+            if (r.status < 500) return r.status === 204 || r.status === 304 ? fin(r) : r.arrayBuffer().then((b) => fin(new Response(b, { status: r.status, statusText: r.statusText, headers: r.headers })));
             malo = r; probarAlt(); falla(new Error('ESPN ' + r.status));   // v278: ESPN caído (5xx): se prueba el respaldo / la copia
           }).catch((e) => {
             hasta = Date.now() + 300000;
