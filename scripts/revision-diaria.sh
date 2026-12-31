@@ -66,21 +66,31 @@ try:
   else: print('✅ guardia: sin problemas abiertos')
   if v: print('· visitas %s: %s personas, %s visitas · canal %s'%(v.get('dia'),v.get('personas'),v.get('visitas'),v.get('canal')))
 except Exception as x: print('⚠️ guardia: no responde', x)"; fi
-# 5c) v273: lo que vio la gente en 24 h: «no cargó», fallas de la página y reportes de error enviados con el botón
+# 5c) v273: lo que vio la gente: «no cargó», fallas de la página y reportes de error enviados con el botón
+# v280: alarma solo por lo NUEVO desde la revisión anterior (se guarda la foto en $HOME/.manzana-revision-errores.json),
+# y los «red:» no cuentan: son personas rescatadas por el respaldo (vieron todo bien)
 if [ -f $T ]; then curl -s -m 20 -X POST -H "Authorization: Bearer $(cat $T)" "$M/api/push/ultimo" | python3 -c "
-import sys,json
+import sys,json,os,time
+F=os.path.expanduser('~/.manzana-revision-errores.json')
 try:
   d=json.load(sys.stdin); e=d.get('errores24')
   if e is None: print('· errores de la gente (24 h): aún no publicado'); raise SystemExit
-  rep=[x for x in e if str(x['msg']).startswith('reporte de usuario')]; tot=sum(x['n'] for x in e)
-  # «sin conexión» / «sin internet» = la señal del teléfono de esa persona (máx. 3 avisos por visita): alarma solo si son muchos
-  # v276: «red: ESPN por respaldo» = el teléfono no llegó a ESPN y la página usó el respaldo (funcionó): también es de señal
-  red=sum(x['n'] for x in e if 'sin conexión' in str(x['msg']) or 'sin internet' in str(x['msg']) or str(x['msg']).startswith('red:')); otros=tot-red
-  lista='; '.join('%s ×%d'%(x['msg'],x['n']) for x in e)[:300]
-  if rep or otros>=3 or red>=12: print('⚠️ errores de la gente (24 h): %d · %s'%(tot,lista))
-  elif red and not otros: print('✅ errores de la gente (24 h): solo %d de señal del teléfono · %s'%(red,lista))
-  elif tot: print('✅ errores de la gente (24 h): %d suelto(s) · %s'%(tot,lista))
-  else: print('✅ errores de la gente (24 h): ninguno')
+  ahora={str(x['msg']):x['n'] for x in e}
+  try: prev=json.load(open(F)); antes=prev.get('e') or {}; hace=round((time.time()-prev.get('t',0))/3600,1)
+  except Exception: antes=None; hace=None
+  json.dump({'t':time.time(),'e':ahora},open(F,'w'))
+  # nuevo = lo que subió desde la revisión anterior (la primera vez se usan las 24 h)
+  nuevo={m:(n-(antes.get(m,0) if antes is not None else 0)) for m,n in ahora.items()}; nuevo={m:n for m,n in nuevo.items() if n>0}
+  resc=sum(n for m,n in nuevo.items() if m.startswith('red:'))
+  senal=sum(n for m,n in nuevo.items() if 'sin conexión' in m or 'sin internet' in m)
+  rep=[m for m in nuevo if m.startswith('reporte de usuario')]
+  fallas={m:n for m,n in nuevo.items() if not m.startswith('red:') and 'sin conexión' not in m and 'sin internet' not in m}
+  desde=('desde la revisión anterior (hace %s h)'%hace) if antes is not None else 'en 24 h (primera revisión)'
+  lista='; '.join('%s ×%d'%(m,n) for m,n in sorted(fallas.items(),key=lambda x:-x[1]))[:300]
+  extra=(' · rescatados por el respaldo: %d'%resc if resc else '')+(' · señal del teléfono: %d'%senal if senal else '')
+  if rep or sum(fallas.values())>=3 or senal>=12: print('⚠️ errores de la gente %s: %s%s'%(desde,lista or 'muchos de señal',extra))
+  elif fallas: print('✅ errores de la gente %s: sueltos · %s%s'%(desde,lista,extra))
+  else: print('✅ errores de la gente %s: ninguna falla%s'%(desde,extra))
 except SystemExit: pass
 except Exception as x: print('⚠️ errores de la gente: no responde', x)"; fi
 # 6) Imágenes de partidos: finales de ayer con imagen
