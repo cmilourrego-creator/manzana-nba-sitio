@@ -6,8 +6,25 @@
       const nat = window.fetch.bind(window);
       const base = (/(^|\.)manzanabasket\.com$/.test(location.hostname) ? '' : 'https://manzanabasket.com') + '/api/espn/';
       let hasta = 0, avisado = false;
+      // v278: si llega la COPIA GUARDADA (ESPN entero no responde), aviso arriba una vez: «datos guardados de hace X min»
+      let copiaAvisada = false;
+      const avisoCopia = (t) => {
+        if (copiaAvisada || !document.body) return; copiaAvisada = true;
+        const min = Math.max(1, Math.round((Date.now() - t) / 60000));
+        const hace = min < 60 ? `${min} min` : min < 1440 ? `${Math.round(min / 60)} h` : `${Math.round(min / 1440)} días`;
+        const d = document.createElement('div'); d.className = 'mz-copia'; d.setAttribute('role', 'status');
+        d.innerHTML = `<span><b>ESPN no responde.</b> Te mostramos los datos guardados de hace ${hace}.</span><button type="button" aria-label="Cerrar aviso">×</button>`;
+        d.querySelector('button').onclick = () => d.remove();
+        document.body.appendChild(d);
+        try { if (typeof mzErrMide === 'function') mzErrMide('red: ESPN caído, copia guardada'); } catch (e) { /* nada */ }
+      };
       const alt = (m, init) => nat(base + (m[1] === 'site.api' ? 's/' : 'w/') + m[2], init && init.signal ? { signal: init.signal } : undefined)
-        .then((r) => { if (!avisado) { avisado = true; try { if (typeof mzErrMide === 'function') mzErrMide('red: ESPN por respaldo'); } catch (e) { /* nada */ } } return r; });
+        .then((r) => {
+          const c = Number(r.headers.get('X-Mz-Copia') || 0);
+          if (c) { try { avisoCopia(c); } catch (e) { /* nada */ } }
+          else if (!avisado) { avisado = true; try { if (typeof mzErrMide === 'function') mzErrMide('red: ESPN por respaldo'); } catch (e) { /* nada */ } }
+          return r;
+        });
       window.fetch = function (input, init) {
         const u = typeof input === 'string' ? input : (input && input.url) || '';
         const m = /^https:\/\/(site\.api|site\.web\.api)\.espn\.com\/(apis\/.*)$/.exec(u);
@@ -15,12 +32,16 @@
         if (Date.now() < hasta) return alt(m, init).catch(() => nat(input, init));
         // v277: si ESPN no contesta en 6 s (red lenta o colgada), se prueba el respaldo en paralelo y gana el primero que responda bien
         return new Promise((ok, ko) => {
-          let listo = false, pend = 1, err0 = null, altIniciado = false;
+          let listo = false, pend = 1, err0 = null, altIniciado = false, malo = null;
           const fin = (r) => { if (!listo) { listo = true; clearTimeout(t); ok(r); } };
-          const falla = (e) => { err0 = err0 || e; if (--pend === 0 && !listo) { listo = true; ko(err0); } };
+          // si todo falla y ESPN había contestado con error (5xx), se entrega esa respuesta como antes
+          const falla = (e) => { err0 = err0 || e; if (--pend === 0 && !listo) { listo = true; clearTimeout(t); if (malo) ok(malo); else ko(err0); } };
           const probarAlt = () => { if (listo || altIniciado) return; altIniciado = true; pend++; hasta = Date.now() + 300000; alt(m, init).then((r) => (r.ok ? fin(r) : falla(new Error('respaldo ' + r.status)))).catch(falla); };
           const t = setTimeout(probarAlt, 6000);
-          nat(input, init).then(fin).catch((e) => {
+          nat(input, init).then((r) => {
+            if (r.status < 500) return fin(r);
+            malo = r; probarAlt(); falla(new Error('ESPN ' + r.status));   // v278: ESPN caído (5xx): se prueba el respaldo / la copia
+          }).catch((e) => {
             hasta = Date.now() + 300000;
             if (!(init && init.signal && init.signal.aborted)) probarAlt();   // si se acabó el tiempo, la próxima ya va por el respaldo
             falla(e);

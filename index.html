@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v277">
+  <link rel="preload" as="script" href="app.js?v=v278">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -890,6 +890,12 @@
     .ck-v span { flex: 1; text-align: center; font-size: 12.5px; font-weight: 700; color: #94a3b8; }
     .ck-v b { min-width: 38px; font-size: 16px; font-weight: 900; color: #CBD5E1; font-variant-numeric: tabular-nums; } .ck-v b:last-child { text-align: right; }
     .ck-b { display: flex; gap: 3px; height: 6px; margin-top: 5px; } .ck-b i { border-radius: 99px; min-width: 3px; }
+    /* v278: aviso de copia guardada (ESPN no responde) */
+    .mz-copia { position: fixed; left: 12px; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 10px); z-index: 9999; display: flex; align-items: center; gap: 10px; max-width: 560px; margin: 0 auto; padding: 10px 8px 10px 14px; border-radius: 14px; background: #1A1608; border: 1px solid rgba(242,201,76,.55); box-shadow: 0 8px 24px rgba(0,0,0,.6); font: 600 13px/1.4 Inter, sans-serif; color: #E8ECF3; }
+    .mz-copia b { color: #F2C94C; font-weight: 800; }
+    .mz-copia span { flex: 1; }
+    .mz-copia button { flex: none; width: 34px; height: 34px; border: 0; border-radius: 10px; background: transparent; color: #A7B0C0; font-size: 22px; line-height: 1; cursor: pointer; }
+    .mz-copia button:focus-visible { outline: 2px solid #F2C94C; }
     /* v274: ritmo del partido */
     .rt-big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 2px 0 10px; }
     .rt-big b { font: 400 40px/1 'Bebas Neue', Inter, sans-serif; color: #F2F2F2; letter-spacing: .01em; }
@@ -3811,7 +3817,7 @@ a.mz-home-a:focus-visible { outline: 2px solid #F2F2F2; outline-offset: 3px; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
-      <p class="mzf-ver"><span id="app-ver">v277</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v278</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -4117,7 +4123,7 @@ a.mz-home-a:focus-visible { outline: 2px solid #F2F2F2; outline-offset: 3px; }
   render();   // v259: va antes de app.js (el aviso ya está en el HTML): aparece al pintar la página, sin esperar al código
 })();
 </script>
-  <script src="app.js?v=v277"></script>
+  <script src="app.js?v=v278"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
