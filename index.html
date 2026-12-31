@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v280">
+  <link rel="preload" as="script" href="app.js?v=v281">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -890,7 +890,7 @@
     .ck-v span { flex: 1; text-align: center; font-size: 12.5px; font-weight: 700; color: #94a3b8; }
     .ck-v b { min-width: 38px; font-size: 16px; font-weight: 900; color: #CBD5E1; font-variant-numeric: tabular-nums; } .ck-v b:last-child { text-align: right; }
     .ck-b { display: flex; gap: 3px; height: 6px; margin-top: 5px; } .ck-b i { border-radius: 99px; min-width: 3px; }
-    /* v278: aviso de copia guardada (ESPN no responde) */
+    /* v278: aviso de copia guardada (datos de hace X min) */
     .mz-copia { position: fixed; left: 12px; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 10px); z-index: 9999; display: flex; align-items: center; gap: 10px; max-width: 560px; margin: 0 auto; padding: 10px 8px 10px 14px; border-radius: 14px; background: #1A1608; border: 1px solid rgba(242,201,76,.55); box-shadow: 0 8px 24px rgba(0,0,0,.6); font: 600 13px/1.4 Inter, sans-serif; color: #E8ECF3; }
     .mz-copia b { color: #F2C94C; font-weight: 800; }
     .mz-copia span { flex: 1; }
@@ -2092,6 +2092,13 @@
   .mza-seg button { flex: 1; padding: 6px 11px; border-radius: 8px; font-size: 12px; font-weight: 800; color: var(--mz-tx2); }
   .mza-seg button.on { background: var(--mz-or-soft); color: var(--mz-or); }
   .mza-riv { display: inline-flex; align-items: center; gap: 6px; }
+  .mza-sins { min-width: 170px; }
+  .mza-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .mza-chip { padding: 5px 10px; border-radius: 999px; border: 1px solid var(--mz-or); background: var(--mz-or-soft); color: var(--mz-or); font-size: 12px; font-weight: 800; white-space: nowrap; }
+  .mza-chip span { margin-left: 3px; font-weight: 900; }
+  .mza-chip-x { border-color: var(--mz-line); background: transparent; color: var(--mz-tx2); }
+  .mza-chip:focus-visible { outline: 2px solid var(--mz-or); outline-offset: 2px; }
+  .mza-sinn { margin: 6px 0 0; font-size: 12px; font-weight: 600; color: var(--mz-tx2); line-height: 1.35; }
   .mza-rt { margin-left: auto; padding: 4px 10px; border-radius: 11px; background: #090909; border: 1px solid var(--mz-line); text-align: center; line-height: 1.15; }
   .mza-rt span { display: block; font-size: 11px; font-weight: 800; text-transform: none; color: var(--mz-tx2); }
   .mza-rt b { display: block; font-size: 13px; font-weight: 900; }
@@ -3674,6 +3681,14 @@ a.mz-home-a:focus-visible { outline: 2px solid #F2F2F2; outline-offset: 3px; }
               <div class="mza-riv"><span class="mzp-lbl">vs</span><select id="prop-rival-select" aria-label="Filtrar por rival" class="mzp-sel" onchange="setPropRival(this.value)"><option value="">Sin filtro</option></select></div>
               <div id="prop-rival-tile" class="mza-rt"><span id="prop-rival-label">vs rival</span><b id="hitrate-rival-badge">—</b></div>
             </div>
+            <div id="prop-sin-wrap">
+              <div class="mza-lbl">Sin compañero <em>solo los partidos en que no jugó</em></div>
+              <div class="mza-row">
+                <select id="prop-sin-select" aria-label="Ver solo los partidos sin un compañero" class="mzp-sel mza-sins" onchange="propSinAgregar(this.value)"><option value="">Elegir compañero…</option></select>
+                <div id="prop-sin-chips" class="mza-chips"></div>
+              </div>
+              <p id="prop-sin-nota" class="mza-sinn" role="status" hidden></p>
+            </div>
           </div>
 
           <!-- Visual Bar Chart of Recent Games vs Prop Line -->
@@ -3817,7 +3832,7 @@ a.mz-home-a:focus-visible { outline: 2px solid #F2F2F2; outline-offset: 3px; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
-      <p class="mzf-ver"><span id="app-ver">v280</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v281</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -4123,7 +4138,7 @@ a.mz-home-a:focus-visible { outline: 2px solid #F2F2F2; outline-offset: 3px; }
   render();   // v259: va antes de app.js (el aviso ya está en el HTML): aparece al pintar la página, sin esperar al código
 })();
 </script>
-  <script src="app.js?v=v280"></script>
+  <script src="app.js?v=v281"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {

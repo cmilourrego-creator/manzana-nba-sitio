@@ -5,7 +5,10 @@
       if (!window.fetch) return;
       const nat = window.fetch.bind(window);
       const base = (/(^|\.)manzanabasket\.com$/.test(location.hostname) ? '' : 'https://manzanabasket.com') + '/api/espn/';
+      // v281: si el teléfono tuvo que usar el respaldo, se recuerda 20 min (también al volver a abrir la página)
       let hasta = 0, avisado = false;
+      try { const h = Number(localStorage.getItem('mzEspnAlt')) || 0; if (h > Date.now() && h < Date.now() + 1500000) hasta = h; } catch (e) { /* nada */ }
+      const usarRespaldo = () => { hasta = Date.now() + 1200000; try { localStorage.setItem('mzEspnAlt', String(hasta)); } catch (e) { /* nada */ } };
       // v278: si llega la COPIA GUARDADA (ESPN entero no responde), aviso arriba una vez: «datos guardados de hace X min»
       let copiaAvisada = false;
       const avisoCopia = (t) => {
@@ -13,7 +16,7 @@
         const min = Math.max(1, Math.round((Date.now() - t) / 60000));
         const hace = min < 60 ? `${min} min` : min < 1440 ? `${Math.round(min / 60)} h` : `${Math.round(min / 1440)} días`;
         const d = document.createElement('div'); d.className = 'mz-copia'; d.setAttribute('role', 'status');
-        d.innerHTML = `<span><b>ESPN no responde.</b> Te mostramos los datos guardados de hace ${hace}.</span><button type="button" aria-label="Cerrar aviso">×</button>`;
+        d.innerHTML = `<span><b>Datos guardados de hace ${hace}.</b> Se actualizan solos apenas vuelva la conexión.</span><button type="button" aria-label="Cerrar aviso">×</button>`;
         d.querySelector('button').onclick = () => d.remove();
         document.body.appendChild(d);
         try { if (typeof mzErrMide === 'function') mzErrMide('red: ESPN caído, copia guardada'); } catch (e) { /* nada */ }
@@ -22,7 +25,7 @@
         .then((r) => {
           const c = Number(r.headers.get('X-Mz-Copia') || 0);
           if (c) { try { avisoCopia(c); } catch (e) { /* nada */ } }
-          // v279: «lento» = ESPN no contestó en 6 s; «por respaldo» = el teléfono no llegó a ESPN
+          // v279: «lento» = ESPN no contestó en 4 s; «por respaldo» = el teléfono no llegó a ESPN
           else if (!avisado && r.ok) { avisado = true; try { if (typeof mzErrMide === 'function') mzErrMide(lento ? 'red: ESPN lento, respaldo' : 'red: ESPN por respaldo'); } catch (e) { /* nada */ } }
           return r;
         });
@@ -31,21 +34,21 @@
         const m = /^https:\/\/(site\.api|site\.web\.api)\.espn\.com\/(apis\/.*)$/.exec(u);
         if (!m || (init && init.method && String(init.method).toUpperCase() !== 'GET')) return nat(input, init);
         if (Date.now() < hasta) return alt(m, init).catch(() => nat(input, init));
-        // v277: si ESPN no contesta en 6 s (red lenta o colgada), se prueba el respaldo en paralelo y gana el primero que responda bien
+        // v277/v281: si ESPN no contesta en 4 s (red lenta o colgada), se prueba el respaldo en paralelo y gana el primero que responda bien
         return new Promise((ok, ko) => {
           let listo = false, pend = 1, err0 = null, altIniciado = false, malo = null;
           const fin = (r) => { if (!listo) { listo = true; clearTimeout(t); ok(r); } };
           // si todo falla y ESPN había contestado con error (5xx), se entrega esa respuesta como antes
           const falla = (e) => { err0 = err0 || e; if (--pend === 0 && !listo) { listo = true; clearTimeout(t); if (malo) ok(malo); else ko(err0); } };
-          const probarAlt = (lento) => { if (listo || altIniciado) return; altIniciado = true; pend++; hasta = Date.now() + 300000; alt(m, init, lento === true).then((r) => (r.ok ? fin(r) : falla(new Error('respaldo ' + r.status)))).catch(falla); };
-          const t = setTimeout(() => probarAlt(true), 6000);
+          const probarAlt = (lento) => { if (listo || altIniciado) return; altIniciado = true; pend++; usarRespaldo(); alt(m, init, lento === true).then((r) => (r.ok ? fin(r) : falla(new Error('respaldo ' + r.status)))).catch(falla); };
+          const t = setTimeout(() => probarAlt(true), 4000);   // v281: 4 s (antes 6)
           nat(input, init).then((r) => {
             // v280: se espera el contenido completo, no solo el «aquí voy»: si ESPN manda el partido gota a gota,
             // a los 6 s igual entra el respaldo en paralelo (antes la página se quedaba esperando a ESPN)
             if (r.status < 500) return r.status === 204 || r.status === 304 ? fin(r) : r.arrayBuffer().then((b) => fin(new Response(b, { status: r.status, statusText: r.statusText, headers: r.headers })));
             malo = r; probarAlt(); falla(new Error('ESPN ' + r.status));   // v278: ESPN caído (5xx): se prueba el respaldo / la copia
           }).catch((e) => {
-            hasta = Date.now() + 300000;
+            usarRespaldo();
             if (!(init && init.signal && init.signal.aborted)) probarAlt();   // si se acabó el tiempo, la próxima ya va por el respaldo
             falla(e);
           });
@@ -1161,6 +1164,83 @@
     function propHit(val, line) { return propSide === 'under' ? val < line : val > line; }
     function setPropSide(s) { propSide = s === 'under' ? 'under' : 'over'; renderGameLogSuite(); }
     function setPropRival(v) { propRival = v; renderGameLogSuite(); }
+    // v281: «Sin compañero» (idea de Gabriel Wade, FB): solo los partidos en que no jugó un compañero elegido (hasta 2).
+    // Se lee el registro de partidos del compañero en ESPN: los partidos del jugador que no están ahí son «sin él».
+    // Si el compañero llegó al equipo a mitad de temporada, se cuentan solo los partidos desde que llegó.
+    let propSin = [], propSinDe = '';
+    const propSinMem = {}, propPlantel = {};
+    function propSinJug() { return String(currentCardData?.espnId || currentCardData?.id || ''); }
+    function propSinPlantel() {
+      const slug = (/teamlogos\/nba\/500\/([a-z]+)\.png/i.exec(currentCardData?.teamLogo || '') || [])[1];
+      if (!slug || currentCardData?.libre) return Promise.resolve(null);
+      if (!propPlantel[slug]) {
+        propPlantel[slug] = fetch(`${MZ_API}/teams/${slug.toLowerCase()}/roster`).then((r) => (r.ok ? r.json() : null)).then((d) => {
+          if (!d) throw new Error('plantel');
+          const out = [];
+          const add = (a) => { if (a && a.id && a.displayName) out.push({ id: String(a.id), n: a.displayName, les: (a.injuries || []).length > 0 }); };
+          (d.athletes || []).forEach((a) => (Array.isArray(a.items) ? a.items.forEach(add) : add(a)));
+          return { team: String(d.team?.id || ''), jug: out };
+        }).catch(() => { delete propPlantel[slug]; return null; });
+      }
+      return propPlantel[slug];
+    }
+    function propSinCargar(c, team) {
+      const k = c.id + ':' + team;
+      if (!propSinMem[k]) {
+        propSinMem[k] = { cargando: true };
+        fetch(`https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/${c.id}/gamelog`).then((r) => (r.ok ? r.json() : Promise.reject(new Error('gamelog')))).then((d) => {
+          const ev = d.events || {}, jugo = new Set();
+          let otro = 0, primero = Infinity;
+          (d.seasonTypes || []).filter((st) => !/preseason|pretemporada/i.test(String(st.displayName || ''))).forEach((st) => (st.categories || []).forEach((cat) => (cat.events || []).forEach((row) => {
+            const m = ev[String(row.eventId)] || {}, t = Date.parse(m.gameDate || '') || 0;
+            if (String(m.team?.id || '') === team) { jugo.add(String(row.eventId)); primero = Math.min(primero, t); } else otro = Math.max(otro, t);
+          })));
+          // llegó de otro equipo esta temporada: se cuenta desde su primer partido aquí (o desde su último partido allá)
+          const desde = otro ? (Number.isFinite(primero) ? primero : otro + 1) : 0;
+          propSinMem[k] = { jugo, desde };
+        }).catch(() => { propSinMem[k] = { error: true }; }).finally(() => { try { renderGameLogSuite(); } catch (e) { /* nada */ } });
+      }
+      return propSinMem[k];
+    }
+    function propSinAgregar(id) {
+      const sel = document.getElementById('prop-sin-select'); if (sel) sel.value = '';
+      if (!id || propSin.some((c) => c.id === id) || propSin.length >= 2) return;
+      propSinPlantel().then((p) => {
+        const c = p && p.jug.find((x) => x.id === id); if (!c) return;
+        propSin.push({ id: c.id, n: c.n }); propSinDe = propSinJug(); mzUso('sincomp'); renderGameLogSuite();
+      });
+    }
+    function propSinQuitar(id) { propSin = id ? propSin.filter((c) => c.id !== id) : []; renderGameLogSuite(); }
+    // Devuelve { filtro, nota, cargando } para los partidos del jugador
+    function propSinEstado(games) {
+      if (propSinDe !== propSinJug()) { propSin = []; propSinDe = propSinJug(); }
+      const wrap = document.getElementById('prop-sin-wrap');
+      if (wrap) wrap.hidden = !propSinJug() || !!currentCardData?.libre;
+      propSinPlantel().then((p) => {
+        const sel = document.getElementById('prop-sin-select'); if (!sel) return;
+        const me = propSinJug(), lista = p ? p.jug.filter((x) => x.id !== me && !propSin.some((c) => c.id === x.id)) : [];
+        const les = lista.filter((x) => x.les), otros = lista.filter((x) => !x.les).sort((a, b) => a.n.localeCompare(b.n));
+        const op = (x) => `<option value="${x.id}">${escapeHtml(x.n)}</option>`;
+        const html = `<option value="">${p ? (propSin.length >= 2 ? 'Máximo 2 compañeros' : 'Elegir compañero…') : 'Plantel no disponible'}</option>`
+          + (les.length ? `<optgroup label="Con lesión hoy">${les.map(op).join('')}</optgroup>` : '') + (otros.length ? `<optgroup label="Plantel">${otros.map(op).join('')}</optgroup>` : '');
+        if (sel.dataset.h !== html) { sel.innerHTML = html; sel.dataset.h = html; }
+        sel.disabled = !p || propSin.length >= 2;
+      });
+      const chips = document.getElementById('prop-sin-chips');
+      if (chips) chips.innerHTML = propSin.map((c) => `<button type="button" class="mza-chip" onclick="propSinQuitar('${c.id}')" aria-label="Quitar ${escapeHtml(c.n)}">Sin ${escapeHtml(c.n)} <span aria-hidden="true">×</span></button>`).join('')
+        + (propSin.length > 1 ? '<button type="button" class="mza-chip mza-chip-x" onclick="propSinQuitar()">Limpiar</button>' : '');
+      const nota = document.getElementById('prop-sin-nota');
+      if (!propSin.length) { if (nota) nota.hidden = true; return { filtro: null }; }
+      const team = games.find((g) => g.teamId)?.teamId || '';
+      const est = propSin.map((c) => ({ c, e: propSinCargar(c, team || 'x') }));
+      const nombres = propSin.map((c) => c.n.split(' ').slice(-1)[0]).join(' y ');
+      if (est.some((x) => x.e.cargando)) { if (nota) { nota.hidden = false; nota.textContent = `Buscando los partidos sin ${nombres}…`; } return { filtro: null, cargando: true, nombres }; }
+      if (est.some((x) => x.e.error)) { if (nota) { nota.hidden = false; nota.textContent = 'No pudimos traer los partidos del compañero. Prueba de nuevo en un rato.'; } return { filtro: null, nombres }; }
+      const filtro = (g) => est.every(({ e }) => (!g.teamId || !team || g.teamId === team) && (g.timestamp || 0) >= e.desde && !e.jugo.has(String(g.eventId)));
+      const n = games.filter(filtro).length;
+      if (nota) { nota.hidden = false; nota.textContent = n ? `${n} ${n === 1 ? 'partido' : 'partidos'} de ${games.length} sin ${nombres}. Pocos partidos dicen poco: míralo como una pista.` : `${nombres} jugó todos los partidos: no hay partidos sin él.`; }
+      return { filtro, nombres, n };
+    }
     // Período del gráfico (5, 10, 20 o 0 = temporada) y lugar ('' todos, 'casa', 'visita')
     let propWin = 10, propVenue = '';
     function propIsHome(g) { return typeof g.isHome === 'boolean' ? g.isHome : String(g.opp || '').toLowerCase().startsWith('vs'); }
@@ -1701,7 +1781,17 @@
 
       // 1. Analizador: el lugar (Todos / Casa / Visita) filtra todo; el período elegido manda en el gráfico
       const l5Games = games.slice(0, 5), l10Games = games.slice(0, 10);   // para la tabla de promedios
-      const pg = propVenue ? games.filter((g) => propIsHome(g) === (propVenue === 'casa')) : games;
+      let pg = propVenue ? games.filter((g) => propIsHome(g) === (propVenue === 'casa')) : games;
+      let sinE = { filtro: null };
+      try { sinE = propSinEstado(games); } catch (e) { /* sin el filtro */ }
+      if (sinE.filtro) pg = pg.filter(sinE.filtro);
+      // v281: promedio en esos partidos frente a toda la temporada, en la estadística elegida
+      if (sinE.filtro && sinE.n) {
+        const prom = (l) => { const v = l.map((g) => getPropMetricValue(g, metricKey)).filter((x) => x !== null); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; };
+        const a = prom(games.filter(sinE.filtro)), t = prom(games), nota = document.getElementById('prop-sin-nota');
+        const f1 = (x) => x.toFixed(1).replace('.', ',');
+        if (nota && a !== null && t !== null) nota.textContent = `${sinE.n} ${sinE.n === 1 ? 'partido' : 'partidos'} de ${games.length} sin ${sinE.nombres}: promedia ${f1(a)} ${PROP_LABELS[metricKey] || metricKey} (en toda la temporada, ${f1(t)}).${sinE.n < 5 ? ' Son pocos partidos: míralo como una pista.' : ''}`;
+      }
       const hasMetricData = (g) => getPropMetricValue(g, metricKey) !== null;
       const rate = (list) => { const ev = list.filter(hasMetricData); const h = ev.filter((g) => propHit(getPropMetricValue(g, metricKey), lineVal)).length; return { n: ev.length, h, pct: ev.length ? Math.round((h / ev.length) * 100) : 0 }; };
       const nG = pg.length;
@@ -1754,7 +1844,7 @@
       const chartTitle = document.getElementById('prop-chart-title');
       if (chartTitle) {
         const per = win ? `últ. ${Math.min(win, nG)}` : `temporada`;
-        chartTitle.textContent = `${PROP_LABELS[metricKey] || metricKey} · marca ${lineVal} · ${per}${propVenue === 'casa' ? ' en casa' : propVenue === 'visita' ? ' de visita' : ''}`;
+        chartTitle.textContent = `${PROP_LABELS[metricKey] || metricKey} · marca ${lineVal} · ${per}${propVenue === 'casa' ? ' en casa' : propVenue === 'visita' ? ' de visita' : ''}${sinE.filtro ? ' · sin ' + sinE.nombres : ''}`;
       }
 
       const barsContainer = document.getElementById('prop-bars-container');
@@ -1764,7 +1854,7 @@
         const scrollHint = document.getElementById('prop-scroll-hint'); if (scrollHint) scrollHint.hidden = !(chartGamesWin.length > 10);
         if (!chartGamesWin.length) {
           barsContainer.innerHTML = games.length
-            ? `<div class="text-xs text-slate-500 my-auto">No hay partidos ${propVenue === 'casa' ? 'en casa' : 'de visita'} para este jugador.</div>`
+            ? `<div class="text-xs text-slate-500 my-auto">No hay partidos ${sinE.filtro ? 'sin ' + escapeHtml(sinE.nombres) + (propVenue ? (propVenue === 'casa' ? ' en casa' : ' de visita') : '') : propVenue === 'casa' ? 'en casa' : 'de visita'} para este jugador.</div>`
             : `<div class="text-xs text-slate-500 my-auto">No hay partidos registrados para este jugador. Pulsa "+ Agregar Partido".</div>`;
         } else {
           // Del más antiguo al más reciente (izquierda a derecha); con más de 10 se desliza y abre en el más reciente
@@ -4173,10 +4263,10 @@
         body.innerHTML = bxSkeleton(hint && hint[0], hint && hint[1]);
         bxWarmPreview(hint);
       }
-      // Si ESPN tarda más de 5 s, se avisa en pantalla (a los ~18 s sin respuesta sale el botón Reintentar)
+      // v281: si tarda más de 8 s, se avisa en pantalla sin culpar a nadie (el respaldo ya entró a los 4 s) (a los ~18 s sin respuesta sale el botón Reintentar)
       const slowT = silent ? null : setTimeout(() => {
-        if (currentBoxscoreEventId === eventId && body.querySelector('.bxsk') && !body.querySelector('.bxslow')) body.insertAdjacentHTML('beforeend', '<p class="bxslow" style="text-align:center;color:#93A1BC;font-size:13px;margin:14px 0 0">ESPN está lento… sigo intentando.</p>');
-      }, 5000);
+        if (currentBoxscoreEventId === eventId && body.querySelector('.bxsk') && !body.querySelector('.bxslow')) body.insertAdjacentHTML('beforeend', '<p class="bxslow" style="text-align:center;color:#93A1BC;font-size:13px;margin:14px 0 0">Está tardando un poco más de lo normal… sigo cargando.</p>');
+      }, 8000);
 
       try {
         let data;
@@ -4744,6 +4834,7 @@
 
               parsedGames.push({
                 eventId: evId,
+                teamId: String(meta.team?.id || ''),   // v281: para el filtro «Sin compañero»
                 timestamp,
                 date: dateStr,
                 opp: oppStr,
@@ -4886,15 +4977,15 @@
       if (estado === 'error') {
         sk.className = 'err';
         mzErrMide('no cargó: jugador');
-        sk.innerHTML = `<div class="csk-err" role="alert"><b>No pudimos cargar a ${n}</b><span>ESPN no respondió. Revisa tu conexión e inténtalo de nuevo.</span><div><button type="button" class="csk-retry">↻ Reintentar</button><button type="button" class="csk-back">Volver</button></div>${mzSugAviso('Jugador ' + String(nombre || '').slice(0, 40) + ': no cargó')}</div>`;
+        sk.innerHTML = `<div class="csk-err" role="alert"><b>No pudimos cargar a ${n}</b><span>No respondió a tiempo. Revisa tu conexión e inténtalo de nuevo.</span><div><button type="button" class="csk-retry">↻ Reintentar</button><button type="button" class="csk-back">Volver</button></div>${mzSugAviso('Jugador ' + String(nombre || '').slice(0, 40) + ': no cargó')}</div>`;
         sk.querySelector('.csk-retry').onclick = reintentar;
         sk.querySelector('.csk-back').onclick = () => { mzLoadTok++; mzCardLoading('off'); try { mzCardInj(); } catch (e) { /* v233: franja del jugador que queda */ } if (mzLoadPrevWelcome) { try { mzPlayerFirst(false); } catch (e) { /* idem */ } b.classList.add('welcome'); } };
         return;
       }
       sk.className = '';
       sk.innerHTML = `<span class="mz-sr" role="status">Cargando a ${n}…</span><div class="csk-h"><i class="csk-av"></i><span><b></b><em></em><u></u></span></div><div class="csk-g">${'<i></i>'.repeat(10)}</div><div class="csk-f"><b></b><em></em></div>`;
-      // Si ESPN tarda más de 6 s, se avisa que sigue cargando
-      mzSkT2 = setTimeout(() => { if (!sk.hidden && !sk.classList.contains('err') && !sk.querySelector('.csk-slow')) (sk.querySelector('.csk-h') || sk).insertAdjacentHTML(sk.querySelector('.csk-h') ? 'afterend' : 'beforeend', '<p class="csk-slow" role="status">ESPN está lento, sigue cargando…</p>'); }, 6000);
+      // v281: si tarda más de 8 s, se avisa que sigue cargando
+      mzSkT2 = setTimeout(() => { if (!sk.hidden && !sk.classList.contains('err') && !sk.querySelector('.csk-slow')) (sk.querySelector('.csk-h') || sk).insertAdjacentHTML(sk.querySelector('.csk-h') ? 'afterend' : 'beforeend', '<p class="csk-slow" role="status">Está tardando un poco más de lo normal, sigo cargando…</p>'); }, 8000);
       if (b.classList.contains('welcome')) { try { exitWelcome(); } catch (e) { b.classList.remove('welcome'); } }
       try { mzPlayerFirst(true); } catch (e) { /* idem */ }
       try { mzCtxRender(); } catch (e) { /* v217: minutos y rival quedan en espera, sin datos del jugador anterior */ }
@@ -8049,7 +8140,7 @@
         mzToggleCal(tm.id, ov.querySelector('.eq-hid'));
       } catch (e) {
         mzErrMide('no cargó: equipo ' + k);
-        ov.querySelector('.eq-body').innerHTML = `<div class="mz-empty">ESPN no respondió y no pudimos cargar el equipo.<br><button type="button" class="mz-mini mz-retry" onclick="mzEquipoAbrir('${bxEsc(k)}')">↻ Reintentar</button></div>`;
+        ov.querySelector('.eq-body').innerHTML = `<div class="mz-empty">No pudimos cargar el equipo en este momento.<br><button type="button" class="mz-mini mz-retry" onclick="mzEquipoAbrir('${bxEsc(k)}')">↻ Reintentar</button></div>`;
       }
     }
     function mzEquipoCerrar() { const ov = document.getElementById('mz-eq'); if (ov) ov.classList.remove('open'); document.body.classList.remove('mz-eq-open'); }
