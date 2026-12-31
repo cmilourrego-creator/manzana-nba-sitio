@@ -2,7 +2,7 @@
 // Solo actúa en la portada con ?j= (jugador), ?cmp= (comparación) o ?partido= (partido, worker/ogpartido.js) y solo para los lectores de vista previa de las redes.
 // Todo lo demás (y cualquier error) pasa directo a los archivos del sitio, igual que antes.
 import { manejarEstadoBot } from './estado-ia.js';
-import { manejarEspn } from './espn.js';
+import { manejarEspn, guardarCopias } from './espn.js';
 import { manejarAvisos } from './avisos.js';
 import { manejarVotos } from './votos.js';
 import { revisar } from './cron.js';
@@ -92,7 +92,7 @@ export default {
     const url = new URL(request.url);
     const ua = request.headers.get('user-agent') || '';
     if (url.pathname.startsWith('/api/votos/')) { try { return await manejarVotos(request, env); } catch (e) { return new Response('{"ok":false}', { status: 500, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': request.headers.get('Origin') || '*' } }); } }
-    if (url.pathname.startsWith('/api/espn/')) { try { return await manejarEspn(request, env); } catch (e) { return new Response('{"ok":false}', { status: 502 }); } }
+    if (url.pathname.startsWith('/api/espn/')) { try { return await manejarEspn(request, env, ctx); } catch (e) { return new Response('{"ok":false}', { status: 502 }); } }
     if (url.pathname.startsWith('/api/estado-bot')) { try { return await manejarEstadoBot(request, env, ctx); } catch (e) { return new Response('ok'); } }
     if (url.pathname === '/api/visita') { try { return await manejarVisita(request, env); } catch (e) { return new Response(null, { status: 500 }); } }
     if (url.pathname === '/api/visitas-admin') { try { return await manejarVisitasAdmin(request, env); } catch (e) { return new Response(JSON.stringify({ ok: false, error: String(e.message || e).slice(0, 120) }), { status: 500, headers: { 'Content-Type': 'application/json' } }); } }
@@ -126,6 +126,8 @@ export default {
     // v267: resumen diario de visitas (~10:40 Chile) y guardia de fallas (cada 10 min)
     ctx.waitUntil(resumenDiario(env).catch(() => null));
     ctx.waitUntil(vigilar(env).catch(() => null));
+    // v278: copia guardada de ESPN (marcadores, posiciones y lesiones) por si ESPN entero se cae
+    ctx.waitUntil(guardarCopias(env).catch(() => null));
     ctx.waitUntil(revisar(env).catch((e) => env.AVISOS && env.AVISOS.put('cfg:ultimo', JSON.stringify({ t: new Date().toISOString(), errores: ['cron: ' + e.message] }))));
   },
 };
