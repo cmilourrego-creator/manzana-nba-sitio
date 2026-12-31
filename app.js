@@ -596,6 +596,16 @@
         if (box) box.remove();
       }
     }
+    // v284: menú «Más» de la tarjeta (celular). Se cierra al elegir una opción, al tocar fuera o con Escape.
+    (function mzMas() {
+      const b = document.getElementById('ub-mas-btn'), m = document.getElementById('ub-mas');
+      if (!b || !m) return;
+      const poner = (on) => { m.classList.toggle('abierto', on); b.setAttribute('aria-expanded', on ? 'true' : 'false'); };
+      b.addEventListener('click', (e) => { e.stopPropagation(); const on = !m.classList.contains('abierto'); poner(on); if (on) { const f = [...m.children].find((x) => !x.hidden); f && f.focus && f.focus({ preventScroll: true }); } });
+      m.addEventListener('click', (e) => { if (e.target.closest('#ub-mas > *')) setTimeout(() => poner(false), 0); });
+      document.addEventListener('click', (e) => { if (m.classList.contains('abierto') && !m.contains(e.target) && e.target !== b) poner(false); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && m.classList.contains('abierto')) { poner(false); b.focus(); } });
+    })();
     if (mzCtMq) { try { mzCtMq.addEventListener('change', () => { try { mzCardTools(); } catch (e) { /* nada */ } }); } catch (e) { /* navegador viejo */ } }
     // cualquier cambio de estado (tarjeta arriba, bienvenida) vuelve a ubicar los botones
     try { let mzCtPend = false; new MutationObserver(() => { if (mzCtPend) return; mzCtPend = true; requestAnimationFrame(() => { mzCtPend = false; try { mzCardTools(); } catch (e) { /* nada */ } }); }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch (e) { /* sin observador: quedan en la cabecera */ }
@@ -1236,9 +1246,17 @@
       const nombres = propSin.map((c) => c.n.split(' ').slice(-1)[0]).join(' y ');
       if (est.some((x) => x.e.cargando)) { if (nota) { nota.hidden = false; nota.textContent = `Buscando los partidos sin ${nombres}…`; } return { filtro: null, cargando: true, nombres }; }
       if (est.some((x) => x.e.error)) { if (nota) { nota.hidden = false; nota.textContent = 'No pudimos traer los partidos del compañero. Prueba de nuevo en un rato.'; } return { filtro: null, nombres }; }
-      const filtro = (g) => est.every(({ e }) => (!g.teamId || !team || g.teamId === team) && (g.timestamp || 0) >= e.desde && !e.jugo.has(String(g.eventId)));
+      const sinE = (e) => (g) => (!g.teamId || !team || g.teamId === team) && (g.timestamp || 0) >= e.desde && !e.jugo.has(String(g.eventId));
+      const filtro = (g) => est.every(({ e }) => sinE(e)(g));
       const n = games.filter(filtro).length;
-      if (nota) { nota.hidden = false; nota.textContent = n ? `${n} ${n === 1 ? 'partido' : 'partidos'} de ${games.length} sin ${nombres}. Pocos partidos dicen poco: míralo como una pista.` : `${nombres} jugó todos los partidos: no hay partidos sin él.`; }
+      // v284: con dos compañeros cuenta los partidos en que faltaron los dos; si no hay, dice cuántos faltó cada uno
+      const pp = (k) => `${k} ${k === 1 ? 'partido' : 'partidos'}`;
+      let vacio = `${nombres} jugó todos los partidos: no hay partidos sin él.`;
+      if (est.length > 1) {
+        const cada = est.map(({ c, e }) => ({ n: c.n.split(' ').slice(-1)[0], k: games.filter(sinE(e)).length }));
+        vacio = `No hay partidos en que faltaran ${nombres} a la vez. ` + cada.map((x) => (x.k ? `Sin ${x.n}: ${pp(x.k)}` : `${x.n} jugó todos`)).join(' · ') + (cada.some((x) => x.k) ? '. Quita uno para verlos.' : '.');
+      }
+      if (nota) { nota.hidden = false; nota.textContent = n ? `${pp(n)} de ${games.length} sin ${nombres}${est.length > 1 ? ' (faltaron los dos)' : ''}. Pocos partidos dicen poco: míralo como una pista.` : vacio; }
       return { filtro, nombres, n };
     }
     // Período del gráfico (5, 10, 20 o 0 = temporada) y lugar ('' todos, 'casa', 'visita')
@@ -1790,7 +1808,7 @@
         const prom = (l) => { const v = l.map((g) => getPropMetricValue(g, metricKey)).filter((x) => x !== null); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; };
         const a = prom(games.filter(sinE.filtro)), t = prom(games), nota = document.getElementById('prop-sin-nota');
         const f1 = (x) => x.toFixed(1).replace('.', ',');
-        if (nota && a !== null && t !== null) nota.textContent = `${sinE.n} ${sinE.n === 1 ? 'partido' : 'partidos'} de ${games.length} sin ${sinE.nombres}: promedia ${f1(a)} ${PROP_LABELS[metricKey] || metricKey} (en toda la temporada, ${f1(t)}).${sinE.n < 5 ? ' Son pocos partidos: míralo como una pista.' : ''}`;
+        if (nota && a !== null && t !== null) nota.textContent = `${sinE.n} ${sinE.n === 1 ? 'partido' : 'partidos'} de ${games.length} sin ${sinE.nombres}${propSin.length > 1 ? ' (faltaron los dos)' : ''}: promedia ${f1(a)} ${PROP_LABELS[metricKey] || metricKey} (en toda la temporada, ${f1(t)}).${sinE.n < 5 ? ' Son pocos partidos: míralo como una pista.' : ''}`;
       }
       const hasMetricData = (g) => getPropMetricValue(g, metricKey) !== null;
       const rate = (list) => { const ev = list.filter(hasMetricData); const h = ev.filter((g) => propHit(getPropMetricValue(g, metricKey), lineVal)).length; return { n: ev.length, h, pct: ev.length ? Math.round((h / ev.length) * 100) : 0 }; };
@@ -1854,7 +1872,7 @@
         const scrollHint = document.getElementById('prop-scroll-hint'); if (scrollHint) scrollHint.hidden = !(chartGamesWin.length > 10);
         if (!chartGamesWin.length) {
           barsContainer.innerHTML = games.length
-            ? `<div class="text-xs text-slate-500 my-auto">No hay partidos ${sinE.filtro ? 'sin ' + escapeHtml(sinE.nombres) + (propVenue ? (propVenue === 'casa' ? ' en casa' : ' de visita') : '') : propVenue === 'casa' ? 'en casa' : 'de visita'} para este jugador.</div>`
+            ? `<div class="text-xs text-slate-500 my-auto">No hay partidos ${sinE.filtro ? 'sin ' + escapeHtml(sinE.nombres) + (propSin.length > 1 ? ' a la vez' : '') + (propVenue ? (propVenue === 'casa' ? ' en casa' : ' de visita') : '') : propVenue === 'casa' ? 'en casa' : 'de visita'} para este jugador.</div>`
             : `<div class="text-xs text-slate-500 my-auto">No hay partidos registrados para este jugador. Pulsa "+ Agregar Partido".</div>`;
         } else {
           // Del más antiguo al más reciente (izquierda a derecha); con más de 10 se desliza y abre en el más reciente
@@ -5368,7 +5386,7 @@
       dropdown.style.maxHeight = Math.max(150, Math.min(bottom - r.top - 10, window.innerHeight * 0.62)) + 'px';
     }
     function mzSearchHome() {
-      const rec = (typeof recentPlayersHistory !== 'undefined' ? recentPlayersHistory : []).slice(0, 4);
+      const rec = (typeof recentPlayersHistory !== 'undefined' ? recentPlayersHistory : []).slice(0, 5);
       const pop = [];
       document.querySelectorAll('#welcome-panel button.wlp').forEach((b) => {
         const m = /pickWelcomePlayer\('(\d+)','([^']+)'\)/.exec(b.getAttribute('onclick') || ''), im = b.querySelector('img');
@@ -5378,9 +5396,17 @@
       const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
       const row = (src, n, sub, act) => `<button type="button" class="mzsh-r" data-act="${act}"><img src="${esc(src || '')}" alt="" onerror="this.style.visibility='hidden'"><span><b>${esc(n)}</b><small>${esc(sub)}</small></span></button>`;
       let h = '';
-      if (rec.length) h += `<div class="mzsh-t">Recientes</div>` + rec.map((p, i) => row(p.headshot, `${p.firstName} ${p.lastName}`.replace(/\b(\w)(\w*)/g, (m, a, b) => a.toUpperCase() + b.toLowerCase()), p.teamName || p.team || 'Visto hace poco', 'r' + i)).join('');
+      if (rec.length) h += `<div class="mzsh-t">Recientes<button type="button" class="mzsh-x" aria-label="Borrar los jugadores recientes">Borrar</button></div>` + rec.map((p, i) => row(p.headshot, `${p.firstName} ${p.lastName}`.replace(/\b(\w)(\w*)/g, (m, a, b) => a.toUpperCase() + b.toLowerCase()), p.teamName || p.team || 'Visto hace poco', 'r' + i)).join('');
       if (pop.length) h += `<div class="mzsh-t">Populares</div>` + pop.slice(0, 6).map((p, i) => row(p.src, p.n, p.tm, 'p' + i)).join('');
       dropdown.innerHTML = h; dropdown.classList.remove('hidden'); mzSearchMode = 'home'; mzSearchFit();
+      // v284: borrar Recientes desde el buscador (en el celular ya no está la fila de «Revisados recientemente»)
+      dropdown.querySelector('.mzsh-x')?.addEventListener('click', () => {
+        // como el antiguo «Limpiar»: queda solo el jugador abierto (para que la tarjeta siga al volver a entrar)
+        const abierta = !document.body.classList.contains('welcome') && currentCardData && (currentCardData.espnId || currentCardData.id);
+        recentPlayersHistory = abierta ? [JSON.parse(JSON.stringify(currentCardData))] : [];
+        saveRecentHistoryToStorage(); try { renderRecentPlayersBar(); } catch (e) { /* nada */ }
+        searchInput.focus({ preventScroll: true }); mzSearchHome();
+      });
       dropdown.querySelectorAll('.mzsh-r').forEach((b) => b.addEventListener('click', () => {
         const a = b.dataset.act; mzSearchClose(); searchInput.blur(); searchInput.value = '';
         if (a[0] === 'r') {
