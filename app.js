@@ -3516,6 +3516,7 @@
     }
     const mzVtCol = (c) => (/^#[0-9a-f]{3,8}$/i.test(String(c || '')) ? c : '#5A5A5A');
     // Tarjeta: se pinta al instante con lo que haya en memoria y se completa al llegar los votos
+    const MZ_VT_MIN = 10;   // v286: mínimo de votos para mostrar porcentajes (antes 3 en Inicio: salía «El 100%» con 3 votos)
     function mzVotoCard(ev, fecha, fin, abA, abH, nmA, nmH, colA, colH) {
       ev = String(ev || '').replace(/\D/g, ''); if (!ev) return '';
       const v = mzVt[ev];
@@ -3540,6 +3541,11 @@
       }
       const pA = tot ? Math.round((v.a / tot) * 100) : 50, pH = 100 - pA;
       const mio = v.mio === 'a' ? nmA : v.mio === 'h' ? nmH : '';
+      // v286: con menos de 10 votos no se muestran porcentajes (con 3 votos salía «100 %»)
+      if (tot < MZ_VT_MIN) {
+        const faltan = MZ_VT_MIN - tot;
+        return `${hd}<div class="vt-bar vt-poco"><span class="a">${bxEsc(abA)}</span><span class="h">${bxEsc(abH)}</span></div><div class="vt-ft">${votos(tot)} · ${fin ? `pocos votos para mostrar un resultado` : `el resultado aparece desde ${MZ_VT_MIN} votos (${faltan === 1 ? 'falta 1' : `faltan ${faltan}`})`}${mio ? ` · tu apoyo: <b>${bxEsc(mio)}</b>` : ''}${!fin && v.mio ? ` · <button type="button" class="vt-cb" onclick="mzVotoCambiar('${ev}')">Cambiar</button>` : ''}</div>`;
+      }
       return `${hd}<div class="vt-bar"><span style="width:${Math.min(Math.max(pA, 24), 76)}%" class="a">${bxEsc(abA)} ${pA}%</span><span class="h">${pH}% ${bxEsc(abH)}</span></div><div class="vt-ft">${votos(tot)}${mio ? ` · tu apoyo: <b>${bxEsc(mio)}</b>` : ''}${!fin && v.mio ? ` · <button type="button" class="vt-cb" onclick="mzVotoCambiar('${ev}')">Cambiar</button>` : ''}</div>`;
     }
     function mzVotoPintar(ev) {
@@ -3561,7 +3567,6 @@
     }
     function mzVotoCambiar(ev) { if (mzVt[ev]) { mzVt[ev].cambiar = true; mzVotoPintar(ev); } }
     // v193: % de apoyo en las tarjetas de Inicio (solo partidos por empezar). Reemplaza «Previa del partido»: misma altura, sin saltos
-    const MZ_VT_MIN = 3;
     function mzVotoInicioPintar(strip) {
       (strip || document).querySelectorAll('.sbc[data-vt-a]').forEach((card) => {
         const x = mzVt[card.dataset.ev], sp = card.querySelector('.sbc-f > span');
@@ -8038,7 +8043,7 @@
 
     /* ---------------- 3. LÍDERES ---------------- */
     const MZ_LEADS = [['PTS', 'Puntos', ''], ['REB', 'Rebotes', ''], ['AST', 'Asistencias', ''], ['FG3M', 'Triples', ''], ['BLK', 'Bloqueos', ''], ['STL', 'Robos', ''],
-      ['FG_PCT', '% Tiros', '%'], ['FG3_PCT', '% Triples', '%'], ['FG3A', 'Triples intentados', ''], ['FTM', 'Libres', ''], ['PLUS_MINUS', '+/-', '']];
+      ['FG_PCT', '% Tiros', '%'], ['FG3_PCT', '% Triples', '%'], ['FG3A', 'Triples intentados', ''], ['FTM', 'Libres', ''], ['PLUS_MINUS', '+/-', ''], ['DD', 'Dobles-dobles', 'n'], ['TD', 'Triples-dobles', 'n']];
     // Valor de una estadística; "FG3M" (triples anotados por partido) se calcula con intentados x porcentaje
     function mzLeadVal(p, k) {
       const st = p && p.stats;
@@ -8056,10 +8061,10 @@
     }
     /* Líderes: Estadísticas | Posiciones | Calientes y fríos */
     let mzLeadView = 'stats', mzPosConf = 'E', mzStandCache = null, mzStandAt = 0;
-    const MZ_LV = [['stats', 'Estadísticas'], ['pos', 'Posiciones'], ['hot', 'Calientes'], ['cmp', 'Comparar']];
+    const MZ_LV = [['stats', 'Estadísticas'], ['pos', 'Posiciones'], ['hot', 'Calientes'], ['nov', 'Novatos'], ['cmp', 'Comparar']];
     function mzLeadSeg() {
       const cur = mzTab === 'cmp' ? 'cmp' : mzLeadView;
-      return `<div class="mz-seg mzp-seg mzp-seg4">${MZ_LV.map(([k, l]) => `<button type="button" class="${k === cur ? 'on' : ''}" onclick="mzSetLeadView('${k}')">${l}</button>`).join('')}</div>`;
+      return `<div class="mz-seg mzp-seg mzp-seg4 mzp-seg5">${MZ_LV.map(([k, l]) => `<button type="button" class="${k === cur ? 'on' : ''}" onclick="mzSetLeadView('${k}')">${l}</button>`).join('')}</div>`;
     }
     function mzSetLeadView(v) {
       if (v === 'cmp') mzTab = 'cmp'; else { mzTab = 'lead'; mzLeadView = v; }
@@ -8072,6 +8077,7 @@
       const box = document.getElementById('mzp-view');
       if (mzLeadView === 'pos') mzRenderPos(box);
       else if (mzLeadView === 'hot') mzRenderHot(box);
+      else if (mzLeadView === 'nov') mzRenderNov(box);
       else mzRenderLeadStats(box);
     }
     // v272: tabla de posiciones de ESPN con reintento y copia guardada en el teléfono (antes, si ESPN fallaba una vez,
@@ -8119,8 +8125,10 @@
       box.innerHTML = mzSk('Cargando posiciones…', 8);
       mzGetStand().then((st) => {
         if (mzTab !== 'lead' || mzLeadView !== 'pos') return;
+        const seg = `<div class="mz-seg mzp-seg"><button type="button" class="${mzPosConf === 'E' ? 'on' : ''}" onclick="mzSetPosConf('E')">Este</button><button type="button" class="${mzPosConf === 'W' ? 'on' : ''}" onclick="mzSetPosConf('W')">Oeste</button><button type="button" class="${mzPosConf === 'L' ? 'on' : ''}" onclick="mzSetPosConf('L')">Ataque y defensa</button></div>`;
+        if (mzPosConf === 'L') { mzUso('ataque'); box.innerHTML = seg + mzLigaHtml(st); return; }
         const rows = st[mzPosConf];
-        let h = `<div class="mz-seg mzp-seg"><button type="button" class="${mzPosConf === 'E' ? 'on' : ''}" onclick="mzSetPosConf('E')">Este</button><button type="button" class="${mzPosConf === 'W' ? 'on' : ''}" onclick="mzSetPosConf('W')">Oeste</button></div>`;
+        let h = seg;
         h += `<p class="mzp-cah">${MZ_CAL_IC}Toca un equipo para ver su calendario, descargarlo en imagen o agregarlo a tu calendario.</p>` + '<div class="mzp-t"><div class="mzp-h"><span>#</span><span class="l">Equipo</span><span>G</span><span>P</span><span title="Victorias proyectadas a 82 juegos al ritmo actual">Proy.</span><span>DIF</span><span>Rach.</span><span>U10</span></div>';
         rows.forEach((r, i) => {
           if (i === 6) h += '<div class="mzp-sep">Play-In</div>';
@@ -8132,6 +8140,39 @@
         box.innerHTML = h;
       }).catch(() => { mzErrMide('no cargó: posiciones'); box.innerHTML = '<div class="mz-empty">No pudimos cargar las posiciones ahora.<br><button type="button" class="mz-mini mz-retry" onclick="mzRetryHub()">↻ Reintentar</button>' + mzSugAviso((MZ_SUG_TAB[mzTab] || 'Centro') + ': no cargó') + '</div>'; });
     }
+    // v286: «Ataque y defensa»: los 30 equipos ordenados por puntos a favor, en contra o diferencia (por partido, de ESPN).
+    // El color de cada número es su lugar en la liga: verde los mejores, rojo los peores (como los percentiles).
+    let mzLigaOrden = 'dif';
+    function mzSetLigaOrden(o) { mzLigaOrden = o; mzRenderLead(); }
+    function mzLigaHtml(st) {
+      const num = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return Number.isFinite(n) ? n : null; };
+      const eq = [...(st.E || []), ...(st.W || [])].map((r) => ({ r, af: num(r.s.avgPointsFor), ec: num(r.s.avgPointsAgainst), w: +r.s.wins || 0, l: +r.s.losses || 0 }))
+        .filter((x) => x.af != null && x.ec != null).map((x) => ({ ...x, dif: +(x.af - x.ec).toFixed(1) }));
+      if (!eq.length) return '<div class="mz-empty">ESPN todavía no tiene los puntos de los equipos.</div>';
+      // lugar en la liga de cada número (1 = mejor); en defensa, menos puntos recibidos es mejor
+      const lugar = (k, menos) => { const o = [...eq].sort((a, b) => (menos ? a[k] - b[k] : b[k] - a[k])); eq.forEach((x) => { x['p' + k] = o.findIndex((y) => y === x) + 1; }); };
+      lugar('af', false); lugar('ec', true); lugar('dif', false);
+      const k = mzLigaOrden === 'af' ? 'af' : mzLigaOrden === 'ec' ? 'ec' : 'dif';
+      eq.sort((a, b) => a['p' + k] - b['p' + k]);
+      const n = eq.length, col = (p) => (p <= Math.ceil(n / 4) ? 'g' : p <= Math.ceil(n / 2) ? 'y' : p <= Math.ceil((3 * n) / 4) ? 'o' : 'r');
+      const f1 = (v) => v.toFixed(1).replace('.', ','), fd = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + f1(Math.abs(v));
+      const max = Math.max(...eq.map((x) => Math.abs(x.dif)), 1);
+      const ORD = [['dif', 'Diferencia'], ['af', 'Mejor ataque'], ['ec', 'Mejor defensa']];
+      const exp = { dif: 'Diferencia = puntos a favor menos puntos en contra, por partido.', af: 'Ataque = puntos que anota por partido.', ec: 'Defensa = puntos que recibe por partido (menos es mejor).' }[k];
+      let h = `<div class="mzlg-ord" role="group" aria-label="Ordenar por">${ORD.map(([o, l]) => `<button type="button" class="${o === k ? 'on' : ''}" aria-pressed="${o === k}" onclick="mzSetLigaOrden('${o}')">${l}</button>`).join('')}</div>`;
+      h += `<p class="mzp-cah">${MZ_CAL_IC}${exp} Toca un equipo para ver su calendario.</p>`;
+      h += `<div class="mzp-t mzlg"><div class="mzp-h"><span>#</span><span class="l">Equipo</span><span class="${k === 'af' ? 'on' : ''}">A favor</span><span class="${k === 'ec' ? 'on' : ''}">En contra</span><span class="${k === 'dif' ? 'on' : ''}">Dif.</span></div>`;
+      eq.forEach((x, i) => {
+        const w = Math.round((Math.abs(x.dif) / max) * 50);
+        h += `<div class="mzp-r" onclick="mzToggleCal('${x.r.id}',this)" aria-expanded="false"><span class="rk">${i + 1}</span><span class="l">${mlLogo(x.r.ab, 22)}<b>${bxEsc(x.r.ab)}</b><em>${x.w}-${x.l}</em></span>`
+          + `<span class="v ${col(x.paf)}${k === 'af' ? ' on' : ''}">${f1(x.af)}</span><span class="v ${col(x.pec)}${k === 'ec' ? ' on' : ''}">${f1(x.ec)}</span>`
+          + `<span class="d ${x.dif >= 0 ? 'mas' : 'menos'}${k === 'dif' ? ' on' : ''}"><i style="${x.dif >= 0 ? 'left:50%' : `right:50%`};width:${w}%"></i><b>${fd(x.dif)}</b></span></div><div class="mzp-cal" hidden></div>`;
+      });
+      h += '</div><div class="mzp-leg"><span><i style="background:#2FB86B"></i>Top 8</span><span><i style="background:#F2C94C"></i>9–15</span><span><i style="background:#F59E1B"></i>16–23</span><span><i style="background:#E5484D"></i>24–30</span></div>'
+        + `<p class="mz-hint">Puntos por partido en toda la temporada. El color es el lugar del equipo en la liga en ese número. Fuente: ESPN${st._copia ? ' (copia guardada)' : ''}.</p>`;
+      return h;
+    }
+    window.mzSetLigaOrden = mzSetLigaOrden;
     const mzCalCache = {};
     /* ---------------- FICHA DE EQUIPO (desde el buscador) ---------------- */
     const MZ_CIUDAD = { hawks: 'atlanta', celtics: 'boston', nets: 'brooklyn', hornets: 'charlotte', bulls: 'chicago', cavaliers: 'cleveland', mavericks: 'dallas', nuggets: 'denver', pistons: 'detroit', warriors: 'golden state', rockets: 'houston', pacers: 'indiana', clippers: 'los angeles clippers', lakers: 'los angeles lakers', grizzlies: 'memphis', heat: 'miami', bucks: 'milwaukee', timberwolves: 'minnesota', pelicans: 'new orleans', knicks: 'new york', thunder: 'oklahoma city', magic: 'orlando', '76ers': 'philadelphia filadelfia', suns: 'phoenix', blazers: 'portland', kings: 'sacramento', spurs: 'san antonio', raptors: 'toronto', jazz: 'utah', wizards: 'washington' };
@@ -8357,6 +8398,7 @@
     function mzRenderLeadStats(body) {
       const tabs = MZ_LEADS.map(([k, l]) => `<button type="button" class="${k === mzLeaderKey ? 'on' : ''}" onclick="mzSetLead('${k}')">${l}</button>`).join('');
       body.innerHTML = `<div class="mz-chips">${tabs}</div><div id="mz-lead" class="mz-list">${mzSk('Cargando datos de la temporada…')}</div>`;
+      if (mzLeaderKey === 'DD' || mzLeaderKey === 'TD') { mzRenderDobles(mzLeaderKey); return; }
       Promise.resolve(nbaDataReady).then(() => {
         const box = document.getElementById('mz-lead');
         if (!box || mzTab !== 'lead') return;
@@ -8379,6 +8421,85 @@
           </div>`; }).join('') + `<p class="mz-hint">Promedios por partido de jugadores con minutos y partidos suficientes. Toca un jugador para abrir su tarjeta.</p>` + mlActions();
         mlFillPhotos(box);
       });
+    }
+    // v286: Carrera al Novato. Quiénes son novatos: manzanabasket.com/api/novatos.json (bot/novatos.mjs, plantillas de ESPN).
+    // Sus números: datos_nba.json (NBA.com). Orden: índice propio de producción (sin el +/-, que en novatos depende mucho del equipo).
+    // No es un pronóstico del premio.
+    let mzNovP = null, mzNovAt = 0;
+    function mzNovatos() {
+      if (mzNovP && Date.now() - mzNovAt < 1800000) return mzNovP;
+      mzNovAt = Date.now();
+      const una = (u) => fetch(u, { signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined })
+        .then((r) => { if (!r.ok) throw new Error('novatos ' + r.status); return r.json(); })
+        .then((d) => { if (!d || !Array.isArray(d.j) || !d.j.length) throw new Error('novatos vacio'); return d; });
+      // si /api/ no responde, la copia fija publicada con la página (los novatos casi no cambian en la temporada)
+      mzNovP = una('https://manzanabasket.com/api/novatos.json').catch(() => una('novatos.json'));
+      mzNovP.catch(() => { mzNovP = null; });
+      return mzNovP;
+    }
+    function mzRenderNov(box) {
+      box.innerHTML = mzSk('Cargando novatos…', 6);
+      mzUso('novatos');
+      Promise.all([mzNovatos(), Promise.resolve(nbaDataReady)]).then(([nv]) => {
+        if (mzTab !== 'lead' || mzLeadView !== 'nov') return;
+        const v = (p, k) => Number(p.stats?.[k]?.valor) || 0;
+        const J = Object.values(NBA_INDEX), maxPj = J.reduce((m, p) => Math.max(m, p.pj || 0), 0), seen = new Set();
+        const rows = nv.j.map((x) => ({ x, p: NBA_INDEX[nbaNorm(x.n)] })).filter((r) => r.p && (r.p.pj || 0) >= Math.max(8, maxPj * 0.4) && !seen.has(r.p.nombre) && seen.add(r.p.nombre))
+          .map((r) => ({ ...r, s: v(r.p, 'PTS') + 1.2 * v(r.p, 'REB') + 1.5 * v(r.p, 'AST') + 2 * (v(r.p, 'STL') + v(r.p, 'BLK')) }))
+          .sort((a, b) => b.s - a.s).slice(0, 10);
+        if (!rows.length) { box.innerHTML = '<div class="mz-empty">Todavía no hay novatos con partidos suficientes.</div>'; return; }
+        const col = (pct) => (pct >= 75 ? 'g' : pct >= 50 ? 'y' : pct >= 25 ? 'o' : 'r');
+        const f1 = (x) => x.toFixed(1).replace('.', ',');
+        const st = (p, k, l) => { const o = p.stats?.[k]; return o ? `<span class="${col(o.pct || 0)}"><b>${f1(+o.valor || 0)}</b>${l}</span>` : ''; };
+        box.innerHTML = '<p class="mzp-cah mznv-cah">La nueva camada: los novatos con más producción esta temporada. El color de cada número es su percentil entre todos los jugadores de la liga.</p>'
+          + rows.map((r, i) => { const [fn, ln] = mlSplit(r.p.nombre); return `
+          <div class="mzt mznv" style="${mzTc(r.p.equipo)}" onclick="mzLoadByName('${bxEsc(r.p.nombre).replace(/&#39;/g, '')}')">
+            ${ttWm(r.p.equipo, 'mzt-wm')}
+            <span class="mzt-rk">${i + 1}</span>
+            <div class="mzt-ph" data-hs="${bxEsc(r.p.nombre)}" data-tm="${bxEsc(r.p.equipo)}">${mlLogo(r.p.equipo, 34)}</div>
+            <div class="mzt-nm"><small>${bxEsc(fn)}</small><b>${bxEsc(ln)}</b><em>${mlLogo(r.p.equipo, 13)}<span class="mz-ab">${bxEsc(r.p.equipo || '')}</span><span class="mz-mt">${r.p.pj} PJ</span></em></div>
+            <div class="mznv-st">${st(r.p, 'PTS', 'PTS')}${st(r.p, 'REB', 'REB')}${st(r.p, 'AST', 'AST')}</div>
+          </div>`; }).join('')
+          + '<div class="mzp-leg"><span><i style="background:#2FB86B"></i>Percentil 75+</span><span><i style="background:#F2C94C"></i>50–74</span><span><i style="background:#F59E1B"></i>25–49</span><span><i style="background:#E5484D"></i>menos de 25</span></div>'
+          + `<p class="mz-hint">Orden: índice propio con puntos, rebotes, asistencias, robos y tapones por partido (novatos con ${Math.max(8, Math.ceil(maxPj * 0.4))} partidos o más). No es un pronóstico del premio. Fuente: ESPN y NBA.com. Toca un jugador para abrir su tarjeta.</p>`;
+        mlFillPhotos(box);
+      }).catch(() => { mzErrMide('no cargó: novatos'); box.innerHTML = '<div class="mz-empty">No pudimos cargar los novatos ahora.<br><button type="button" class="mz-mini mz-retry" onclick="mzRetryHub()">↻ Reintentar</button></div>'; });
+    }
+    // v286: dobles-dobles y triples-dobles de la temporada (totales). ESPN los ordena; se pide solo al tocar la pestaña (~15 KB).
+    const mzDoblesCache = {};
+    function mzDobles(k) {
+      const c = mzDoblesCache[k];
+      if (c && Date.now() - c.t < 1800000) return c.p;
+      const campo = k === 'TD' ? 'tripleDouble' : 'doubleDouble';
+      const p = fetch(`https://site.api.espn.com/apis/common/v3/sports/basketball/nba/statistics/byathlete?isqualified=false&limit=15&sort=general.${campo}:desc`)
+        .then((r) => { if (!r.ok) throw new Error('dobles ' + r.status); return r.json(); })
+        .then((d) => {
+          const gen = (d.categories || []).find((x) => x.name === 'general'), nm = (gen && gen.names) || [];
+          const iv = nm.indexOf(campo), ij = nm.indexOf('gamesPlayed');
+          if (iv < 0) throw new Error('dobles sin campo');
+          return (d.athletes || []).map((x) => { const g = (x.categories || []).find((y) => y.name === 'general'), t = (g && g.totals) || [];
+            return { n: x.athlete?.displayName || '', id: String(x.athlete?.id || ''), ab: x.athlete?.teamShortName || '', v: +t[iv] || 0, pj: +t[ij] || 0 }; }).filter((x) => x.n && x.v > 0);
+        });
+      mzDoblesCache[k] = { t: Date.now(), p }; p.catch(() => { delete mzDoblesCache[k]; });
+      return p;
+    }
+    function mzRenderDobles(k) {
+      const box = document.getElementById('mz-lead'); if (!box) return;
+      mzUso('dobles');
+      mzDobles(k).then((rows) => {
+        if (mzTab !== 'lead' || mzLeaderKey !== k || !document.getElementById('mz-lead')) return;
+        if (!rows.length) { box.innerHTML = `<div class="mz-empty">Todavía nadie tiene ${k === 'TD' ? 'triples-dobles' : 'dobles-dobles'} esta temporada.</div>`; return; }
+        const que = k === 'TD' ? 'triples-dobles' : 'dobles-dobles';
+        box.innerHTML = rows.map((r, i) => { const [fn, ln] = mlSplit(r.n); const pr = r.pj ? Math.round((r.v / r.pj) * 100) : 0; return `
+          <div class="mzt" style="${mzTc(r.ab)}" onclick="mzLoadByName('${bxEsc(r.n).replace(/&#39;/g, '')}')">
+            ${ttWm(r.ab, 'mzt-wm')}
+            <span class="mzt-rk">${i + 1}</span>
+            <div class="mzt-ph" data-hs="${bxEsc(r.n)}" data-tm="${bxEsc(r.ab)}">${mlLogo(r.ab, 34)}</div>
+            <div class="mzt-nm"><small>${bxEsc(fn)}</small><b>${bxEsc(ln)}</b><em>${mlLogo(r.ab, 13)}<span class="mz-ab">${bxEsc(r.ab)}</span><span class="mz-mt">${r.pj} PJ · ${pr}% de sus partidos</span></em></div>
+            <span class="mzt-v">${r.v}<small>${k === 'TD' ? 'TD' : 'DD'}</small></span>
+          </div>`; }).join('') + `<p class="mz-hint">Total de ${que} en la temporada. ${k === 'TD' ? 'Triple-doble: 10 o más en tres de estas: puntos, rebotes, asistencias, robos o tapones.' : 'Doble-doble: 10 o más en dos de estas: puntos, rebotes, asistencias, robos o tapones.'} Fuente: ESPN. Toca un jugador para abrir su tarjeta.</p>`;
+        mlFillPhotos(box);
+      }).catch(() => { mzErrMide('no cargó: dobles-dobles'); box.innerHTML = '<div class="mz-empty">No pudimos cargar esta lista ahora.<br><button type="button" class="mz-mini mz-retry" onclick="mzRetryHub()">↻ Reintentar</button></div>'; });
     }
     async function mzLoadByName(name) {
       closeManzanaHub();

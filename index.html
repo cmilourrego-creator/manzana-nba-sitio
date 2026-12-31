@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v285">
+  <link rel="preload" as="script" href="app.js?v=v286">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -1538,6 +1538,23 @@
     .mzp-r.po { box-shadow: inset 3px 0 0 #34C77B; } .mzp-r.pi { box-shadow: inset 3px 0 0 #F2C94C; }
     .mzp-r .pj { color: #F2C94C; font-weight: 800; }
     .mzp-r .w { color: #2FB86B; font-weight: 800; } .mzp-r .lo { color: #E5484D; font-weight: 800; }
+    /* v286: Ataque y defensa (toda la liga) */
+    .mzlg-ord { display: flex; gap: 6px; margin: 0 0 10px; overflow-x: auto; scrollbar-width: none; }
+    .mzlg-ord button { flex: 1 0 auto; height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid #262626; background: #0E0E11; color: #B8B8C0; font-size: 12.5px; font-weight: 800; cursor: pointer; }
+    .mzlg-ord button.on { background: #EDE9DF; border-color: #EDE9DF; color: #050505; }
+    .mzlg-ord button:focus-visible { outline: 2px solid #F59E1B; outline-offset: 2px; }
+    .mzlg .mzp-h, .mzlg .mzp-r { grid-template-columns: 22px 1fr 50px 58px 78px; }
+    .mzlg .mzp-h span.on { color: #EDE9DF; }
+    .mzlg .mzp-r { height: 42px; }
+    .mzlg .mzp-r .l em { font-style: normal; font-size: 11px; font-weight: 700; color: #7C7C86; }
+    .mzlg .v { font-size: 13px; font-weight: 800; }
+    .mzlg .v.on { font-size: 14px; }
+    .mzlg .g { color: #2FB86B; } .mzlg .y { color: #F2C94C; } .mzlg .o { color: #F59E1B; } .mzlg .r { color: #E5484D; }
+    .mzlg .d { position: relative; height: 24px; display: flex; align-items: center; justify-content: center; border-radius: 6px; background: #141418; overflow: hidden; }
+    .mzlg .d i { position: absolute; top: 0; bottom: 0; opacity: .35; }
+    .mzlg .d.mas i { background: #2FB86B; } .mzlg .d.menos i { background: #E5484D; }
+    .mzlg .d b { position: relative; font-family: inherit; font-size: 12.5px; font-weight: 800; letter-spacing: 0; color: #fff; }
+    .mzlg .d.on b { font-size: 13.5px; }
     .mzp-sep { padding: 5px 10px; font-size: 11px; font-weight: 800; letter-spacing: 0; text-transform: none; color: #6F6F78; background: #0A0A0C; }
     .mzp-leg { display: flex; gap: 14px; margin: 10px 0 0; font-size: 11px; color: #8E8E96; }
     .mzp-leg i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
@@ -1694,6 +1711,13 @@
     .mzt-nm small { display: block; font-size: 11px; font-weight: 800; letter-spacing: 0; text-transform: none; opacity: .85; }
     .mzt-nm b { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-family: 'Bebas Neue', var(--font-display); font-size: 24px; font-weight: 400; letter-spacing: .02em; text-transform: uppercase; }
     .mzt-nm em { display: flex; align-items: center; gap: 4px; font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: .08em; opacity: .85; }
+    /* v286: Novatos y pestañas de Líderes en 5 */
+    .mzp-seg5 { grid-template-columns: 1.25fr 1.1fr 1fr 0.95fr 1fr !important; } .mzp-seg5 button { font-size: 11px !important; }
+    .mznv-st { position: relative; flex: none; display: flex; gap: 5px; text-align: center; }
+    .mznv-st span { display: flex; flex-direction: column; align-items: center; min-width: 31px; font-size: 9.5px; font-weight: 800; letter-spacing: .06em; color: #C9C9CF; }
+    .mznv-st b { font-family: 'Bebas Neue', var(--font-display); font-size: 20px; font-weight: 400; line-height: 1; letter-spacing: .02em; }
+    .mznv-st .g b { color: #2FB86B; } .mznv-st .y b { color: #F2C94C; } .mznv-st .o b { color: #F59E1B; } .mznv-st .r b { color: #E5484D; }
+    .mznv .mzt-nm { min-width: 0; flex: 1 1 auto; } .mznv .mzt-nm em { white-space: nowrap; }
     .mzt-v { position: relative; flex: none; text-align: right; font-family: 'Bebas Neue', var(--font-display); font-size: 36px; line-height: .9; }
     .mzt-v small { display: block; font-family: var(--font-sans); font-size: 11px; font-weight: 800; letter-spacing: .12em; opacity: .85; }
     /* Imagen Top 20 con colores de equipo (1080 x 1350) */
@@ -2445,6 +2469,7 @@ body.mz-eq-open #mz-tabbar { display: none !important; }
 .vt .vt-sk button { border-color: #2A2A2A; color: #6A6A6A; }
 .vt .vt-bar { display: flex; gap: 3px; height: 46px; border-radius: 12px; overflow: hidden; }
 .vt .vt-bar span { display: flex; align-items: center; padding: 0 12px; font-size: 15px; font-weight: 800; white-space: nowrap; transition: width .4s; }
+.vt .vt-poco span { flex: 1 1 0 !important; opacity: .42; }
 .vt .vt-bar .a { background: var(--va); color: var(--vat); } .vt .vt-bar .h { background: var(--vh); color: var(--vht); justify-content: flex-end; flex: 1; }
 .vt .vt-ft { margin-top: 9px; min-height: 18px; font-size: 12.5px; color: #9A9A9A; }
 .vt .vt-ft b { color: #EDEDED; }
@@ -3869,7 +3894,7 @@ a.mz-home-a:focus-visible { outline: 2px solid #F2F2F2; outline-offset: 3px; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
-      <p class="mzf-ver"><span id="app-ver">v285</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v286</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -4175,7 +4200,7 @@ a.mz-home-a:focus-visible { outline: 2px solid #F2F2F2; outline-offset: 3px; }
   render();   // v259: va antes de app.js (el aviso ya está en el HTML): aparece al pintar la página, sin esperar al código
 })();
 </script>
-  <script src="app.js?v=v285"></script>
+  <script src="app.js?v=v286"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {

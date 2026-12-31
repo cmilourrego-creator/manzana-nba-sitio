@@ -12,7 +12,8 @@ const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/';
 const CANALES = [['canal', 'manzana_nba_reportinjury', 'Canal de Telegram'], ['comunidad', 'manzana_nba_comunidad', 'Comunidad']];
 const SECCIONES = { ficha: 'Fichas de jugador', partido: 'Partidos', lesiones: 'Lesiones', destacados: 'Destacados', lideres: 'Líderes',
   misequipos: 'Mis equipos', analizador: 'Analizador', comparador: 'Comparador', posiciones: 'Posiciones', calientes: 'Calientes',
-  totales: 'Totales', descarga: 'Descargas de imagen', sincomp: 'Sin compañero' };
+  totales: 'Totales', descarga: 'Descargas de imagen', sincomp: 'Sin compañero',
+  dobles: 'Dobles-dobles', ataque: 'Ataque y defensa', novatos: 'Carrera al Novato' };
 const ENTRADAS = ['inicio', 'jugador', 'partido', 'comparar'];
 
 export const diaCL = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago' }).format(new Date(ms));

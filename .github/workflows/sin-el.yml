@@ -23,3 +23,17 @@ jobs:
           node-version: 22
       - name: Calcular y subir «Sin él» y la defensa por posición
         run: node bot/sin-el.mjs
+
+  # v286: novatos de la temporada para «Carrera al Novato» (aparte: si falla «Sin él», esto igual corre)
+  novatos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      ENVIO_TOKEN: ${{ secrets.ENVIO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Buscar y subir los novatos
+        run: node bot/novatos.mjs

@@ -7,7 +7,7 @@ import { manejarAvisos } from './avisos.js';
 import { manejarVotos } from './votos.js';
 import { revisar } from './cron.js';
 import { manejarOgPartido, datosPartido } from './ogpartido.js';
-import { manejarSinEl, manejarDefPos, manejarZonas } from './sinel.js';
+import { manejarSinEl, manejarDefPos, manejarZonas, manejarNovatos } from './sinel.js';
 import { manejarSugerencias, manejarAvisoAdmin } from './sugerencias.js';
 import { manejarVisita, manejarVisitasAdmin, resumenDiario, vigilar } from './visitas.js';
 const LECTORES = /facebookexternalhit|facebot|meta-externalagent|twitterbot|whatsapp|telegrambot|slackbot|discordbot|linkedinbot|skypeuripreview|pinterest|redditbot|applebot|embedly|iframely|vkshare|mastodon|bluesky|cardyb|snapchat|threads|instagram|viber|line\/|kakaotalk|signal/i;
@@ -100,6 +100,7 @@ export default {
     if (url.pathname === '/api/sugerencia') { try { return await manejarSugerencias(request, env); } catch (e) { return new Response('{"ok":false}', { status: 500, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': request.headers.get('Origin') || '*', 'Vary': 'Origin' } }); } }
     if (url.pathname.startsWith('/api/push/')) { try { return await manejarAvisos(request, env); } catch (e) { return new Response('{"ok":false}', { status: 500, headers: { 'Content-Type': 'application/json' } }); } }
     if (url.pathname === '/api/defpos.json') { try { return await manejarDefPos(request, env); } catch (e) { return new Response('{"ok":false}', { status: 500, headers: { 'Content-Type': 'application/json' } }); } }
+    if (url.pathname === '/api/novatos.json') { try { return await manejarNovatos(request, env); } catch (e) { return new Response('{"ok":false}', { status: 500, headers: { 'Content-Type': 'application/json' } }); } }
     if (url.pathname === '/api/zonas.json') { try { return await manejarZonas(request, env); } catch (e) { return new Response('{"ok":false}', { status: 500, headers: { 'Content-Type': 'application/json' } }); } }
     if (url.pathname === '/api/sinel.json') { try { return await manejarSinEl(request, env); } catch (e) { return new Response('{"ok":false}', { status: 500, headers: { 'Content-Type': 'application/json' } }); } }
     if (url.pathname.startsWith('/og/p/') || url.pathname.startsWith('/api/og/')) { try { return await manejarOgPartido(request, env, url); } catch (e) { return new Response('{"ok":false}', { status: 500, headers: { 'Content-Type': 'application/json' } }); } }

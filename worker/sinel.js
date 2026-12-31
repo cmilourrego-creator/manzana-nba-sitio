@@ -12,7 +12,10 @@ const VALIDAR = {
   defpos: (d) => d && d.equipos && typeof d.equipos === 'object' && Object.keys(d.equipos).length >= 28 && d.liga && ['G', 'F', 'C'].every((p) => d.liga[p]),
   // v255: zonas de tiro (bot/sin-el.mjs): liga, lo que permite cada equipo y cada jugador por zona
   zonas: (d) => d && d.eq && typeof d.eq === 'object' && Object.keys(d.eq).length >= 28 && d.j && Object.keys(d.j).length >= 100 && d.liga && ['ra', 'pin', 'med', 'c3', 'f3'].every((z) => Array.isArray(d.liga[z])),
+  // v286: novatos de la temporada (bot/novatos.mjs): [{ id, n, ab }]
+  novatos: (d) => d && Array.isArray(d.j) && d.j.length >= 10 && d.j.every((x) => x && x.id && x.n),
 };
+export function manejarNovatos(request, env) { return servirDatos(request, env, 'novatos'); }
 export function manejarSinEl(request, env) { return servirDatos(request, env, 'sinel'); }
 export function manejarDefPos(request, env) { return servirDatos(request, env, 'defpos'); }
 export function manejarZonas(request, env) { return servirDatos(request, env, 'zonas'); }
