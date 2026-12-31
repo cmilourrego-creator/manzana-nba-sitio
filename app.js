@@ -8126,7 +8126,14 @@
       mzGetStand().then((st) => {
         if (mzTab !== 'lead' || mzLeadView !== 'pos') return;
         const seg = `<div class="mz-seg mzp-seg"><button type="button" class="${mzPosConf === 'E' ? 'on' : ''}" onclick="mzSetPosConf('E')">Este</button><button type="button" class="${mzPosConf === 'W' ? 'on' : ''}" onclick="mzSetPosConf('W')">Oeste</button><button type="button" class="${mzPosConf === 'L' ? 'on' : ''}" onclick="mzSetPosConf('L')">Ataque y defensa</button></div>`;
-        if (mzPosConf === 'L') { mzUso('ataque'); box.innerHTML = seg + mzLigaHtml(st); return; }
+        if (mzPosConf === 'L') {
+          mzUso('ataque');
+          if (mzLigaBase !== '100') { box.innerHTML = seg + mzLigaHtml(st); return; }
+          box.innerHTML = seg + mzSk('Calculando las posesiones…', 6);
+          mzByTeam().then((bt) => { if (mzTab === 'lead' && mzLeadView === 'pos' && mzPosConf === 'L') box.innerHTML = seg + mzLigaHtml(st, bt); })
+            .catch(() => { mzErrMide('no cargó: posesiones'); mzLigaBase = 'pj'; box.innerHTML = seg + '<p class="mzp-cah">No pudimos calcular las posesiones ahora: se muestran los puntos por partido.</p>' + mzLigaHtml(st); });
+          return;
+        }
         const rows = st[mzPosConf];
         let h = seg;
         h += `<p class="mzp-cah">${MZ_CAL_IC}Toca un equipo para ver su calendario, descargarlo en imagen o agregarlo a tu calendario.</p>` + '<div class="mzp-t"><div class="mzp-h"><span>#</span><span class="l">Equipo</span><span>G</span><span>P</span><span title="Victorias proyectadas a 82 juegos al ritmo actual">Proy.</span><span>DIF</span><span>Rach.</span><span>U10</span></div>';
@@ -8142,37 +8149,66 @@
     }
     // v286: «Ataque y defensa»: los 30 equipos ordenados por puntos a favor, en contra o diferencia (por partido, de ESPN).
     // El color de cada número es su lugar en la liga: verde los mejores, rojo los peores (como los percentiles).
-    let mzLigaOrden = 'dif';
+    // v287: «Cada 100 posesiones»: ataque y defensa sin el efecto del ritmo (un equipo que juega rápido anota y recibe más por partido).
+    // Posesiones = tiros de campo − rebotes ofensivos + pérdidas + 0,44 × tiros libres (promedio del equipo y de sus rivales). ESPN byteam (~25 KB, solo al elegirlo).
+    let mzLigaOrden = 'dif', mzLigaBase = 'pj', mzByTeamP = null, mzByTeamAt = 0;
     function mzSetLigaOrden(o) { mzLigaOrden = o; mzRenderLead(); }
-    function mzLigaHtml(st) {
+    function mzSetLigaBase(b) { mzLigaBase = b; if (b !== '100' && mzLigaOrden === 'rit') mzLigaOrden = 'dif'; mzRenderLead(); }
+    function mzByTeam() {
+      if (mzByTeamP && Date.now() - mzByTeamAt < 1800000) return mzByTeamP;
+      mzByTeamAt = Date.now();
+      mzByTeamP = fetch('https://site.api.espn.com/apis/common/v3/sports/basketball/nba/statistics/byteam?limit=40', { signal: AbortSignal.timeout ? AbortSignal.timeout(9000) : undefined })
+        .then((r) => { if (!r.ok) throw new Error('byteam ' + r.status); return r.json(); })
+        .then((d) => {
+          const nm = {}; (d.categories || []).forEach((c) => { if (c.names) nm[c.name] = c.names; });
+          const out = {};
+          (d.teams || []).forEach((t) => {
+            const own = {}, opp = {}, vis = new Set();
+            (t.categories || []).forEach((c) => { const D = vis.has(c.name) ? opp : own; vis.add(c.name); const v = c.totals || c.values || []; (nm[c.name] || []).forEach((n, i) => { if (!(n in D)) D[n] = parseFloat(String(v[i]).replace('+', '')); }); });
+            const pos = (D) => D.avgFieldGoalsAttempted - D.avgOffensiveRebounds + D.avgTurnovers + 0.44 * D.avgFreeThrowsAttempted;
+            const P = (pos(own) + pos(opp)) / 2;
+            if (Number.isFinite(P) && P > 50 && Number.isFinite(own.avgPoints) && Number.isFinite(opp.avgPoints)) out[String(t.team?.id || '')] = { at: (own.avgPoints / P) * 100, de: (opp.avgPoints / P) * 100, rit: P };
+          });
+          if (Object.keys(out).length < 28) throw new Error('byteam incompleto');
+          return out;
+        });
+      mzByTeamP.catch(() => { mzByTeamP = null; });
+      return mzByTeamP;
+    }
+    function mzLigaHtml(st, bt) {
       const num = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return Number.isFinite(n) ? n : null; };
-      const eq = [...(st.E || []), ...(st.W || [])].map((r) => ({ r, af: num(r.s.avgPointsFor), ec: num(r.s.avgPointsAgainst), w: +r.s.wins || 0, l: +r.s.losses || 0 }))
+      const c100 = !!bt;
+      const eq = [...(st.E || []), ...(st.W || [])].map((r) => { const b = c100 ? bt[String(r.id)] : null;
+        return { r, af: c100 ? (b ? +b.at.toFixed(1) : null) : num(r.s.avgPointsFor), ec: c100 ? (b ? +b.de.toFixed(1) : null) : num(r.s.avgPointsAgainst), rit: b ? +b.rit.toFixed(1) : null, w: +r.s.wins || 0, l: +r.s.losses || 0 }; })
         .filter((x) => x.af != null && x.ec != null).map((x) => ({ ...x, dif: +(x.af - x.ec).toFixed(1) }));
       if (!eq.length) return '<div class="mz-empty">ESPN todavía no tiene los puntos de los equipos.</div>';
       // lugar en la liga de cada número (1 = mejor); en defensa, menos puntos recibidos es mejor
       const lugar = (k, menos) => { const o = [...eq].sort((a, b) => (menos ? a[k] - b[k] : b[k] - a[k])); eq.forEach((x) => { x['p' + k] = o.findIndex((y) => y === x) + 1; }); };
-      lugar('af', false); lugar('ec', true); lugar('dif', false);
-      const k = mzLigaOrden === 'af' ? 'af' : mzLigaOrden === 'ec' ? 'ec' : 'dif';
+      lugar('af', false); lugar('ec', true); lugar('dif', false); if (c100) lugar('rit', false);
+      const k = mzLigaOrden === 'af' ? 'af' : mzLigaOrden === 'ec' ? 'ec' : mzLigaOrden === 'rit' && c100 ? 'rit' : 'dif';
       eq.sort((a, b) => a['p' + k] - b['p' + k]);
       const n = eq.length, col = (p) => (p <= Math.ceil(n / 4) ? 'g' : p <= Math.ceil(n / 2) ? 'y' : p <= Math.ceil((3 * n) / 4) ? 'o' : 'r');
       const f1 = (v) => v.toFixed(1).replace('.', ','), fd = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + f1(Math.abs(v));
       const max = Math.max(...eq.map((x) => Math.abs(x.dif)), 1);
-      const ORD = [['dif', 'Diferencia'], ['af', 'Mejor ataque'], ['ec', 'Mejor defensa']];
-      const exp = { dif: 'Diferencia = puntos a favor menos puntos en contra, por partido.', af: 'Ataque = puntos que anota por partido.', ec: 'Defensa = puntos que recibe por partido (menos es mejor).' }[k];
-      let h = `<div class="mzlg-ord" role="group" aria-label="Ordenar por">${ORD.map(([o, l]) => `<button type="button" class="${o === k ? 'on' : ''}" aria-pressed="${o === k}" onclick="mzSetLigaOrden('${o}')">${l}</button>`).join('')}</div>`;
+      const ORD = [['dif', c100 ? 'Neto' : 'Diferencia'], ['af', 'Mejor ataque'], ['ec', 'Mejor defensa']].concat(c100 ? [['rit', 'Ritmo']] : []);
+      const exp = c100
+        ? { dif: 'Neto = puntos que anota menos puntos que recibe, cada 100 posesiones.', af: 'Ataque = puntos que anota cada 100 posesiones.', ec: 'Defensa = puntos que recibe cada 100 posesiones (menos es mejor).', rit: 'Ritmo = posesiones por partido: más alto, juega más rápido.' }[k]
+        : { dif: 'Diferencia = puntos a favor menos puntos en contra, por partido.', af: 'Ataque = puntos que anota por partido.', ec: 'Defensa = puntos que recibe por partido (menos es mejor).' }[k];
+      let h = `<div class="mzlg-base" role="group" aria-label="Cómo se mide"><button type="button" class="${c100 ? '' : 'on'}" aria-pressed="${!c100}" onclick="mzSetLigaBase('pj')">Por partido</button><button type="button" class="${c100 ? 'on' : ''}" aria-pressed="${c100}" onclick="mzSetLigaBase('100')">Cada 100 posesiones</button></div>`;
+      h += `<div class="mzlg-ord" role="group" aria-label="Ordenar por">${ORD.map(([o, l]) => `<button type="button" class="${o === k ? 'on' : ''}" aria-pressed="${o === k}" onclick="mzSetLigaOrden('${o}')">${l}</button>`).join('')}</div>`;
       h += `<p class="mzp-cah">${MZ_CAL_IC}${exp} Toca un equipo para ver su calendario.</p>`;
-      h += `<div class="mzp-t mzlg"><div class="mzp-h"><span>#</span><span class="l">Equipo</span><span class="${k === 'af' ? 'on' : ''}">A favor</span><span class="${k === 'ec' ? 'on' : ''}">En contra</span><span class="${k === 'dif' ? 'on' : ''}">Dif.</span></div>`;
+      h += `<div class="mzp-t mzlg"><div class="mzp-h"><span>#</span><span class="l">Equipo</span><span class="${k === 'af' ? 'on' : ''}">${c100 ? 'Ataque' : 'A favor'}</span><span class="${k === 'ec' ? 'on' : ''}">${c100 ? 'Defensa' : 'En contra'}</span><span class="${k === 'dif' || k === 'rit' ? 'on' : ''}">${k === 'rit' ? 'Ritmo' : c100 ? 'Neto' : 'Dif.'}</span></div>`;
       eq.forEach((x, i) => {
         const w = Math.round((Math.abs(x.dif) / max) * 50);
         h += `<div class="mzp-r" onclick="mzToggleCal('${x.r.id}',this)" aria-expanded="false"><span class="rk">${i + 1}</span><span class="l">${mlLogo(x.r.ab, 22)}<b>${bxEsc(x.r.ab)}</b><em>${x.w}-${x.l}</em></span>`
           + `<span class="v ${col(x.paf)}${k === 'af' ? ' on' : ''}">${f1(x.af)}</span><span class="v ${col(x.pec)}${k === 'ec' ? ' on' : ''}">${f1(x.ec)}</span>`
-          + `<span class="d ${x.dif >= 0 ? 'mas' : 'menos'}${k === 'dif' ? ' on' : ''}"><i style="${x.dif >= 0 ? 'left:50%' : `right:50%`};width:${w}%"></i><b>${fd(x.dif)}</b></span></div><div class="mzp-cal" hidden></div>`;
+          + (k === 'rit' ? `<span class="v rit on">${f1(x.rit)}</span>` : `<span class="d ${x.dif >= 0 ? 'mas' : 'menos'}${k === 'dif' ? ' on' : ''}"><i style="${x.dif >= 0 ? 'left:50%' : `right:50%`};width:${w}%"></i><b>${fd(x.dif)}</b></span>`) + '</div><div class="mzp-cal" hidden></div>';
       });
       h += '</div><div class="mzp-leg"><span><i style="background:#2FB86B"></i>Top 8</span><span><i style="background:#F2C94C"></i>9–15</span><span><i style="background:#F59E1B"></i>16–23</span><span><i style="background:#E5484D"></i>24–30</span></div>'
-        + `<p class="mz-hint">Puntos por partido en toda la temporada. El color es el lugar del equipo en la liga en ese número. Fuente: ESPN${st._copia ? ' (copia guardada)' : ''}.</p>`;
+        + `<p class="mz-hint">${c100 ? 'Cada 100 posesiones, en toda la temporada: así se comparan equipos que juegan a distinto ritmo. Posesiones estimadas con tiros de campo, rebotes ofensivos, pérdidas y tiros libres.' : 'Puntos por partido en toda la temporada.'} El color es el lugar del equipo en la liga en ese número. Fuente: ESPN${st._copia ? ' (copia guardada)' : ''}.</p>`;
       return h;
     }
-    window.mzSetLigaOrden = mzSetLigaOrden;
+    window.mzSetLigaOrden = mzSetLigaOrden; window.mzSetLigaBase = mzSetLigaBase;
     const mzCalCache = {};
     /* ---------------- FICHA DE EQUIPO (desde el buscador) ---------------- */
     const MZ_CIUDAD = { hawks: 'atlanta', celtics: 'boston', nets: 'brooklyn', hornets: 'charlotte', bulls: 'chicago', cavaliers: 'cleveland', mavericks: 'dallas', nuggets: 'denver', pistons: 'detroit', warriors: 'golden state', rockets: 'houston', pacers: 'indiana', clippers: 'los angeles clippers', lakers: 'los angeles lakers', grizzlies: 'memphis', heat: 'miami', bucks: 'milwaukee', timberwolves: 'minnesota', pelicans: 'new orleans', knicks: 'new york', thunder: 'oklahoma city', magic: 'orlando', '76ers': 'philadelphia filadelfia', suns: 'phoenix', blazers: 'portland', kings: 'sacramento', spurs: 'san antonio', raptors: 'toronto', jazz: 'utah', wizards: 'washington' };
@@ -8447,6 +8483,7 @@
         const rows = nv.j.map((x) => ({ x, p: NBA_INDEX[nbaNorm(x.n)] })).filter((r) => r.p && (r.p.pj || 0) >= Math.max(8, maxPj * 0.4) && !seen.has(r.p.nombre) && seen.add(r.p.nombre))
           .map((r) => ({ ...r, s: v(r.p, 'PTS') + 1.2 * v(r.p, 'REB') + 1.5 * v(r.p, 'AST') + 2 * (v(r.p, 'STL') + v(r.p, 'BLK')) }))
           .sort((a, b) => b.s - a.s).slice(0, 10);
+        mzNovRows = rows; mzNovMinPj = Math.max(8, Math.ceil(maxPj * 0.4));
         if (!rows.length) { box.innerHTML = '<div class="mz-empty">Todavía no hay novatos con partidos suficientes.</div>'; return; }
         const col = (pct) => (pct >= 75 ? 'g' : pct >= 50 ? 'y' : pct >= 25 ? 'o' : 'r');
         const f1 = (x) => x.toFixed(1).replace('.', ',');
@@ -8461,7 +8498,8 @@
             <div class="mznv-st">${st(r.p, 'PTS', 'PTS')}${st(r.p, 'REB', 'REB')}${st(r.p, 'AST', 'AST')}</div>
           </div>`; }).join('')
           + '<div class="mzp-leg"><span><i style="background:#2FB86B"></i>Percentil 75+</span><span><i style="background:#F2C94C"></i>50–74</span><span><i style="background:#F59E1B"></i>25–49</span><span><i style="background:#E5484D"></i>menos de 25</span></div>'
-          + `<p class="mz-hint">Orden: índice propio con puntos, rebotes, asistencias, robos y tapones por partido (novatos con ${Math.max(8, Math.ceil(maxPj * 0.4))} partidos o más). No es un pronóstico del premio. Fuente: ESPN y NBA.com. Toca un jugador para abrir su tarjeta.</p>`;
+          + `<p class="mz-hint">Orden: índice propio con puntos, rebotes, asistencias, robos y tapones por partido (novatos con ${Math.max(8, Math.ceil(maxPj * 0.4))} partidos o más). No es un pronóstico del premio. Fuente: ESPN y NBA.com. Toca un jugador para abrir su tarjeta.</p>`
+          + '<div class="ml-act"><button type="button" class="mz-btn ml-b2" style="--c:#2FB86B" onclick="mlOpen(\'nov\')">Crear imagen · Carrera al Novato</button></div><div id="ml-prev"></div>';
         mlFillPhotos(box);
       }).catch(() => { mzErrMide('no cargó: novatos'); box.innerHTML = '<div class="mz-empty">No pudimos cargar los novatos ahora.<br><button type="button" class="mz-mini mz-retry" onclick="mzRetryHub()">↻ Reintentar</button></div>'; });
     }
@@ -8670,8 +8708,8 @@
     }
     const mlIni = (n) => String(n || '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
     const mlAv = (p) => `<div class="ml-av" data-hs="${bxEsc(p.nombre)}" data-tm="${bxEsc(p.equipo)}">${bxEsc(mlIni(p.nombre))}</div>`;
-    function mlFrame(c, titulo, dato, inner) {
-      const nota = `Mín. 15 min${window.NBA_MIN_PJ ? ` y ${window.NBA_MIN_PJ} PJ` : ''}`;
+    function mlFrame(c, titulo, dato, inner, notaFija) {
+      const nota = notaFija || `Mín. 15 min${window.NBA_MIN_PJ ? ` y ${window.NBA_MIN_PJ} PJ` : ''}`;
       return `<div id="ml-capture" class="ml-cap" style="--c:${c}">
           <div class="ml-hd">${mlLogoMarca().replace(/width="96"/, 'width="100"').replace(/height="96"/, 'height="100"')}
             <h1>${titulo}</h1>
@@ -8716,8 +8754,35 @@
       return mlFrame(cat.c, `Top 10<br><span class="solo">${cat.t}</span>`, `${cat.u} por partido · ${bxEsc(mlFecha())}`,
         `${hero}<div class="ml-list">${list}</div>`);
     }
+    // v287: imagen «Carrera al Novato» (los 10 de la vista Novatos; número grande = puntos)
+    let mzNovRows = [], mzNovMinPj = 0;
+    function mlBuildNov() {
+      const rows = mzNovRows;
+      if (!rows.length) return '';
+      const c = '#2FB86B', f1 = (x) => (+x || 0).toFixed(1);
+      const v = (p, k) => p.stats?.[k]?.valor;
+      const tres = (p) => ['PTS', 'REB', 'AST'].map((k) => `<span><b>${f1(v(p, k))}</b><small>${k}</small></span>`).join('');
+      const L = rows[0].p, [fn, ln] = mlSplit(L.nombre);
+      const hero = `<div class="ml-hero" style="background:linear-gradient(120deg,${c},${mlMix(c, 35)} 70%)">
+          <div class="ml-wm">NOVATO</div>${mlAv(L)}
+          <div class="ml-hn"><small>N.º 1 · ${bxEsc(fn)}</small><b style="font-size:${ln.length <= 10 ? 60 : ln.length <= 14 ? 48 : 38}px">${bxEsc(ln)}</b>
+            <i>${bxEsc(L.equipo || '')} · ${L.pj} partidos · ${f1(L.min)} min</i></div>
+          <div class="mlnv3 hero">${tres(L)}</div>
+        </div>`;
+      const list = rows.slice(1).map((r, i) => `<div class="ml-row" style="background:linear-gradient(90deg,${mlMix(c, Math.max(12, 60 - i * 6), '#0D0D10')},#0D0D10 85%)">
+          <em>${i + 2}</em>${mlAv(r.p)}
+          <span class="ml-rn"><b>${bxEsc(r.p.nombre)}</b><i>${mlLogo(r.p.equipo, 18)}${bxEsc(r.p.equipo || '')} · ${r.p.pj} PJ</i></span>
+          <div class="mlnv3">${tres(r.p)}</div>
+        </div>`).join('');
+      return mlFrame(c, 'Carrera al<br><span class="solo">Novato</span>', `Por partido · ${bxEsc(mlFecha())}`,
+        `${hero}<div class="ml-list">${list}</div>`, `Índice propio · mín. ${mzNovMinPj} PJ`);
+    }
     function mlTexto() {
       const tag = '\n\n📊 manzanabasket.com\n#NBA #NBAenEspañol #ManzanaNBA';
+      if (mlCurrent === 'nov') {
+        const f1 = (x) => (+x || 0).toFixed(1);
+        return `🏀 Carrera al Novato · Temporada ${mzTemporada()}\n\n${mzNovRows.slice(0, 5).map((r, i) => `${i + 1}. ${r.p.nombre} (${r.p.equipo}) ${f1(r.p.stats?.PTS?.valor)} pts · ${f1(r.p.stats?.REB?.valor)} reb · ${f1(r.p.stats?.AST?.valor)} ast`).join('\n')}${tag}`;
+      }
       if (mlCurrent === 'all') {
         const ls = ML_CATS.map((c) => { const r = mlRanking(c.k, 1)[0]; return r ? `${c.t}: ${r.p.nombre} (${mlVal(r.v)})` : ''; }).filter(Boolean);
         return `🏀 Líderes NBA · Temporada ${mzTemporada()}\n\n${ls.join('\n')}${tag}`;
@@ -8738,7 +8803,7 @@
       if (!box) return;
       mlCurrent = k;
       mlN = n === 20 ? 20 : 10;
-      const html = k === 'all' ? mlBuildAll() : mlN === 20 ? ttBuild(mlCat(k)) : mlBuildTop(mlCat(k));
+      const html = k === 'nov' ? mlBuildNov() : k === 'all' ? mlBuildAll() : mlN === 20 ? ttBuild(mlCat(k)) : mlBuildTop(mlCat(k));
       if (!html) { box.innerHTML = '<div class="mz-empty">Aún no hay datos de la temporada.</div>'; return; }
       const sc = mlShowPreview(box, html, 'mlExport');
       mlFillPhotos(document.getElementById('ml-capture'));
