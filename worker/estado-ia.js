@@ -146,13 +146,23 @@ export async function manejarEstadoBot(request, env, ctx, ahora = Date.now(), f 
   if (url.pathname === '/api/estado-bot/conectar') {
     const tok = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
     if (!tok || !(await iguales(tok, env.ENVIO_TOKEN))) return new Response('{"ok":false}', { status: 401 });
-    const r = await tg(env, 'setWebhook', { url: SITIO + '/api/estado-bot', secret_token: await secreto(env), allowed_updates: ['message'], drop_pending_updates: true }, f);
+    const r = await tg(env, 'setWebhook', { url: SITIO + '/api/estado-bot', secret_token: await secreto(env), allowed_updates: ['message', 'callback_query'], drop_pending_updates: true }, f);
     return new Response(JSON.stringify({ ok: r.ok, telegram: await r.json().catch(() => null), ia: !!env.ANTHROPIC_API_KEY }), { headers: { 'Content-Type': 'application/json' } });
   }
   if (url.pathname !== '/api/estado-bot') return new Response(null, { status: 404 });
   const sec = request.headers.get('x-telegram-bot-api-secret-token') || '';
   if (!sec || !(await iguales(sec, await secreto(env)))) return new Response(null, { status: 401 });
   let up; try { up = await request.json(); } catch (e) { return ok(); }
+  // v298: botón «↩️ Responder» de una sugerencia: el bot pide la respuesta con un mensaje «responder» (force_reply) que lleva el #código
+  const cq = up && up.callback_query;
+  if (cq) {
+    if (String(cq.message && cq.message.chat && cq.message.chat.id) !== String(env.SUG_CHAT_ID)) return ok();
+    await tg(env, 'answerCallbackQuery', { callback_query_id: cq.id }, f).catch(() => null);
+    const cod = (String(cq.data || '').match(/^rp:([A-HJ-NP-Z2-9]{4})$/) || [])[1];
+    if (cod) await tg(env, 'sendMessage', { chat_id: env.SUG_CHAT_ID, text: `✍️ Escribe aquí tu respuesta a #${cod}. La persona la verá en Manzana NBA.`, reply_to_message_id: cq.message.message_id,
+      reply_markup: { force_reply: true, input_field_placeholder: `Tu respuesta a #${cod}` } }, f).catch(() => null);
+    return ok();
+  }
   const m = up && up.message;
   // Solo el chat de Camilo; cualquier otro se ignora en silencio
   if (!m || String(m.chat && m.chat.id) !== String(env.SUG_CHAT_ID) || typeof m.text !== 'string') return ok();
@@ -160,8 +170,11 @@ export async function manejarEstadoBot(request, env, ctx, ahora = Date.now(), f 
   const enviar = (t) => tg(env, 'sendMessage', { chat_id: env.SUG_CHAT_ID, text: t.slice(0, 3900), disable_web_page_preview: true, reply_to_message_id: m.message_id }, f).catch(() => null);
   // v296: respuesta a una sugerencia: Camilo responde (en Telegram) al mensaje de la sugerencia y la persona la ve en la página
   const rt = m.reply_to_message;
-  if (rt && (rt.text || rt.caption) && !texto.startsWith('/')) {
-    const g = await guardarRespuesta(env, rt.message_id, rt.text || rt.caption, m.text.trim(), ahora).catch(() => ({ ok: false, motivo: 'error' }));
+  // También sirve escribir «#AJ7K tu respuesta» sin responder a ningún mensaje
+  const conCod = m.text.trim().match(/^#([A-HJ-NP-Z2-9]{4})\b[\s:,.-]*([\s\S]*)$/i);
+  if (conCod || (rt && (rt.text || rt.caption) && !texto.startsWith('/'))) {
+    const g = await (conCod ? guardarRespuesta(env, null, '#' + conCod[1].toUpperCase(), conCod[2], ahora) : guardarRespuesta(env, rt.message_id, rt.text || rt.caption, m.text.trim(), ahora)).catch(() => ({ ok: false, motivo: 'error' }));
+    if (conCod && !g.ok && g.motivo === 'no-es') { await enviar(`No encontré la sugerencia #${conCod[1].toUpperCase()}. Revisa el código (son 4 letras o números).`); return ok(); }
     if (g.ok) { await enviar(`✅ Respuesta guardada para #${g.cod}${g.habia ? ' (reemplaza la anterior)' : ''}. La verá la próxima vez que abra Manzana NBA en ese teléfono; te aviso cuando la vea.`); return ok(); }
     if (g.motivo === 'antigua') { await enviar('Esa sugerencia no tiene el código ↩️ (llegó antes de poder responder desde aquí). Si dejó contacto, escríbele directo.'); return ok(); }
     if (g.motivo === 'corta') { await enviar('La respuesta quedó muy corta. Escríbela de nuevo respondiendo al mensaje de la sugerencia.'); return ok(); }
