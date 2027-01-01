@@ -113,6 +113,12 @@ except SystemExit: pass
 except Exception: print('· «Sin él» aún no publicado')"
 # 8) v292: la página en un celular: portada y Lesiones con los mismos partidos del día
 DIR="$(cd "$(dirname "$0")" && pwd)"; timeout 90 node "$DIR/revisar-pagina.cjs" 2>/dev/null || mal "revisión de la página en el navegador: no terminó"
+# 8b) 2027-01-01: lo que más usa la gente (buscador, ficha, partido, Destacados, Líderes promedio/total, «Mi liga»).
+# Si algo sale ⚠️ se repite una vez al minuto, para no avisar por un corte pasajero de ESPN.
+SEC=$(timeout 150 node "$DIR/revisar-secciones.cjs" 2>/dev/null) || SEC="⚠️ revisión de secciones: no terminó"
+if echo "$SEC" | grep -q '⚠️'; then sleep 60; SEC2=$(timeout 150 node "$DIR/revisar-secciones.cjs" 2>/dev/null) || SEC2="⚠️ revisión de secciones: no terminó"
+  if echo "$SEC2" | grep -q '⚠️'; then SEC=$(echo "$SEC2" | sed 's/^⚠️ \(.*\)$/⚠️ \1 (se repitió al minuto)/'); else SEC="$SEC2"; fi; fi
+echo "$SEC" | grep -v '^✅' ; N=$(echo "$SEC" | grep -c '^✅'); [ "$N" -gt 0 ] && echo "✅ secciones que usa la gente: $N de $(echo "$SEC" | grep -c .) funcionan ($(echo "$SEC" | grep '^✅' | sed 's/^✅ //; s/:.*//; s/ (.*//' | paste -sd, - | sed 's/,/, /g'))"
 # 9) v292: estadísticas vacías (datos del sitio y máximos de la temporada)
 curl -s -m 30 "https://raw.githubusercontent.com/$R/manzana-nba-datos/main/datos_nba.json" | python3 -c "
 import sys,json,datetime
