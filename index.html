@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v303">
+  <link rel="preload" as="script" href="app.js?v=v304">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -1670,6 +1670,31 @@
     .mzf-pl button { border: 1px solid #212121; background: #101010; color: #E2E8F0; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 6px 11px; cursor: pointer; }
     .mzf-all { display: block; width: 100%; margin-top: 12px; padding: 12px; border-radius: 12px; border: 1px solid #212121; background: #0E0E11; color: #2FB86B; font-weight: 800; font-size: 12.5px; cursor: pointer; }
     .mzf-empty { text-align: center; padding: 36px 18px 20px; }
+    /* v304: en PC, los botones responden al pasar el mouse (en celular no cambia nada) */
+    @media (hover: hover) and (pointer: fine) {
+      .mz-nav button, .mz-seg button, .mz-chips button, .mz-dnav button, .sb-d, .sb-ref, .mz-x, .mz-ic, .mzfav-add, .mzt, .mzf-q, .mzf-all, .mz-actions > *, .sbc.tc, .ub-mas > * { transition: background-color .15s, color .15s, border-color .15s, filter .15s, box-shadow .15s; }
+      .mz-nav button:not(.on):hover, .mz-seg button:not(.on):hover, .mz-chips button:not(.on):hover, .mz-dnav button:not(.on):hover, .sb-d:not(.on):hover { color: #fff; background-color: rgba(255,255,255,.1); box-shadow: inset 0 0 0 1px #4A4A55; }
+      .mz-x:hover, .mz-ic:hover, .sb-ref:hover, .ub-mas > *:hover { color: #fff; background-color: #26262C; }
+      .mzt:hover, .mzf-q:hover, .sbc.tc:hover { border-color: #6A6A76; filter: brightness(1.16); }
+      .mzf-all:hover, .mzfav-add:hover { border-color: #5A5A66; color: #fff; }
+      .mz-actions > *:hover { filter: brightness(1.18); }
+      .mz-link:hover { color: #fff; }
+      #mz-quick button { transition: border-color .15s, background-color .15s; } #mz-quick button:hover { border-color: #6A6A76; filter: brightness(1.2); }
+      #app-dl-btn:hover { filter: brightness(1.15); }
+    }
+    /* v304: «Mis equipos» vacío con equipos para seguir con un toque */
+    .mzf-empty + .mzf-qt { margin-top: 0; }
+    .mzf-qt { margin: 22px 4px 10px; font-size: 13px; font-weight: 800; color: #C9CDD4; }
+    .mzf-qs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .mzf-q { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; border: 1px solid #23232A; border-radius: 14px; background: #0E0E11; color: #F4F7FB; font-size: 14px; font-weight: 800; text-align: left; cursor: pointer; transition: border-color .15s, background .15s; }
+    .mzf-q span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mzf-q i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: rgba(242,201,76,.14); color: #F2C94C; font-style: normal; font-weight: 900; font-size: 16px; line-height: 1; }
+    .mzf-q:active { transform: scale(.98); }
+    .mzf-all { display: block; width: 100%; margin-top: 10px; min-height: 44px; border: 1px dashed #34343C; border-radius: 14px; background: none; color: #C9CDD4; font-size: 13.5px; font-weight: 800; cursor: pointer; }
+    .mzf-ej { display: grid; gap: 6px; padding: 6px; border: 1px solid #1C1C22; border-radius: 16px; background: #09090B; }
+    .mzf-ej div { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 11px; background: #101014; }
+    .mzf-ej b { min-width: 30px; font-size: 17px; font-weight: 900; text-align: center; }
+    .mzf-ej span { color: #AEB4BE; font-size: 13px; }
     .mzf-ic { width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 20px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #60A5FA, #1D4ED8); box-shadow: 0 10px 26px rgba(96,165,250,.3); } .mzf-ic svg { width: 32px; height: 32px; }
     .mzf-empty h3 { font-size: 20px; font-weight: 900; color: #fff; margin: 0 0 8px; }
     .mzf-empty p { font-size: 13px; line-height: 1.55; color: #94a3b8; margin: 0 auto 20px; max-width: 320px; }
@@ -4032,7 +4057,7 @@ a.mz-home-a:focus-visible { outline: 2px solid #F2F2F2; outline-offset: 3px; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
-      <p class="mzf-ver"><span id="app-ver">v303</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v304</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -4338,7 +4363,7 @@ a.mz-home-a:focus-visible { outline: 2px solid #F2F2F2; outline-offset: 3px; }
   render();   // v259: va antes de app.js (el aviso ya está en el HTML): aparece al pintar la página, sin esperar al código
 })();
 </script>
-  <script src="app.js?v=v303"></script>
+  <script src="app.js?v=v304"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
