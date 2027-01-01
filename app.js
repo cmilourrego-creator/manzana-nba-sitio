@@ -6490,6 +6490,16 @@
     // «Reintentar» de las pestañas: vuelve a dibujar la pestaña abierta (vuelve a pedir los datos)
     function mzRetryHub() { try { renderManzanaHub(); } catch (e) { /* nada */ } }
     // Esqueleto de carga para listas: filas grises animadas en vez de «Cargando…» (el texto queda para lectores de pantalla)
+    // v306: un mismo diseño para todos los «no hay datos»: borde punteado, pelota gris, título y (si hay) una línea de ayuda.
+    // Distinto del error (mzErrHtml): no es una falla, solo no hay nada que mostrar todavía.
+    function mzVacio(txt, chico) {
+      let t = String(txt || '').trim(), sub = '';
+      const m = t.match(/^(.+?[.!?])\s+(.+)$/) || t.match(/^(.+?)\s+(\([^()]+\))\.?$/);
+      if (m) { t = m[1]; sub = m[2].replace(/^\((.*)\)$/, '$1'); sub = sub.charAt(0).toUpperCase() + sub.slice(1); }
+      t = t.replace(/\.$/, '');
+      const ic = chico ? '' : '<span class="mz-vac-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c3 2.4 3 10.4 0 12.8M18.4 5.6c-3 2.4-3 10.4 0 12.8"/></svg></span>';
+      return `<div class="mz-empty mz-vac${chico ? ' chico' : ''}" role="status">${ic}<b>${t}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
+    }
     function mzSk(label, n = 5) {
       return `<div class="mz-sk" role="status" aria-live="polite"><span class="mz-sr">${bxEsc(label)}</span>${'<div class="mz-sk-r"><i></i><span><b></b><em></em></span></div>'.repeat(n)}</div>`;
     }
@@ -6637,8 +6647,8 @@
           if (sums.every(Boolean)) mzDestCache[ymd] = cached;
         }
         if (mzTab !== 'dest' || mzDestYmd !== ymd || !box()) return;
-        if (!cached.games) { box().innerHTML = '<div class="mz-empty">No hay partidos terminados en esta fecha. Prueba con otro día con ◀ ▶.</div>'; return; }
-        if (!cached.items.length) { box().innerHTML = `<div class="mz-empty">${cached.games} partidos, pero ninguna actuación pasó los umbrales (triple-doble, 30+ puntos, etc.).</div>`; return; }
+        if (!cached.games) { box().innerHTML = mzVacio('No hay partidos terminados en esta fecha. Prueba con otro día con ◀ ▶.'); return; }
+        if (!cached.items.length) { box().innerHTML = mzVacio(`${cached.games} partidos, pero ninguna actuación pasó los umbrales (triple-doble, 30+ puntos, etc.).`); return; }
         mzLoadDest._re = 0;
         mzDestItems = cached.items.slice(0, 12);
         box().innerHTML = mzDestItems.map((h, i) => mzDestCard(h, i)).join('');
@@ -6759,7 +6769,7 @@
     function mzInjRefresh() {
       mzInjCache = null;
       const b = document.getElementById('mz-inj');
-      if (b) b.innerHTML = `${mzInjToggle()}<div class="mz-empty">Actualizando…</div>`;
+      if (b) b.innerHTML = `${mzInjToggle()}${mzSk('Actualizando…', 4)}`;
       mzLoadInj();
     }
     function mzSetInjAll(v) { mzInjAll = v; mzDrawInj(); }
@@ -6826,7 +6836,7 @@
         if (list.length) out.push({ t, list });
       });
       mzInjShown = out;
-      if (!out.length) return '<div class="mz-empty">Nada para mostrar con este filtro.</div>';
+      if (!out.length) return mzVacio('Nada para mostrar con este filtro.');
       return out.map(({ t, list }, idx) => {
         const rows = list.map((i) => {
           const st = MZ_STATUS[String(i.status).toLowerCase()] || [mzInjEs(i.status) || '—', 'y', 9];
@@ -7851,7 +7861,7 @@
       const y0 = +mzTx.ini.slice(0, 4);
       const nAc = trs.filter((e) => e.acordado).length, nOf = trs.length - nAc;
       return `<div class="mzx-th"><div><b>Traspasos de la temporada ${y0}-${String(y0 + 1).slice(2)}</b><small>${nOf} ${nOf === 1 ? 'operación oficial' : 'operaciones oficiales'}${nAc ? ` + ${nAc} ${nAc === 1 ? 'acordada' : 'acordadas'}` : ''} desde el draft · NBA vía ESPN</small></div>${sel}</div>`
-        + (trHtml || '<div class="mz-empty">Este equipo no tiene traspasos esta temporada.</div>') + otHtml;
+        + (trHtml || mzVacio('Este equipo no tiene traspasos esta temporada.', 1)) + otHtml;
     }
     function mzPlayerTeam(it) {
       const p = mzSeasonPlayer(it);
@@ -8003,7 +8013,7 @@
       }).join('')}</div>`;
     }
     function mzBajasPesoHtml(arr, playing) {
-      if (!arr.length) return '<div class="mz-empty">Ningún equipo tiene bajas con puntos de temporada en este momento.</div>';
+      if (!arr.length) return mzVacio('Ningún equipo tiene bajas con puntos de temporada en este momento.');
       const max = Math.max(...arr.map((e) => e.f + e.d));
       const f1 = (v) => v.toFixed(1).replace('.', ',');
       const LIM = 6, ver = mzPesoAll ? arr : arr.slice(0, LIM);
@@ -8313,14 +8323,14 @@
       if (mzChFilter === 'rum') {
         const pendHtml = pend.length ? `<div class="mz-card"><div class="mz-th"><b>⏳ Traspaso pendiente</b><span class="mz-qt">${pend.length}</span></div>${pend.map(mzChCard).join('')}</div>` : '';
         body = pendHtml + (rumores.length ? '<p class="mz-hint">Del canal: rumores y traspasos al minuto.</p>' : '') + rumores.map((r) => `<div class="mz-rum"><div class="mz-rum-h"><b>${r.tipo === 'traspaso' ? '<i class="ph ph-check-circle" aria-hidden="true"></i> Traspaso' : '<i class="ph ph-arrows-clockwise" aria-hidden="true"></i> Rumor'}</b><small>${bxEsc(mzAgo(r.t))}</small></div><p>${bxEsc(r.detalle)}</p>${r.tipo === 'traspaso' ? '' : '<em>Aún no confirmado: se informa según fuentes.</em>'}</div>`).join('') + mzTxHtml();
-        if (!body) body = '<div class="mz-empty">Sin movimientos por ahora.</div>';
+        if (!body) body = mzVacio('Sin movimientos por ahora.', 1);
       } else if (mzChFilter === 'peso') {
         body = mzBajasPesoHtml(pesoArr, byGames ? playing : null);
       } else if (mzChFilter === 'quin') {
         let ls = lineups;
         if (byGames) { const inG = ls.filter((l) => playing.has(l.tm[0])); ls = inG.length ? inG : ls; }
         ls = [...ls].sort((a, b) => (a.t < b.t ? 1 : -1));
-        body = ls.length ? ls.map(mzChLineup).join('') : '<div class="mz-empty">No hay quintetos de las últimas 24 horas. Se publican cerca de cada partido.</div>';
+        body = ls.length ? ls.map(mzChLineup).join('') : mzVacio('No hay quintetos de las últimas 24 horas. Se publican cerca de cada partido.');
       } else {
         const list = players.filter((p) => mzChFilterOk(p, mzChFilter)).sort(sortIt);
         const col = (t) => ((t && CX_COL[t[0]]) || ['#222222'])[0];
@@ -8345,7 +8355,7 @@
           Object.keys(byTeam).sort().forEach((n) => { body += group(n, mzTeamLogo(byTeam[n][0].tm, ''), byTeam[n], byTeam[n][0].tm); });
         }
         body += group('Equipo por confirmar', '', list.filter((p) => !p.tm));
-        if (!body) body = '<div class="mz-empty">Nada para mostrar con este filtro.</div>';
+        if (!body) body = mzVacio('Nada para mostrar con este filtro.');
         const oldList = oldPlayers.filter((p) => mzChFilterOk(p, mzChFilter)).sort((x, y) => (x.t < y.t ? 1 : -1));
         if (oldList.length) body += `<details class="mz-old"><summary>Reportes anteriores (${oldList.length}) · ya pasó el día</summary>${oldList.map(mzChCard).join('')}</details>`;
       }
@@ -8523,7 +8533,7 @@
       const eq = [...(st.E || []), ...(st.W || [])].map((r) => { const b = c100 ? bt[String(r.id)] : null;
         return { r, af: c100 ? (b ? +b.at.toFixed(1) : null) : num(r.s.avgPointsFor), ec: c100 ? (b ? +b.de.toFixed(1) : null) : num(r.s.avgPointsAgainst), rit: b ? +b.rit.toFixed(1) : null, w: +r.s.wins || 0, l: +r.s.losses || 0 }; })
         .filter((x) => x.af != null && x.ec != null).map((x) => ({ ...x, dif: +(x.af - x.ec).toFixed(1) }));
-      if (!eq.length) return '<div class="mz-empty">ESPN todavía no tiene los puntos de los equipos.</div>';
+      if (!eq.length) return mzVacio('ESPN todavía no tiene los puntos de los equipos.');
       // lugar en la liga de cada número (1 = mejor); en defensa, menos puntos recibidos es mejor
       const lugar = (k, menos) => { const o = [...eq].sort((a, b) => (menos ? a[k] - b[k] : b[k] - a[k])); eq.forEach((x) => { x['p' + k] = o.findIndex((y) => y === x) + 1; }); };
       lugar('af', false); lugar('ec', true); lugar('dif', false); if (c100) lugar('rit', false);
@@ -8634,7 +8644,7 @@
         const fmtD = (d) => d.toLocaleDateString('es', { weekday: 'short', day: 'numeric', month: 'short' }).replace('.', '');
         const line = (g) => `<div class="mzp-g"><span class="dt">${bxEsc(fmtD(g.d))}</span><span class="o">${mlLogo(g.opp, 20)}<b>${g.home ? 'vs' : '@'} ${bxEsc(g.opp)}</b></span>${g.done ? `<span class="rs"><i class="${g.w ? 'W' : 'L'}">${g.w ? 'G' : 'P'}</i>${bxEsc(g.a)}–${bxEsc(g.b)}</span>` : `<span class="rs h">${bxEsc(g.d.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }))}</span>`}</div>`;
         const past = ev.list.filter((g) => g.done).slice(-5).reverse(), next = ev.list.filter((g) => !g.done).slice(0, 5);
-        panel.innerHTML = mzCalAcciones(id, ev) + `<div class="mzp-gt">Últimos 5</div>${past.map(line).join('') || '<div class="mz-empty">Sin partidos jugados.</div>'}<div class="mzp-gt">Próximos 5</div>${next.map(line).join('') || '<div class="mz-empty">Sin partidos programados.</div>'}`;
+        panel.innerHTML = mzCalAcciones(id, ev) + `<div class="mzp-gt">Últimos 5</div>${past.map(line).join('') || mzVacio('Sin partidos jugados.', 1)}<div class="mzp-gt">Próximos 5</div>${next.map(line).join('') || mzVacio('Sin partidos programados.', 1)}`;
         if (!row.classList.contains('eq-hid')) { const acc = panel.querySelector('.mzcal-acc') || panel; const rr = acc.getBoundingClientRect(); if (rr.bottom > innerHeight - 90) acc.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }); }
       } catch (e) { mzErrMide('no cargó: calendario'); panel.innerHTML = mzErrHtml('el calendario', '', '', 'Toca el equipo otra vez para reintentar.'); }
     }
@@ -8760,11 +8770,11 @@
       return `<div class="mzp-hc" onclick="mzLoadByName('${bxEsc(r.p.nombre).replace(/&#39;/g, '')}')"><span class="ph" data-hs="${bxEsc(r.p.nombre)}" data-tm="${bxEsc(r.p.equipo)}">${mlLogo(r.p.equipo, 30)}</span><div class="n"><b>${bxEsc(r.p.nombre)}</b><small>${bxEsc(r.p.equipo || '')}${typeof r.pts === 'number' ? ' · ' + r.pts.toFixed(1) + ' PTS por juego' : ''}</small></div><div class="v"><strong class="${hot ? 'up' : 'dn'}">${r.l5.toFixed(1)}%</strong><em>últ. 5 · prom. ${r.sea.toFixed(1)}% (${r.d > 0 ? '+' : ''}${r.d.toFixed(1)})</em></div></div>`;
     }
     function mzRenderHot(box) {
-      box.innerHTML = '<div class="mz-empty">Calculando rachas…</div>';
+      box.innerHTML = mzSk('Calculando rachas…', 6);
       Promise.resolve(nbaDataReady).then(() => {
         if (mzTab !== 'lead' || mzLeadView !== 'hot') return;
         const rows = mzHotRows();
-        if (rows.length < 10) { box.innerHTML = '<div class="mz-empty">Aún no hay datos suficientes. Vuelve en un momento.</div>'; return; }
+        if (rows.length < 10) { box.innerHTML = mzVacio('Aún no hay datos suficientes. Vuelve en un momento.'); return; }
         rows.sort((a, b) => b.d - a.d);
         const card = mzHotCard;
         box.innerHTML = `<p class="mz-hint" style="margin-top:0">Acierto en tiros de campo en los últimos 5 partidos frente a su promedio de la temporada. Mínimo 12 partidos jugados y 45 tiros. Solo jugadores que han jugado en la última semana.</p>
@@ -8836,7 +8846,7 @@
           .filter((x) => x.s && typeof x.s.valor === 'number' && (unit === '%' ? x.s.pct !== null && x.s.pct !== undefined : true))
           .sort((a, b) => b.s.valor - a.s.valor)
           .slice(0, 15);
-        if (!rows.length) { box.innerHTML = '<div class="mz-empty">Aún no hay datos de la temporada. Vuelve en un momento.</div>'; return; }
+        if (!rows.length) { box.innerHTML = mzVacio('Aún no hay datos de la temporada. Vuelve en un momento.'); return; }
         const ab = mlCat(mzLeaderKey)?.u || (unit === '%' ? '%' : meta[1].toUpperCase());
         box.innerHTML = rows.map((r, i) => { const [fn, ln] = mlSplit(r.p.nombre); return `
           <div class="mzt" style="${mzTc(r.p.equipo)}" onclick="mzLoadByName('${bxEsc(r.p.nombre).replace(/&#39;/g, '')}')">
@@ -8875,7 +8885,7 @@
           .map((r) => ({ ...r, s: v(r.p, 'PTS') + 1.2 * v(r.p, 'REB') + 1.5 * v(r.p, 'AST') + 2 * (v(r.p, 'STL') + v(r.p, 'BLK')) }))
           .sort((a, b) => b.s - a.s).slice(0, 10);
         mzNovRows = rows; mzNovMinPj = Math.max(8, Math.ceil(maxPj * 0.4));
-        if (!rows.length) { box.innerHTML = '<div class="mz-empty">Todavía no hay novatos con partidos suficientes.</div>'; return; }
+        if (!rows.length) { box.innerHTML = mzVacio('Todavía no hay novatos con partidos suficientes.'); return; }
         const col = (pct) => (pct >= 75 ? 'g' : pct >= 50 ? 'y' : pct >= 25 ? 'o' : 'r');
         const f1 = (x) => x.toFixed(1).replace('.', ',');
         const st = (p, k, l) => { const o = p.stats?.[k]; return o ? `<span class="${col(o.pct || 0)}"><b>${f1(+o.valor || 0)}</b>${l}</span>` : ''; };
@@ -8917,7 +8927,7 @@
       mzUso('dobles');
       mzDobles(k).then((rows) => {
         if (mzTab !== 'lead' || mzLeaderKey !== k || !document.getElementById('mz-lead')) return;
-        if (!rows.length) { box.innerHTML = `<div class="mz-empty">Todavía nadie tiene ${k === 'TD' ? 'triples-dobles' : 'dobles-dobles'} esta temporada.</div>`; return; }
+        if (!rows.length) { box.innerHTML = mzVacio(`Todavía nadie tiene ${k === 'TD' ? 'triples-dobles' : 'dobles-dobles'} esta temporada.`); return; }
         const que = k === 'TD' ? 'triples-dobles' : 'dobles-dobles';
         box.innerHTML = rows.map((r, i) => { const [fn, ln] = mlSplit(r.n); const pr = r.pj ? Math.round((r.v / r.pj) * 100) : 0; return `
           <div class="mzt" style="${mzTc(r.ab)}" onclick="mzLoadByName('${bxEsc(r.n).replace(/&#39;/g, '')}')">
@@ -9245,7 +9255,7 @@
       mlCurrent = k;
       mlN = n === 20 ? 20 : 10;
       const html = k === 'nov' ? mlBuildNov() : k === 'all' ? mlBuildAll() : mlN === 20 ? ttBuild(mlCat(k)) : mlBuildTop(mlCat(k));
-      if (!html) { box.innerHTML = '<div class="mz-empty">Aún no hay datos de la temporada.</div>'; return; }
+      if (!html) { box.innerHTML = mzVacio('Aún no hay datos de la temporada.'); return; }
       const sc = mlShowPreview(box, html, 'mlExport');
       mlFillPhotos(document.getElementById('ml-capture'));
       Promise.resolve(mlPrepare()).catch(() => {});
@@ -9575,7 +9585,7 @@
     }
     function mzFavPos(box) {
       const keys = new Set(mzFavGet().map((t) => t.k));
-      if (!keys.size) { box.innerHTML = '<div class="mz-empty">Elige al menos un equipo para ver su posición en la tabla.</div>'; return; }
+      if (!keys.size) { box.innerHTML = mzVacio('Elige al menos un equipo para ver su posición en la tabla.'); return; }
       box.innerHTML = mzSk('Cargando posiciones…', 8);
       mzGetStand().then((st) => {
         if (mzTab !== 'fav' || mzFavView !== 'pos' || !document.getElementById('mzf-view')) return;
@@ -9603,7 +9613,7 @@
           if (mzTab !== 'fav' || mzFavView !== 'inj' || !document.getElementById('mzf-view')) return;
           const ord = (x) => (MZ_CH_ST[x.estado] || [0, 0, 9])[2];
           const list = mzChBuild(d).players.filter((p) => !p.old && mzMine(p)).sort((a, b) => (ord(a) - ord(b)) || (a.t < b.t ? 1 : -1));
-          box.innerHTML = (list.length ? `<div class="mz-list">${list.map(mzChCard).join('')}</div>${MZ_ST_LEG}` : '<div class="mz-empty">Ahora mismo no hay reportes de lesión de tus equipos ni de los jugadores que sigues.</div>')
+          box.innerHTML = (list.length ? `<div class="mz-list">${list.map(mzChCard).join('')}</div>${MZ_ST_LEG}` : mzVacio('Ahora mismo no hay reportes de lesión de tus equipos ni de los jugadores que sigues.'))
             + '<button type="button" class="mzf-all" onclick="mzChFilter = \'mine\'; try { localStorage.setItem(\'mz_ch_filter\', \'mine\'); } catch (e) {} setManzanaTab(\'inj\')">Ver todas las lesiones de la liga</button>';
           mlFillPhotos(box);
         } catch (e) {
@@ -9613,14 +9623,14 @@
       })();
     }
     function mzFavHot(box) {
-      box.innerHTML = '<div class="mz-empty">Calculando rachas…</div>';
+      box.innerHTML = mzSk('Calculando rachas…', 6);
       Promise.resolve(nbaDataReady).then(() => {
         if (mzTab !== 'fav' || mzFavView !== 'hot' || !document.getElementById('mzf-view')) return;
         const keys = new Set(mzFavGet().map((t) => t.k));
         const mine = mzHotRows().filter((r) => { const t = mzTeam(r.p.equipo); return (t && keys.has(t[0])) || mzFvpHas(r.p.nombre); });
         mine.sort((a, b) => b.d - a.d);
         const hot = mine.filter((r) => r.d > 0).slice(0, 5), cold = mine.filter((r) => r.d < 0).slice(-5).reverse();
-        if (!hot.length && !cold.length) { box.innerHTML = '<div class="mz-empty">Todavía no hay jugadores de tus equipos con datos suficientes (mínimo 12 partidos y 45 tiros).</div>'; return; }
+        if (!hot.length && !cold.length) { box.innerHTML = mzVacio('Todavía no hay jugadores de tus equipos con datos suficientes (mínimo 12 partidos y 45 tiros).'); return; }
         const sec = (t, a, h) => (a.length ? `<div class="mzp-ttl">${t}</div><div class="mz-card mzp-box">${a.map((r) => mzHotCard(r, h)).join('')}</div>` : '');
         box.innerHTML = `<p class="mz-hint" style="margin-top:0">Acierto en tiros de campo en los últimos 5 partidos frente a su promedio de la temporada, solo de tus equipos y de los jugadores que sigues.</p>${sec('<i class="ph ph-fire" aria-hidden="true"></i> Calientes', hot, true)}${sec('<i class="ph ph-snowflake" aria-hidden="true"></i> Fríos', cold, false)}`;
         mlFillPhotos(box);
@@ -9666,7 +9676,7 @@
       return { list: out.map((q) => ({ ...q, v: q.pts + q.reb + q.ast })).sort((a, b) => b.v - a.v).filter((q) => { if (!q.id || seen.has(q.id)) return false; seen.add(q.id); return true; }).slice(0, 10), games: cards.length };
     }
     function mzTopHtml(res) {
-      if (!res.games) return '<div class="mz-empty">Todavía no hay partidos jugados en esta jornada.</div>';
+      if (!res.games) return mzVacio('Todavía no hay partidos jugados en esta jornada.');
       const rows = res.list.map((q, i) => `<div class="mzt-r" onclick="loadLivePlayerFromESPN('${bxEsc(q.id)}',{displayName:'${bxEsc(q.n).replace(/&#39;/g, '')}'})"><span class="rk">${i + 1}</span><span class="av">${q.ph ? `<img src="${bxEsc(q.ph)}" alt="" loading="lazy" onerror="this.remove()">` : ''}${bxEsc(bxInitials(q.n))}</span><div class="n"><b>${bxEsc(q.n)}</b><small>${bxEsc(q.ab)}${q.stl ? ' · ' + q.stl + ' ROB' : ''}${q.blk ? ' · ' + q.blk + ' TAP' : ''}</small></div><div class="v">${q.pts} PTS<small>${q.reb} REB · ${q.ast} AST</small></div></div>`).join('');
       return `<div class="mz-card mzp-box" style="padding:0">${rows}</div><p class="mz-hint" style="margin:8px 0 0">Ordenados por PTS + REB + AST de los partidos de la jornada que se muestra arriba. Fuente: ESPN.</p>`;
     }
@@ -9707,7 +9717,7 @@
         } else {
           await nbaDataReady; if (tok !== mzlTok) return;
           const rows = mzHotRows().sort((a, b) => b.d - a.d);
-          if (rows.length < 10) { box.innerHTML = '<div class="mz-empty">Aún no hay datos suficientes. Vuelve en un momento.</div>'; return; }
+          if (rows.length < 10) { box.innerHTML = mzVacio('Aún no hay datos suficientes. Vuelve en un momento.'); return; }
           const hot = mzlView === 'hot', list = hot ? rows.slice(0, 5) : rows.slice(-5).reverse();
           box.innerHTML = `<div class="mz-card mzp-box">${list.map((r) => mzHotCard(r, hot)).join('')}</div><p class="mz-hint" style="margin:8px 0 0">Acierto en tiros de campo en los últimos 5 partidos frente a su promedio de la temporada.</p>`;
           mlFillPhotos(box);
@@ -9878,7 +9888,7 @@
         inp.placeholder = lleno ? 'Máximo 3: quita uno para cambiarlo' : L.length ? (L.length === 1 ? 'Agrega otro jugador' : 'Agrega un tercero (opcional)') : 'Busca un jugador';
       }
       mzCmpSyncUrl();
-      if (L.length < 2) { out.innerHTML = `<div class="mz-empty">${L.length ? 'Agrega otro jugador para ver la comparación.' : 'Busca dos o tres jugadores para compararlos.'}</div>`; return; }
+      if (L.length < 2) { out.innerHTML = mzVacio(`${L.length ? 'Agrega otro jugador para ver la comparación.' : 'Busca dos o tres jugadores para compararlos.'}`); return; }
       const acts = (img) => `<div class="ml-act">${img}<button type="button" class="mz-btn ml-b2" style="--c:#38BDF8" onclick="mzCmpShare()">Compartir enlace de esta comparación</button></div><p class="mz-hint" id="mz-cmp-msg" role="status"></p>`;
       if (L.length === 2) {
         const [A, B] = L;
