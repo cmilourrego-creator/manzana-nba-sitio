@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v293">
+  <link rel="preload" as="script" href="app.js?v=v294">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -2889,6 +2889,20 @@ small.mz-sb .mz-ago { font-style: normal; margin-left: 8px; opacity: .7; white-s
     .mzk-mi { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
     .mzk-mi > div { border-radius: 12px; padding: 9px 10px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.06); }
     .mzk-mi small { display: block; font-size: 11px; line-height: 1.3; color: #A7B0C0; font-weight: 600; } .mzk-mi b { display: block; margin-top: 3px; font-size: 13px; line-height: 1.3; font-weight: 700; }
+    /* v294: Contra este rival */
+    .mzk-vs { margin-top: 14px; padding-top: 12px; border-top: 1px solid #1E1E24; }
+    .mzk-vs .lb { margin-bottom: 6px; }
+    .mzk-vsg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .mzk-vsg > div { border-radius: 10px; padding: 8px 4px 7px; text-align: center; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.06); }
+    .mzk-vsg b { display: block; font: 400 24px/1 'Bebas Neue', 'Inter', sans-serif; } .mzk-vsg b.g { color: #2FB86B; } .mzk-vsg b.r { color: #E5484D; } .mzk-vsg b.mu { color: #F4F7FB; }
+    .mzk-vsg span { display: block; margin-top: 2px; font-size: 11px; color: #A7B0C0; font-weight: 600; }
+    .mzk-vsg em { display: block; margin-top: 3px; font-style: normal; font-size: 10.5px; color: #7C8494; font-weight: 600; }
+    .mzk-vsl { list-style: none; margin: 8px 0 0; padding: 0; }
+    .mzk-vsl li { display: grid; grid-template-columns: auto auto auto 1fr; gap: 8px; align-items: baseline; padding: 6px 2px; font-size: 12px; color: #A7B0C0; border-top: 1px solid rgba(255,255,255,.05); }
+    .mzk-vsl li:first-child { border-top: 0; } .mzk-vsl li > span, .mzk-vsl li > em { white-space: nowrap; }
+    .mzk-vsl em { font-style: normal; font-weight: 800; } .mzk-vsl em.g { color: #2FB86B; } .mzk-vsl em.r { color: #E5484D; }
+    .mzk-vsl b { color: #F4F7FB; font-weight: 700; text-align: right; white-space: nowrap; } .mzk-vsl b small { display: block; font-size: 10.5px; color: #7C8494; font-weight: 600; }
+    .mzk-mi.uno { grid-template-columns: 1fr; }
     .mzk-gp { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
     .mzk-gp > div { border-radius: 14px; padding: 11px 12px; background: rgba(255,255,255,.025); border: 1px solid rgba(255,255,255,.07); }
     .mzk-gp > div.on { border-color: rgba(47,184,107,.6); background: linear-gradient(180deg, rgba(47,184,107,.16), rgba(47,184,107,.03)); box-shadow: 0 0 22px -10px var(--g); }
@@ -3939,7 +3953,7 @@ a.mz-home-a:focus-visible { outline: 2px solid #F2F2F2; outline-offset: 3px; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
-      <p class="mzf-ver"><span id="app-ver">v293</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v294</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -4245,7 +4259,7 @@ a.mz-home-a:focus-visible { outline: 2px solid #F2F2F2; outline-offset: 3px; }
   render();   // v259: va antes de app.js (el aviso ya está en el HTML): aparece al pintar la página, sin esperar al código
 })();
 </script>
-  <script src="app.js?v=v293"></script>
+  <script src="app.js?v=v294"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
