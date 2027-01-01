@@ -3658,9 +3658,42 @@
     function mzUso(s) { if (!s || mzUsados.has(s)) return; mzUsados.add(s); setTimeout(() => mzMide({ s }), 400); }
     // v303: un mismo diseño para todos los «no cargó»: ícono, qué faltó, por qué puede ser y un botón «Reintentar» igual en toda la página
     function mzErrHtml(que, onclick, extra = '', tx = 'Puede ser un corte de conexión o de ESPN. Vuelve a intentarlo.') {
+      // v305: sin internet en el teléfono, se dice eso y se reintenta solo cuando vuelve la señal (mzRed)
+      if (navigator.onLine === false) { tx = 'Tu teléfono está sin conexión. Se cargará solo cuando vuelva la señal.'; extra = String(extra).replace(/<button type="button" class="mzsg-av"[^>]*>Avisar del error<\/button>/, ''); }
       return `<div class="mz-err" role="alert"><span class="mz-err-ic" aria-hidden="true">!</span><b>No pudimos cargar ${que}</b><span class="mz-err-tx">${tx}</span>${onclick ? `<button type="button" class="mz-err-btn" onclick="${onclick}">↻ Reintentar</button>` : ''}${extra}</div>`;
     }
-    function mzErrMide(m) { if (mzErrN >= 3 || !m) return; mzErrN++; mzMide({ err: String(m).slice(0, 120) }); }
+    // v305: aviso de «sin conexión». Aparece sobre la barra de abajo cuando el teléfono pierde internet;
+    // al volver dice «Conexión recuperada», reintenta lo que no cargó y actualiza los partidos.
+    (function mzRed() {
+      let caja = null, tOk = null;
+      function ubicar() {
+        const tb = document.getElementById('mz-tabbar'), r = tb && getComputedStyle(tb).display !== 'none' ? tb.getBoundingClientRect() : null;
+        let tope = r && r.height ? r.top : innerHeight;
+        const fl = document.getElementById('mz-alerta-fl');   // aviso flotante de lesión: la barra va encima, sin taparlo
+        if (fl && !fl.hidden) { const rf = fl.getBoundingClientRect(); if (rf.height && rf.top < tope) tope = rf.top; }   // es fixed: offsetParent no sirve
+        caja.style.bottom = Math.max(16, innerHeight - tope + 10) + 'px';
+      }
+      function mostrar(ok) {
+        if (!caja) { caja = document.createElement('div'); caja.id = 'mz-red'; caja.setAttribute('role', 'status'); caja.setAttribute('aria-live', 'polite'); document.body.appendChild(caja); }
+        clearTimeout(tOk);
+        caja.className = ok ? 'ok' : '';
+        caja.innerHTML = ok ? '<i aria-hidden="true"></i>Conexión recuperada · actualizando' : '<i aria-hidden="true"></i>Sin conexión · te mostramos lo último guardado';
+        ubicar(); caja.hidden = false;
+        if (ok) tOk = setTimeout(() => { caja.hidden = true; }, 2600);
+      }
+      addEventListener('offline', () => mostrar(false));
+      addEventListener('online', () => {
+        if (!caja || caja.hidden) return;
+        mostrar(true);
+        setTimeout(() => {
+          document.querySelectorAll('.mz-err .mz-err-btn').forEach((b) => { if (b.offsetParent) b.click(); });
+          try { fetchNBAScoreboard(null, false, true); } catch (e) { /* la portada se actualiza en su próxima vuelta */ }
+        }, 400);
+      });
+      addEventListener('resize', () => { if (caja && !caja.hidden) ubicar(); });
+      if (navigator.onLine === false) { if (document.readyState === 'loading') addEventListener('DOMContentLoaded', () => mostrar(false)); else mostrar(false); }
+    })();
+    function mzErrMide(m) { if (mzErrN >= 3 || !m || navigator.onLine === false) return; mzErrN++; mzMide({ err: String(m).slice(0, 120) }); }
     setTimeout(() => {
       if (!MZ_MIDE) return;
       try { if (sessionStorage.getItem('mzVis')) return; sessionStorage.setItem('mzVis', '1'); } catch (e) { /* sin sessionStorage se cuenta igual */ }
