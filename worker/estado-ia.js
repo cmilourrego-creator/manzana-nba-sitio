@@ -9,6 +9,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { betaTool } from '@anthropic-ai/sdk/helpers/beta/json-schema';
 import { chequeos, datosDia, errores24, diaCL, contarAvisos, usoPlan } from './visitas.js';
+import { guardarRespuesta } from './sugerencias.js';
 
 const SITIO = 'https://manzanabasket.com';
 const DATOS = 'https://raw.githubusercontent.com/cmilourrego-creator/manzana-nba-datos/main/';
@@ -157,6 +158,16 @@ export async function manejarEstadoBot(request, env, ctx, ahora = Date.now(), f 
   if (!m || String(m.chat && m.chat.id) !== String(env.SUG_CHAT_ID) || typeof m.text !== 'string') return ok();
   const texto = m.text.trim().slice(0, 600);
   const enviar = (t) => tg(env, 'sendMessage', { chat_id: env.SUG_CHAT_ID, text: t.slice(0, 3900), disable_web_page_preview: true, reply_to_message_id: m.message_id }, f).catch(() => null);
+  // v296: respuesta a una sugerencia: Camilo responde (en Telegram) al mensaje de la sugerencia y la persona la ve en la página
+  const rt = m.reply_to_message;
+  if (rt && (rt.text || rt.caption) && !texto.startsWith('/')) {
+    const g = await guardarRespuesta(env, rt.message_id, rt.text || rt.caption, m.text.trim(), ahora).catch(() => ({ ok: false, motivo: 'error' }));
+    if (g.ok) { await enviar(`✅ Respuesta guardada para #${g.cod}${g.habia ? ' (reemplaza la anterior)' : ''}. La verá la próxima vez que abra Manzana NBA en ese teléfono; te aviso cuando la vea.`); return ok(); }
+    if (g.motivo === 'antigua') { await enviar('Esa sugerencia no tiene el código ↩️ (llegó antes de poder responder desde aquí). Si dejó contacto, escríbele directo.'); return ok(); }
+    if (g.motivo === 'corta') { await enviar('La respuesta quedó muy corta. Escríbela de nuevo respondiendo al mensaje de la sugerencia.'); return ok(); }
+    if (g.motivo === 'error' || g.motivo === 'sin-base') { await enviar('No pude guardar la respuesta ahora. Intenta de nuevo en un rato.'); return ok(); }
+    // 'no-es': respondió a otro mensaje (un resumen, por ejemplo): sigue como pregunta normal
+  }
   if (/^\/(start|ayuda|help)\b/i.test(texto)) { await enviar('Pregúntame por la página: «¿cómo está todo?», «¿cuántas visitas van hoy?», «¿hubo errores?», «¿se actualizaron los datos?». Solo miro, no cambio nada.'); return ok(); }
   if (texto.startsWith('/')) return ok();
   const trabajo = (async () => {

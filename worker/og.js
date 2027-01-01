@@ -8,7 +8,8 @@ import { manejarVotos } from './votos.js';
 import { revisar } from './cron.js';
 import { manejarOgPartido, datosPartido } from './ogpartido.js';
 import { manejarSinEl, manejarDefPos, manejarZonas, manejarNovatos, manejarJugadores, manejarMaximos } from './sinel.js';
-import { manejarSugerencias, manejarAvisoAdmin } from './sugerencias.js';
+import { manejarSugerencias, manejarAvisoAdmin, manejarRespuesta } from './sugerencias.js';
+import { manejarReacciones } from './reacciones.js';
 import { manejarVisita, manejarVisitasAdmin, resumenDiario, resumenSemanal, vigilar } from './visitas.js';
 const LECTORES = /facebookexternalhit|facebot|meta-externalagent|twitterbot|whatsapp|telegrambot|slackbot|discordbot|linkedinbot|skypeuripreview|pinterest|redditbot|applebot|embedly|iframely|vkshare|mastodon|bluesky|cardyb|snapchat|threads|instagram|viber|line\/|kakaotalk|signal/i;
 const SITIO = 'https://manzanabasket.com';
@@ -97,6 +98,8 @@ export default {
     if (url.pathname === '/api/visita') { try { return await manejarVisita(request, env); } catch (e) { return new Response(null, { status: 500 }); } }
     if (url.pathname === '/api/visitas-admin') { try { return await manejarVisitasAdmin(request, env); } catch (e) { return new Response(JSON.stringify({ ok: false, error: String(e.message || e).slice(0, 120) }), { status: 500, headers: { 'Content-Type': 'application/json' } }); } }
     if (url.pathname === '/api/aviso-admin') { try { return await manejarAvisoAdmin(request, env); } catch (e) { return new Response('{"ok":false}', { status: 500, headers: { 'Content-Type': 'application/json' } }); } }
+    if (url.pathname.startsWith('/api/reacciones/')) { try { return await manejarReacciones(request, env); } catch (e) { return new Response('{"ok":false}', { status: 500, headers: { 'Content-Type': 'application/json' } }); } }
+    if (url.pathname === '/api/respuesta' || url.pathname === '/api/respuesta/vista') { try { return await manejarRespuesta(request, env); } catch (e) { return new Response('{"ok":false}', { status: 500, headers: { 'Content-Type': 'application/json' } }); } }
     if (url.pathname === '/api/sugerencia') { try { return await manejarSugerencias(request, env); } catch (e) { return new Response('{"ok":false}', { status: 500, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': request.headers.get('Origin') || '*', 'Vary': 'Origin' } }); } }
     if (url.pathname.startsWith('/api/push/')) { try { return await manejarAvisos(request, env); } catch (e) { return new Response('{"ok":false}', { status: 500, headers: { 'Content-Type': 'application/json' } }); } }
     if (url.pathname === '/api/defpos.json') { try { return await manejarDefPos(request, env); } catch (e) { return new Response('{"ok":false}', { status: 500, headers: { 'Content-Type': 'application/json' } }); } }

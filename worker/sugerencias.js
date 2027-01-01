@@ -51,17 +51,90 @@ export async function manejarSugerencias(request, env) {
     await env.AVISOS.put(k, String(n + 1), { expirationTtl: 3700 });
   }
 
+  // v296: con el número al azar del teléfono (mz_disp) Camilo puede responder desde Telegram y la persona lo ve en la página
+  const dsp = typeof d.disp === 'string' && DISP_OK.test(d.disp) ? d.disp : null;
+  const cod = dsp && env.VOTOS ? codigo() : null;
   const pie = [disp, ver, sec, zona].filter(Boolean).join(' · ');
-  const msg = `${TIPOS[tipo]} · Manzana NBA\n\n${texto}\n\n${contacto ? `👤 ${contacto}\n` : '👤 (sin contacto)\n'}📱 ${pie}`;
+  const msg = `${TIPOS[tipo]} · Manzana NBA\n\n${texto}\n\n${contacto ? `👤 ${contacto}\n` : '👤 (sin contacto)\n'}📱 ${pie}${cod ? `\n↩️ #${cod} · responde a este mensaje y la persona verá tu respuesta en la página` : ''}`;
   const r = await fetch(`https://api.telegram.org/bot${env.SUG_BOT_TOKEN}/sendMessage`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ chat_id: env.SUG_CHAT_ID, text: msg, disable_web_page_preview: true }),
     signal: AbortSignal.timeout(8000),
   });
+  let guardado = null;
+  if (cod && r.ok) {
+    try {
+      const j = await r.clone().json();
+      const ahora = Date.now();
+      await env.VOTOS.prepare('DELETE FROM respuestas WHERE t < ?').bind(ahora - RESP_DIAS * 864e5).run();
+      await env.VOTOS.prepare('INSERT INTO respuestas (cod, disp, tipo, idea, t, msg) VALUES (?, ?, ?, ?, ?, ?)')
+        .bind(cod, dsp, tipo, texto.slice(0, 160), ahora, (j && j.result && j.result.message_id) || null).run();
+      guardado = cod;
+    } catch (e) { /* sin código: la sugerencia igual llegó */ }
+  }
   // v273: el reporte de error también queda anotado (solo «reporte de usuario» y la sección; ni el texto ni el contacto)
   if (tipo === 'error') { try { await anotarError(env, `reporte de usuario · ${sec || 'sin sección'}`); } catch (e) { /* el reporte ya llegó a Telegram */ } }
   if (!r.ok) return resp({ ok: false, error: 'envio' }, 502, h);
-  return resp({ ok: true }, 200, h);
+  return resp(guardado ? { ok: true, cod: guardado } : { ok: true }, 200, h);
+}
+
+// ---------- v296: respuestas de Camilo a las sugerencias ----------
+// Camilo responde en Telegram al mensaje de la sugerencia (estado-ia.js llama a guardarRespuesta).
+// La página pregunta solo si ese teléfono mandó sugerencias (guarda sus códigos): POST /api/respuesta {disp, cods}
+// y al cerrarla avisa que la vio: POST /api/respuesta/vista {disp, cod}. Todo se borra a los 60 días.
+const RESP_DIAS = 60, MAX_RESP = 700;
+const DISP_OK = /^[A-Za-z0-9_-]{16,40}$/, COD_OK = /^[A-HJ-NP-Z2-9]{4}$/;
+function codigo() {
+  const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', b = crypto.getRandomValues(new Uint8Array(4));
+  return [...b].map((x) => L[x % 32]).join('');
+}
+// Devuelve { ok, cod, motivo }. respuesta_a: message_id del mensaje respondido; texto_a: su texto (para buscar #COD)
+export async function guardarRespuesta(env, respuesta_a, texto_a, texto, ahora = Date.now()) {
+  if (!env.VOTOS) return { ok: false, motivo: 'sin-base' };
+  let fila = null;
+  if (respuesta_a) fila = await env.VOTOS.prepare('SELECT cod, disp, resp FROM respuestas WHERE msg = ?').bind(respuesta_a).first();
+  if (!fila) { const m = String(texto_a || '').match(/#([A-HJ-NP-Z2-9]{4})\b/); if (m) fila = await env.VOTOS.prepare('SELECT cod, disp, resp FROM respuestas WHERE cod = ?').bind(m[1]).first(); }
+  if (!fila) return { ok: false, motivo: /·\s*Manzana NBA/.test(String(texto_a || '')) ? 'antigua' : 'no-es' };
+  const t = limpio(texto, MAX_RESP, true);
+  if (t.length < 2) return { ok: false, cod: fila.cod, motivo: 'corta' };
+  await env.VOTOS.prepare('UPDATE respuestas SET resp = ?, tr = ?, vista = NULL WHERE cod = ?').bind(t, ahora, fila.cod).run();
+  return { ok: true, cod: fila.cod, habia: !!fila.resp };
+}
+export async function manejarRespuesta(request, env) {
+  const url = new URL(request.url);
+  const origen = request.headers.get('Origin') || '';
+  const h = ORIGENES.includes(origen) ? cors(origen) : {};
+  if (request.method === 'OPTIONS') return new Response(null, { status: ORIGENES.includes(origen) ? 204 : 403, headers: h });
+  if (request.method !== 'POST') return resp({ ok: false, error: 'metodo' }, 405, h);
+  if (!ORIGENES.includes(origen)) return resp({ ok: false, error: 'origen' }, 403, h);
+  if (!env.VOTOS) return resp({ ok: false, error: 'sin-servicio' }, 503, h);
+  if (Number(request.headers.get('content-length') || 0) > 1024) return resp({ ok: false, error: 'grande' }, 413, h);
+  let d;
+  try { const t = await request.text(); if (t.length > 1024) return resp({ ok: false, error: 'grande' }, 413, h); d = JSON.parse(t); } catch (_) { return resp({ ok: false, error: 'json' }, 400, h); }
+  const disp = d && typeof d.disp === 'string' && DISP_OK.test(d.disp) ? d.disp : null;
+  if (!disp) return resp({ ok: false, error: 'datos' }, 400, h);
+  if (url.pathname === '/api/respuesta') {
+    const cods = Array.isArray(d.cods) ? [...new Set(d.cods.map(String))].filter((c) => COD_OK.test(c)).slice(0, 10) : [];
+    if (!cods.length) return resp({ ok: true, resp: [], vivos: [] }, 200, h);
+    const q = '?,'.repeat(cods.length).slice(0, -1);
+    const r = await env.VOTOS.prepare(`SELECT cod, tipo, idea, resp, tr, vista FROM respuestas WHERE disp = ? AND cod IN (${q})`).bind(disp, ...cods).all();
+    const filas = r.results || [];
+    // vivos: códigos que todavía existen (la página olvida los demás); resp: respuestas que aún no ve
+    return resp({ ok: true, vivos: filas.map((x) => x.cod), resp: filas.filter((x) => x.resp && !x.vista).map((x) => ({ cod: x.cod, tipo: x.tipo, idea: x.idea, resp: x.resp, tr: x.tr })) }, 200, h);
+  }
+  if (url.pathname === '/api/respuesta/vista') {
+    const cod = String(d.cod || '');
+    if (!COD_OK.test(cod)) return resp({ ok: false, error: 'datos' }, 400, h);
+    const r = await env.VOTOS.prepare('UPDATE respuestas SET vista = ? WHERE cod = ? AND disp = ? AND resp IS NOT NULL AND vista IS NULL').bind(Date.now(), cod, disp).run();
+    if (r && r.meta && r.meta.changes && env.SUG_BOT_TOKEN && env.SUG_CHAT_ID) {
+      try {
+        await fetch(`https://api.telegram.org/bot${env.SUG_BOT_TOKEN}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chat_id: env.SUG_CHAT_ID, text: `👀 La persona vio tu respuesta a #${cod}.`, disable_notification: true }), signal: AbortSignal.timeout(5000) });
+      } catch (e) { /* el aviso es opcional */ }
+    }
+    return resp({ ok: true }, 200, h);
+  }
+  return resp({ ok: false, error: 'ruta' }, 404, h);
 }
 
 // v264: avisos internos para Camilo (el verificador diario de datos de GitHub Actions). Llegan al mismo chat del bot de Sugerencias.
