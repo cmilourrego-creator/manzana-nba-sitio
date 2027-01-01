@@ -3053,7 +3053,7 @@
           + `<td>${z(p.min)}</td><td class="pts">${z(p.pts)}</td><td>${z(p.reb)}</td><td>${z(p.ast)}</td><td>${pair(p.fg, 'fg')}</td><td>${pair(p.tp, 'tp')}</td><td>${pair(p.ft, 'ft')}</td><td>${z(p.stl)}</td><td>${z(p.blk)}</td><td>${z(p.tov)}</td><td><b${bxPfCls(p.pf)}>${p.pf}</b></td><td><b>${bxFmtPm(p.pm)}</b></td></tr>`;
       });
       const op = list.find((x) => x.id !== '' && x.id === boxscoreOpenAthlete);
-      const btn = op ? `<button type="button" class="bx-btn" onclick="selectPlayerFromBoxscore('${bxEsc(op.id)}', '${bxEsc(op.fullName).replace(/&#39;/g, '')}')">Crear tarjeta de ${bxEsc(op.name)}</button>` : '';
+      const btn = op ? `<button type="button" class="bx-btn" onclick="selectPlayerFromBoxscore('${bxEsc(op.id)}', '${bxEsc(op.fullName).replace(/&#39;/g, '')}')">Ver temporada de ${bxEsc(op.name)}</button>` : '';
       return h + '</tbody></table></div>' + btn;
     }
     function bxRec(comp) {
@@ -4154,7 +4154,7 @@
           </div>${(() => { const l = bxMax(c, p); return l.length ? `<div class="bx-mx"><span aria-hidden="true">🔥</span>${bxEsc(mzMaxTxt(l))}</div>` : ''; })()}${bxStrip(p, open)}${open ? `
           <div class="bx-ex">
             <div class="bx-sp">${bxSplit('Tiros de campo', p.fg, 'fg')}${bxSplit('Triples', p.tp, 'tp')}${bxSplit('Libres', p.ft, 'ft')}</div>
-            <button type="button" class="bx-btn" onclick="event.stopPropagation(); selectPlayerFromBoxscore('${bxEsc(p.id)}', '${safeName}')">Crear tarjeta de ${bxEsc(p.name)}</button>
+            <button type="button" class="bx-btn" onclick="event.stopPropagation(); selectPlayerFromBoxscore('${bxEsc(p.id)}', '${safeName}')">Ver temporada de ${bxEsc(p.name)}</button>
           </div>` : ''}</div>`;
       });
       if (!rows) rows = `<div class="py-6 text-center text-slate-400">Sin jugadores con minutos todavía.</div>`;
@@ -4179,7 +4179,7 @@
         body.scrollTop = prev;
         return;
       }
-      body.innerHTML = `<div class="bx" style="--tcx:${mlMix(tcx, 92, '#101010')};--tcx2:${mlMix(tcx, 45, '#101010')};--tlogo:${lgOf(team.abbr)};--tc:${team.color};--tc2:${bxMix(team.color, '#000000', 0.45)};--tca:${bxRgba(team.color, 0.2)};--tcb:${bxRgba(team.color, 0.09)}"><div class="bx-head">${scoreHtml}<div class="bx-ctl"><div class="bx-tabs t4">${tabsAll}</div></div></div><div class="bx-vsrow"><span>${plist.length} jugadores</span>${view}</div>${recentHtml}${boxscoreTable ? bxTable(plist, court) : `<div class="bx-list">${rows}</div>`}${bxTotalsCard(team)}${bxDnpHtml(team)}${legend}</div>`;
+      body.innerHTML = `<div class="bx" style="--tcx:${mlMix(tcx, 92, '#101010')};--tcx2:${mlMix(tcx, 45, '#101010')};--tlogo:${lgOf(team.abbr)};--tc:${team.color};--tc2:${bxMix(team.color, '#000000', 0.45)};--tca:${bxRgba(team.color, 0.2)};--tcb:${bxRgba(team.color, 0.09)}"><div class="bx-head">${scoreHtml}<div class="bx-ctl"><div class="bx-tabs t4">${tabsAll}</div></div></div><div class="bx-vsrow"><span>${plist.length} jugadores</span>${view}</div><p class="bx-ayuda">Toca un jugador para ver su partido y su temporada.</p>${recentHtml}${boxscoreTable ? bxTable(plist, court) : `<div class="bx-list">${rows}</div>`}${bxTotalsCard(team)}${bxDnpHtml(team)}${legend}</div>`;
       body.scrollTop = prev;
     }
 
