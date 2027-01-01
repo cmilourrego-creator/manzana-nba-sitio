@@ -3396,17 +3396,25 @@
     const bxSeen = { ev: null, ids: new Set() };
     /* ---------- v296: reacciones a las jugadas (worker/reacciones.js). Una por teléfono y jugada; tocar la misma la quita ---------- */
     const MZ_RX_API = (/(^|\.)manzanabasket\.com$/.test(location.hostname) ? '' : 'https://manzanabasket.com') + '/api/reacciones/';
-    const MZ_RX = [['f', '🔥', 'Buenísima'], ['a', '👏', 'Aplausos'], ['w', '😱', 'Increíble'], ['e', '🤦', 'Qué error'], ['m', '👎', 'Mala']];
-    const mzRx = { ev: null, c: {}, mias: {}, t: 0, va: false };
+    const MZ_RX = [['u', '👍', 'Buena'], ['f', '🔥', 'En llamas'], ['a', '👏', 'Aplausos'], ['w', '🤯', 'Increíble'], ['h', '🧊', 'Sangre fría'], ['m', '👎', 'Mala']];
+    const mzRx = { ev: null, c: {}, mias: {}, t: 0, va: false, abierta: null };
+    // Cerrado: botón «Reaccionar» (o tu reacción) + las 3 más usadas con el total. Abierto: barrita flotante con los 6.
     function mzRxBotones(j) {
-      const c = mzRx.c[j] || {}, mia = mzRx.mias[j];
-      return MZ_RX.map(([k, em, nm]) => { const n = c[k] || 0; return `<button type="button" data-r="${k}" class="${mia === k ? 'on' : ''}${n ? ' hay' : ''}" aria-pressed="${mia === k}" aria-label="${nm}${n ? `: ${n}` : ''}" title="${nm}"><i aria-hidden="true">${em}</i><b>${n || ''}</b></button>`; }).join('');
+      const c = mzRx.c[j] || {}, mia = mzRx.mias[j], ab = mzRx.abierta === j;
+      const M = MZ_RX.find((x) => x[0] === mia);
+      const tot = MZ_RX.reduce((t, [k]) => t + (c[k] || 0), 0);
+      const top = MZ_RX.filter(([k]) => c[k]).sort((a, b) => c[b[0]] - c[a[0]]).slice(0, 3).map((x) => x[1]).join('');
+      const bt = `<button type="button" class="rx-b${M ? ' on' : ''}" aria-expanded="${ab}" aria-label="${M ? `Tu reacción: ${M[2]}. Cambiar` : 'Reaccionar a la jugada'}"><i aria-hidden="true">${M ? M[1] : '😀'}</i>${M ? M[2] : 'Reaccionar'}</button>`;
+      const sum = tot ? `<span class="rx-s" title="${tot} ${tot === 1 ? 'reacción' : 'reacciones'}"><i aria-hidden="true">${top}</i><b>${tot}</b></span>` : '';
+      const pop = ab ? `<div class="rx-p" role="group" aria-label="Elige tu reacción">${MZ_RX.map(([k, em, nm]) => `<button type="button" data-r="${k}" class="${mia === k ? 'on' : ''}" aria-pressed="${mia === k}" aria-label="${nm}${c[k] ? `: ${c[k]}` : ''}" title="${nm}">${em}</button>`).join('')}</div>` : '';
+      return bt + sum + pop;
     }
-    const mzRxFila = (j) => `<div class="pb-rx" data-j="${bxEsc(j)}" role="group" aria-label="Reacciona a la jugada">${mzRxBotones(j)}</div>`;
-    function mzRxPintar() { document.querySelectorAll('#boxscore-modal-body .pb-rx[data-j]').forEach((el) => { const h = mzRxBotones(el.dataset.j); if (el.innerHTML !== h) el.innerHTML = h; }); }
+    const mzRxFila = (j) => `<div class="pb-rx${mzRx.abierta === j ? ' ab' : ''}" data-j="${bxEsc(j)}">${mzRxBotones(j)}</div>`;
+    function mzRxPintar() { document.querySelectorAll('#boxscore-modal-body .pb-rx[data-j]').forEach((el) => { const h = mzRxBotones(el.dataset.j); el.classList.toggle('ab', mzRx.abierta === el.dataset.j); if (el.innerHTML !== h) el.innerHTML = h; }); }
+    function mzRxAbrir(j) { mzRx.abierta = mzRx.abierta === j ? null : j; mzRxPintar(); const b = mzRx.abierta && document.querySelector(`#boxscore-modal-body .pb-rx[data-j="${j}"] .rx-p button`); if (b) b.focus({ preventScroll: true }); }
     async function mzRxCargar(ev, forzar) {
       ev = String(ev || ''); if (!/^\d{6,12}$/.test(ev)) return;
-      if (mzRx.ev !== ev) { mzRx.ev = ev; mzRx.c = {}; mzRx.mias = {}; mzRx.t = 0; }
+      if (mzRx.ev !== ev) { mzRx.ev = ev; mzRx.c = {}; mzRx.mias = {}; mzRx.t = 0; mzRx.abierta = null; }
       if (mzRx.va || (!forzar && Date.now() - mzRx.t < 30000)) return;
       mzRx.va = true;
       try {
@@ -3424,7 +3432,8 @@
       if (antes.mia) c[antes.mia] = Math.max(0, (c[antes.mia] || 0) - 1);
       if (nueva) c[nueva] = (c[nueva] || 0) + 1;
       mzRx.c[j] = c; if (nueva) mzRx.mias[j] = nueva; else delete mzRx.mias[j];
-      mzRxPintar();
+      mzRx.abierta = null; mzRxPintar();
+      const bt = document.querySelector(`#boxscore-modal-body .pb-rx[data-j="${j}"] .rx-b`); if (bt) bt.focus({ preventScroll: true });
       try {
         const r = await fetch(MZ_RX_API + 'dar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ partido: ev, jugada: j, r: nueva, disp }), signal: AbortSignal.timeout(8000) });
         const d = await r.json().catch(() => null);
@@ -3435,10 +3444,15 @@
       mzRxPintar();
     }
     document.addEventListener('click', (e) => {
-      const b = e.target.closest && e.target.closest('.pb-rx button[data-r]'); if (!b) return;
-      const f = b.closest('.pb-rx'); e.stopPropagation();
-      if (f && f.dataset.j) mzRxDar(f.dataset.j, b.dataset.r);
+      const t = e.target.closest ? e.target : null; if (!t) return;
+      const f = t.closest('.pb-rx');
+      if (!f) { if (mzRx.abierta) { mzRx.abierta = null; mzRxPintar(); } return; }   // tocar afuera cierra la barrita
+      e.stopPropagation();
+      const r = t.closest('button[data-r]');
+      if (r) mzRxDar(f.dataset.j, r.dataset.r);
+      else if (t.closest('.rx-b')) mzRxAbrir(f.dataset.j);
     });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && mzRx.abierta) { const j = mzRx.abierta; mzRx.abierta = null; mzRxPintar(); e.stopPropagation(); const b = document.querySelector(`#boxscore-modal-body .pb-rx[data-j="${j}"] .rx-b`); if (b) b.focus({ preventScroll: true }); } }, true);
     const bxPbEst = 'c';   // diseño elegido: franja de color del equipo
     /*************************************************************************
      * RESUMEN DEL PARTIDO: todo sale de la jugada por jugada de ESPN, sin cuotas ni apuestas.
@@ -3665,7 +3679,7 @@
     // Tarjeta: se pinta al instante con lo que haya en memoria y se completa al llegar los votos
     const MZ_VT_MIN = 10;   // v286: mínimo de votos para mostrar porcentajes (antes 3 en Inicio: salía «El 100%» con 3 votos)
     // v296: comentar el partido en la Comunidad de Telegram (en vez de un chat dentro de la página)
-    const mzComHtml = (fin, previa) => `<a class="mz-com" href="https://t.me/manzana_nba_comunidad" target="_blank" rel="noopener" onclick="mzUso('comunidad')"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.78 15.17l-.4 4.16c.57 0 .82-.25 1.12-.54l2.69-2.57 5.57 4.08c1.02.57 1.74.27 2-.94l3.62-16.97c.33-1.5-.54-2.08-1.53-1.72L1.57 10.9C.1 11.48.12 12.3 1.32 12.67l5.46 1.7 12.67-8c.6-.4 1.14-.18.69.22"/></svg><span><b>${previa ? '¿Cómo lo ves? Coméntalo' : fin ? 'Comenta cómo terminó' : 'Comenta este partido'}</b>en la Comunidad de Manzana NBA en Telegram</span></a>`;
+    const mzComHtml = (fin, previa) => `<a class="mz-com" href="https://t.me/manzana_nba_comunidad" target="_blank" rel="noopener" onclick="mzUso('comunidad')"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.78 15.17l-.4 4.16c.57 0 .82-.25 1.12-.54l2.69-2.57 5.57 4.08c1.02.57 1.74.27 2-.94l3.62-16.97c.33-1.5-.54-2.08-1.53-1.72L1.57 10.9C.1 11.48.12 12.3 1.32 12.67l5.46 1.7 12.67-8c.6-.4 1.14-.18.69.22"/></svg>${previa ? 'Comenta la previa en la Comunidad' : fin ? 'Comenta el final en la Comunidad' : 'Comenta en vivo en la Comunidad'}</a>`;
     // v296: color con que se festeja al ganador (si el principal es casi negro, el segundo: Nets, Suns, Nuggets...)
     function mzColGana(ab) {
       const t = mzTeam(ab || ''), cc = t && CX_COL[t[0]];
