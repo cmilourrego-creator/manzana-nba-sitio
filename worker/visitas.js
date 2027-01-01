@@ -142,6 +142,33 @@ const nombrePais = (c) => { if (!c || c === '?' || c === 'XX' || c === 'T1') ret
 const variacion = (a, b) => (b ? `${a >= b ? '+' : '−'}${Math.abs(Math.round(((a - b) / b) * 100))} %` : '');
 const fechaLarga = (dia) => new Date(dia + 'T15:00:00Z').toLocaleDateString('es-CL', { timeZone: 'America/Santiago', weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '');
 
+// v290: cuánto del plan gratis de Cloudflare se usa (pedido de Camilo: avisar al pasar el 50 %).
+// Base D1: tamaño exacto (meta.size_after). Pedidos y escrituras del día: ESTIMADOS con las visitas de ayer (Cloudflare no
+// entrega el conteo al programa sin otra clave): cada visita ≈ 8 pedidos al servidor; cada rescate ≈ 3; relojes y bots ≈ 1000.
+// Escrituras: visitas + secciones + errores ×2 + votos + ~1800 de las copias de ESPN del reloj de 5 min; todo ×1,5 por si acaso.
+export const PLAN_GRATIS = { baseMB: 500, pedidos: 100000, escrituras: 100000 };
+export async function usoPlan(env, ahora = Date.now()) {
+  const dia = diaCL(ahora - 864e5);
+  const q = (sql, ...a) => env.VOTOS.prepare(sql).bind(...a);
+  const [t, v, u, e, w] = await env.VOTOS.batch([
+    q('SELECT 1 AS x'),
+    q('SELECT COALESCE(SUM(n), 0) AS n FROM visitas WHERE dia = ?', dia),
+    q('SELECT COUNT(*) AS n FROM usos WHERE dia = ?', dia),
+    q('SELECT COALESCE(SUM(n), 0) AS n FROM errores WHERE hora LIKE ?', dia + '%'),
+    q('SELECT COUNT(*) AS n FROM votos WHERE t >= ? AND t < ?', Date.parse(dia + 'T03:00:00Z'), Date.parse(dia + 'T03:00:00Z') + 864e5),
+  ]);
+  const n = (r) => Number(r?.results?.[0]?.n) || 0;
+  const V = n(v), U = n(u), E = n(e), W = n(w);
+  const baseMB = Math.round((Number(t?.meta?.size_after) || 0) / 1048576);
+  const pedidos = Math.round(V * 8 + E * 3 + 1000), escrituras = Math.round((V + U + 2 * E + W + 1800) * 1.5);
+  const pct = (x, lim) => Math.round((x / lim) * 100);
+  const p = { base: pct(baseMB, PLAN_GRATIS.baseMB), pedidos: pct(pedidos, PLAN_GRATIS.pedidos), escrituras: pct(escrituras, PLAN_GRATIS.escrituras) };
+  return { dia, baseMB, pedidos, escrituras, pct: p, maximo: Math.max(p.base, p.pedidos, p.escrituras) };
+}
+function lineaPlan(u) {
+  return `${u.maximo >= 50 ? '🚨' : '💾'} Plan gratis de Cloudflare: base ${miles(u.baseMB)} de 500 MB (${u.pct.base} %) · pedidos ~${miles(u.pedidos)} de 100.000 al día (${u.pct.pedidos} %) · escrituras ~${miles(u.escrituras)} de 100.000 (${u.pct.escrituras} %)`;
+}
+
 export async function armarResumen(env, ahora = Date.now(), f = fetch) {
   const ayer = diaCL(ahora - 864e5), antes = diaCL(ahora - 2 * 864e5), semana = diaCL(ahora - 8 * 864e5);
   const [a, b, c] = [await datosDia(env, ayer), await datosDia(env, antes), await datosDia(env, semana)];
@@ -173,8 +200,10 @@ export async function armarResumen(env, ahora = Date.now(), f = fetch) {
   const paisesRes = Object.entries(porPais).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([k, n]) => `${k === '?' ? 'otros' : nombrePais(k)} ${miles(n)}`).join(' · ');
   L.push(nFal ? `⚠️ Fallas en la página: ${miles(nFal)} (${fallas.map((e) => `${e.msg} ×${e.n}`).join('; ').slice(0, 300)})` : '✅ Sin fallas en la página');
   if (nRes) L.push(`✅ Rescates del respaldo de ESPN: ${miles(nRes)} (${paisesRes}). Esas personas vieron todo bien.`);
+  let plan = null;
+  try { plan = await usoPlan(env, ahora); L.push(lineaPlan(plan)); } catch (e) { /* sin el dato */ }
   L.push('', 'Personas = teléfonos o computadores distintos (sin cookies ni datos personales).');
-  return { texto: L.join('\n'), ayer: a, tg, av };
+  return { texto: L.join('\n'), ayer: a, tg, av, plan };
 }
 
 // Llamado por el cron cada 5 min: envía el resumen una vez al día, a partir de las 10:40 de Chile.
@@ -185,6 +214,11 @@ export async function resumenDiario(env, ahora = Date.now(), f = fetch, forzar =
   if (!forzar && (await env.AVISOS.get('cfg:resumen-dia')) === hoy) return null;
   const r = await armarResumen(env, ahora, f);
   const ok = await aTelegram(env, r.texto, f);
+  // v290: aviso aparte si algo del plan gratis pasó el 50 % (una vez al día, con el resumen)
+  if (ok && r.plan && r.plan.maximo >= 50 && !forzar) {
+    const cual = Object.entries({ 'el espacio de la base': r.plan.pct.base, 'los pedidos del día (estimado)': r.plan.pct.pedidos, 'las escrituras del día (estimado)': r.plan.pct.escrituras }).filter(([, x]) => x >= 50).map(([k, x]) => `${k} ${x} %`).join(', ');
+    await aTelegram(env, `🚨 Manzana NBA · plan gratis de Cloudflare\n\nYa se usa más de la mitad: ${cual}.\n\nHay margen, pero conviene decidir: pasar al plan de 5 USD (Workers Paid) o pedirle a Claude Code que reduzca el uso.`, f).catch(() => false);
+  }
   if (ok) {
     if (!forzar) await env.AVISOS.put('cfg:resumen-dia', hoy);   // un envío a mano no reemplaza al de las 10:40
     await env.AVISOS.put('cfg:visitas-ayer', JSON.stringify({ dia: r.ayer.dia, personas: r.ayer.personas, visitas: r.ayer.visitas, canal: r.tg.canal }));
