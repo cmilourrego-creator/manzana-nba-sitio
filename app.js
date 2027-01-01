@@ -723,6 +723,9 @@
       mzSetLeadView(k);
     }
     const STAT_LABELS_ES = { PTS: 'Puntos', REB: 'Rebotes', AST: 'Asistencias', BLQ: 'Bloqueos', ROB: 'Robos', TC: 'Tiros de campo', '3P': 'Triples (%)', '3PA': 'Triples intentados', FTM: 'Libres convertidos', PLUS_MINUS: '+/- en cancha' };
+    // v292: jugadores que ESPN registra con una posición que no es la que juegan (Wembanyama: ESPN «F», juega de pívot).
+    // Misma lista en bot/sin-el.mjs (defensa por posición). Se agregan por id de ESPN.
+    const MZ_POS_FIJA = { '5104157': 'C' };
     const POS_ES = { G: 'Guardia', F: 'Alero', C: 'Pívot', PG: 'Base', SG: 'Escolta', SF: 'Alero', PF: 'Ala-pívot' };
     function fmtPos(v) { const s = String(v || '').trim(); return POS_ES[s.toUpperCase()] || s || '—'; }
     function fmtPpg(v) { const s = String(v || '').trim(); return s ? s.replace(/\s*PPG/i, ' pts por partido') : '—'; }
@@ -903,6 +906,13 @@
       // Footer & Branding
       document.getElementById('card-source-label').textContent =
         currentCardData.sourceText ? String(currentCardData.sourceText).replace(/Datos vía\s*/i, 'Datos: ') : brandConfig.sourceSuffix;
+      // v292: si alguien cambió cifras o partidos a mano, la tarjeta (y la imagen descargada) lo dice: nadie puede hacer pasar
+      // datos inventados como oficiales de Manzana NBA
+      { const cap = document.getElementById('stat-card-capture'); let ed = document.getElementById('mc-editada');
+        if (currentCardData.editada) {
+          if (!ed && cap) { ed = document.createElement('div'); ed.id = 'mc-editada'; ed.className = 'mc-editada'; cap.appendChild(ed); }
+          if (ed) ed.textContent = '✎ Tarjeta editada a mano: algunas cifras no son los datos oficiales de ESPN y NBA.com';
+        } else if (ed) ed.remove(); }
 
       const pillBrandEl = document.getElementById('card-pill-brand');
       if (pillBrandEl) {
@@ -2120,6 +2130,7 @@
     }
 
     function saveGameEditor() {
+      currentCardData.editada = true;   // v292: partido agregado o cambiado a mano
       const games = ensureRecentGamesArray();
       const val = (id) => (document.getElementById(id)?.value ?? '').trim();
       // Número; vacío => fallback (0 para stats básicas, null para "sin dato")
@@ -2174,6 +2185,7 @@
       const games = ensureRecentGamesArray();
       const g = games[idx];
       if (!g) return;
+      currentCardData.editada = true;   // v292
       // Recordamos los partidos de ESPN eliminados para que la sync no los "resucite"
       if (g.eventId) {
         currentCardData.deletedEventIds = currentCardData.deletedEventIds || [];
@@ -2456,8 +2468,11 @@
       if (c && Date.now() - c.t < maxAge) return c.p;
       let p;
       const e = window.__sbEarly;
-      if (ymd && e && e.ymd === ymd && !e.usado) { e.usado = 1; p = e.p; }   // el pedido que hizo index.html al abrir
-      else p = fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?${ymd ? `dates=${ymd}&` : ''}_cb=${Date.now()}`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      const pedir = () => fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?${ymd ? `dates=${ymd}&` : ''}_cb=${Date.now()}`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      // el pedido que hizo index.html al abrir. v292: ese sale antes de que exista el respaldo de ESPN; si falló (teléfonos que
+      // no llegan a ESPN), se pide de nuevo, ahora con respaldo. Antes quedaba vacío y la portada mostraba anoche todo el día.
+      if (ymd && e && e.ymd === ymd && !e.usado) { e.usado = 1; p = Promise.resolve(e.p).then((d) => (d && Array.isArray(d.events) ? d : pedir())); }
+      else p = pedir();
       M[k] = { t: Date.now(), p };
       p.then((d) => { if (!d && M[k] && M[k].p === p) delete M[k]; });   // si falló, el próximo lo vuelve a pedir
       return p;
@@ -2804,7 +2819,7 @@
             starter: !!ae.starter,
             name: ath.shortName || ath.displayName || 'Jugador',
             fullName: ath.displayName || ath.shortName || 'Jugador',
-            pos: ath.position?.abbreviation || '',
+            pos: MZ_POS_FIJA[String(ath.id || '')] || ath.position?.abbreviation || '',
             photo: ath.headshot?.href || '',
             min: bxNum(pick(st, 'MIN')),
             pts: bxNum(pick(st, 'PTS')),
@@ -5119,7 +5134,7 @@
         const fullNameParts = (fallbackItem?.displayName || 'NBA PLAYER').split(' ');
         const firstName = (athlete.firstName || fullNameParts[0] || 'NBA').toUpperCase();
         const lastName = (athlete.lastName || fullNameParts.slice(1).join(' ') || 'PLAYER').toUpperCase();
-        const posAbbr = athlete.position?.abbreviation || '—';
+        const posAbbr = MZ_POS_FIJA[String(athleteId)] || athlete.position?.abbreviation || '—';
         const age = athlete.age ? `Edad ${athlete.age}` : '—';
         const height = athlete.displayHeight || '—';
         const weight = athlete.displayWeight || '—';
@@ -5635,7 +5650,7 @@
         const pctInput = document.querySelector(`[data-stat-pct="${i}"]`);
         const rawVal = valInput ? valInput.value.trim() : '—';
         const rawPct = pctInput ? parseInt(pctInput.value, 10) : NaN;
-        const prevDisplay = st.display;
+        const prevDisplay = st.display, prevPct = st.percentile;
 
         if (!rawVal || rawVal === '—' || rawVal === '-') {
           st.display = '—';
@@ -5649,6 +5664,7 @@
         }
         // Si editaste el valor a mano, la sincronización automática lo respeta
         if (st.display !== prevDisplay) st.locked = true;
+        const rp = (x) => (x == null || isNaN(x) ? null : Math.round(x)); if (st.display !== prevDisplay || rp(st.percentile) !== rp(prevPct)) currentCardData.editada = true;   // v292
       });
 
       editorModal.classList.add('hidden');
