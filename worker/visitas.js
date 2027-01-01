@@ -133,7 +133,8 @@ export async function datosDia(env, dia) {
     q('SELECT COUNT(*) AS personas, COALESCE(SUM(n), 0) AS visitas, COALESCE(SUM(nueva), 0) AS nuevas, COALESCE(SUM(movil), 0) AS movil, COALESCE(SUM(app), 0) AS app FROM visitas WHERE dia = ?', dia),
     q("SELECT COALESCE(pais, '?') AS pais, COUNT(*) AS n FROM visitas WHERE dia = ? GROUP BY pais ORDER BY n DESC LIMIT 4", dia),
     q('SELECT sec, COUNT(*) AS n FROM usos WHERE dia = ? GROUP BY sec ORDER BY n DESC LIMIT 5', dia),
-    q('SELECT msg, SUM(n) AS n FROM errores WHERE hora LIKE ? GROUP BY msg ORDER BY n DESC LIMIT 3', dia + '%'),
+    // v290: hasta 15 (antes 3): los rescates «red:» ocupaban los 3 lugares y escondían fallas reales con pocas personas
+    q('SELECT msg, SUM(n) AS n FROM errores WHERE hora LIKE ? GROUP BY msg ORDER BY n DESC LIMIT 15', dia + '%'),
   ]);
   return { dia, ...(tot.results[0] || { personas: 0, visitas: 0, nuevas: 0, movil: 0, app: 0 }), paises: paises.results, usos: usos.results, errores: errs.results };
 }
@@ -165,8 +166,13 @@ export async function armarResumen(env, ahora = Date.now(), f = fetch) {
     L.push(`🔔 Avisos de equipos: ${miles(av.dispositivos)} ${av.dispositivos === 1 ? 'teléfono' : 'teléfonos'}${dif ? ` (${dif > 0 ? '+' : '−'}${miles(Math.abs(dif))} desde el último resumen)` : ''}`
       + (av.equipos.length ? ' · más seguidos: ' + av.equipos.map((x) => `${x.eq.toUpperCase()} ${x.n}`).join(' · ') : ''));
   }
-  const nErr = a.errores.reduce((s, e) => s + e.n, 0);
-  L.push(nErr ? `⚠️ Errores en la página: ${miles(nErr)} (${a.errores.map((e) => `${e.msg} ×${e.n}`).join('; ').slice(0, 300)})` : '✅ Sin errores en la página');
+  // v290: los «red: …» son rescates del respaldo de ESPN (la persona vio todo bien), no fallas: van aparte y con ✅
+  const resc = a.errores.filter((e) => /^red:/.test(e.msg)), fallas = a.errores.filter((e) => !/^red:/.test(e.msg));
+  const nFal = fallas.reduce((s, e) => s + e.n, 0), nRes = resc.reduce((s, e) => s + e.n, 0);
+  const porPais = {}; resc.forEach((e) => { const k = (/·\s*([A-Z]{2})\s*$/.exec(e.msg) || [])[1] || '?'; porPais[k] = (porPais[k] || 0) + e.n; });
+  const paisesRes = Object.entries(porPais).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([k, n]) => `${k === '?' ? 'otros' : nombrePais(k)} ${miles(n)}`).join(' · ');
+  L.push(nFal ? `⚠️ Fallas en la página: ${miles(nFal)} (${fallas.map((e) => `${e.msg} ×${e.n}`).join('; ').slice(0, 300)})` : '✅ Sin fallas en la página');
+  if (nRes) L.push(`✅ Rescates del respaldo de ESPN: ${miles(nRes)} (${paisesRes}). Esas personas vieron todo bien.`);
   L.push('', 'Personas = teléfonos o computadores distintos (sin cookies ni datos personales).');
   return { texto: L.join('\n'), ayer: a, tg, av };
 }
