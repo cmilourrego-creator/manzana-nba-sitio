@@ -1318,6 +1318,42 @@
       }
       return mzDefPosP;
     }
+    // v308: «Defensa por posición» (idea de un seguidor): lo que cada equipo permite cada 48 minutos a los bases y escoltas,
+    // aleros y pívots rivales (defpos.json, el mismo de la ficha). Solo estadística: 1.º de 30 = el que menos permite.
+    const MZ_DP_POS = [['G', 'Bases y escoltas', 'bases y escoltas'], ['F', 'Aleros', 'aleros'], ['C', 'Pívots', 'pívots']];
+    const MZ_DP_ST = [['pts', 'Puntos'], ['reb', 'Rebotes'], ['ast', 'Asistencias'], ['tp', 'Triples'], ['stl', 'Robos'], ['blk', 'Tapones']];
+    let mzDpPos = 'G', mzDpSt = 'pts';
+    const mzDpCls = (r) => (r <= 8 ? 'r' : r <= 15 ? 'o' : r <= 23 ? 'y' : 'g');
+    const mzDpF = (x) => (Math.round(x * 10) / 10).toFixed(1);
+    function mzDpSet(pos, st) { if (pos) mzDpPos = pos; if (st) mzDpSt = st; const b = document.getElementById('mzp-view'); if (b) mzRenderDefPos(b); }
+    function mzDpAbrir(pos) { mzEquipoCerrar(); mzLeadView = 'pos'; mzPosConf = 'D'; if (pos) mzDpPos = pos; openManzanaHub('lead'); }
+    function mzRenderDefPos(box) {
+      const seg = mzPosSeg();
+      box.innerHTML = seg + mzSk('Cargando la defensa por posición…', 8);
+      mzDefPosLoad().then((dp) => {
+        if (mzTab !== 'lead' || mzLeadView !== 'pos' || mzPosConf !== 'D') return;
+        if (!dp || !dp.liga || !dp.liga[mzDpPos]) { box.innerHTML = seg + mzErrHtml('la defensa por posición', 'mzDpSet()'); return; }
+        mzUso('defpos');
+        const lg = dp.liga[mzDpPos][mzDpSt], pn = MZ_DP_POS.find((x) => x[0] === mzDpPos), sn = MZ_DP_ST.find((x) => x[0] === mzDpSt);
+        const filas = Object.entries(dp.equipos).map(([ab, e]) => ({ ab, v: e[mzDpPos] && e[mzDpPos][mzDpSt] })).filter((x) => x.v).sort((a, b) => b.v[1] - a.v[1] || b.v[0] - a.v[0]);   // por su puesto de 30 (los empates ya vienen resueltos)
+        const chipsP = MZ_DP_POS.map(([k, l]) => `<button type="button" class="${k === mzDpPos ? 'on' : ''}" onclick="mzDpSet('${k}')">${l}</button>`).join('');
+        const chipsS = MZ_DP_ST.map(([k, l]) => `<button type="button" class="${k === mzDpSt ? 'on' : ''}" onclick="mzDpSet(null,'${k}')">${l}</button>`).join('');
+        const fila = (x) => { const t = mzTeam(x.ab), d = x.v[0] - lg;
+          return `<button type="button" class="mzdp-r" onclick="mzEquipoAbrir('${t ? t[0] : ''}')"><span class="mzdp-n">${x.v[1]}</span>${mlLogo(x.ab, 26)}<b>${bxEsc(t ? t[1] : x.ab)}</b><em class="${d >= 0 ? 'mas' : 'men'}">${d >= 0 ? '+' : '−'}${mzDpF(Math.abs(d))}</em><i class="${mzDpCls(x.v[1])}">${mzDpF(x.v[0])}</i></button>`; };
+        box.innerHTML = seg + `<div class="mz-chips mzdp-c">${chipsP}</div><div class="mz-chips mzdp-c">${chipsS}</div>
+          <p class="mzdp-h">${sn[1]} que permite cada equipo a los <b>${pn[2]}</b> rivales, cada 48 minutos. Arriba, los que más permiten. Promedio de la liga: <b>${mzDpF(lg)}</b>.</p>
+          <div class="mzdp-l">${filas.map(fila).join('')}</div>
+          <p class="mzdp-nt">El número de la izquierda es su puesto de 30 (1.º = el que menos permite). Color: rojo, le cuesta más al atacante; verde, le resulta más fácil. Con ${dp.partidos || 'los'} partidos de esta temporada, según la posición que ESPN da a cada jugador. Toca un equipo para ver su ficha.</p>`;
+      });
+    }
+    // Bloque de la ficha del equipo: sus tres posiciones en cuatro números
+    function mzDefPosEquipoHtml(dp, ab) {
+      const e = dp && dp.equipos && dp.equipos[ab]; if (!e) return '';
+      const col = [['pts', 'Puntos'], ['reb', 'Rebotes'], ['ast', 'Asist.'], ['tp', 'Triples']];
+      const rows = MZ_DP_POS.map(([k, l]) => `<div class="mzdp-er"><span>${l}</span>${col.map(([c]) => { const v = e[k] && e[k][c]; return v ? `<b class="${mzDpCls(v[1])}">${mzDpF(v[0])}<small>${v[1]}.º</small></b>` : '<b>–</b>'; }).join('')}</div>`).join('');
+      return `<div class="eq-h">Cómo defiende a cada posición</div><div class="mzdp-e"><div class="mzdp-er mzdp-eh"><span></span>${col.map(([, l]) => `<b>${l}</b>`).join('')}</div>${rows}</div>
+        <p class="mzdp-nt">Lo que permite cada 48 minutos a los rivales de esa posición, con su puesto de 30 (1.º = el que menos permite). <button type="button" class="mzdp-ver" onclick="mzDpAbrir()">Ver a los 30 equipos</button></p>`;
+    }
     // Próximo partido del equipo (hoy o el siguiente), desde el calendario de ESPN; se guarda por equipo 30 min
     function mzNextGame(ab) {
       const c = mzSchedCache[ab];
@@ -8473,11 +8509,17 @@
     function mzProj(r) { const w = +r.s.wins, l = +r.s.losses; return w + l > 0 ? Math.round((w / (w + l)) * 82) : '–'; }
     const mzPosRach = (v) => String(v || '-').replace('W', 'G').replace('L', 'P');
     function mzSetPosConf(c) { mzPosConf = c; mzRenderLead(); }
+    // v308: la barra de Posiciones suma «Por posición» (defensa por posición: lo que permite cada equipo a bases, aleros y pívots)
+    function mzPosSeg() {
+      const b = (k, l) => `<button type="button" class="${mzPosConf === k ? 'on' : ''}" onclick="mzSetPosConf('${k}')">${l}</button>`;
+      return `<div class="mz-seg mzp-seg mzp-seg4 mzdp-seg">${b('E', 'Este')}${b('W', 'Oeste')}${b('L', 'Ataque y defensa' + mzNvTag('ataque'))}${b('D', 'Por posición')}</div>`;
+    }
     function mzRenderPos(box) {
+      if (mzPosConf === 'D') { mzRenderDefPos(box); return; }
       box.innerHTML = mzSk('Cargando posiciones…', 8);
       mzGetStand().then((st) => {
         if (mzTab !== 'lead' || mzLeadView !== 'pos') return;
-        const seg = `<div class="mz-seg mzp-seg"><button type="button" class="${mzPosConf === 'E' ? 'on' : ''}" onclick="mzSetPosConf('E')">Este</button><button type="button" class="${mzPosConf === 'W' ? 'on' : ''}" onclick="mzSetPosConf('W')">Oeste</button><button type="button" class="${mzPosConf === 'L' ? 'on' : ''}" onclick="mzSetPosConf('L')">Ataque y defensa${mzNvTag('ataque')}</button></div>`;
+        const seg = mzPosSeg();
         if (mzPosConf === 'L') {
           mzUso('ataque');
           if (mzLigaBase !== '100') { box.innerHTML = seg + mzLigaHtml(st); return; }
@@ -8610,6 +8652,8 @@
         const lid = jug.map((p) => `<button type="button" class="eq-p" onclick="mzEquipoCerrar();mzBusqAbrirNombre('${bxEsc(p.nombre).replace(/'/g, '&#39;')}')"><span><b>${bxEsc(p.nombre)}</b><small>${p.pj} PJ · ${p.min} min</small></span><em><i>${v(p, 'PTS').toFixed(1)}</i><u>PTS</u> ${v(p, 'REB').toFixed(1)}<u>REB</u> ${v(p, 'AST').toFixed(1)}<u>AST</u></em></button>`).join('');
         ov.querySelector('.eq-in').innerHTML = `${head(rec)}<div class="eq-body"><div class="eq-g4">${resumen}</div><div class="eq-h">Calendario</div><div class="mzp-r eq-hid"></div><div class="mzp-cal" hidden></div><div class="eq-h">Promedios por partido</div><div class="eq-g3">${prom}</div>${lid ? `<div class="eq-h">Jugadores del equipo</div><div class="eq-ps">${lid}</div>` : ''}<p class="mz-hint">Fuente: ESPN y NBA.com. Toca un jugador para ver su tarjeta.</p></div>`;
         mzToggleCal(tm.id, ov.querySelector('.eq-hid'));
+        ov.dataset.k = k;
+        mzDefPosLoad().then((dp) => { const h = mzDefPosEquipoHtml(dp, t[2].split(' ')[0]); const a = ov.querySelector('.eq-g3'); if (h && a && ov.dataset.k === k && !ov.querySelector('.mzdp-e')) a.insertAdjacentHTML('afterend', h); }).catch(() => { /* sin el bloque */ });
       } catch (e) {
         mzErrMide('no cargó: equipo ' + k);
         ov.querySelector('.eq-body').innerHTML = mzErrHtml('el equipo', `mzEquipoAbrir('${bxEsc(k)}')`);
