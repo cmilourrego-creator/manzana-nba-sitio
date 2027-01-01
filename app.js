@@ -2757,7 +2757,7 @@
         console.warn('Error fetching NBA Scoreboard:', err);
         // v207: en una actualización automática no se borran los marcadores que ya están: se reintenta en la próxima vuelta (10 s)
         if (auto && strip.querySelector('.sbc[data-ev]')) return;
-        strip.innerHTML = `<div class="flex items-center gap-3 text-xs text-slate-400 py-2"><span>No pudimos cargar los resultados en este momento.</span><button type="button" onclick="fetchNBAScoreboard()" class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-emerald-300 font-bold">Reintentar</button></div>`;
+        strip.innerHTML = mzErrHtml('los partidos', 'fetchNBAScoreboard()');
       } finally {
         if (spinIcon) spinIcon.classList.remove('animate-spin');
       }
@@ -3656,6 +3656,10 @@
       } catch (e) { /* medir nunca rompe la página */ }
     }
     function mzUso(s) { if (!s || mzUsados.has(s)) return; mzUsados.add(s); setTimeout(() => mzMide({ s }), 400); }
+    // v303: un mismo diseño para todos los «no cargó»: ícono, qué faltó, por qué puede ser y un botón «Reintentar» igual en toda la página
+    function mzErrHtml(que, onclick, extra = '', tx = 'Puede ser un corte de conexión o de ESPN. Vuelve a intentarlo.') {
+      return `<div class="mz-err" role="alert"><span class="mz-err-ic" aria-hidden="true">!</span><b>No pudimos cargar ${que}</b><span class="mz-err-tx">${tx}</span>${onclick ? `<button type="button" class="mz-err-btn" onclick="${onclick}">↻ Reintentar</button>` : ''}${extra}</div>`;
+    }
     function mzErrMide(m) { if (mzErrN >= 3 || !m) return; mzErrN++; mzMide({ err: String(m).slice(0, 120) }); }
     setTimeout(() => {
       if (!MZ_MIDE) return;
@@ -4556,7 +4560,7 @@
         // En una actualización automática se conserva el último boxscore en pantalla
         if (!silent) {
           if (currentBoxscoreEventId === eventId) title.innerHTML = '<span class="bx-pill">Partido</span>';
-          body.innerHTML = `<div class="bxerr">No se pudo cargar el partido.<br><button type="button" onclick="openGameBoxscoreModal('${String(eventId).replace(/[^0-9]/g, '')}', false)">Reintentar</button>${mzSugAviso('Partido ' + String(eventId).replace(/[^0-9]/g, '') + ': no cargó · ' + bxMotivo(e))}</div>`;
+          body.innerHTML = mzErrHtml('el partido', `openGameBoxscoreModal('${String(eventId).replace(/[^0-9]/g, '')}', false)`, mzSugAviso('Partido ' + String(eventId).replace(/[^0-9]/g, '') + ': no cargó · ' + bxMotivo(e)));
         }
       }
     }
@@ -6610,7 +6614,7 @@
         if (!mzLoadDest._re) { mzLoadDest._re = 1; setTimeout(() => { if (mzTab === 'dest' && mzDestYmd === ymd) mzLoadDest(ymd); }, 2000); return; }   // v302: un reintento solo
         mzLoadDest._re = 0;
         mzErrMide('no cargó: partidos del panel · ' + String((e && e.message) || e || '').slice(0, 40));
-        if (box()) box().innerHTML = '<div class="mz-empty">No pude cargar los partidos desde ESPN en este momento.<br><button type="button" class="mz-mini mz-retry" onclick="mzRetryHub()">↻ Reintentar</button>' + mzSugAviso((MZ_SUG_TAB[mzTab] || 'Centro') + ': no cargó') + '</div>';
+        if (box()) box().innerHTML = mzErrHtml('los partidos', 'mzRetryHub()', mzSugAviso((MZ_SUG_TAB[mzTab] || 'Centro') + ': no cargó'));
       }
     }
     function mzDestCard(h, i) {
@@ -6716,7 +6720,7 @@
       } catch (e) {
         console.warn('Lesionados:', e);
         mzErrMide('no cargó: lesiones');
-        if (mzTab === 'inj' && box()) box().innerHTML = `${mzInjToggle()}<div class="mz-empty">No pude cargar el parte de ESPN en este momento.<br><button type="button" class="mz-mini" onclick="mzInjRefresh()">↻ Reintentar</button><br><a class="mz-link" href="${MZ_CH_LINK}" target="_blank" rel="noopener">Mira el canal de Telegram con los reportes en vivo</a></div>`;
+        if (mzTab === 'inj' && box()) box().innerHTML = `${mzInjToggle()}${mzErrHtml('el parte de lesiones', 'mzInjRefresh()', `<a class="mz-link" href="${MZ_CH_LINK}" target="_blank" rel="noopener">Mira el canal de Telegram con los reportes en vivo</a>`)}`;
       }
     }
     function mzInjRefresh() {
@@ -8449,7 +8453,7 @@
         });
         h += '</div><div class="mzp-leg"><span><i style="background:#34C77B"></i>Clasificados (1–6)</span><span><i style="background:#F2C94C"></i>Play-In (7–10)</span></div><p class="mz-hint">Proy. = victorias proyectadas a 82 juegos al ritmo actual (no es un pronóstico). Fuente: ESPN.</p>';
         box.innerHTML = h;
-      }).catch(() => { mzErrMide('no cargó: posiciones'); box.innerHTML = '<div class="mz-empty">No pudimos cargar las posiciones ahora.<br><button type="button" class="mz-mini mz-retry" onclick="mzRetryHub()">↻ Reintentar</button>' + mzSugAviso((MZ_SUG_TAB[mzTab] || 'Centro') + ': no cargó') + '</div>'; });
+      }).catch(() => { mzErrMide('no cargó: posiciones'); box.innerHTML = mzErrHtml('las posiciones', 'mzRetryHub()', mzSugAviso((MZ_SUG_TAB[mzTab] || 'Centro') + ': no cargó')); });
     }
     // v286: «Ataque y defensa»: los 30 equipos ordenados por puntos a favor, en contra o diferencia (por partido, de ESPN).
     // El color de cada número es su lugar en la liga: verde los mejores, rojo los peores (como los percentiles).
@@ -8564,7 +8568,7 @@
         mzToggleCal(tm.id, ov.querySelector('.eq-hid'));
       } catch (e) {
         mzErrMide('no cargó: equipo ' + k);
-        ov.querySelector('.eq-body').innerHTML = `<div class="mz-empty">No pudimos cargar el equipo en este momento.<br><button type="button" class="mz-mini mz-retry" onclick="mzEquipoAbrir('${bxEsc(k)}')">↻ Reintentar</button></div>`;
+        ov.querySelector('.eq-body').innerHTML = mzErrHtml('el equipo', `mzEquipoAbrir('${bxEsc(k)}')`);
       }
     }
     function mzEquipoCerrar() { const ov = document.getElementById('mz-eq'); if (ov) ov.classList.remove('open'); document.body.classList.remove('mz-eq-open'); }
@@ -8598,7 +8602,7 @@
         const past = ev.list.filter((g) => g.done).slice(-5).reverse(), next = ev.list.filter((g) => !g.done).slice(0, 5);
         panel.innerHTML = mzCalAcciones(id, ev) + `<div class="mzp-gt">Últimos 5</div>${past.map(line).join('') || '<div class="mz-empty">Sin partidos jugados.</div>'}<div class="mzp-gt">Próximos 5</div>${next.map(line).join('') || '<div class="mz-empty">Sin partidos programados.</div>'}`;
         if (!row.classList.contains('eq-hid')) { const acc = panel.querySelector('.mzcal-acc') || panel; const rr = acc.getBoundingClientRect(); if (rr.bottom > innerHeight - 90) acc.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }); }
-      } catch (e) { mzErrMide('no cargó: calendario'); panel.innerHTML = '<div class="mz-empty">No pudimos cargar el calendario ahora. Toca el equipo otra vez para reintentar.</div>'; }
+      } catch (e) { mzErrMide('no cargó: calendario'); panel.innerHTML = mzErrHtml('el calendario', '', '', 'Toca el equipo otra vez para reintentar.'); }
     }
     /* ---------- v249: CALENDARIO DEL MES (imagen 1080×1350) Y «AGREGAR A MI CALENDARIO» (.ics) ----------
        Datos: calendario oficial del equipo en ESPN. Cada partido va en su día de la NBA (hora del Este) y muestra la hora del teléfono;
@@ -8778,7 +8782,7 @@
       }).catch(() => {
         const b = document.getElementById('mz-lead'); if (!b || mzLeadModo !== 'tot') return;
         mzErrMide('no cargó: líderes totales');
-        b.innerHTML = '<div class="mz-empty">No pudimos cargar los totales ahora. <button type="button" class="mzl-more" onclick="mzRenderLead()">Reintentar</button></div>';
+        b.innerHTML = mzErrHtml('los totales', 'mzRenderLead()');
       });
     }
     function mzRenderLeadStats(body) {
@@ -8854,7 +8858,7 @@
           + `<p class="mz-hint">Orden: índice propio con puntos, rebotes, asistencias, robos y tapones por partido (novatos con ${Math.max(8, Math.ceil(maxPj * 0.4))} partidos o más). No es un pronóstico del premio. Fuente: ESPN y NBA.com. Toca un jugador para abrir su tarjeta.</p>`
           + '<div class="ml-act"><button type="button" class="mz-btn ml-b2" style="--c:#2FB86B" onclick="mlOpen(\'nov\')">Crear imagen · Carrera al Novato</button></div><div id="ml-prev"></div>';
         mlFillPhotos(box);
-      }).catch(() => { mzErrMide('no cargó: novatos'); box.innerHTML = '<div class="mz-empty">No pudimos cargar los novatos ahora.<br><button type="button" class="mz-mini mz-retry" onclick="mzRetryHub()">↻ Reintentar</button></div>'; });
+      }).catch(() => { mzErrMide('no cargó: novatos'); box.innerHTML = mzErrHtml('los novatos', 'mzRetryHub()'); });
     }
     // v286: dobles-dobles y triples-dobles de la temporada (totales). ESPN los ordena; se pide solo al tocar la pestaña (~15 KB).
     const mzDoblesCache = {};
@@ -8890,7 +8894,7 @@
             <span class="mzt-v">${r.v}<small>${k === 'TD' ? 'TD' : 'DD'}</small></span>
           </div>`; }).join('') + `<p class="mz-hint">Total de ${que} en la temporada. ${k === 'TD' ? 'Triple-doble: 10 o más en tres de estas: puntos, rebotes, asistencias, robos o tapones.' : 'Doble-doble: 10 o más en dos de estas: puntos, rebotes, asistencias, robos o tapones.'} Fuente: ESPN. Toca un jugador para abrir su tarjeta.</p>`;
         mlFillPhotos(box);
-      }).catch(() => { mzErrMide('no cargó: dobles-dobles'); box.innerHTML = '<div class="mz-empty">No pudimos cargar esta lista ahora.<br><button type="button" class="mz-mini mz-retry" onclick="mzRetryHub()">↻ Reintentar</button></div>'; });
+      }).catch(() => { mzErrMide('no cargó: dobles-dobles'); box.innerHTML = mzErrHtml('esta lista', 'mzRetryHub()'); });
     }
     async function mzLoadByName(name) {
       closeManzanaHub();
@@ -9540,7 +9544,7 @@
         });
         h += '</div><div class="mzp-leg"><span><i style="background:#34C77B"></i>Clasificados (1–6)</span><span><i style="background:#F2C94C"></i>Play-In (7–10)</span></div><p class="mz-hint">Proy. = victorias proyectadas a 82 juegos al ritmo actual (no es un pronóstico). Fuente: ESPN.</p>';
         box.innerHTML = h;
-      }).catch(() => { mzErrMide('no cargó: posiciones'); box.innerHTML = '<div class="mz-empty">No pudimos cargar las posiciones ahora.<br><button type="button" class="mz-mini mz-retry" onclick="mzRetryHub()">↻ Reintentar</button>' + mzSugAviso((MZ_SUG_TAB[mzTab] || 'Centro') + ': no cargó') + '</div>'; });
+      }).catch(() => { mzErrMide('no cargó: posiciones'); box.innerHTML = mzErrHtml('las posiciones', 'mzRetryHub()', mzSugAviso((MZ_SUG_TAB[mzTab] || 'Centro') + ': no cargó')); });
     }
     function mzFavInj(box) {
       box.innerHTML = mzSk('Cargando reportes del canal…');
@@ -9557,7 +9561,7 @@
           mlFillPhotos(box);
         } catch (e) {
           mzErrMide('no cargó: lesiones de mis equipos');
-          if (document.getElementById('mzf-view')) box.innerHTML = '<div class="mz-empty">No pudimos cargar las lesiones ahora.<br><button type="button" class="mz-mini mz-retry" onclick="mzRetryHub()">↻ Reintentar</button>' + mzSugAviso((MZ_SUG_TAB[mzTab] || 'Centro') + ': no cargó') + '</div>';
+          if (document.getElementById('mzf-view')) box.innerHTML = mzErrHtml('las lesiones', 'mzRetryHub()', mzSugAviso((MZ_SUG_TAB[mzTab] || 'Centro') + ': no cargó'));
         }
       })();
     }
@@ -9636,7 +9640,7 @@
         // v300: antes de mostrar el error, un reintento solo a los 2,5 s (la mayoría de las fallas son un corte de red pasajero)
         if (!mzLigaDraw._re) { mzLigaDraw._re = 1; setTimeout(() => { if (tok === mzlTok) mzLigaDraw(); }, 2500); return; }
         mzErrMide('no cargó: mi liga · ' + mzlView + ' · ' + String((e && e.message) || e || '').slice(0, 40));
-        if (tok === mzlTok) box.innerHTML = '<div class="mz-empty">No pudimos cargar esto ahora. <button type="button" class="mzl-more" onclick="mzLigaDraw()">Reintentar</button></div>'; };
+        if (tok === mzlTok) box.innerHTML = mzErrHtml('«La liga hoy»', 'mzLigaDraw()'); };
       try {
         if (mzlView === 'pos') {
           const st = await mzGetStand(); if (tok !== mzlTok) return;
