@@ -1456,7 +1456,7 @@
       const n = document.querySelector('.zt'); if (!n) return;
       const d = n.getBoundingClientRect().top - y; if (Math.abs(d) > 1) window.scrollBy(0, d);   // que no salte la página
       const sel = n.querySelector('.zt-sel'); if (sel) sel.focus({ preventScroll: true });
-      const rv = document.getElementById('mzk-rv'), cid = String(currentCardData?.id || ''); if (rv && cid && typeof mzKRv !== 'undefined') mzKRv[cid] = rv.innerHTML;   // que un redibujo no vuelva al próximo rival
+      const rv = document.getElementById('mzk-rv'), cid = String(currentCardData?.id || ''); if (rv && cid && typeof mzKRv !== 'undefined' && !rv.classList.contains('mzk-rvsk')) mzKRv[cid] = rv.innerHTML;   // v295: el «Buscando…» no se guarda   // que un redibujo no vuelva al próximo rival
     }
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return; const p = document.getElementById('zt-eqs');
@@ -1650,7 +1650,7 @@
           <div class="side"><div><b>${sobre} de ${l10.length}</b><small>sobre su promedio</small></div>${side2}</div></div>
           <div class="mzk-lg"><span><u></u>perdió</span><span><i></i>su promedio: ${mzKf(tot)}</span></div></div>
         <div class="mzk-cd"><div class="lb"><b>Últimos ${l10.length} contra la temporada</b><small>cambio</small></div><div class="mzk-st">${tile('pts', 'PTS')}${tile('reb', 'REB')}${tile('ast', 'AST')}${tcTile}</div></div>
-        <div class="mzk-cd mzk-rv" id="mzk-rv">${mzKRv[id] || '<p class="mzk-sin">Buscando el próximo rival…</p>'}</div>
+        <div class="mzk-cd mzk-rv${mzKRv[id] ? '' : ' mzk-rvsk'}" id="mzk-rv">${mzKRv[id] || '<p class="mzk-sin">Buscando el próximo rival…</p>'}</div>
         ${gp}<p class="nt">Datos de ESPN, temporada actual. Todo comparado con sus propios partidos.</p></div>`;
     }
     async function mzCtxRender() {
@@ -1685,7 +1685,7 @@
         box.classList.toggle('sk', espera);
         if (!html && !espera) { box.hidden = true; box.innerHTML = ''; return; }
         box.innerHTML = html || '<span class="mz-sr">Cargando minutos y rival…</span>';
-        if (kHtml && mzKRv[id]) { const rv = box.querySelector('#mzk-rv'); if (rv) rv.innerHTML = mzKRv[id]; }
+        if (kHtml && mzKRv[id]) { const rv = box.querySelector('#mzk-rv'); if (rv) { rv.innerHTML = mzKRv[id]; rv.classList.remove('mzk-rvsk'); } }
         box.hidden = false;
       };
       clearTimeout(mzCtxTimer);
@@ -1702,7 +1702,7 @@
       const ab = propTeamAbbr(), grp = mzPosGrupo(currentCardData?.pos);
       // v229: cuadro del rival de «La clave» (próximo partido + defensa contra su posición); se pinta en su lugar, sin mover la página
       if (kHtml) {
-        const pinta = (h) => { mzKRv[id] = h; const n = document.getElementById('mzk-rv'); if (n && String(currentCardData?.id || '') === id) n.innerHTML = h; };
+        const pinta = (h) => { mzKRv[id] = h; const n = document.getElementById('mzk-rv'); if (n && String(currentCardData?.id || '') === id) { n.innerHTML = h; n.classList.remove('mzk-rvsk'); } };
         if (!ab) pinta(mzKrival(null, jug, grp, null));
         else Promise.all([mzDefPosLoad(), mzNextGame(ab), Promise.race([mzZonasLoad(), new Promise((r) => setTimeout(() => r(null), 6000))]), Promise.race([mzSinElFicha(ab, id).catch(() => ''), new Promise((r) => setTimeout(() => r(''), 6000))])]).then(async ([dp, ng, zn, se]) => {
           // v294: si no lo enfrenta esta temporada, se buscan los partidos de la pasada (máx. 4 s; si no llegan, se pinta igual)
