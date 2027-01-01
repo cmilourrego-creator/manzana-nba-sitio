@@ -6613,9 +6613,10 @@
           ${tm ? `<img class="mzd-wm" src="${mzLgUrl(bxEsc(tm[3]), 300)}" loading="lazy" alt="" onerror="this.remove()">` : ''}
           <div class="mzd-top">
             <div class="mzd-ph"><span>${bxEsc(bxInitials(p.fullName))}</span>${p.photo ? `<img src="${bxEsc(p.photo)}" alt="" loading="lazy" onload="if(this.previousElementSibling)this.previousElementSibling.remove()" onerror="this.remove()">` : ''}</div>
-            <div class="mzd-nm"><small>${bxEsc(fn)}</small><b style="font-size:${(ln || fn).length > 12 ? 20 : (ln || fn).length > 9 ? 23 : 28}px">${bxEsc(ln || fn)}</b><em>${tm ? mzTeamLogo(tm, '') : ''}<span class="mz-ab">${bxEsc(t.abbr)}</span>${bxEsc(res)}</em></div>
+            <div class="mzd-nm"><small>${bxEsc(fn)}</small><b class="${(ln || fn).length > 12 ? ((ln || fn).includes('-') ? 'l1' : 'l0') : (ln || fn).length > 9 ? 'l2' : (ln || fn).length > 6 ? 'l3' : ''}">${bxEsc(ln || fn)}</b><em>${tm ? mzTeamLogo(tm, '') : ''}<span class="mz-ab">${bxEsc(t.abbr)}</span></em></div>
             <div class="mzd-st"><div><b>${p.pts}</b><span>PTS</span></div><div><b>${p.reb}</b><span>REB</span></div><div><b>${p.ast}</b><span>AST</span></div>${mzdExtra(p)}</div>
           </div>
+          <div class="mzd-res${h.won ? ' w' : ''}">${bxEsc(res.charAt(0).toUpperCase() + res.slice(1))}</div>
           ${mzdLine(p)}
           <div class="mz-flags">${flags}</div>
           <div class="mz-actions">
@@ -7393,6 +7394,9 @@
           fl.innerHTML = html;
           requestAnimationFrame(() => fl.classList.add('on'));
           clearTimeout(fl._t); fl._t = setTimeout(() => fl.classList.remove('on'), 9000);
+          // v298: si la persona se mueve por la página, el aviso se aparta para no tapar botones (p. ej. los de votar)
+          const fuera = () => { fl.classList.remove('on'); removeEventListener('scroll', fuera); };
+          setTimeout(() => addEventListener('scroll', fuera, { passive: true }), 400);
           return;
         }
         al.innerHTML = html;
