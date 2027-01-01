@@ -8624,6 +8624,29 @@
       const it = list.find((a) => mlTok(a.displayName) === k || mlTok(a.fullName || '') === k);
       return it && it.id ? String(it.id) : '';
     }
+    // v289: saludo de Año Nuevo para todos (31-dic al 2-ene, hora del teléfono). Tarjeta flotante sobre la barra de abajo:
+    // no mueve la página; se cierra con la X y no vuelve a salir en ese teléfono.
+    (function mzAnoNuevo() {
+      const d = new Date(), m = d.getMonth(), dia = d.getDate(), y = d.getFullYear();
+      const antes = y === 2026 && m === 11 && dia === 31, despues = y === 2027 && m === 0 && dia <= 2;
+      if (!antes && !despues) return;
+      try { if (localStorage.getItem('mz_ano2027') === '1') return; } catch (e) { /* sin almacenamiento: se muestra igual */ }
+      const poner = () => {
+        if (document.getElementById('mz-ano')) return;
+        const el = document.createElement('div');
+        el.id = 'mz-ano';
+        el.setAttribute('role', 'status');
+        el.innerHTML = `<i class="mz-ano-f" aria-hidden="true"></i>
+          <div class="mz-ano-t"><b>${antes ? '¡Feliz Año Nuevo!' : '¡Feliz 2027!'}</b>
+          <span>${antes ? 'Gracias por acompañar a Manzana NBA en 2026. Nos vemos en 2027.' : 'Gracias por acompañar a Manzana NBA. Que venga un gran año de básquet.'}</span></div>
+          <button type="button" class="mz-ano-x" aria-label="Cerrar saludo">×</button>`;
+        el.querySelector('.mz-ano-x').onclick = () => { try { localStorage.setItem('mz_ano2027', '1'); } catch (e) { /* ok */ } el.classList.remove('on'); setTimeout(() => el.remove(), 250); };
+        document.body.appendChild(el);
+        requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
+      };
+      const ir = () => setTimeout(poner, 1200);
+      if (document.readyState === 'complete') ir(); else window.addEventListener('load', ir, { once: true });
+    })();
     // v288: lista de números de ESPN de todos los jugadores (bot/novatos.mjs, una vez al día, ~7 KB): las caras salen
     // sin bajar la plantilla de cada equipo. Queda guardada 3 días en el teléfono; si no llega en 3 s, se sigue como antes.
     let mzIdsP = null;
