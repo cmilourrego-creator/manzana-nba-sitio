@@ -39,6 +39,28 @@ Reglas fijas: `CLAUDE.md` y `.claude/skills/` (`reglas-manzana`, `publicar-sitio
 
 ---
 
+## 1b. Respaldos de datos (revisado 2027-01-01)
+
+Qué pasa si falla cada fuente. ⚠️ = hueco encontrado (ver ideas de la semana).
+
+| Dato | Fuente principal | Respaldo 1 | Respaldo 2 | Si todo falla |
+|---|---|---|---|---|
+| ESPN: marcadores, partidos, posiciones, lesiones, equipos, plantillas, jugadores | El teléfono directo a ESPN | manzanabasket.com/api/espn (worker/espn.js). Entra si el teléfono no llega a ESPN o si ESPN tarda 4 s (a los 6 s igual en paralelo); se recuerda 20 min | Copia guardada en D1 (tabla espn_copias, hasta 48 h) si ESPN entero no responde o da 5xx | Mensaje claro y botón Reintentar |
+| Estadísticas de temporada (datos_nba.json, NBA.com) | VM ~06:00 Chile → GitHub raw (repo manzana-nba-datos) | datos_nba.json fijo de la página, con aviso «datos con más de un día» ⚠️ la copia es del 3-dic | — | Páginas de estadísticas sin datos |
+| Reportes del canal de lesiones (lesiones.json) | Bot traductor de la VM → GitHub raw | lesiones.json fijo ⚠️ no existe (404) | Parte de ESPN, con aviso «No pude leer el canal» | — |
+| «Sin él» | /api/sinel.json (KV, bot/sin-el.mjs, 10:23 y 15:23) | — | — | Lesiones se ve igual, sin la fila «Sin él» |
+| Defensa por posición | /api/defpos.json (bot sin-el) | defpos.json fijo (25-dic) | — | Se oculta esa parte |
+| Zonas de tiro | /api/zonas.json (bot sin-el) | zonas.json fijo (29-dic) | — | Se oculta esa parte |
+| Novatos | /api/novatos.json (bot/novatos.mjs, mismo workflow) | novatos.json fijo (31-dic) | — | Mensaje + Reintentar |
+| Números de jugadores para caras | /api/jugadores.json (bot/novatos.mjs), guardado 3 días en el teléfono | jugadores.json fijo (31-dic) | Plantilla del equipo (ESPN) y luego buscador de ESPN | Logo del equipo o iniciales |
+| Fotos | ESPN CDN (caras chicas 192×140, imágenes para redes 350×254) | — | — | Logo o iniciales |
+| Dobles-dobles / triples-dobles | ESPN byathlete (pasa por el respaldo /api/espn, sin copia guardada) | — | — | Mensaje + Reintentar |
+| Ataque y defensa cada 100 posesiones | ESPN byteam | Vuelve a «Por partido» con aviso | — | — |
+| Votos «¿A quién apoyas?» | D1 (tabla votos) | — | — | No se muestra el resultado; el resto sigue |
+| Vigilancia | Guardia (Worker, cada 10 min) + vigilante externo (GitHub, cada 15 min) + revisión diaria cada 3 h | — | — | Aviso por Telegram a Camilo |
+
+Nota D1: espn_copias pesaba 116 MB el 31-dic (499 copias en ~21 h; se borra lo de más de 48 h). Límite gratis: 500 MB por base (votos, visitas y errores están en la misma base).
+
 ## 2. Cómo se publica
 
 Tres escalones, siempre en este orden (detalle en la skill `publicar-sitio`):
