@@ -55,10 +55,10 @@ export async function manejarSugerencias(request, env) {
   const dsp = typeof d.disp === 'string' && DISP_OK.test(d.disp) ? d.disp : null;
   const cod = dsp && env.VOTOS ? codigo() : null;
   const pie = [disp, ver, sec, zona].filter(Boolean).join(' · ');
-  const msg = `${TIPOS[tipo]} · Manzana NBA\n\n${texto}\n\n${contacto ? `👤 ${contacto}\n` : '👤 (sin contacto)\n'}📱 ${pie}${cod ? `\n↩️ #${cod} · responde a este mensaje y la persona verá tu respuesta en la página` : ''}`;
+  const msg = `${TIPOS[tipo]} · Manzana NBA\n\n${texto}\n\n${contacto ? `👤 ${contacto}\n` : '👤 (sin contacto)\n'}📱 ${pie}${cod ? `\n↩️ #${cod} · toca «Responder» y la persona verá tu respuesta en la página` : ''}`;
   const r = await fetch(`https://api.telegram.org/bot${env.SUG_BOT_TOKEN}/sendMessage`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ chat_id: env.SUG_CHAT_ID, text: msg, disable_web_page_preview: true }),
+    body: JSON.stringify({ chat_id: env.SUG_CHAT_ID, text: msg, disable_web_page_preview: true, ...(cod ? { reply_markup: { inline_keyboard: [[{ text: '↩️ Responder', callback_data: 'rp:' + cod }]] } } : {}) }),
     signal: AbortSignal.timeout(8000),
   });
   let guardado = null;
