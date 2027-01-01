@@ -14,6 +14,10 @@ const PERMITIDO = /^apis\/(site\/v2\/sports\/basketball\/nba(\/|$)|v2\/sports\/b
 // Qué se guarda (lo que hace falta para ver la página): no noticias, traspasos ni búsquedas
 const GUARDAR = /^apis\/(site\/v2\/sports\/basketball\/nba\/(scoreboard|injuries|summary|teams\/[a-z0-9]+(\/(schedule|statistics|roster))?)$|v2\/sports\/basketball\/nba\/standings$|common\/v3\/sports\/basketball\/nba\/athletes\/\d+(\/(overview|splits|gamelog|stats))?$)/;
 const MAX_COPIA = 1900000, VIDA_COPIA = 48 * 36e5;
+// v290: tope de espacio. Las copias de fichas de jugador (athletes) crecen con cada jugador que alguien abre (64 MB el
+// 31-dic); la base D1 es la misma de votos y visitas, con 500 MB en el plan gratis. Duran 24 h y se guardan las 600 más
+// recientes: total estimado ≤ ~170 MB. (Comprimir se descartó: ~7 ms de CPU por copia grande, cerca del tope gratis de 10 ms.)
+const VIDA_JUGADOR = 24 * 36e5, MAX_JUGADORES = 600;
 
 // Clave de la copia: ruta + parámetros ordenados, sin los que solo rompen caché (_cb, _)
 export function claveCopia(ruta, search) {
@@ -37,7 +41,8 @@ export async function leerCopia(env, clave, ahora = Date.now()) {
   if (!env.VOTOS) return null;
   await tabla(env);
   const r = await env.VOTOS.prepare('SELECT t, cuerpo FROM espn_copias WHERE clave = ?').bind(clave).first();
-  return r && ahora - r.t < VIDA_COPIA ? r : null;
+  const vida = clave.startsWith('apis/common/v3/sports/basketball/nba/athletes/') ? VIDA_JUGADOR : VIDA_COPIA;
+  return r && ahora - r.t < vida ? r : null;
 }
 
 export async function manejarEspn(request, env, ctx, f = fetch, ahora = Date.now()) {
@@ -78,7 +83,14 @@ export async function guardarCopias(env, ahora = Date.now(), f = fetch) {
     ['apis/site/v2/sports/basketball/nba/injuries', ''],
   ];
   const res = {};
-  try { await tabla(env); await env.VOTOS.prepare('DELETE FROM espn_copias WHERE t < ?').bind(ahora - VIDA_COPIA).run(); } catch (e) { /* limpieza: no es grave */ }
+  try {
+    await tabla(env);
+    await env.VOTOS.batch([
+      env.VOTOS.prepare('DELETE FROM espn_copias WHERE t < ?').bind(ahora - VIDA_COPIA),
+      env.VOTOS.prepare("DELETE FROM espn_copias WHERE clave LIKE 'apis/common/v3/sports/basketball/nba/athletes/%' AND t < ?").bind(ahora - VIDA_JUGADOR),
+      env.VOTOS.prepare("DELETE FROM espn_copias WHERE clave IN (SELECT clave FROM espn_copias WHERE clave LIKE 'apis/common/v3/sports/basketball/nba/athletes/%' ORDER BY t DESC LIMIT -1 OFFSET ?)").bind(MAX_JUGADORES),
+    ]);
+  } catch (e) { /* limpieza: no es grave */ }
   for (const [ruta, q] of rutas) {
     const clave = claveCopia(ruta, q);
     try {

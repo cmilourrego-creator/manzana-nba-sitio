@@ -12,6 +12,11 @@ cp index.html app.js privacidad.html robots.txt sitemap.xml tailwind.css sw.js m
    apple-touch-icon.png apple-touch-icon-precomposed.png og-manzana.png defpos.json zonas.json novatos.json jugadores.json dist/
 # defpos.json, zonas.json y novatos.json: copias fijas de respaldo («Cómo defiende el rival» 25-dic, zonas de tiro 29-dic, novatos y números de jugadores para las caras 31-dic) por si /api/ no responde
 cp .well-known/assetlinks.json dist/.well-known/
+# v290: copias de respaldo frescas en cada publicación (si GitHub no responde, la página usa estas). Si la descarga falla
+# o viene rara, queda la copia del repositorio (datos_nba.json) o ninguna (lesiones.json: la página pasa al parte de ESPN).
+RAW=https://raw.githubusercontent.com/cmilourrego-creator/manzana-nba-datos/main
+if curl -sf -m 30 -o /tmp/cf-datos.json "$RAW/datos_nba.json" && node -e "const d=JSON.parse(require('fs').readFileSync('/tmp/cf-datos.json','utf8'));if(!Array.isArray(d.jugadores)||d.jugadores.length<300)process.exit(1)" 2>/dev/null; then cp /tmp/cf-datos.json dist/datos_nba.json; echo "Respaldo datos_nba.json: fresco"; else echo "Respaldo datos_nba.json: el del repositorio"; fi
+if curl -sf -m 30 -o /tmp/cf-les.json "$RAW/lesiones.json" && node -e "const d=JSON.parse(require('fs').readFileSync('/tmp/cf-les.json','utf8'));if(!Array.isArray(d.items)||!d.items.length)process.exit(1)" 2>/dev/null; then cp /tmp/cf-les.json dist/lesiones.json; echo "Respaldo lesiones.json: fresco"; else echo "Respaldo lesiones.json: sin copia"; fi
 echo "Listo: $(ls dist | wc -l) archivos en dist/"
 # v261: código y estilos comprimidos (más liviano en el celular); si falla, se publica sin comprimir
 bash scripts/minificar.sh dist
