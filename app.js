@@ -1519,9 +1519,50 @@
         <div class="zt-t"><div class="zt-r zt-hd"><span>Zona</span><span>${ape0.length > 11 ? 'Jugador' : ape}</span><span>${nomRival}</span></div>${MZ_ZN.map(fila).join('')}</div>
         <p class="zt-pie">Puesto de 30 (1.º = el que menos acierto permite): rojo, le cuesta más; verde, más fácil. Tiros de campo de la temporada, ubicación oficial de ESPN.</p></div>`;
     }
-    function mzKrival(ng, jug, grp, dp, zn, se) {
+    // v294: «Contra este rival»: sus partidos contra el próximo rival comparados con su promedio de esta temporada.
+    // Si todavía no lo enfrenta, se muestran los de la temporada pasada (un pedido a ESPN, solo en ese caso y una vez por jugador).
+    const mzVsPrevMem = {};
+    function mzVsPrev(id) {
+      if (!id) return Promise.resolve(null);
+      if (!mzVsPrevMem[id]) {
+        const d = new Date(), tempo = d.getMonth() >= 8 ? d.getFullYear() + 1 : d.getFullYear();   // 2026-27 = 2027 en ESPN
+        mzVsPrevMem[id] = fetch(`https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/${id}/gamelog?season=${tempo - 1}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((x) => (x ? parseESPNGameLogPayload({ ...x, seasonTypes: (x.seasonTypes || []).filter((st) => /regular/i.test(String(st.displayName || ''))) }) : null))
+          .catch(() => null);
+        mzVsPrevMem[id].then((v) => { if (!v) delete mzVsPrevMem[id]; });
+      }
+      return mzVsPrevMem[id];
+    }
+    function mzVsHtml(ng, jug, quien, prev) {
+      const vs = jug.filter((g) => propOppAbbr(g) === ng.op), esta = vs.length > 0;
+      const gs = (esta ? vs : (prev || []).filter((g) => propOppAbbr(g) === ng.op)).slice().sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+      if (!gs.length) return `<div class="mzk-vs"><div class="lb"><b>Contra ${quien}</b></div><p class="mzk-sin">Primer partido contra ellos esta temporada${prev ? '. La temporada pasada tampoco los enfrentó' : ''}.</p></div>`;
+      const sum = (a, k) => a.reduce((t, g) => t + (Number(g[k]) || 0), 0);
+      const pctTc = (a) => { const fa = sum(a.filter((g) => g.fga != null), 'fga'); return fa ? (sum(a.filter((g) => g.fga != null), 'fgm') / fa) * 100 : null; };
+      const cel = (v, a, nm, fmt, tol) => {
+        if (v == null) return '';
+        const c = a == null || Math.abs(v - a) < tol ? 'mu' : v > a ? 'g' : 'r';
+        return `<div><b class="${c}">${fmt(v)}</b><span>${nm}</span>${a == null ? '' : `<em>promedio ${fmt(a)}</em>`}</div>`;
+      };
+      const pc = (x) => Math.round(x) + '%';
+      const tiles = cel(mzKavg(gs, 'pts'), mzKavg(jug, 'pts'), 'puntos', mzKf, 0.5) + cel(mzKavg(gs, 'reb'), mzKavg(jug, 'reb'), 'rebotes', mzKf, 0.5)
+        + cel(mzKavg(gs, 'ast'), mzKavg(jug, 'ast'), 'asistencias', mzKf, 0.5) + cel(pctTc(gs), pctTc(jug), 'en tiros', pc, 2);
+      const fch = (g) => (g.timestamp ? new Date(g.timestamp).toLocaleDateString('es-CL', { timeZone: 'America/New_York', day: 'numeric', month: 'short', ...(esta ? {} : { year: 'numeric' }) }).replace(/\./g, '').replace(/ de /g, ' ') : g.date || '');
+      const lista = gs.slice(0, 4).map((g) => {
+        const rm = String(g.result || '').match(/^([WL])\s*(.*)$/), gano = rm && rm[1] === 'W';
+        return `<li><span>${bxEsc(fch(g))}</span><span>${bxEsc(String(g.opp || ''))}</span><em class="${gano ? 'g' : 'r'}">${rm ? `${gano ? 'G' : 'P'} ${bxEsc(rm[2])}` : ''}</em><b>${Math.round(g.pts || 0)} pts · ${Math.round(g.reb || 0)} reb · ${Math.round(g.ast || 0)} ast<small>${Math.round(g.min || 0)} min</small></b></li>`;
+      }).join('');
+      const n = gs.length;
+      const nota = (esta ? '' : 'Todavía no los enfrenta esta temporada: son los partidos de la pasada. ')
+        + (mzKavg(gs, 'min') != null && mzKavg(jug, 'min') && mzKavg(gs, 'min') < mzKavg(jug, 'min') * 0.8 ? `Ojo: en esos partidos jugó ${Math.round(mzKavg(gs, 'min'))} minutos en promedio (esta temporada, ${Math.round(mzKavg(jug, 'min'))}). ` : '')
+        + 'Verde = mejor que su promedio de esta temporada; rojo = peor.' + (n <= 2 ? ' Son pocos partidos: sirve como referencia.' : '');
+      return `<div class="mzk-vs"><div class="lb"><b>Contra ${quien}</b><small>${esta ? 'esta temporada' : 'temporada pasada'} · ${n} ${n === 1 ? 'partido' : 'partidos'}</small></div>
+        <div class="mzk-vsg">${tiles}</div><ul class="mzk-vsl">${lista}</ul><p class="mzk-dn">${nota}</p></div>`;
+    }
+    function mzKrival(ng, jug, grp, dp, zn, se, prev) {
       const lg = (a) => `https://a.espncdn.com/i/teamlogos/nba/500/${bxEsc(a.toLowerCase())}.png`;
-      if (se) return se + mzKrival(ng, jug, grp, dp, zn);
+      if (se) return se + mzKrival(ng, jug, grp, dp, zn, null, prev);
       if (!ng) return currentCardData?.libre ? '<p class="mzk-sin">Sin equipo por ahora: no tiene próximo partido.</p>' : '<p class="mzk-sin">Sin próximo partido en el calendario.</p>';
       const op = bxEsc(ng.op), tm = mzTeam(ng.op), nom = bxEsc(tm ? bxShort(tm[1]) : ng.op);
       const POS = { G: 'bases y escoltas', F: 'aleros', C: 'pívots' }[grp];
@@ -1540,17 +1581,11 @@
           tiles = `<div class="mzk-dg">${tiles}</div><p class="mzk-dn">Puesto de 30 (1.º = el que menos permite): rojo, le cuesta más; verde, más fácil.${al ? ` Datos al ${bxEsc(al)}.` : ''}</p>`;
         }
       }
-      const vs = jug.filter((g) => propOppAbbr(g) === ng.op);
-      let vsTx;
-      if (vs.length) {
-        const fm = vs.reduce((s, g) => s + (Number(g.fgm) || 0), 0), fa = vs.reduce((s, g) => s + (Number(g.fga) || 0), 0);
-        vsTx = `${mzKn(mzKavg(vs, 'pts'))} pts · ${mzKn(mzKavg(vs, 'reb'))} reb<br>${mzKn(mzKavg(vs, 'ast'))} ast${fa ? ` · <span class="${fm / fa >= 0.5 ? 'g' : fm / fa < 0.42 ? 'r' : 'mu'}">${fm} de ${fa} en tiros</span>` : ''}`;
-      } else vsTx = '<span class="mu">Primer partido contra ellos esta temporada</span>';
       const H = jug.filter((g) => g.isHome === true), A = jug.filter((g) => g.isHome === false);
       const ca = H.length >= 3 && A.length >= 3
         ? `<div><small>Juega ${ng.home ? 'en casa' : 'de visita'}</small><b>${mzKf(mzKavg(ng.home ? H : A, 'pts'))} pts ${ng.home ? 'en casa' : 'de visita'}<br><span class="mu">${mzKf(mzKavg(ng.home ? A : H, 'pts'))} ${ng.home ? 'de visita' : 'en casa'}</span></b></div>` : '';
       return `<div class="lb"><b>El rival: ${ng.home ? 'vs' : '@'} ${nom}</b><small>${bxEsc(mzCuando(ng.date))}</small></div>${ring}${tiles}
-        <div class="mzk-mi"><div><small>Contra ${tm ? `${MZ_K_SING.has(bxShort(tm[1])) ? 'el' : 'los'} ${nom}` : op} este año${vs.length > 1 ? ` (${vs.length})` : ''}</small><b>${vsTx}</b></div>${ca}</div>${zn ? mzZonasHtml(zn, String(currentCardData?.id || ''), ng.op, nom, tm ? MZ_K_SING.has(bxShort(tm[1])) : false, ng.op) : ''}`;
+        ${mzVsHtml(ng, jug, tm ? `${MZ_K_SING.has(bxShort(tm[1])) ? 'el' : 'los'} ${nom}` : op, prev)}${ca ? `<div class="mzk-mi uno">${ca}</div>` : ''}${zn ? mzZonasHtml(zn, String(currentCardData?.id || ''), ng.op, nom, tm ? MZ_K_SING.has(bxShort(tm[1])) : false, ng.op) : ''}`;
     }
     function mzClaveHtml(jug, id) {
       const ord = jug.slice().sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
@@ -1669,7 +1704,11 @@
       if (kHtml) {
         const pinta = (h) => { mzKRv[id] = h; const n = document.getElementById('mzk-rv'); if (n && String(currentCardData?.id || '') === id) n.innerHTML = h; };
         if (!ab) pinta(mzKrival(null, jug, grp, null));
-        else Promise.all([mzDefPosLoad(), mzNextGame(ab), Promise.race([mzZonasLoad(), new Promise((r) => setTimeout(() => r(null), 6000))]), Promise.race([mzSinElFicha(ab, id).catch(() => ''), new Promise((r) => setTimeout(() => r(''), 6000))])]).then(([dp, ng, zn, se]) => { if (String(currentCardData?.id || '') === id) pinta(mzKrival(ng, jug, grp, dp, zn, se)); }).catch(() => pinta(mzKrival(null, jug, grp, null)));
+        else Promise.all([mzDefPosLoad(), mzNextGame(ab), Promise.race([mzZonasLoad(), new Promise((r) => setTimeout(() => r(null), 6000))]), Promise.race([mzSinElFicha(ab, id).catch(() => ''), new Promise((r) => setTimeout(() => r(''), 6000))])]).then(async ([dp, ng, zn, se]) => {
+          // v294: si no lo enfrenta esta temporada, se buscan los partidos de la pasada (máx. 4 s; si no llegan, se pinta igual)
+          const prev = ng && !jug.some((g) => propOppAbbr(g) === ng.op) ? await Promise.race([mzVsPrev(id), new Promise((r) => setTimeout(() => r(null), 4000))]) : null;
+          if (String(currentCardData?.id || '') === id) pinta(mzKrival(ng, jug, grp, dp, zn, se, prev));
+        }).catch(() => pinta(mzKrival(null, jug, grp, null)));
       }
       const nx = document.getElementById('mznx');
       if (!ab) { if (nx) nx.hidden = true; paint('', true); return; }
