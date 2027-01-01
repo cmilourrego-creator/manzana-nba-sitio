@@ -2679,8 +2679,10 @@
           }
 
           const sbFirst = strip.querySelectorAll('.sbc:not(.sbc-sk)').length < 4;
-          const card = document.createElement('button');
-          card.type = 'button';
+          // v296: la tarjeta es un div con rol de botón para poder llevar adentro los botones de «¿A quién apoyas?»
+          const card = document.createElement('div');
+          card.setAttribute('role', 'button'); card.tabIndex = 0;
+          card.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === card) { e.preventDefault(); card.click(); } });
           card.className = 'sbc tc' + (isInProgress ? ' live' : '');
           card.dataset.tm = [away, home].map((t) => { const m = mzTeam((t.team && t.team.abbreviation) || ''); return m ? m[0] : ''; }).join(' ');
           // Colores de cada equipo (mitad visitante / mitad local) para identificarlos de un vistazo
@@ -2719,7 +2721,7 @@
             ? `${isCompleted ? '★ ' : ''}<em>${bxEsc(sbL.athlete.shortName)}</em>: ${bxEsc(sbVal(sbL.displayValue))}`
             : (hasScore ? 'Estadísticas del partido' : 'Previa del partido');
           card.innerHTML = `
-            <div class="sbc-m">${sbTeam(away, homeWon, 'VIS')}<div class="sbc-c">${center}${badge}</div>${sbTeam(home, awayWon, 'LOC')}</div>
+            <div class="sbc-m">${sbTeam(away, homeWon, 'VIS')}<div class="sbc-c">${center}${badge}</div>${sbTeam(home, awayWon, 'LOC')}</div>${hasScore ? '' : '<div class="sbc-vt"></div>'}
             <div class="sbc-f"><span>${foot}</span><b>${hasScore ? 'Boxscore' : 'Cara a cara'}</b></div>`;
 
           // v208: final cerrado (4.º cuarto o tiempo extra, 5 min o menos, diferencia de 5 o menos)
@@ -2731,10 +2733,12 @@
               card.insertAdjacentHTML('afterbegin', `<span class="sbc-hot"><i class="ph ph-fire" aria-hidden="true"></i> ${per > 4 ? 'Tiempo extra' : 'Final cerrado'}</span>`);
             }
           }
+          // v296: festejo del ganador: la tarjeta se tiñe con el color del equipo que ganó
+          if (awayWon || homeWon) { card.classList.add(awayWon ? 'gw-a' : 'gw-h'); card.style.setProperty('--gwc', mzColGana((awayWon ? away : home).team?.abbreviation)); }
           card.dataset.ev = ev.id; card.dataset.live = isInProgress ? '1' : '';
-          if (!isInProgress && !isCompleted) { card.dataset.vtA = away.team?.abbreviation || ''; card.dataset.vtH = home.team?.abbreviation || ''; }
+          if (!isInProgress && !isCompleted) { card.dataset.vtA = away.team?.abbreviation || ''; card.dataset.vtH = home.team?.abbreviation || ''; card.dataset.vf = ev.date || ''; }
           card.addEventListener('pointerdown', () => bxPrefetch(ev.id, [away.team?.abbreviation, home.team?.abbreviation, ev.status?.type?.state]), { passive: true });
-          card.addEventListener('click', () => openGameBoxscoreModal(ev.id, false, [away.team?.abbreviation, home.team?.abbreviation, ev.status?.type?.state]));
+          card.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('.sbc-vt')) return; openGameBoxscoreModal(ev.id, false, [away.team?.abbreviation, home.team?.abbreviation, ev.status?.type?.state]); });
           card._mz = { done: isCompleted, a: Number(awayScore), h: Number(homeScore), det: String(statusType.shortDetail || statusType.detail || ''),
                        pts: sbBest ? Number(sbBest.value) : 0, who: sbBest?.athlete?.shortName || '' };
           // v206: destello en el marcador del equipo que anotó desde la última actualización
@@ -3386,10 +3390,55 @@
         const mal = x.kind === 'miss' || x.kind === 'tov' ? ' mal' : '';
         const side = x.tid === awId ? ' aw' : ' hm';
         const hd = `<div class="pb-hd">${ti.logo ? `<img src="${bxEsc(ti.logo)}" alt="">` : ''}<b>${bxEsc(ti.ab || '')}</b><span class="sc">${x.aS}-${x.hS}</span><span class="ck">${bxPer(x.per)} ${bxEsc(x.clock)}</span>${wpi}</div>`;
-        return `<div class="pb${mal}${side}${cls}" style="--pc:${ti.col || '#363636'};--pc2:${mlMix(ti.bg || '#363636', 80, '#0E0E0E')}">${hd}<div class="pb-avw">${ti.logo ? `<img class="pb-tl" src="${bxEsc(ti.logo)}" alt="">` : ''}<div class="pb-av"><span>${bxEsc(bxInitials(nm.full || ''))}</span>${ph ? `<img src="${bxEsc(ph)}" alt="" loading="lazy" onload="if(this.previousElementSibling)this.previousElementSibling.style.opacity=0" onerror="this.remove()">` : ''}</div>${ph2 ? `<img class="pb-av2" src="${bxEsc(ph2)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</div><div><div class="pb-mt">${awLogo ? `<img src="${bxEsc(awLogo)}" alt="">` : ''}<b class="${ld === 'a' ? 'ld' : ''}">${x.aS}</b>-<b class="${ld === 'h' ? 'ld' : ''}">${x.hS}</b>${hmLogo ? `<img src="${bxEsc(hmLogo)}" alt="">` : ''}<i>·</i>${bxPer(x.per)} ${bxEsc(x.clock)}${wpi}</div><div class="pb-t">${x.title}</div><div class="pb-s">${x.sub}</div>${x.tags.length || ahora ? `<div class="pb-tags">${ahora}${x.tags.map((g) => `<span class="${g[0]}">${String(g[1]).replace(/^(<i class="ph [a-z-]+ ?[a-z-]*" aria-hidden="true"><\/i>)?([\s\S]*)$/, (m, ic, t) => (ic || '') + bxEsc(t))}</span>`).join('')}</div>` : ''}</div></div>`;
+        return `<div class="pb${mal}${side}${cls}" style="--pc:${ti.col || '#363636'};--pc2:${mlMix(ti.bg || '#363636', 80, '#0E0E0E')}">${hd}<div class="pb-avw">${ti.logo ? `<img class="pb-tl" src="${bxEsc(ti.logo)}" alt="">` : ''}<div class="pb-av"><span>${bxEsc(bxInitials(nm.full || ''))}</span>${ph ? `<img src="${bxEsc(ph)}" alt="" loading="lazy" onload="if(this.previousElementSibling)this.previousElementSibling.style.opacity=0" onerror="this.remove()">` : ''}</div>${ph2 ? `<img class="pb-av2" src="${bxEsc(ph2)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</div><div><div class="pb-mt">${awLogo ? `<img src="${bxEsc(awLogo)}" alt="">` : ''}<b class="${ld === 'a' ? 'ld' : ''}">${x.aS}</b>-<b class="${ld === 'h' ? 'ld' : ''}">${x.hS}</b>${hmLogo ? `<img src="${bxEsc(hmLogo)}" alt="">` : ''}<i>·</i>${bxPer(x.per)} ${bxEsc(x.clock)}${wpi}</div><div class="pb-t">${x.title}</div><div class="pb-s">${x.sub}</div>${x.tags.length || ahora ? `<div class="pb-tags">${ahora}${x.tags.map((g) => `<span class="${g[0]}">${String(g[1]).replace(/^(<i class="ph [a-z-]+ ?[a-z-]*" aria-hidden="true"><\/i>)?([\s\S]*)$/, (m, ic, t) => (ic || '') + bxEsc(t))}</span>`).join('')}</div>` : ''}</div>${x.id ? mzRxFila(x.id) : ''}</div>`;
       }).join('');
     }
     const bxSeen = { ev: null, ids: new Set() };
+    /* ---------- v296: reacciones a las jugadas (worker/reacciones.js). Una por teléfono y jugada; tocar la misma la quita ---------- */
+    const MZ_RX_API = (/(^|\.)manzanabasket\.com$/.test(location.hostname) ? '' : 'https://manzanabasket.com') + '/api/reacciones/';
+    const MZ_RX = [['f', '🔥', 'Buenísima'], ['a', '👏', 'Aplausos'], ['w', '😱', 'Increíble'], ['e', '🤦', 'Qué error'], ['m', '👎', 'Mala']];
+    const mzRx = { ev: null, c: {}, mias: {}, t: 0, va: false };
+    function mzRxBotones(j) {
+      const c = mzRx.c[j] || {}, mia = mzRx.mias[j];
+      return MZ_RX.map(([k, em, nm]) => { const n = c[k] || 0; return `<button type="button" data-r="${k}" class="${mia === k ? 'on' : ''}${n ? ' hay' : ''}" aria-pressed="${mia === k}" aria-label="${nm}${n ? `: ${n}` : ''}" title="${nm}"><i aria-hidden="true">${em}</i><b>${n || ''}</b></button>`; }).join('');
+    }
+    const mzRxFila = (j) => `<div class="pb-rx" data-j="${bxEsc(j)}" role="group" aria-label="Reacciona a la jugada">${mzRxBotones(j)}</div>`;
+    function mzRxPintar() { document.querySelectorAll('#boxscore-modal-body .pb-rx[data-j]').forEach((el) => { const h = mzRxBotones(el.dataset.j); if (el.innerHTML !== h) el.innerHTML = h; }); }
+    async function mzRxCargar(ev, forzar) {
+      ev = String(ev || ''); if (!/^\d{6,12}$/.test(ev)) return;
+      if (mzRx.ev !== ev) { mzRx.ev = ev; mzRx.c = {}; mzRx.mias = {}; mzRx.t = 0; }
+      if (mzRx.va || (!forzar && Date.now() - mzRx.t < 30000)) return;
+      mzRx.va = true;
+      try {
+        const r = await fetch(MZ_RX_API + 'ver', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ partido: ev, disp: mzDisp() }), signal: AbortSignal.timeout(8000) });
+        const d = r.ok ? await r.json() : null;
+        if (d && d.ok && mzRx.ev === ev) { mzRx.c = d.c || {}; mzRx.mias = d.mias || {}; mzRx.t = Date.now(); mzRxPintar(); }
+      } catch (e) { /* sin servicio: los botones siguen, sin conteos */ }
+      mzRx.va = false;
+    }
+    async function mzRxDar(j, k) {
+      const ev = mzRx.ev, disp = mzDisp(); if (!ev || !disp) return;
+      const antes = { c: { ...(mzRx.c[j] || {}) }, mia: mzRx.mias[j] };
+      const nueva = antes.mia === k ? null : k;   // tocar la misma reacción la quita
+      const c = { ...antes.c };
+      if (antes.mia) c[antes.mia] = Math.max(0, (c[antes.mia] || 0) - 1);
+      if (nueva) c[nueva] = (c[nueva] || 0) + 1;
+      mzRx.c[j] = c; if (nueva) mzRx.mias[j] = nueva; else delete mzRx.mias[j];
+      mzRxPintar();
+      try {
+        const r = await fetch(MZ_RX_API + 'dar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ partido: ev, jugada: j, r: nueva, disp }), signal: AbortSignal.timeout(8000) });
+        const d = await r.json().catch(() => null);
+        if (!r.ok || !d || !d.ok) throw new Error('rx');
+        if (mzRx.ev === ev) { mzRx.c[j] = d.c || {}; if (d.mia) mzRx.mias[j] = d.mia; else delete mzRx.mias[j]; }
+        mzUso('reaccion');
+      } catch (e) { if (mzRx.ev === ev) { mzRx.c[j] = antes.c; if (antes.mia) mzRx.mias[j] = antes.mia; else delete mzRx.mias[j]; } }
+      mzRxPintar();
+    }
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest && e.target.closest('.pb-rx button[data-r]'); if (!b) return;
+      const f = b.closest('.pb-rx'); e.stopPropagation();
+      if (f && f.dataset.j) mzRxDar(f.dataset.j, b.dataset.r);
+    });
     const bxPbEst = 'c';   // diseño elegido: franja de color del equipo
     /*************************************************************************
      * RESUMEN DEL PARTIDO: todo sale de la jugada por jugada de ESPN, sin cuotas ni apuestas.
@@ -3615,6 +3664,16 @@
     const mzVtCol = (c) => (/^#[0-9a-f]{3,8}$/i.test(String(c || '')) ? c : '#5A5A5A');
     // Tarjeta: se pinta al instante con lo que haya en memoria y se completa al llegar los votos
     const MZ_VT_MIN = 10;   // v286: mínimo de votos para mostrar porcentajes (antes 3 en Inicio: salía «El 100%» con 3 votos)
+    // v296: comentar el partido en la Comunidad de Telegram (en vez de un chat dentro de la página)
+    const mzComHtml = (fin, previa) => `<a class="mz-com" href="https://t.me/manzana_nba_comunidad" target="_blank" rel="noopener" onclick="mzUso('comunidad')"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.78 15.17l-.4 4.16c.57 0 .82-.25 1.12-.54l2.69-2.57 5.57 4.08c1.02.57 1.74.27 2-.94l3.62-16.97c.33-1.5-.54-2.08-1.53-1.72L1.57 10.9C.1 11.48.12 12.3 1.32 12.67l5.46 1.7 12.67-8c.6-.4 1.14-.18.69.22"/></svg><span><b>${previa ? '¿Cómo lo ves? Coméntalo' : fin ? 'Comenta cómo terminó' : 'Comenta este partido'}</b>en la Comunidad de Manzana NBA en Telegram</span></a>`;
+    // v296: color con que se festeja al ganador (si el principal es casi negro, el segundo: Nets, Suns, Nuggets...)
+    function mzColGana(ab) {
+      const t = mzTeam(ab || ''), cc = t && CX_COL[t[0]];
+      if (!cc) return '#F2C94C';
+      if (t[0] === 'spurs') return cc[1];
+      const x = cc[0].replace('#', ''), [r, g, b] = [0, 2, 4].map((i) => parseInt(x.slice(i, i + 2), 16));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b < 45 && cc[1] ? cc[1] : cc[0];
+    }
     function mzVotoCard(ev, fecha, fin, abA, abH, nmA, nmH, colA, colH) {
       ev = String(ev || '').replace(/\D/g, ''); if (!ev) return '';
       const v = mzVt[ev];
@@ -3665,16 +3724,26 @@
     }
     function mzVotoCambiar(ev) { if (mzVt[ev]) { mzVt[ev].cambiar = true; mzVotoPintar(ev); } }
     // v193: % de apoyo en las tarjetas de Inicio (solo partidos por empezar). Reemplaza «Previa del partido»: misma altura, sin saltos
+    // v296: «¿A quién apoyas?» se vota directo en la tarjeta de Inicio (solo partidos por empezar). El resultado se ve
+    // después de votar y desde 10 votos; se puede cambiar tocando al otro equipo hasta que empiece el partido.
     function mzVotoInicioPintar(strip) {
       (strip || document).querySelectorAll('.sbc[data-vt-a]').forEach((card) => {
-        const x = mzVt[card.dataset.ev], sp = card.querySelector('.sbc-f > span');
-        if (!sp) return;
-        const n = x ? (x.a || 0) + (x.h || 0) : 0;
-        if (n < MZ_VT_MIN) { if (sp.dataset.vt) { sp.textContent = 'Previa del partido'; delete sp.dataset.vt; } return; }
-        const pa = Math.round((x.a || 0) * 100 / n), ph = 100 - pa;
-        sp.innerHTML = pa === ph ? `Hinchas divididos <em>50-50</em>` : `El <em>${Math.max(pa, ph)}%</em> apoya a ${bxEsc(pa > ph ? card.dataset.vtA : card.dataset.vtH)}`;
-        sp.dataset.vt = '1';
-        sp.title = `${n} votos de hinchas`;
+        const row = card.querySelector('.sbc-vt'); if (!row) return;
+        const ev = card.dataset.ev, x = mzVt[ev], A = card.dataset.vtA, H = card.dataset.vtH;
+        const tot = x ? (x.a || 0) + (x.h || 0) : 0, mio = x && x.mio;
+        if (!row.dataset.c) {
+          let ca = mzColGana(A), ch = mzColGana(H);
+          const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+          if (/^#[0-9a-f]{6}$/i.test(ca) && /^#[0-9a-f]{6}$/i.test(ch) && Math.hypot(...rgb(ca).map((v, i) => v - rgb(ch)[i])) < 110) ch = '#E8E8E8';
+          row.style.cssText = `--va:${ca};--vh:${ch};--vat:${bxTextOn(ca)};--vht:${bxTextOn(ch)}`; row.dataset.c = '1';
+        }
+        const n = (v) => v.toLocaleString('es-CL');
+        const ver = mio && tot >= MZ_VT_MIN, pa = ver ? Math.round((x.a || 0) * 100 / tot) : 0;
+        const lab = !mio ? (tot ? `¿A quién apoyas? <em>${n(tot)} ${tot === 1 ? 'voto' : 'votos'}</em>` : '¿A quién apoyas?')
+          : ver ? `Apoyo de los hinchas <em>${n(tot)} votos</em>` : `Tu apoyo quedó <em>el % sale desde ${MZ_VT_MIN} votos (${MZ_VT_MIN - tot === 1 ? 'falta 1' : `faltan ${MZ_VT_MIN - tot}`})</em>`;
+        const b = (k, ab, p) => `<button type="button" class="${k}${mio === k ? ' on' : ''}" aria-pressed="${mio === k}" aria-label="Apoyo a ${bxEsc(ab)}" onclick="mzVotar('${ev}','${k}')">${mio === k ? '✓ ' : ''}${bxEsc(ab)}${ver ? ` <small>${p}%</small>` : ''}</button>`;
+        const html = `<span>${lab}</span>${b('a', A, pa)}${b('h', H, 100 - pa)}`;
+        if (row.innerHTML !== html) row.innerHTML = html;
       });
     }
     async function mzVotoInicio(strip) {
@@ -3689,7 +3758,7 @@
       } catch (e) { /* sin votos: queda «Previa del partido» */ }
     }
     async function mzVotar(ev, k) {
-      const el = document.querySelector(`.vt[data-vt="${ev}"]`); if (!el) return;
+      const el = document.querySelector(`.vt[data-vt="${ev}"]`) || document.querySelector(`.sbc[data-ev="${ev}"][data-vt-a]`); if (!el) return;
       const disp = mzDisp(); if (!disp) return;
       const v = mzVt[ev] || { a: 0, h: 0, mio: null };
       // Se muestra al tiro (el servidor confirma enseguida)
@@ -3697,7 +3766,7 @@
       if (v.mio !== k) { if (v.mio) v[v.mio] = Math.max(0, v[v.mio] - 1); v[k] = (v[k] || 0) + 1; v.mio = k; }
       v.cambiar = false; v.t = Date.now(); mzVt[ev] = v; mzVotoPintar(ev);
       try {
-        const r = await mzVtPost('votar', { partido: ev, equipo: k, disp, fecha: el.dataset.f });
+        const r = await mzVtPost('votar', { partido: ev, equipo: k, disp, fecha: el.dataset.f || el.dataset.vf });
         const x = r && r.votos && r.votos[ev];
         if (x) mzVt[ev] = { a: x.a || 0, h: x.h || 0, mio: x.mio || null, t: Date.now(), cambiar: false };
         if (r && r.error === 'terminado') document.querySelectorAll(`.vt[data-vt="${ev}"]`).forEach((e) => (e.dataset.fin = '1'));
@@ -3722,6 +3791,7 @@
       let html = '';
       if (hl) html += `<div class="rs-card"><div class="rs-hl">${bxEsc(hl.main)}</div>${hl.sub ? `<div class="rs-sub">${bxEsc(hl.sub)}</div>` : ''}</div>`;
       html += mzVotoCard(currentBoxscoreEventId, c.fecha, final, abA, abH, nmA, nmH, colA, colH);
+      html += mzComHtml(final);
       if (boxscoreIsLive && c.wp && c.wp.length) {
         const pH = Math.round((c.wp[c.wp.length - 1].homeWinPercentage || 0) * 100), pA = 100 - pH;
         html += `<div class="rs-card"><div class="rs-h"><span>Probabilidad de ganar</span><em>modelo de ESPN</em></div><div class="rs-wp"><span style="width:${pA}%;background:${colA};color:${bxTextOn(colA)}">${bxEsc(abA)} ${pA}%</span><span style="width:${pH}%;background:${colH};color:${bxTextOn(colH)}">${pH}% ${bxEsc(abH)}</span></div></div>`;
@@ -4031,7 +4101,8 @@
         if (!final && (awS || hmS) && prev.split(':')[0] === String(currentBoxscoreEventId) && prev !== k) mzSr(`${awAb} ${awS}, ${hmAb} ${hmS}. ${st2[0] || ''} ${st2[1] || ''}`.trim());
         window.__mzSrK = k;
       } catch (e) { /* solo accesibilidad */ }
-      const scoreHtml = `<div class="bx-sb1" style="${sbStyle}">${side(aw, tAw, tie || lead(awS, hmS), false)}<div class="bx-sm"><b>${bxEsc(st2[0])}</b><span>${bxEsc(st2[1]) || '&nbsp;'}</span></div>${side(hm, tHm, tie || lead(hmS, awS), true)}</div>`;
+      const gwCls = final && awS !== hmS ? (awS > hmS ? ' gw-a' : ' gw-h') : '';
+      const scoreHtml = `<div class="bx-sb1${gwCls}" style="${sbStyle}${gwCls ? `;--gwc:${mzColGana(awS > hmS ? awAb : hmAb)}` : ''}">${side(aw, tAw, tie || lead(awS, hmS), false)}<div class="bx-sm"><b>${bxEsc(st2[0])}</b><span>${bxEsc(st2[1]) || '&nbsp;'}</span></div>${side(hm, tHm, tie || lead(hmS, awS), true)}</div>`;
 
       const tabs = c.teams.map((t, i) => {
         const on = i === boxscoreTeamIdx && boxscoreTeamIdx < 2;
@@ -4090,6 +4161,7 @@
         const fb = (v, t) => `<button type="button" class="${bxPlayFilter === v ? 'on' : ''}" onclick="setBxPlayFilter('${v}')">${t}</button>`;
         const pf = `<div class="pb-f">${fb('dest', 'Destacadas')}${(c.wp || []).length ? fb('clave', '<i class="ph ph-lightning" aria-hidden="true"></i> Clave') : ''}${fb('todas', 'Todas')}${fb('a', bxEsc(c.away?.team?.abbreviation || 'Visita'))}${fb('h', bxEsc(c.home?.team?.abbreviation || 'Local'))}</div>`;
         body.innerHTML = `<div class="bx" style="--tcx:#101010;--tcx2:#101010"><div class="bx-head">${scoreHtml}<div class="bx-ctl"><div class="bx-tabs t4">${tabsAll}</div></div>${pf}</div><div class="pb-list${bxPbEst ? ' est-' + bxPbEst : ''}">${bxPlaysHtml(c)}</div></div>`;
+        setTimeout(() => mzRxCargar(currentBoxscoreEventId, false), 0);
         body.scrollTop = prev;
         return;
       }
@@ -4318,7 +4390,7 @@
       const gDate = data.header?.competitions?.[0]?.date;
       const remHtml = gDate && new Date(gDate).getTime() > Date.now() ? `<button type="button" class="pv-rem" onclick="mzRemind('${bxEsc(String(eventId))}')"><i class="ph ph-bell" aria-hidden="true"></i> Recordarme 20 min antes <i>se agrega a tu calendario</i></button>` : '';
       mzRemData[String(eventId)] = { d: gDate, a: away.team?.shortDisplayName || away.team?.abbreviation || '', h: home.team?.shortDisplayName || home.team?.abbreviation || '' };
-      body.innerHTML = `<div class="bx pv">${head}${mzVotoCard(eventId, data.header?.competitions?.[0]?.date, false, A, H, bxShort(away.team?.shortDisplayName || away.team?.name || A), bxShort(home.team?.shortDisplayName || home.team?.name || H), bxMix(cA, '#ffffff', 0.25), bxMix(cH, '#ffffff', 0.25))}${remHtml}${ssHtml}${sinHtml}${restHtml}${tblHtml}${l5Html}${duelSk}${injHtml}<p class="pv-nt c">Solo estadísticas, sin cuotas ni líneas de apuesta</p></div>`;
+      body.innerHTML = `<div class="bx pv">${head}${mzVotoCard(eventId, data.header?.competitions?.[0]?.date, false, A, H, bxShort(away.team?.shortDisplayName || away.team?.name || A), bxShort(home.team?.shortDisplayName || home.team?.name || H), bxMix(cA, '#ffffff', 0.25), bxMix(cH, '#ffffff', 0.25))}${mzComHtml(false, true)}${remHtml}${ssHtml}${sinHtml}${restHtml}${tblHtml}${l5Html}${duelSk}${injHtml}<p class="pv-nt c">Solo estadísticas, sin cuotas ni líneas de apuesta</p></div>`;
       let duel = '';
       try { const [la, lh] = await Promise.all([lastStarters(A, ra), lastStarters(H, rh)]); duel = duelOf(la, lh); } catch (e) { duel = ''; }
       if (currentBoxscoreEventId !== eventId) return;
@@ -6923,7 +6995,7 @@
         <div class="cnt" aria-hidden="true">0 / 600</div>
         <input type="text" name="contacto" maxlength="80" autocomplete="off" aria-label="Tu contacto (opcional)" placeholder="Tu Instagram, X o correo (opcional)">
         <input type="text" name="web" class="mzsg-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-        <p class="nt">Se envía junto con la versión del sitio, la sección donde estás, si usas celular o computador y tu zona horaria, para ubicar errores. Nada más.</p>
+        <p class="nt">Se envía junto con la versión del sitio, la sección donde estás, si usas celular o computador y tu zona horaria, para ubicar errores, y el número al azar de este teléfono, para que veas aquí nuestra respuesta. Nada más.</p>
         <button type="submit" class="si">Enviar</button><button type="button" class="no">Cancelar</button>
         <p class="m" aria-live="polite"></p>
         </form></div>`;
@@ -6941,11 +7013,12 @@
         let err = 'No pudimos enviarlo ahora. Revisa tu conexión e inténtalo de nuevo en un momento.';
         try {
           const ctrl = new AbortController(), tm = setTimeout(() => ctrl.abort(), 12000);
-          const r = await fetch(MZ_SUG_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo: tipoSel, texto, contacto: fm.contacto.value.trim(), web: fm.web.value, ctx }), signal: ctrl.signal });
+          const r = await fetch(MZ_SUG_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo: tipoSel, texto, contacto: fm.contacto.value.trim(), web: fm.web.value, ctx, disp: mzDisp() }), signal: ctrl.signal });
           clearTimeout(tm);
           const j = await r.json().catch(() => ({}));
           if (r.ok && j.ok) {
-            o.querySelector('.mzask-s').innerHTML = `${F}<div class="mzsg-ok"><div class="ck" aria-hidden="true">✓</div><h3 id="mzsg-h" tabindex="-1">¡Gracias! Llegó tu mensaje</h3><p>Lo vamos a leer. Si dejaste contacto y hace falta, te respondemos por ahí.</p></div><button type="button" class="si">Listo</button>`;
+            if (j.cod) mzRpGuardar(j.cod);   // v296: para mostrarle aquí la respuesta de Manzana NBA
+            o.querySelector('.mzask-s').innerHTML = `${F}<div class="mzsg-ok"><div class="ck" aria-hidden="true">✓</div><h3 id="mzsg-h" tabindex="-1">¡Gracias! Llegó tu mensaje</h3><p>Lo vamos a leer. ${j.cod ? 'Si te respondemos, lo verás aquí mismo cuando vuelvas a abrir la página.' : 'Si dejaste contacto y hace falta, te respondemos por ahí.'}</p></div><button type="button" class="si">Listo</button>`;
             o.querySelector('.si').onclick = mzSugCerrar; o.querySelector('h3').focus();
             return;
           }
@@ -6957,6 +7030,47 @@
       setTimeout(() => ta.focus({ preventScroll: true }), 60);
     }
     // Enlace «Avisar del error» para los mensajes de error (abre Sugerencias ya marcado como error)
+    /* ---------- v296: RESPUESTAS de Manzana NBA a las sugerencias (worker/sugerencias.js) ----------
+     * Al enviar, el servidor devuelve un código (#A7K2) que queda en este teléfono. Solo si hay códigos guardados
+     * la página pregunta (como máximo cada 20 min) si ya hay respuesta, y la muestra en una tarjeta flotante. */
+    const MZ_RP_API = (/(^|\.)manzanabasket\.com$/.test(location.hostname) ? '' : 'https://manzanabasket.com') + '/api/respuesta';
+    const mzRpLeer = () => { try { const x = JSON.parse(localStorage.getItem('mzSugCods') || '[]'); return Array.isArray(x) ? x.filter((c) => c && /^[A-HJ-NP-Z2-9]{4}$/.test(c.c) && Date.now() - c.t < 60 * 864e5) : []; } catch (e) { return []; } };
+    const mzRpEscribir = (x) => { try { if (x.length) localStorage.setItem('mzSugCods', JSON.stringify(x.slice(-10))); else localStorage.removeItem('mzSugCods'); } catch (e) { /* sin almacenamiento */ } };
+    function mzRpGuardar(cod) { const x = mzRpLeer().filter((c) => c.c !== cod); x.push({ c: cod, t: Date.now() }); mzRpEscribir(x); try { localStorage.removeItem('mzRpVisto'); } catch (e) { /* ok */ } }
+    function mzRpMostrar(r) {
+      if (!r || document.getElementById('mz-rp')) return;
+      const el = document.createElement('div');
+      el.id = 'mz-rp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-labelledby', 'mz-rp-h');
+      const tipo = r.tipo === 'error' ? 'tu aviso de error' : r.tipo === 'otro' ? 'tu mensaje' : 'tu idea';
+      el.innerHTML = `<i class="mz-rp-f" aria-hidden="true"></i>
+        <div class="mz-rp-c"><b id="mz-rp-h">Manzana NBA respondió ${tipo}</b>
+        ${r.idea ? `<q>${bxEsc(String(r.idea).slice(0, 140))}${String(r.idea).length > 140 ? '…' : ''}</q>` : ''}
+        <p>${bxEsc(r.resp).replace(/\n/g, '<br>')}</p>
+        <div class="mz-rp-a"><button type="button" class="si">Entendido</button><button type="button" class="ot" onclick="mzSugAbrir('idea')">Responder con otra idea</button></div></div>`;
+      const cerrar = () => {
+        el.classList.remove('on'); setTimeout(() => el.remove(), 250);
+        mzRpEscribir(mzRpLeer().filter((c) => c.c !== r.cod));
+        try { fetch(MZ_RP_API + '/vista', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ disp: mzDisp(), cod: r.cod }), keepalive: true }).catch(() => {}); } catch (e) { /* ok */ }
+      };
+      el.querySelector('.si').onclick = cerrar; el.querySelector('.ot').addEventListener('click', cerrar);
+      document.body.appendChild(el);
+      requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
+    }
+    async function mzRpRevisar() {
+      const cods = mzRpLeer(); if (!cods.length) { mzRpEscribir([]); return; }
+      try { const u = Number(localStorage.getItem('mzRpVisto') || 0); if (Date.now() - u < 20 * 60e3) return; localStorage.setItem('mzRpVisto', String(Date.now())); } catch (e) { /* sigue */ }
+      try {
+        const r = await fetch(MZ_RP_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ disp: mzDisp(), cods: cods.map((c) => c.c) }), signal: AbortSignal.timeout(8000) });
+        if (!r.ok) return;
+        const j = await r.json();
+        if (!j || !j.ok) return;
+        // olvida los códigos que el servidor ya borró (más de 60 días)
+        const vivos = new Set(j.vivos || []); mzRpEscribir(cods.filter((c) => vivos.has(c.c) || Date.now() - c.t < 864e5));
+        if (j.resp && j.resp.length) mzRpMostrar(j.resp.sort((a, b) => (a.tr || 0) - (b.tr || 0))[0]);
+      } catch (e) { /* sin conexión: se revisa en la próxima visita */ }
+    }
+    window.mzRpRevisar = mzRpRevisar;
+    (() => { const ir = () => setTimeout(mzRpRevisar, 3500); if (document.readyState === 'complete') ir(); else window.addEventListener('load', ir, { once: true }); })();
     const mzSugAviso = (sec) => `<button type="button" class="mzsg-av" onclick="mzSugAbrir('error', ${bxEsc(JSON.stringify(sec || ''))})">Avisar del error</button>`;
     function mzAskVentana() {
       let o = document.getElementById('mzask');

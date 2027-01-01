@@ -44,7 +44,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
   <!-- El código de la página se descarga desde ya, en paralelo con el resto -->
-  <link rel="preload" as="script" href="app.js?v=v295">
+  <link rel="preload" as="script" href="app.js?v=v296">
   <!-- La lista de partidos de hoy se pide desde ya (no espera a que cargue todo el código de la página) -->
   <script>
     window.__sbEarly = (function () {
@@ -1727,6 +1727,58 @@
     #mz-ano .mz-ano-x:focus-visible { outline: 2px solid #F59E1B; outline-offset: 1px; }
     @media (min-width: 1024px) { #mz-ano { left: auto; right: 24px; bottom: 24px; width: 380px; } }
     @media (prefers-reduced-motion: reduce) { #mz-ano { transition: none; transform: none; } }
+    /* v296: festejo del ganador (portada y cabecera del partido): brillo grande del color del que ganó, el otro se apaga */
+    .sbc.tc.gw-a { background: radial-gradient(130% 150% at 0% 38%, color-mix(in srgb, var(--gwc) 55%, transparent) 0, transparent 60%), radial-gradient(circle at 100% 35%, color-mix(in srgb, var(--hmc, #333) 14%, transparent) 0, transparent 38%), #0B0B0B; }
+    .sbc.tc.gw-h { background: radial-gradient(130% 150% at 100% 38%, color-mix(in srgb, var(--gwc) 55%, transparent) 0, transparent 60%), radial-gradient(circle at 0% 35%, color-mix(in srgb, var(--awc, #333) 14%, transparent) 0, transparent 38%), #0B0B0B; }
+    .sbc.tc.gw-a .sbc-m > .sbc-t:first-child:not(.fvt) img, .sbc.tc.gw-h .sbc-m > .sbc-t:last-child:not(.fvt) img { box-shadow: 0 0 0 2.5px var(--gwc), 0 0 18px color-mix(in srgb, var(--gwc) 60%, transparent); }
+    #boxscore-modal-body .bx-sb1.gw-a { background: radial-gradient(120% 160% at 0% 50%, color-mix(in srgb, var(--gwc) 55%, transparent) 0, transparent 62%), radial-gradient(circle at 100% 50%, color-mix(in srgb, var(--hmc, #333) 14%, transparent) 0, transparent 38%), #0B0B0B; }
+    #boxscore-modal-body .bx-sb1.gw-h { background: radial-gradient(120% 160% at 100% 50%, color-mix(in srgb, var(--gwc) 55%, transparent) 0, transparent 62%), radial-gradient(circle at 0% 50%, color-mix(in srgb, var(--awc, #333) 14%, transparent) 0, transparent 38%), #0B0B0B; }
+    /* v296: la tarjeta de Inicio es un div con rol de botón; «¿A quién apoyas?» se vota en la misma tarjeta */
+    .sbc[role="button"] { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .sbc[role="button"]:focus-visible { outline: 2px solid #F59E1B; outline-offset: 2px; }
+    .sbc-vt { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.14); cursor: default; }
+    .sbc-vt > span { grid-column: 1 / -1; min-width: 0; height: 18px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13.5px; font-weight: 800; line-height: 18px; color: #fff; }
+    .sbc-vt > span em { font-style: normal; font-size: 12.5px; font-weight: 600; color: rgba(255,255,255,.65); }
+    .sbc-vt > span em::before { content: ' · '; }
+    .sbc-vt button { min-width: 0; height: 40px; padding: 0 10px; border-radius: 99px; border: 1.5px solid rgba(255,255,255,.32); background: rgba(0,0,0,.35); color: #fff; font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; transition: background .15s, border-color .15s; }
+    .sbc-vt button small { font-size: 12.5px; font-weight: 700; opacity: .85; }
+    .sbc-vt button.a.on { background: var(--va); border-color: var(--va); color: var(--vat); }
+    .sbc-vt button.h.on { background: var(--vh); border-color: var(--vh); color: var(--vht); }
+    .sbc.tc:has(.sbc-vt) { overflow: clip; }
+    .sbc-vt button:focus-visible { outline: 2px solid #F59E1B; outline-offset: 2px; }
+    @media (hover: hover) { .sbc-vt button:not(.on):hover { border-color: rgba(255,255,255,.6); } }
+    /* v296: reacciones a las jugadas */
+    .pb-rx { grid-column: 1 / -1; display: flex; gap: 6px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.07); }
+    .pb-rx button { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 4px; height: 38px; padding: 0 4px; border-radius: 10px; border: 1px solid #2A2A2E; background: rgba(255,255,255,.03); color: #C9C9CF; font-size: 13px; font-weight: 800; cursor: pointer; transition: background .15s, border-color .15s; }
+    .pb-rx button i { font-style: normal; font-size: 17px; line-height: 1; filter: grayscale(.7); opacity: .65; }
+    .pb-rx button.hay i, .pb-rx button.on i { filter: none; opacity: 1; }
+    .pb-rx button b:empty { display: none; }
+    .pb-rx button.on { border-color: #F59E1B; background: rgba(245,158,27,.16); color: #fff; }
+    .pb-rx button.on i { animation: pbRx .28s ease-out; }
+    .pb-rx button:focus-visible { outline: 2px solid #F59E1B; outline-offset: 1px; }
+    @keyframes pbRx { 0% { transform: scale(.6); } 70% { transform: scale(1.25); } 100% { transform: none; } }
+    @media (prefers-reduced-motion: reduce) { .pb-rx button.on i { animation: none; } }
+    .sbc:has(.sbc-vt:active):active { transform: none; }
+    /* v296: enlace a la Comunidad para comentar el partido */
+    .mz-com { display: flex; align-items: center; gap: 12px; margin: 14px 0 4px; padding: 12px 14px; border-radius: 14px; background: #121212; border: 1px solid #262626; color: #E8E8EC; text-decoration: none; }
+    .mz-com svg, #boxscore-modal-body .mz-com svg { flex: none; width: 26px; height: 26px; min-width: 26px; max-width: 26px; color: #2AABEE; }
+    .mz-com span { flex: 1 1 auto; min-width: 0; font-size: 14px; line-height: 1.3; }
+    .mz-com span b { display: block; font-size: 15px; color: #fff; }
+    .mz-com:focus-visible { outline: 2px solid #F59E1B; outline-offset: 2px; }
+    /* v296: respuesta de Manzana NBA a una sugerencia (tarjeta flotante, no mueve la página) */
+    #mz-rp { position: fixed; z-index: 72; left: 12px; right: 12px; bottom: calc(100px + env(safe-area-inset-bottom, 0px)); max-width: 440px; margin: 0 auto; padding: 18px 16px 14px; background: #151515; border: 1px solid #2A2A2E; border-radius: 16px; box-shadow: 0 18px 40px rgba(0,0,0,.6); overflow: hidden; opacity: 0; transform: translateY(14px); transition: opacity .25s, transform .25s; }
+    #mz-rp.on { opacity: 1; transform: none; }
+    #mz-rp .mz-rp-f { position: absolute; left: 0; right: 0; top: 0; height: 4px; background: linear-gradient(90deg, #E5484D 0 25%, #F59E1B 25% 50%, #F2C94C 50% 75%, #2FB86B 75%); }
+    #mz-rp b { display: block; font-size: 16px; font-weight: 800; line-height: 1.25; color: #fff; }
+    #mz-rp q { display: block; margin-top: 8px; padding-left: 10px; border-left: 3px solid #3A3A40; font-size: 13px; line-height: 1.4; color: #9A9AA4; quotes: none; }
+    #mz-rp p { margin: 10px 0 0; max-height: 40vh; overflow-y: auto; font-size: 15px; line-height: 1.45; color: #E8E8EC; }
+    #mz-rp .mz-rp-a { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    #mz-rp .mz-rp-a button { min-height: 44px; padding: 0 16px; border-radius: 12px; font-size: 14px; font-weight: 800; cursor: pointer; }
+    #mz-rp .si { background: #fff; color: #000; border: 0; }
+    #mz-rp .ot { background: none; color: #E8E8EC; border: 1px solid #34343A; }
+    #mz-rp button:focus-visible { outline: 2px solid #F59E1B; outline-offset: 2px; }
+    @media (min-width: 1024px) { #mz-rp { left: auto; right: 24px; bottom: 24px; width: 400px; } }
+    @media (prefers-reduced-motion: reduce) { #mz-rp { transition: none; transform: none; } }
     /* v287: imagen Carrera al Novato: puntos, rebotes y asistencias en columnas */
     .mlnv3 { position: relative; display: flex; gap: 18px; margin-left: auto; text-align: center; }
     .mlnv3 span { display: flex; flex-direction: column; align-items: center; min-width: 58px; }
@@ -3956,7 +4008,7 @@ a.mz-home-a:focus-visible { outline: 2px solid #F2F2F2; outline-offset: 3px; }
       <div class="mzf-data"><span class="mzf-dot"></span><span id="data-freshness">Datos de ESPN y NBA.com</span></div>
       <p class="mzf-legal">Análisis y percentiles elaborados por Manzana NBA a partir de las estadísticas públicas de NBA.com y ESPN. Proyecto independiente, hecho por y para la comunidad NBA en español.</p>
       <p class="mzf-legal">Contenido informativo, no es asesoría de apuestas (+18)</p>
-      <p class="mzf-ver"><span id="app-ver">v295</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
+      <p class="mzf-ver"><span id="app-ver">v296</span> · © 2026 Manzana NBA · <a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a></p>
     </div>
   </footer>
 
@@ -4262,7 +4314,7 @@ a.mz-home-a:focus-visible { outline: 2px solid #F2F2F2; outline-offset: 3px; }
   render();   // v259: va antes de app.js (el aviso ya está en el HTML): aparece al pintar la página, sin esperar al código
 })();
 </script>
-  <script src="app.js?v=v295"></script>
+  <script src="app.js?v=v296"></script>
   <!-- Mini App de Telegram + enlaces directos a secciones (si falla, la web funciona igual) -->
   <script>
     (function () {
