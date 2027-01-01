@@ -111,3 +111,23 @@ try:
   print(('✅' if h<30 else '⚠️'), '«Sin él»: %d jugadores, hace %d h'%(len(d['j']),h))
 except SystemExit: pass
 except Exception: print('· «Sin él» aún no publicado')"
+# 8) v292: la página en un celular: portada y Lesiones con los mismos partidos del día
+DIR="$(cd "$(dirname "$0")" && pwd)"; timeout 90 node "$DIR/revisar-pagina.cjs" 2>/dev/null || mal "revisión de la página en el navegador: no terminó"
+# 9) v292: estadísticas vacías (datos del sitio y máximos de la temporada)
+curl -s -m 30 "https://raw.githubusercontent.com/$R/manzana-nba-datos/main/datos_nba.json" | python3 -c "
+import sys,json,datetime
+try:
+  d=json.load(sys.stdin); j=[p for p in d.get('jugadores',[]) if (p.get('pj') or 0)>=5]
+  vac=[p['nombre'] for p in j if any((p.get('stats') or {}).get(k,{}).get('valor') in (None,'','—') for k in ('PTS','REB','AST'))]
+  ult=max((g.get('f','') for p in j for g in (p.get('juegos') or [])), default='')
+  dias=(datetime.date.today()-datetime.date.fromisoformat(ult)).days if ult else 99
+  if len(j)<300 or len(vac)>5 or dias>2: print('⚠️ estadísticas: %d jugadores, %d con datos vacíos%s, último partido %s'%(len(j),len(vac),(' ('+', '.join(vac[:4])+')') if vac else '',ult or 'sin dato'))
+  else: print('✅ estadísticas sin vacíos: %d jugadores · último partido %s'%(len(j),ult))
+except Exception as x: print('⚠️ estadísticas: no se pudieron leer', x)"
+curl -s -m 20 "$M/api/maximos.json" | python3 -c "
+import sys,json,datetime
+try:
+  d=json.load(sys.stdin); h=(datetime.datetime.now(datetime.timezone.utc)-datetime.datetime.fromisoformat(d['generado'].replace('Z','+00:00'))).total_seconds()/3600
+  print(('✅' if h<30 and len(d.get('j',{}))>=300 else '⚠️'), 'máximos de la temporada: %d jugadores, hace %d h'%(len(d.get('j',{})),h))
+except Exception as x: print('⚠️ máximos de la temporada: no responde')"
+
