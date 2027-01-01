@@ -9,7 +9,7 @@ import { revisar } from './cron.js';
 import { manejarOgPartido, datosPartido } from './ogpartido.js';
 import { manejarSinEl, manejarDefPos, manejarZonas, manejarNovatos, manejarJugadores, manejarMaximos } from './sinel.js';
 import { manejarSugerencias, manejarAvisoAdmin } from './sugerencias.js';
-import { manejarVisita, manejarVisitasAdmin, resumenDiario, vigilar } from './visitas.js';
+import { manejarVisita, manejarVisitasAdmin, resumenDiario, resumenSemanal, vigilar } from './visitas.js';
 const LECTORES = /facebookexternalhit|facebot|meta-externalagent|twitterbot|whatsapp|telegrambot|slackbot|discordbot|linkedinbot|skypeuripreview|pinterest|redditbot|applebot|embedly|iframely|vkshare|mastodon|bluesky|cardyb|snapchat|threads|instagram|viber|line\/|kakaotalk|signal/i;
 const SITIO = 'https://manzanabasket.com';
 let indiceMem = null, indiceT = 0;
@@ -127,7 +127,7 @@ export default {
   // Reloj de Cloudflare (wrangler.jsonc → triggers.crons): avisos de lesión y de partido
   async scheduled(event, env, ctx) {
     // v267: resumen diario de visitas (~10:40 Chile) y guardia de fallas (cada 10 min)
-    ctx.waitUntil(resumenDiario(env).catch(() => null));
+    ctx.waitUntil(resumenDiario(env).catch(() => null).then(() => resumenSemanal(env)).catch(() => null));   // v295: los lunes, el semanal después del diario
     ctx.waitUntil(vigilar(env).catch(() => null));
     // v278: copia guardada de ESPN (marcadores, posiciones y lesiones) por si ESPN entero se cae
     ctx.waitUntil(guardarCopias(env).catch(() => null));

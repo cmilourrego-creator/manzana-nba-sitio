@@ -231,6 +231,68 @@ export async function resumenDiario(env, ahora = Date.now(), f = fetch, forzar =
   return { enviado: ok, texto: r.texto };
 }
 
+// ---------- v295: resumen semanal (los lunes, después del diario) ----------
+// Semana de lunes a domingo (hora de Chile). Personas = teléfonos distintos en la semana (no la suma de los días).
+const NUEVAS = [['novatos', 'Carrera al Novato'], ['ataque', 'Ataque y defensa'], ['dobles', 'Dobles-dobles']];
+const sumaDia = (dia, n) => { const d = new Date(dia + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+export function semanaPasada(ahora = Date.now()) {
+  const hoy = diaCL(ahora), dow = new Date(hoy + 'T12:00:00Z').getUTCDay();   // 0 = domingo
+  const lunes = sumaDia(hoy, -((dow + 6) % 7) - 7);
+  return { desde: lunes, hasta: sumaDia(lunes, 6), prevDesde: sumaDia(lunes, -7), prevHasta: sumaDia(lunes, -1) };
+}
+export async function datosSemana(env, desde, hasta) {
+  await tablas(env);
+  const q = (sql, ...a) => env.VOTOS.prepare(sql).bind(...a);
+  const [tot, dias, usos, errs] = await env.VOTOS.batch([
+    q('SELECT COUNT(DISTINCT disp) AS personas, COALESCE(SUM(n), 0) AS visitas, COALESCE(SUM(nueva), 0) AS nuevas, COUNT(DISTINCT CASE WHEN app = 1 THEN disp END) AS app FROM visitas WHERE dia BETWEEN ? AND ?', desde, hasta),
+    q('SELECT dia, COUNT(*) AS n FROM visitas WHERE dia BETWEEN ? AND ? GROUP BY dia ORDER BY dia', desde, hasta),
+    q('SELECT sec, COUNT(DISTINCT disp) AS n FROM usos WHERE dia BETWEEN ? AND ? GROUP BY sec ORDER BY n DESC', desde, hasta),
+    q("SELECT CASE WHEN msg LIKE 'red:%' THEN 'res' ELSE 'fal' END AS k, COALESCE(SUM(n), 0) AS n FROM errores WHERE hora >= ? AND hora < ? GROUP BY k", desde, sumaDia(hasta, 1)),
+  ]);
+  const t = tot.results[0] || {}, e = Object.fromEntries((errs.results || []).map((x) => [x.k, x.n]));
+  return { desde, hasta, personas: t.personas || 0, visitas: t.visitas || 0, nuevas: t.nuevas || 0, app: t.app || 0, dias: dias.results || [],
+    usos: Object.fromEntries((usos.results || []).map((x) => [x.sec, x.n])), rescates: e.res || 0, fallas: e.fal || 0 };
+}
+export async function armarSemanal(env, ahora = Date.now(), f = fetch) {
+  const w = semanaPasada(ahora);
+  const a = await datosSemana(env, w.desde, w.hasta), b = await datosSemana(env, w.prevDesde, w.prevHasta);
+  const cmp = (x, y) => (y ? ` (${variacion(x, y)} vs. semana anterior)` : '');
+  const L = [`📅 Manzana NBA · semana del ${fechaLarga(w.desde)} al ${fechaLarga(w.hasta)}`, ''];
+  L.push(`👥 ${miles(a.personas)} personas distintas${cmp(a.personas, b.personas)}`);
+  L.push(`🔁 ${miles(a.visitas)} visitas · 🆕 ${miles(a.nuevas)} por primera vez · 📲 ${pct(a.app, a.personas)} % con la app instalada`);
+  if (a.dias.length) {
+    const prom = a.dias.reduce((s, d) => s + d.n, 0) / a.dias.length, mejor = a.dias.slice().sort((x, y) => y.n - x.n)[0];
+    L.push(`📈 Promedio ${miles(prom)} personas al día · mejor día: ${fechaLarga(mejor.dia)} (${miles(mejor.n)})${a.dias.length < 7 ? ` · hay datos de ${a.dias.length} de los 7 días` : ''}`);
+  }
+  const top = Object.entries(a.usos).sort((x, y) => y[1] - x[1]).slice(0, 6);
+  if (top.length) L.push('🏀 Lo más usado (personas): ' + top.map(([k, n]) => `${SECCIONES[k] || k} ${miles(n)}${b.usos[k] ? ` (${variacion(n, b.usos[k])})` : ''}`).join(' · '));
+  L.push('✨ Lo nuevo: ' + NUEVAS.map(([k, nom]) => `${nom} ${miles(a.usos[k] || 0)}${b.usos[k] ? ` (antes ${miles(b.usos[k])})` : ''}`).join(' · '));
+  L.push(`✅ Rescates del respaldo de ESPN: ${miles(a.rescates)}${b.rescates ? ` (antes ${miles(b.rescates)})` : ''} · ${a.fallas ? `⚠️ fallas en la página: ${miles(a.fallas)}` : 'sin fallas en la página'}`);
+  const tg = await suscriptores(f).catch(() => ({})), prev = await leerKV(env, 'cfg:tg-sem', {});
+  const tgTx = CANALES.map(([k, , nom]) => { if (tg[k] == null) return null; const d = prev[k] != null ? tg[k] - prev[k] : null; return `${nom}: ${miles(tg[k])}${d ? ` (${d > 0 ? '+' : '−'}${miles(Math.abs(d))} en la semana)` : ''}`; }).filter(Boolean);
+  if (tgTx.length) L.push('✈️ ' + tgTx.join(' · '));
+  L.push('', 'Personas = teléfonos o computadores distintos en toda la semana (sin cookies ni datos personales).');
+  return { texto: L.join('\n'), semana: a, antes: b, tg };
+}
+// Llamado por el cron cada 5 min (después del diario): los lunes desde las 10:45 de Chile, una vez.
+export async function resumenSemanal(env, ahora = Date.now(), f = fetch, forzar = false) {
+  if (!env.VOTOS || !env.AVISOS) return null;
+  const w = semanaPasada(ahora);
+  if (!forzar) {
+    if (new Date(diaCL(ahora) + 'T12:00:00Z').getUTCDay() !== 1) return null;
+    if (horaCL(ahora) < 10 || (horaCL(ahora) === 10 && minCL(ahora) < 45)) return null;
+    if ((await env.AVISOS.get('cfg:resumen-sem')) === w.desde) return null;
+    if ((await env.AVISOS.get('cfg:resumen-dia')) !== diaCL(ahora)) return null;   // primero sale el diario
+  }
+  const r = await armarSemanal(env, ahora, f);
+  const ok = await aTelegram(env, r.texto, f);
+  if (ok && !forzar) {
+    await env.AVISOS.put('cfg:resumen-sem', w.desde);
+    if (Object.values(r.tg).some((v) => v != null)) await env.AVISOS.put('cfg:tg-sem', JSON.stringify(r.tg));
+  }
+  return { enviado: ok, texto: r.texto };
+}
+
 // ---------- Guardia ----------
 const NECESITA = { pagina: 2, espn: 2, datos: 1, lesiones: 1, avisos: 3, err: 1 };   // fallos seguidos antes de avisar
 async function getJson(f, url, ms = 10000) { const r = await f(url, { signal: AbortSignal.timeout(ms), cf: { cacheTtl: 60 } }); if (!r.ok) throw new Error('respondió ' + r.status); return r.json(); }
@@ -319,6 +381,7 @@ export async function manejarVisitasAdmin(request, env, ahora = Date.now(), f = 
   if (!env.ENVIO_TOKEN || !tok || !(await iguales(tok, env.ENVIO_TOKEN))) return resp({ ok: false, error: 'token' }, 401);
   if (!env.VOTOS || !env.AVISOS) return resp({ ok: false, error: 'sin-servicio' }, 503);
   const url = new URL(request.url);
+  if (url.searchParams.has('semana')) return resp({ ok: true, ...(url.searchParams.has('enviar') ? await resumenSemanal(env, ahora, f, true) : { texto: (await armarSemanal(env, ahora, f)).texto }) });
   if (url.searchParams.has('enviar')) return resp({ ok: true, ...(await resumenDiario(env, ahora, f, true)) });
   if (url.searchParams.has('guardia')) return resp({ ok: true, chequeos: await chequeos(env, ahora, f, true), estado: await leerKV(env, 'cfg:guardia', null) });
   const r = await armarResumen(env, ahora, f);
