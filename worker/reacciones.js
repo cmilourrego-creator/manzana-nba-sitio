@@ -1,11 +1,11 @@
-// v296: reacciones a las jugadas (🔥 👏 😱 🤦 👎). Una por dispositivo y jugada; se puede cambiar o quitar.
+// v296: reacciones a las jugadas (👍 🔥 👏 🤯 🧊 👎). Una por dispositivo y jugada; se puede cambiar o quitar.
 // Sin cuentas ni datos personales: el dispositivo es el mismo número al azar de los votos (mz_disp).
 // Base D1 «manzana-votos», tabla reacciones. Límite contra abuso: 150 reacciones por hora por conexión
 // (la conexión se guarda solo como resumen anónimo que cambia cada día).
 const ORIGENES = ['https://manzanabasket.com', 'https://www.manzanabasket.com', 'https://manzana-nba-sitio.vercel.app'];
 const MAX_CUERPO = 1024, POR_HORA = 150;
 const ID_OK = /^\d{6,12}$/, JUG_OK = /^\d{4,24}$/, DISP_OK = /^[A-Za-z0-9_-]{16,40}$/;
-export const REACCIONES = ['f', 'a', 'w', 'e', 'm'];   // fuego, aplausos, asombro, error, mala
+export const REACCIONES = ['u', 'f', 'a', 'w', 'h', 'm'];   // 👍 buena, 🔥 en llamas, 👏 aplausos, 🤯 increíble, 🧊 sangre fría, 👎 mala
 
 function cors(origen) {
   return { 'Access-Control-Allow-Origin': origen, 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400', 'Vary': 'Origin' };
