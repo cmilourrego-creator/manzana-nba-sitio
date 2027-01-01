@@ -7403,6 +7403,17 @@
         al.hidden = false;
       } else if (!tarde) { al.hidden = true; }   // con la página abierta no se quita (subiría todo); se va en la próxima visita
     }
+    // v299: degradado en las filas de botones que se deslizan (.mz-chips): se marca hacia qué lado quedan más botones
+    (function () {
+      const marcar = (e) => { const m = e.scrollWidth - e.clientWidth; e.classList.toggle('fd-l', m > 4 && e.scrollLeft > 4); e.classList.toggle('fd-r', m > 4 && e.scrollLeft < m - 4); };
+      let pend = false;
+      const todas = () => { pend = false; document.querySelectorAll('.mz-chips').forEach(marcar); };
+      const luego = () => { if (!pend) { pend = true; requestAnimationFrame(todas); } };
+      document.addEventListener('scroll', (ev) => { const e = ev.target; if (e && e.classList && e.classList.contains('mz-chips')) marcar(e); }, { capture: true, passive: true });
+      addEventListener('resize', luego, { passive: true });
+      const go = () => { try { new MutationObserver(luego).observe(document.body, { childList: true, subtree: true }); } catch (e) { /* sin observador */ } luego(); };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+    })();
     (function () {
       const go = () => { try { const a = JSON.parse(localStorage.getItem('mz_alerta') || 'null'); if (a) mzAlertaPaint(a); } catch (e) { /* sin copia */ } };
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
