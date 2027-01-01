@@ -8136,9 +8136,33 @@
     /* Líderes: Estadísticas | Posiciones | Calientes y fríos */
     let mzLeadView = 'stats', mzPosConf = 'E', mzStandCache = null, mzStandAt = 0;
     const MZ_LV = [['stats', 'Estadísticas'], ['pos', 'Posiciones'], ['hot', 'Calientes'], ['nov', 'Novatos'], ['cmp', 'Comparar']];
+    // v293: etiqueta «Nuevo» en lo que casi nadie encontró (Novatos, Ataque y defensa, Dobles-dobles). Se apaga sola el 9 de
+    // enero o, para cada persona, apenas abre esa sección. Un punto naranja en «Líderes» (barra de abajo) avisa que hay algo nuevo.
+    const MZ_NUEVO_HASTA = new Date(2027, 0, 9).getTime(), MZ_NUEVOS = ['nov', 'ataque', 'dobles'];
+    function mzVistos() { try { return JSON.parse(localStorage.getItem('mzVisto') || '{}') || {}; } catch (e) { return {}; } }
+    function mzNuevo(k) { return Date.now() < MZ_NUEVO_HASTA && !mzVistos()[k]; }
+    function mzVisto(k) {
+      const v = mzVistos(); if (v[k] || Date.now() >= MZ_NUEVO_HASTA) return;
+      v[k] = 1; try { localStorage.setItem('mzVisto', JSON.stringify(v)); } catch (e) { /* nada */ }
+      mzNuevoNav();
+    }
+    const mzNvTag = (k) => (mzNuevo(k) ? '<span class="mz-nv">Nuevo</span>' : '');
+    function mzNuevoNav() {
+      const b = document.querySelector('#mz-tabbar [data-tb="lead"] .tbc'); if (!b) return;
+      const on = MZ_NUEVOS.some(mzNuevo) && !mzVistos().lider;   // el punto se va al abrir Líderes una vez
+      let d = b.querySelector('.mz-nvdot');
+      if (on && !d) { d = document.createElement('i'); d.className = 'mz-nvdot'; d.setAttribute('aria-hidden', 'true'); b.appendChild(d); } else if (!on && d) d.remove();
+    }
+    try { mzNuevoNav(); } catch (e) { /* nada */ }
+    function mzNuevoAviso() {
+      if (!MZ_NUEVOS.some(mzNuevo) || mzVistos().aviso) return '';
+      const l = [['nov', 'Novatos', "mzSetLeadView('nov')"], ['ataque', 'Ataque y defensa', "mzLeadView='pos';mzPosConf='L';mzRenderLead()"], ['dobles', 'Dobles-dobles', "mzLeadView='stats';mzSetLead('DD')"]]
+        .map(([k, t, f]) => `<button type="button" class="${mzNuevo(k) ? '' : 'visto'}" onclick="${f}">${t}</button>`).join('');
+      return `<div class="mz-nvav" role="note"><p><b>Nuevo en Líderes.</b> Tócalos para verlos:</p><div>${l}</div><button type="button" class="x" aria-label="Cerrar aviso" onclick="mzVisto('aviso');this.parentNode.remove()">×</button></div>`;
+    }
     function mzLeadSeg() {
       const cur = mzTab === 'cmp' ? 'cmp' : mzLeadView;
-      return `<div class="mz-seg mzp-seg mzp-seg4 mzp-seg5">${MZ_LV.map(([k, l]) => `<button type="button" class="${k === cur ? 'on' : ''}" onclick="mzSetLeadView('${k}')">${l}</button>`).join('')}</div>`;
+      return `<div class="mz-seg mzp-seg mzp-seg4 mzp-seg5">${MZ_LV.map(([k, l]) => `<button type="button" class="${k === cur ? 'on' : ''}" onclick="mzSetLeadView('${k}')">${l}${k === 'nov' ? mzNvTag('nov') : ''}</button>`).join('')}</div>`;
     }
     function mzSetLeadView(v) {
       if (v === 'cmp') mzTab = 'cmp'; else { mzTab = 'lead'; mzLeadView = v; }
@@ -8147,7 +8171,9 @@
     function mzRenderLead() {
       const body = document.getElementById('mz-body');
       if (!body) return;
-      body.innerHTML = mzLeadSeg() + '<div id="mzp-view"></div>';
+      // v293: lo que se está mirando deja de ser «nuevo» para esta persona
+      if (mzTab === 'lead') { mzVisto('lider'); if (mzLeadView === 'nov') mzVisto('nov'); else if (mzLeadView === 'pos' && mzPosConf === 'L') mzVisto('ataque'); else if (mzLeadView === 'stats' && (mzLeaderKey === 'DD' || mzLeaderKey === 'TD')) mzVisto('dobles'); }
+      body.innerHTML = mzNuevoAviso() + mzLeadSeg() + '<div id="mzp-view"></div>';
       const box = document.getElementById('mzp-view');
       if (mzLeadView === 'pos') mzRenderPos(box);
       else if (mzLeadView === 'hot') mzRenderHot(box);
@@ -8199,7 +8225,7 @@
       box.innerHTML = mzSk('Cargando posiciones…', 8);
       mzGetStand().then((st) => {
         if (mzTab !== 'lead' || mzLeadView !== 'pos') return;
-        const seg = `<div class="mz-seg mzp-seg"><button type="button" class="${mzPosConf === 'E' ? 'on' : ''}" onclick="mzSetPosConf('E')">Este</button><button type="button" class="${mzPosConf === 'W' ? 'on' : ''}" onclick="mzSetPosConf('W')">Oeste</button><button type="button" class="${mzPosConf === 'L' ? 'on' : ''}" onclick="mzSetPosConf('L')">Ataque y defensa</button></div>`;
+        const seg = `<div class="mz-seg mzp-seg"><button type="button" class="${mzPosConf === 'E' ? 'on' : ''}" onclick="mzSetPosConf('E')">Este</button><button type="button" class="${mzPosConf === 'W' ? 'on' : ''}" onclick="mzSetPosConf('W')">Oeste</button><button type="button" class="${mzPosConf === 'L' ? 'on' : ''}" onclick="mzSetPosConf('L')">Ataque y defensa${mzNvTag('ataque')}</button></div>`;
         if (mzPosConf === 'L') {
           mzUso('ataque');
           if (mzLigaBase !== '100') { box.innerHTML = seg + mzLigaHtml(st); return; }
@@ -8506,7 +8532,7 @@
       });
     }
     function mzRenderLeadStats(body) {
-      const tabs = MZ_LEADS.map(([k, l]) => `<button type="button" class="${k === mzLeaderKey ? 'on' : ''}" onclick="mzSetLead('${k}')">${l}</button>`).join('');
+      const tabs = MZ_LEADS.map(([k, l]) => `<button type="button" class="${k === mzLeaderKey ? 'on' : ''}" onclick="mzSetLead('${k}')">${l}${k === 'DD' ? mzNvTag('dobles') : ''}</button>`).join('');
       body.innerHTML = `<div class="mz-chips">${tabs}</div><div id="mz-lead" class="mz-list">${mzSk('Cargando datos de la temporada…')}</div>`;
       if (mzLeaderKey === 'DD' || mzLeaderKey === 'TD') { mzRenderDobles(mzLeaderKey); return; }
       Promise.resolve(nbaDataReady).then(() => {
