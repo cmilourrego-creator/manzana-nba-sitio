@@ -7141,6 +7141,7 @@
       if (abierta && mzAskPuede()) setTimeout(mzAskVentana, 250);   // v202: al terminar de elegir equipos
     }
     function mzFavDraw(p) {
+      if (!p) return;   // v304: se puede seguir un equipo sin abrir el selector (desde «Mis equipos» vacío)
       const on = new Set(mzFavGet().map((t) => t.k));
       p.innerHTML = `<div class="mzfp-s" role="dialog" aria-label="Mis equipos"><div class="mzfp-h"><h3>★ Mis equipos</h3><button type="button" class="mzfp-x" onclick="mzFavClose()" aria-label="Cerrar">✕</button></div>
         <p class="mzfp-p">Elige hasta ${MZ_FAV_MAX} equipos. Aparecen arriba en Inicio con su próximo partido. Se guardan solo en este teléfono, sin cuenta.</p>
@@ -9462,10 +9463,23 @@
       if (!body) return;
       const teams = mzFavGet(), pls = mzFvpGet();
       if (!teams.length && !pls.length) {
+        // v304: en vez de una pantalla vacía, equipos para seguir con un toque (los que juegan hoy primero) y qué verás de cada uno
+        const hoy = [], vistos = new Set();
+        (lastScoreboardEvents || []).forEach((ev) => (ev?.competitions?.[0]?.competitors || []).forEach((c) => { const t = MZ_TEAM_BY[String(c?.team?.abbreviation || '').toLowerCase()]; if (t && !vistos.has(t[0])) { vistos.add(t[0]); hoy.push(t); } }));
+        const lista = (hoy.length >= 4 ? hoy : hoy.concat(['lakers', 'warriors', 'celtics', 'knicks', 'spurs', 'thunder', 'heat', 'bulls'].map((k) => MZ_TEAM_BY[k]).filter((t) => !vistos.has(t[0])))).slice(0, 8);
+        const chip = (t) => `<button type="button" class="mzf-q" onclick="mzFavToggle('${t[0]}')" aria-label="Seguir a ${bxEsc(t[1])}">${mlLogo(t[2].split(' ')[0], 30)}<span>${bxEsc(t[1])}</span><i aria-hidden="true">+</i></button>`;
         body.innerHTML = `<div class="mzf-empty"><div class="mzf-ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>
           <h3>Elige tus equipos favoritos</h3>
-          <p>Sigue hasta ${MZ_FAV_MAX} equipos y verás aquí su posición en la tabla, sus bajas y sus jugadores calientes y fríos. Se guardan solo en este teléfono, sin cuenta.</p>
-          <button type="button" class="mzf-cta" onclick="mzFavOpen()">★ Elegir equipos</button></div>`;
+          <p>Toca un equipo para seguirlo. Se guarda solo en este teléfono, sin cuenta.</p></div>
+          <div class="mzf-qt">${hoy.length >= 4 ? 'Juegan hoy' : 'Para empezar'}</div>
+          <div class="mzf-qs">${lista.map(chip).join('')}</div>
+          <button type="button" class="mzf-all" onclick="mzFavOpen()">Ver los 30 equipos</button>
+          <div class="mzf-qt">Lo que verás de cada equipo</div>
+          <div class="mzf-ej">
+            <div><b style="color:#2FB86B">#3</b><span>Su puesto en la tabla y la racha</span></div>
+            <div><b style="color:#E5484D">2</b><span>Bajas del día: quién no juega</span></div>
+            <div><b style="color:#F59E1B">🔥</b><span>Quién viene caliente y quién frío</span></div>
+          </div>`;
         return;
       }
       const logos = teams.map((t) => `<span>${mlLogo(t.ab, 30)}<em>${bxEsc(t.ab)}</em></span>`).join('');
