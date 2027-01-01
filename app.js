@@ -925,6 +925,7 @@
       const gridContainer = document.getElementById('stats-grid-container');
       gridContainer.innerHTML = '';
 
+      const pctsNota = [];
       currentCardData.stats.forEach((statItemRaw, idx) => {
         const statItem = withRealPercentile(statItemRaw);
         const fewShots = statItem._few === true;
@@ -966,7 +967,18 @@
         `;
 
         gridContainer.appendChild(cardEl);
+        if (hasValidData && labelPrefixMode !== 'Puesto') pctsNota.push(pct);
       });
+      // v291: la nota usa un percentil que sí está en la tarjeta (antes siempre decía 79, aunque ninguna casilla lo tuviera)
+      try {
+        const notaEl = document.querySelector('#stat-card-capture .mc-note span');
+        if (notaEl) {
+          const ej = pctsNota.length ? pctsNota.slice().sort((x, y) => Math.abs(x - 75) - Math.abs(y - 75))[0] : null;
+          const txt = labelPrefixMode === 'Puesto' ? 'Puesto 1.° = el mejor de la liga en esa estadística.'
+            : ej ? `Percentil ${ej} = mejor que el ${ej} % de los jugadores en esa estadística.` : 'Percentil = cuántos jugadores de la liga supera, en %, en esa estadística.';
+          notaEl.textContent = txt; notaEl.dataset.prom = txt;
+        }
+      } catch (e) { /* la nota no debe romper la tarjeta */ }
 
       // v262: vista de totales de la temporada (si está elegida)
       mzTotPintar();
@@ -6581,8 +6593,15 @@
       try {
         // Jornada NBA = fecha de Nueva York 4 h atrás: de madrugada sigue la de anoche (partidos en curso) y en la mañana ya es la de hoy
         const jor = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(Date.now() - 4 * 36e5)).replace(/-/g, '');
-        const r = await fetch(`${MZ_API}/scoreboard?dates=${jor}&_cb=${Math.floor(Date.now() / 300000)}`);
-        const d = r.ok ? await r.json() : null;
+        const cb = Math.floor(Date.now() / 300000);
+        const r = await fetch(`${MZ_API}/scoreboard?dates=${jor}&_cb=${cb}`);
+        let d = r.ok ? await r.json() : null;
+        // v291: si ya pasó la medianoche de Nueva York y todos los partidos de anoche terminaron, la jornada es la de hoy
+        // (antes, hasta las 4:00 de NY seguía mostrando anoche: a las 3:30 de Chile «Partidos de hoy» no coincidía con la portada)
+        const hoyNY = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date()).replace(/-/g, '');
+        if (hoyNY !== jor && d && Array.isArray(d.events) && d.events.length && d.events.every((e) => e.status?.type?.state === 'post')) {
+          try { const r2 = await fetch(`${MZ_API}/scoreboard?dates=${hoyNY}&_cb=${cb}`); const d2 = r2.ok ? await r2.json() : null; if (d2 && Array.isArray(d2.events) && d2.events.length) d = d2; } catch (e) { /* se queda con anoche */ }
+        }
         if (d && Array.isArray(d.events) && d.events.length) { mzToday = { t: Date.now(), events: d.events }; return d.events; }
       } catch (e) { /* sin red: se usa el marcador de la página */ }
       return mzToday ? mzToday.events : null;
