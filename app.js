@@ -2932,6 +2932,38 @@
       if (k === 'pm') { const n = parseFloat(p.pm); return Number.isFinite(n) ? n : -999; }
       return Number(p[k]) || 0;
     }
+    // v290: «Máximo de la temporada». bot/sin-el.mjs sube /api/maximos.json: j[id] = [partidos, pts, partido, reb, partido,
+    // ast, partido, triples, partido] (solo temporada regular; con empate queda el primer partido). 🔥 cuando alguien hace
+    // (o iguala) su mejor partido del año, desde 20 pts, 10 reb, 8 ast o 4 triples y con 5 partidos jugados o más.
+    let mzMaxP = null, mzMaxAt = 0, mzMaxD = (() => { try { const x = JSON.parse(localStorage.getItem('mzMax') || 'null'); return x && x.j && Date.now() - (x.t || 0) < 3 * 864e5 ? x : null; } catch (e) { return null; } })();
+    function mzMaximos() {
+      if (mzMaxP && Date.now() - mzMaxAt < 1800000) return mzMaxP;
+      mzMaxAt = Date.now();
+      mzMaxP = fetch('https://manzanabasket.com/api/maximos.json', { signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined })
+        .then((r) => { if (!r.ok) throw new Error('maximos ' + r.status); return r.json(); })
+        .then((d) => { if (!d || !d.j) throw new Error('maximos vacio'); mzMaxD = d; try { localStorage.setItem('mzMax', JSON.stringify({ t: Date.now(), j: d.j })); } catch (e) { /* sin espacio */ } return d; });
+      mzMaxP.catch(() => { mzMaxP = null; });
+      return mzMaxP;
+    }
+    const MZ_MX = [['pts', 'pts', 20], ['reb', 'reb', 10], ['ast', 'ast', 8], ['tp', 'triples', 4]];
+    function mzMaxDe(id, evId, vals) {
+      const m = mzMaxD && mzMaxD.j && mzMaxD.j[id];
+      if (!m || m[0] < 5) return [];
+      const out = [];
+      MZ_MX.forEach(([k, l, min], i) => {
+        const v = Number(vals[k]) || 0, M = m[1 + 2 * i], E = String(m[2 + 2 * i]);
+        if (v < min || v < M) return;
+        out.push({ v, l, tipo: v > M || E === String(evId) ? 'max' : 'iguala' });
+      });
+      return out;
+    }
+    const mzMaxVals = (q) => ({ pts: q.pts, reb: q.reb, ast: q.ast, tp: Array.isArray(q.tp) ? q.tp[0] : q.tp });
+    function mzMaxTxt(l) {
+      const y = (a) => (a.length > 1 ? a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1] : a[0]);
+      const a = l.filter((x) => x.tipo === 'max').map((x) => `${x.v} ${x.l}`), b = l.filter((x) => x.tipo === 'iguala').map((x) => `${x.v} ${x.l}`);
+      return [a.length ? `Su mejor partido de la temporada: ${y(a)}` : '', b.length ? `${a.length ? 'iguala' : 'Iguala'} su mejor marca del año: ${y(b)}` : ''].filter(Boolean).join('; ');
+    }
+    const bxMax = (c, q) => (c && c.temp === 2 ? mzMaxDe(q.id, c.id, mzMaxVals(q)) : []);
     function bxTable(plist, court) {
       const cols = [['min', 'MIN'], ['pts', 'PTS'], ['reb', 'REB'], ['ast', 'AST'], ['fg', 'TC'], ['tp', '3P'], ['ft', 'TL'], ['stl', 'ROB'], ['blk', 'BLQ'], ['tov', 'PÉRD'], ['pf', 'FP'], ['pm', '+/-']];
       let list = plist.slice();
@@ -2947,7 +2979,7 @@
       list.forEach((p) => {
         const open = boxscoreOpenAthlete === p.id && p.id !== '';
         const on = court && court.has(p.id);
-        h += `<tr class="bx-tr${open ? ' open' : ''}" onclick="toggleBoxscoreAthlete('${bxEsc(p.id)}')"><td><div class="bx-tnm">${on ? '<i class="bx-dot"></i>' : '<i class="sp"></i>'}<span>${bxEsc(p.name)}<br><small>${bxEsc(p.pos)}</small></span></div></td>`
+        h += `<tr class="bx-tr${open ? ' open' : ''}" onclick="toggleBoxscoreAthlete('${bxEsc(p.id)}')"><td><div class="bx-tnm">${on ? '<i class="bx-dot"></i>' : '<i class="sp"></i>'}<span>${bxEsc(p.name)}${(() => { const l = bxMax(boxscoreCache, p); return l.length ? ` <i class="bx-mxi" title="${bxEsc(mzMaxTxt(l))}" aria-label="${bxEsc(mzMaxTxt(l))}">🔥</i>` : ''; })()}<br><small>${bxEsc(p.pos)}</small></span></div></td>`
           + `<td>${z(p.min)}</td><td class="pts">${z(p.pts)}</td><td>${z(p.reb)}</td><td>${z(p.ast)}</td><td>${pair(p.fg, 'fg')}</td><td>${pair(p.tp, 'tp')}</td><td>${pair(p.ft, 'ft')}</td><td>${z(p.stl)}</td><td>${z(p.blk)}</td><td>${z(p.tov)}</td><td><b${bxPfCls(p.pf)}>${p.pf}</b></td><td><b>${bxFmtPm(p.pm)}</b></td></tr>`;
       });
       const op = list.find((x) => x.id !== '' && x.id === boxscoreOpenAthlete);
@@ -3637,6 +3669,11 @@
         const q = best.q, extra = [q.stl ? `${q.stl} ROB` : '', q.blk ? `${q.blk} TAP` : ''].filter(Boolean).join(' · ');
         html += `<div class="rs-card"><div class="rs-h"><span>${final ? 'Mejor del partido' : 'Mejor hasta ahora'}</span><em>PTS + REB + AST</em></div><div class="rs-mvp"><div class="av">${q.photo ? `<img src="${bxEsc(q.photo)}" alt="" onerror="this.remove()">` : bxEsc(bxInitials(q.fullName))}</div><div><b>${bxEsc(q.fullName)}</b><span>${q.pts} PTS · ${q.reb} REB · ${q.ast} AST${extra ? ' · ' + extra : ''}</span><br><span style="color:#94a3b8">${bxEsc(best.t.name)}</span></div><button type="button" class="g" onclick="selectPlayerFromBoxscore('${bxEsc(q.id)}','${bxEsc(q.fullName).replace(/&#39;/g, '')}')">Crear tarjeta de ${bxEsc(q.name)}</button></div></div>`;
       }
+      // v290: máximos de la temporada del partido
+      if (c.temp === 2 && mzMaxD) {
+        const fl = []; c.teams.forEach((t) => t.players.forEach((q) => { const l = bxMax(c, q); if (l.length) fl.push({ q, t, l }); }));
+        if (fl.length) html += `<div class="rs-card"><div class="rs-h"><span>Máximos de la temporada</span>${final ? '' : '<em>hasta ahora</em>'}</div>${fl.map(({ q, t, l }) => `<div class="rs-mx"><span aria-hidden="true">🔥</span><div><b>${bxEsc(q.fullName)} <small>${bxEsc(t.abbr || '')}</small></b><span>${bxEsc(mzMaxTxt(l))}</span></div></div>`).join('')}</div>`;
+      }
       // mapa de tiros
       const tid = String((bxShotTeam ? hm : aw).team?.id || (bxShotTeam ? tH.id : tA.id));
       let shots = (c.plays || []).filter((pl) => pl.shootingPlay && Number(pl.pointsAttempted) >= 2 && pl.coordinate && pl.coordinate.x >= 0 && pl.coordinate.y > -10 && pl.coordinate.y < 45 && String(pl.team?.id || '') === tid);
@@ -3963,7 +4000,7 @@
             <div class="bx-av${onCt ? ' on' : ''}"><div class="in"><span>${bxEsc(bxInitials(p.fullName))}</span>${p.photo ? `<img src="${bxEsc(p.photo)}" alt="" loading="lazy" onload="this.style.opacity=1;if(this.previousElementSibling)this.previousElementSibling.style.opacity=0" onerror="this.remove()">` : ''}</div></div>
             <div class="bx-nm"><b><span style="overflow:hidden;text-overflow:ellipsis">${bxEsc(p.name)}</span>${p.starter ? '<i class="bx-star">★</i>' : ''}</b><div class="bx-sub"><small>${p.pos ? `<i class="bx-ps">${bxEsc(p.pos)}</i>` : ''}${p.min} min</small>${showFp ? `<i class="bx-fp${p.pf >= 5 ? ' hi' : ''}">${p.pf} FP</i>` : ''}${badge}</div></div>
             <div class="bx-k"><div class="pts${eliteP}"><b${bxZ(p.pts)}>${p.pts}</b><span class="kl">PTS</span></div><div class="${eliteR}"><b${bxZ(p.reb)}>${p.reb}</b><span class="kl">REB</span></div><div class="${eliteA}"><b${bxZ(p.ast)}>${p.ast}</b><span class="kl">AST</span></div></div>
-          </div>${bxStrip(p, open)}${open ? `
+          </div>${(() => { const l = bxMax(c, p); return l.length ? `<div class="bx-mx"><span aria-hidden="true">🔥</span>${bxEsc(mzMaxTxt(l))}</div>` : ''; })()}${bxStrip(p, open)}${open ? `
           <div class="bx-ex">
             <div class="bx-sp">${bxSplit('Tiros de campo', p.fg, 'fg')}${bxSplit('Triples', p.tp, 'tp')}${bxSplit('Libres', p.ft, 'ft')}</div>
             <button type="button" class="bx-btn" onclick="event.stopPropagation(); selectPlayerFromBoxscore('${bxEsc(p.id)}', '${safeName}')">Crear tarjeta de ${bxEsc(p.name)}</button>
@@ -4351,10 +4388,12 @@
         }
 
         const bxTeams = buildBoxscoreTeams(boxPlayers);
-        boxscoreCache = { id: String(eventId), fin: headerComp.status?.type?.state === 'post', away, home, statusDetail, fecha: headerComp.date || '', period: Number(headerComp.status?.period) || 0, teams: bxTeams, ts: bxTeamStats(data), court: boxscoreIsLive ? bxComputeCourt(bxTeams, data.plays) : null, plays: data.plays || [], wp: data.winprobability || [] };
+        boxscoreCache = { temp: Number(data.header?.season?.type) || 0, id: String(eventId), fin: headerComp.status?.type?.state === 'post', away, home, statusDetail, fecha: headerComp.date || '', period: Number(headerComp.status?.period) || 0, teams: bxTeams, ts: bxTeamStats(data), court: boxscoreIsLive ? bxComputeCourt(bxTeams, data.plays) : null, plays: data.plays || [], wp: data.winprobability || [] };
         if (!silent && !bxOpened.has(eventId) && (data.plays || []).length) boxscoreTeamIdx = 3;
         bxOpened.add(eventId);
         renderBoxscoreView();
+        // v290: máximos de la temporada; si llegan después (primera visita o copia de más de 30 min), se vuelve a pintar una vez
+        if (boxscoreCache.temp === 2) { const antes = mzMaxD; mzMaximos().then((d) => { if (d !== antes && boxscoreCache && boxscoreCache.id === String(eventId) && currentBoxscoreEventId === eventId) renderBoxscoreView(); }).catch(() => {}); }
       } catch (e) {
         console.warn('Boxscore modal error:', e);
         if (!silent) mzErrMide('partido: ' + bxMotivo(e));
@@ -9752,10 +9791,13 @@
         // figura del ganador (la mejor línea de ESPN) y, si es otro, su goleador con 25+
         const rg = lider(g, 'rating'), pg = lider(g, 'points'), rp = lider(p, 'rating'), pp = lider(p, 'points');
         let fig = '';
+        // v290: 🔥 si la figura (o el goleador) hizo su mejor partido de la temporada; solo con los máximos ya guardados en el teléfono
+        const vals = (dv) => { const o = {}; String(dv || '').split(',').forEach((x) => { const m = x.trim().match(/^(\d+)\s+(\w+)$/); if (m) o[m[2].toLowerCase()] = +m[1]; }); return o; };
+        const mxTag = (id, v) => { if (ev.season?.type !== 2) return ''; const l = mzMaxDe(String(id || ''), ev.id, v); return l.length ? `<span class="mznc-tag mx" title="${bxEsc(mzMaxTxt(l))}">🔥 ${l.some((x) => x.tipo === 'max') ? 'Su mejor del año' : 'Iguala su mejor'}</span>` : ''; };
         if (rg) {
           const l = linea(rg.displayValue), tag = l.dobles >= 3 ? '<span class="mznc-tag">Triple-doble</span>' : l.pts >= 40 ? '<span class="mznc-tag o">40+</span>' : l.dobles === 2 ? '<span class="mznc-tag o">Doble-doble</span>' : '';
-          fig = `<div class="mznc-fig"><strong>${bxEsc(rg.athlete?.shortName || '')}</strong><span>${bxEsc(l.txt)}</span>${tag}</div>`;
-          if (pg && pg.athlete?.id !== rg.athlete?.id && +pg.value >= 25) fig += `<div class="mznc-fig"><strong>${bxEsc(pg.athlete?.shortName || '')}</strong><span>${bxEsc(pg.displayValue)} pts</span></div>`;
+          fig = `<div class="mznc-fig"><strong>${bxEsc(rg.athlete?.shortName || '')}</strong><span>${bxEsc(l.txt)}</span>${tag}${mxTag(rg.athlete?.id, vals(rg.displayValue))}</div>`;
+          if (pg && pg.athlete?.id !== rg.athlete?.id && +pg.value >= 25) fig += `<div class="mznc-fig"><strong>${bxEsc(pg.athlete?.shortName || '')}</strong><span>${bxEsc(pg.displayValue)} pts</span>${mxTag(pg.athlete?.id, { pts: +pg.value })}</div>`;
         }
         const op = (pp && +pp.value >= 20 ? pp : rp);
         const otro = op ? `<div class="mznc-otro">Por ${bxEsc(art(P))}: ${bxEsc(op.athlete?.shortName || '')} ${bxEsc(op === pp ? op.displayValue + ' pts' : linea(op.displayValue).txt)}</div>` : '';
@@ -9791,12 +9833,15 @@
         }
         ver();
       }
+      let mzNcMx = 0;
       function pintar(data, d) {
         const l = document.getElementById('mznc-l'); if (!l) return;
         document.getElementById('mznc-d').textContent = d.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'short' }).replace('.', '');
         const evs = (data?.events || []).slice().sort((x, y) => new Date(x.date) - new Date(y.date));
         const html = evs.map(tarjeta).join('');
         l.innerHTML = html || '<div class="mznc-vacio">Anoche no hubo partidos NBA.</div>';
+        // v290: deja los máximos de la temporada guardados en el teléfono para la próxima vez (no se vuelve a pintar: evita saltos)
+        if (!mzNcMx) { mzNcMx = 1; (window.requestIdleCallback || ((f) => setTimeout(f, 2500)))(() => mzMaximos().catch(() => {})); }
         try { mzNcFlechas(); } catch (e) { /* sin flechas: se desliza como siempre */ }
       }
       async function iniciar() {

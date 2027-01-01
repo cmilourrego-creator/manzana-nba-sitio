@@ -14,8 +14,11 @@ const VALIDAR = {
   zonas: (d) => d && d.eq && typeof d.eq === 'object' && Object.keys(d.eq).length >= 28 && d.j && Object.keys(d.j).length >= 100 && d.liga && ['ra', 'pin', 'med', 'c3', 'f3'].every((z) => Array.isArray(d.liga[z])),
   // v286: novatos de la temporada (bot/novatos.mjs): [{ id, n, ab }]
   novatos: (d) => d && Array.isArray(d.j) && d.j.length >= 10 && d.j.every((x) => x && x.id && x.n),
+  // v290: máximos de la temporada (bot/sin-el.mjs): j[id] = [partidos, pts, id del partido, reb, id, ast, id, triples, id]
+  maximos: (d) => d && d.j && typeof d.j === 'object' && Object.keys(d.j).length >= 300 && Object.values(d.j).every((x) => Array.isArray(x) && x.length === 9 && x[0] > 0),
   jugadores: (d) => d && Array.isArray(d.j) && d.j.length >= 300 && d.j.every((x) => Array.isArray(x) && x[0] && /^\d+$/.test(x[1])),
 };
+export function manejarMaximos(request, env) { return servirDatos(request, env, 'maximos'); }
 export function manejarNovatos(request, env) { return servirDatos(request, env, 'novatos'); }
 export function manejarJugadores(request, env) { return servirDatos(request, env, 'jugadores'); }
 export function manejarSinEl(request, env) { return servirDatos(request, env, 'sinel'); }

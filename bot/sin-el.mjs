@@ -4,6 +4,8 @@
 // Baja de ESPN todos los partidos terminados de la temporada regular, calcula y sube el resultado (~50 KB) a
 // manzanabasket.com/api/sinel.json (worker/sinel.js, KV AVISOS). La página lo usa en Lesiones.
 // También las «zonas de tiro» (zonas.json, v255): acierto de cada jugador por zona y lo que permite cada equipo; se sube a /api/zonas.json.
+// v290: «máximos de la temporada» (maximos.json): el mejor partido de cada jugador en puntos, rebotes, asistencias y triples,
+// con el partido donde lo logró por primera vez; la página marca 🔥 en el box score y en «La noche en corto». Se sube a /api/maximos.json.
 // Uso: node bot/sin-el.mjs [--carpeta <dir>]   (con --carpeta solo guarda sinel.json, defpos.json y zonas.json, sin subir; para probar)
 // Necesita ENVIO_TOKEN para subir. Sin dependencias.
 import fs from 'node:fs';
@@ -69,6 +71,19 @@ await Promise.all([...Array(6)].map(async () => { while (cola.length) { const id
 } }));
 if (fallos > ids.length * 0.03) throw new Error(`Faltan ${fallos} de ${ids.length} boxscores: no se sube nada`);
 juegos.sort((a, b) => a.fecha.localeCompare(b.fecha));
+
+// v290: máximos de la temporada. j[id] = [partidos, pts, partido, reb, partido, ast, partido, triples, partido]; con empate queda el primero
+const mx = {};
+for (const g of juegos) for (const t of g.jug) for (const a of t.a) {
+  if (!a.jugo) continue;
+  const m = (mx[a.id] ||= [0, -1, '', -1, '', -1, '', -1, '']);
+  m[0]++;
+  [a.pts, a.reb, a.ast, a.tp].forEach((v, i) => { if (v > m[1 + 2 * i]) { m[1 + 2 * i] = v; m[2 + 2 * i] = g.id; } });
+}
+const maximos = { generado: new Date().toISOString(), partidos: juegos.length, j: mx };
+const mxTxt = JSON.stringify(maximos);
+console.log(`máximos: ${Object.keys(mx).length} jugadores · ${mxTxt.length} bytes`);
+if (Object.keys(mx).length < 300) throw new Error('Máximos: muy pocos jugadores, no se sube');
 
 // 3) Partidos de cada equipo y quién jugó en cada uno
 const porEq = {}, ultimoEq = {}, nombre = {}, puntos = {};
@@ -144,7 +159,7 @@ const znTxt = JSON.stringify(zn);
 console.log(`zonas de tiro: ${Object.keys(zEq).length} equipos · ${Object.keys(zj).length} jugadores · ${ZN.reduce((t, z) => t + zLiga[z][0], 0)} tiros · ${znTxt.length} bytes`);
 if (Object.keys(zEq).length < 28 || Object.keys(zj).length < 100) throw new Error('Zonas de tiro: faltan datos, no se sube');
 
-if (CARPETA) { fs.mkdirSync(CARPETA, { recursive: true }); fs.writeFileSync(path.join(CARPETA, 'sinel.json'), txt); fs.writeFileSync(path.join(CARPETA, 'defpos.json'), dpTxt); fs.writeFileSync(path.join(CARPETA, 'zonas.json'), znTxt); process.exit(0); }
+if (CARPETA) { fs.mkdirSync(CARPETA, { recursive: true }); fs.writeFileSync(path.join(CARPETA, 'sinel.json'), txt); fs.writeFileSync(path.join(CARPETA, 'defpos.json'), dpTxt); fs.writeFileSync(path.join(CARPETA, 'zonas.json'), znTxt); fs.writeFileSync(path.join(CARPETA, 'maximos.json'), mxTxt); process.exit(0); }
 if (!process.env.ENVIO_TOKEN) throw new Error('Falta ENVIO_TOKEN');
 const subir = async (archivo, cuerpo) => {
   const r = await fetch(`${SITIO}/api/${archivo}`, { method: 'PUT', headers: { Authorization: `Bearer ${process.env.ENVIO_TOKEN}`, 'Content-Type': 'application/json' }, body: cuerpo, signal: AbortSignal.timeout(20000) });
@@ -155,3 +170,4 @@ const subir = async (archivo, cuerpo) => {
 await subir('sinel.json', txt);
 await subir('defpos.json', dpTxt);
 await subir('zonas.json', znTxt);
+await subir('maximos.json', mxTxt);
