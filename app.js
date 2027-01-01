@@ -1064,7 +1064,9 @@
         .then((d) => (d && Array.isArray(d.jugadores) ? d : null))
         .catch(() => null);
       const bucket = Math.floor(Date.now() / 300000); // GitHub cachea ~5 min
-      return tryUrl(`${NBA_DATA_URL}?v=${bucket}`).then((d) => d || tryUrl(`datos_nba.json?_cb=${Date.now()}`));
+      // v305: si el <head> ya lo pidió (window.mzDatosP), se usa ese pedido; si falló, se intenta de nuevo y después la copia del sitio
+      const temprano = window.mzDatosP ? Promise.resolve(window.mzDatosP).then((d) => (d && Array.isArray(d.jugadores) ? d : null)).catch(() => null) : Promise.resolve(null);
+      return temprano.then((d) => d || tryUrl(`${NBA_DATA_URL}?v=${bucket}`)).then((d) => d || tryUrl(`datos_nba.json?_cb=${Date.now()}`));
     }
     function setDataFreshness(iso) {
       const el = document.getElementById('data-freshness');
