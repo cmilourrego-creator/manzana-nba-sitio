@@ -8713,10 +8713,59 @@
         mlFillPhotos(box);
       });
     }
+    // v300: Líderes en TOTALES de la temporada (no promedio). ESPN ordena por el total exacto (no promedio × partidos).
+    let mzLeadModo = 'avg';
+    const MZ_LTOT = { PTS: ['offensive', 'points'], REB: ['general', 'rebounds'], AST: ['offensive', 'assists'], FG3M: ['offensive', 'threePointFieldGoalsMade'],
+      BLK: ['defensive', 'blocks'], STL: ['defensive', 'steals'], FG3A: ['offensive', 'threePointFieldGoalsAttempted'], FTM: ['offensive', 'freeThrowsMade'] };
+    const mzTotP = {};
+    function mzTotales(k) {
+      const c = MZ_LTOT[k], hit = mzTotP[k];
+      if (hit && Date.now() - hit.t < 1800000) return hit.p;
+      const u = `https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/statistics/byathlete?region=us&lang=en&contentorigin=espn&isqualified=false&page=1&limit=15&sort=${c[0]}.${c[1]}:desc&seasontype=2`;
+      const p = fetch(u, { signal: AbortSignal.timeout ? AbortSignal.timeout(9000) : undefined }).then((r) => { if (!r.ok) throw new Error('totales ' + r.status); return r.json(); }).then((d) => {
+        const cats = d.categories || [], ci = cats.findIndex((x) => x.name === c[0]), gi = cats.findIndex((x) => x.name === 'general');
+        const ni = ci >= 0 ? cats[ci].names.indexOf(c[1]) : -1, pji = gi >= 0 ? cats[gi].names.indexOf('gamesPlayed') : -1;
+        const rows = (d.athletes || []).map((a) => {
+          const cat = (a.categories || [])[ci], g = (a.categories || [])[gi], n = a.athlete?.displayName || '';
+          const pool = (NBA_POOL_LIST || []).find((q) => nbaNorm(q.nombre) === nbaNorm(n));
+          const tm = pool ? pool.equipo : (TEAM_ABBR_ALIASES[a.athlete?.teamShortName] || a.athlete?.teamShortName || '');
+          return { n: pool ? pool.nombre : n, tm, v: cat ? Number(cat.totals[ni]) : NaN, pj: g ? Number(g.totals[pji]) || 0 : 0 };
+        }).filter((r) => r.n && Number.isFinite(r.v));
+        if (!rows.length) throw new Error('totales vacio');
+        return rows;
+      });
+      mzTotP[k] = { t: Date.now(), p }; p.catch(() => { delete mzTotP[k]; });
+      return p;
+    }
+    function mzSetLeadModo(m) { mzLeadModo = m; mzRenderLead(); }
+    function mzRenderLeadTot(meta) {
+      const box = document.getElementById('mz-lead'); const k = mzLeaderKey;
+      const ab = mlCat(k)?.u || meta[1].toUpperCase();
+      const una = () => mzTotales(k).catch(() => new Promise((ok) => setTimeout(ok, 1500)).then(() => mzTotales(k)));
+      una().then((rows) => {
+        const b = document.getElementById('mz-lead'); if (!b || mzTab !== 'lead' || mzLeaderKey !== k || mzLeadModo !== 'tot') return;
+        b.innerHTML = rows.map((r, i) => { const [fn, ln] = mlSplit(r.n); return `
+          <div class="mzt" style="${mzTc(r.tm)}" onclick="mzLoadByName('${bxEsc(r.n).replace(/&#39;/g, '')}')">
+            ${ttWm(r.tm, 'mzt-wm')}
+            <span class="mzt-rk">${i + 1}</span>
+            <div class="mzt-ph" data-hs="${bxEsc(r.n)}" data-tm="${bxEsc(r.tm)}">${mlLogo(r.tm, 34)}</div>
+            <div class="mzt-nm"><small>${bxEsc(fn)}</small><b>${bxEsc(ln)}</b><em>${mlLogo(r.tm, 13)}<span class="mz-ab">${bxEsc(r.tm)}</span><span class="mz-mt">${r.pj} PJ${r.pj ? ' · ' + (r.v / r.pj).toFixed(1) + ' x PJ' : ''}</span></em></div>
+            <span class="mzt-v">${new Intl.NumberFormat('es').format(r.v)}<small>${bxEsc(ab)}</small></span>
+          </div>`; }).join('') + `<p class="mz-hint">Totales de la temporada regular, sin mínimo de partidos. Fuente: ESPN. Toca un jugador para abrir su tarjeta.</p>` + mlActions();
+        mlFillPhotos(b);
+      }).catch(() => {
+        const b = document.getElementById('mz-lead'); if (!b || mzLeadModo !== 'tot') return;
+        mzErrMide('no cargó: líderes totales');
+        b.innerHTML = '<div class="mz-empty">No pudimos cargar los totales ahora. <button type="button" class="mzl-more" onclick="mzRenderLead()">Reintentar</button></div>';
+      });
+    }
     function mzRenderLeadStats(body) {
       const tabs = MZ_LEADS.map(([k, l]) => `<button type="button" class="${k === mzLeaderKey ? 'on' : ''}" onclick="mzSetLead('${k}')">${l}${k === 'DD' ? mzNvTag('dobles') : ''}</button>`).join('');
-      body.innerHTML = `<div class="mz-chips">${tabs}</div><div id="mz-lead" class="mz-list">${mzSk('Cargando datos de la temporada…')}</div>`;
+      const conTot = !!MZ_LTOT[mzLeaderKey];
+      const modo = conTot ? `<div class="mz-seg mzp-seg mzl-cf mz-modo"><button type="button" class="${mzLeadModo !== 'tot' ? 'on' : ''}" onclick="mzSetLeadModo('avg')">Promedio</button><button type="button" class="${mzLeadModo === 'tot' ? 'on' : ''}" onclick="mzSetLeadModo('tot')">Total</button></div>` : '';
+      body.innerHTML = `<div class="mz-chips">${tabs}</div>${modo}<div id="mz-lead" class="mz-list">${mzSk('Cargando datos de la temporada…')}</div>`;
       if (mzLeaderKey === 'DD' || mzLeaderKey === 'TD') { mzRenderDobles(mzLeaderKey); return; }
+      if (conTot && mzLeadModo === 'tot') { mzRenderLeadTot(MZ_LEADS.find((x) => x[0] === mzLeaderKey)); return; }
       Promise.resolve(nbaDataReady).then(() => {
         const box = document.getElementById('mz-lead');
         if (!box || mzTab !== 'lead') return;
@@ -9525,18 +9574,21 @@
     async function mzTopNight() {
       const cards = [...document.querySelectorAll('#scoreboard-games-strip .sbc[data-ev]')].filter((c) => c._mz && (c._mz.done || c.dataset.live));
       const out = [];
-      await Promise.all(cards.map(async (c) => {
+      let malos = 0;
+      // v300: cada partido por separado; si uno no carga (red, ESPN), se muestran los demás en vez de caer la lista entera
+      await Promise.all(cards.map(async (c) => { try {
         const id = c.dataset.ev, hit = mzTopCache[id];
         let pl;
         if (hit && (c._mz.done ? hit.done : Date.now() - hit.t < 45000)) pl = hit.pl;
         else {
-          const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=${id}`); if (!r.ok) return;
+          const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=${id}`); if (!r.ok) { malos++; if (hit) hit.pl.forEach((q) => out.push(q)); return; }
           const d = await r.json(); pl = [];
           buildBoxscoreTeams(d.boxscore?.players || []).forEach((t) => t.players.forEach((q) => pl.push({ id: q.id, n: q.fullName, ab: t.abbr, ph: q.photo, pts: q.pts, reb: q.reb, ast: q.ast, stl: q.stl, blk: q.blk })));
           mzTopCache[id] = { t: Date.now(), done: !!c._mz.done, pl };
         }
         pl.forEach((q) => out.push(q));
-      }));
+      } catch (e) { malos++; const hit = mzTopCache[c.dataset.ev]; if (hit) hit.pl.forEach((q) => out.push(q)); } }));
+      if (cards.length && malos === cards.length && !out.length) throw new Error('ningún partido cargó');
       const seen = new Set();
       return { list: out.map((q) => ({ ...q, v: q.pts + q.reb + q.ast })).sort((a, b) => b.v - a.v).filter((q) => { if (!q.id || seen.has(q.id)) return false; seen.add(q.id); return true; }).slice(0, 10), games: cards.length };
     }
@@ -9558,7 +9610,11 @@
       const box = document.getElementById('mzl-body'); if (!box) return;
       const tok = ++mzlTok;
       document.querySelectorAll('#mzl-seg button').forEach((b, i) => b.classList.toggle('on', ['pos', 'top', 'hot', 'cold'][i] === mzlView));
-      const fail = () => { mzErrMide('no cargó: mi liga'); if (tok === mzlTok) box.innerHTML = '<div class="mz-empty">No pudimos cargar esto ahora. <button type="button" class="mzl-more" onclick="mzLigaDraw()">Reintentar</button></div>'; };
+      const fail = (e) => {
+        // v300: antes de mostrar el error, un reintento solo a los 2,5 s (la mayoría de las fallas son un corte de red pasajero)
+        if (!mzLigaDraw._re) { mzLigaDraw._re = 1; setTimeout(() => { if (tok === mzlTok) mzLigaDraw(); }, 2500); return; }
+        mzErrMide('no cargó: mi liga · ' + mzlView + ' · ' + String((e && e.message) || e || '').slice(0, 40));
+        if (tok === mzlTok) box.innerHTML = '<div class="mz-empty">No pudimos cargar esto ahora. <button type="button" class="mzl-more" onclick="mzLigaDraw()">Reintentar</button></div>'; };
       try {
         if (mzlView === 'pos') {
           const st = await mzGetStand(); if (tok !== mzlTok) return;
@@ -9583,7 +9639,8 @@
           box.innerHTML = `<div class="mz-card mzp-box">${list.map((r) => mzHotCard(r, hot)).join('')}</div><p class="mz-hint" style="margin:8px 0 0">Acierto en tiros de campo en los últimos 5 partidos frente a su promedio de la temporada.</p>`;
           mlFillPhotos(box);
         }
-      } catch (e) { fail(); }
+        mzLigaDraw._re = 0;   // cargó bien: el próximo corte vuelve a tener su reintento
+      } catch (e) { fail(e); }
     }
     (function () {
       const go = () => {
