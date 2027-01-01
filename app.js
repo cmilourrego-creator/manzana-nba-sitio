@@ -4476,6 +4476,7 @@
     function bxSkeleton(abbA, abbH) {
       return `<div class="bxsk"><div class="r"><b>${bxEsc(abbA || '')}</b><span></span><b>${bxEsc(abbH || '')}</b></div><div class="l"></div><div class="l"></div><div class="l"></div><div class="l"></div><div class="l"></div><div class="l"></div></div>`;
     }
+    const bxReintento = new Set();
     async function openGameBoxscoreModal(eventId, silent = false, hint) {
       currentBoxscoreEventId = eventId;
       if (!silent) mzUso('partido');
@@ -4542,12 +4543,15 @@
         const bxTeams = buildBoxscoreTeams(boxPlayers);
         boxscoreCache = { temp: Number(data.header?.season?.type) || 0, id: String(eventId), fin: headerComp.status?.type?.state === 'post', away, home, statusDetail, fecha: headerComp.date || '', period: Number(headerComp.status?.period) || 0, teams: bxTeams, ts: bxTeamStats(data), court: boxscoreIsLive ? bxComputeCourt(bxTeams, data.plays) : null, plays: data.plays || [], wp: data.winprobability || [] };
         if (!silent && !bxOpened.has(eventId) && (data.plays || []).length) boxscoreTeamIdx = 3;
-        bxOpened.add(eventId);
+        bxOpened.add(eventId); bxReintento.delete(String(eventId));
         renderBoxscoreView();
         // v290: máximos de la temporada; si llegan después (primera visita o copia de más de 30 min), se vuelve a pintar una vez
         if (boxscoreCache.temp === 2) { const antes = mzMaxD; mzMaximos().then((d) => { if (d !== antes && boxscoreCache && boxscoreCache.id === String(eventId) && currentBoxscoreEventId === eventId) renderBoxscoreView(); }).catch(() => {}); }
       } catch (e) {
         console.warn('Boxscore modal error:', e);
+        // v302: al abrir un partido, un reintento solo a los 1,5 s antes de mostrar el error
+        if (!silent && !bxReintento.has(String(eventId))) { bxReintento.add(String(eventId)); setTimeout(() => { if (currentBoxscoreEventId === eventId) openGameBoxscoreModal(eventId, false, hint); }, 1500); return; }
+        bxReintento.delete(String(eventId));
         if (!silent) mzErrMide('partido: ' + bxMotivo(e));
         // En una actualización automática se conserva el último boxscore en pantalla
         if (!silent) {
@@ -5194,7 +5198,7 @@
     // Estado de carga de la tarjeta: esqueleto animado en el lugar de la tarjeta mientras llegan los datos de ESPN;
     // si falla, mensaje con «Reintentar» y «Volver» (vuelve a lo que había antes). Las cargas viejas no pisan a la última.
     let mzLoadTok = 0, mzLoadPrevWelcome = false, mzSkT1 = 0, mzSkT2 = 0;
-    function mzCardLoading(estado, nombre, reintentar) {
+    function mzCardLoading(estado, nombre, reintentar, motivo) {
       const sk = document.getElementById('card-sk'); if (!sk) return;
       const b = document.body;
       clearTimeout(mzSkT1); clearTimeout(mzSkT2);
@@ -5207,7 +5211,7 @@
       const n = bxEsc(String(nombre || 'el jugador').toLowerCase().replace(/(^|\s)\S/g, (x) => x.toUpperCase()));
       if (estado === 'error') {
         sk.className = 'err';
-        mzErrMide('no cargó: jugador');
+        mzErrMide('no cargó: jugador' + (motivo ? ' · ' + String(motivo).slice(0, 50) : ''));
         sk.innerHTML = `<div class="csk-err" role="alert"><b>No pudimos cargar a ${n}</b><span>No respondió a tiempo. Revisa tu conexión e inténtalo de nuevo.</span><div><button type="button" class="csk-retry">↻ Reintentar</button><button type="button" class="csk-back">Volver</button></div>${mzSugAviso('Jugador ' + String(nombre || '').slice(0, 40) + ': no cargó')}</div>`;
         sk.querySelector('.csk-retry').onclick = reintentar;
         sk.querySelector('.csk-back').onclick = () => { mzLoadTok++; mzCardLoading('off'); try { mzCardInj(); } catch (e) { /* v233: franja del jugador que queda */ } if (mzLoadPrevWelcome) { try { mzPlayerFirst(false); } catch (e) { /* idem */ } b.classList.add('welcome'); } };
@@ -5222,7 +5226,7 @@
       try { mzCtxRender(); } catch (e) { /* v217: minutos y rival quedan en espera, sin datos del jugador anterior */ }
     }
 
-    async function loadLivePlayerFromESPN(athleteId, fallbackItem = null) {
+    async function loadLivePlayerFromESPN(athleteId, fallbackItem = null, intento = 0) {
       const tok = ++mzLoadTok;
       mzUso('ficha');
       try { mzCardLoading('on', fallbackItem?.displayName); } catch (e) { /* el esqueleto no debe frenar la carga */ }
@@ -5251,8 +5255,9 @@
         if (![bioRes, gamelogRes].some((r) => r.status === 'fulfilled' && r.value.ok)) throw new Error('ESPN sin respuesta');
 
         const bioData = bioRes.status === 'fulfilled' && bioRes.value.ok ? await bioRes.value.json() : {};
-        const ovData = ovRes.status === 'fulfilled' && ovRes.value.ok ? await ovRes.value.json() : {};
-        const splitsData = splitsRes.status === 'fulfilled' && splitsRes.value.ok ? await splitsRes.value.json() : {};
+        // v302: resumen y divisiones son secundarios: si llegan dañados, la ficha sale igual sin ellos
+        const ovData = ovRes.status === 'fulfilled' && ovRes.value.ok ? await ovRes.value.json().catch(() => ({})) : {};
+        const splitsData = splitsRes.status === 'fulfilled' && splitsRes.value.ok ? await splitsRes.value.json().catch(() => ({})) : {};
         const gamelogData = gamelogRes.status === 'fulfilled' && gamelogRes.value.ok ? await gamelogRes.value.json() : {};
 
         const athlete = bioData.athlete || {};
@@ -5396,8 +5401,10 @@
       } catch (error) {
         console.error('Error loading ESPN player:', error);
         setStatus('Error de red al consultar ESPN');
+        // v302: antes de mostrar el error, un reintento solo a los 1,5 s (el esqueleto sigue en pantalla)
+        if (tok === mzLoadTok && !intento) { setTimeout(() => { if (tok === mzLoadTok) loadLivePlayerFromESPN(athleteId, fallbackItem, 1); }, 1500); return; }
         if (tok === mzLoadTok) mzCardInjCarga = 0;
-        if (tok === mzLoadTok) { try { mzCardLoading('error', fallbackItem?.displayName, () => loadLivePlayerFromESPN(athleteId, fallbackItem)); } catch (e) { /* idem */ } }
+        if (tok === mzLoadTok) { try { mzCardLoading('error', fallbackItem?.displayName, () => loadLivePlayerFromESPN(athleteId, fallbackItem), (error && (error.name === 'AbortError' ? 'tardó' : error.message)) || ''); } catch (e) { /* idem */ } }
       }
     }
 
@@ -6581,23 +6588,28 @@
       try {
         let cached = mzDestCache[ymd];
         if (!cached) {
-          const sb = await (await fetch(`${MZ_API}/scoreboard?dates=${ymd}`)).json();
+          const sbr = await fetch(`${MZ_API}/scoreboard?dates=${ymd}`); if (!sbr.ok) throw new Error('scoreboard ' + sbr.status);
+          const sb = await sbr.json();
           const evs = (sb.events || []).filter((e) => e.status?.type?.state === 'post');
           const sums = await Promise.all(evs.map((e) => fetch(`${MZ_API}/summary?event=${e.id}`).then((r) => (r.ok ? r.json() : null)).catch(() => null)));
           const items = [];
           sums.forEach((d) => { if (d) items.push(...mzGameHighlights(d)); });
           items.sort((a, b) => b.impact - a.impact);
           cached = { items, games: evs.length };
-          mzDestCache[ymd] = cached;
+          // v302: si faltó algún partido, se muestra lo que hay pero no se guarda: la próxima vez se vuelve a pedir entero
+          if (sums.every(Boolean)) mzDestCache[ymd] = cached;
         }
         if (mzTab !== 'dest' || mzDestYmd !== ymd || !box()) return;
         if (!cached.games) { box().innerHTML = '<div class="mz-empty">No hay partidos terminados en esta fecha. Prueba con otro día con ◀ ▶.</div>'; return; }
         if (!cached.items.length) { box().innerHTML = `<div class="mz-empty">${cached.games} partidos, pero ninguna actuación pasó los umbrales (triple-doble, 30+ puntos, etc.).</div>`; return; }
+        mzLoadDest._re = 0;
         mzDestItems = cached.items.slice(0, 12);
         box().innerHTML = mzDestItems.map((h, i) => mzDestCard(h, i)).join('');
       } catch (e) {
         console.warn('Destacados:', e);
-        mzErrMide('no cargó: partidos del panel');
+        if (!mzLoadDest._re) { mzLoadDest._re = 1; setTimeout(() => { if (mzTab === 'dest' && mzDestYmd === ymd) mzLoadDest(ymd); }, 2000); return; }   // v302: un reintento solo
+        mzLoadDest._re = 0;
+        mzErrMide('no cargó: partidos del panel · ' + String((e && e.message) || e || '').slice(0, 40));
         if (box()) box().innerHTML = '<div class="mz-empty">No pude cargar los partidos desde ESPN en este momento.<br><button type="button" class="mz-mini mz-retry" onclick="mzRetryHub()">↻ Reintentar</button>' + mzSugAviso((MZ_SUG_TAB[mzTab] || 'Centro') + ': no cargó') + '</div>';
       }
     }
@@ -7407,7 +7419,17 @@
     (function () {
       const marcar = (e) => { const m = e.scrollWidth - e.clientWidth; e.classList.toggle('fd-l', m > 4 && e.scrollLeft > 4); e.classList.toggle('fd-r', m > 4 && e.scrollLeft < m - 4); };
       let pend = false;
-      const todas = () => { pend = false; document.querySelectorAll('.mz-chips').forEach(marcar); };
+      // v302: nombres largos en las listas de Líderes (.mzt): con guion van en 2 líneas; sin guion se achica la letra hasta que cabe
+      const ajustar = (b) => {
+        if (b.dataset.fit === b.textContent || !b.clientWidth) return;
+        b.classList.remove('dos'); b.style.fontSize = '';
+        if (b.scrollWidth > b.clientWidth + 1) {
+          if (b.textContent.includes('-')) b.classList.add('dos');
+          else { let f = parseFloat(getComputedStyle(b).fontSize) || 24; while (b.scrollWidth > b.clientWidth + 1 && f > 15) { f -= 1; b.style.fontSize = f + 'px'; } }
+        }
+        b.dataset.fit = b.textContent;
+      };
+      const todas = () => { pend = false; document.querySelectorAll('.mz-chips').forEach(marcar); document.querySelectorAll('.mzt-nm b').forEach(ajustar); };
       const luego = () => { if (!pend) { pend = true; requestAnimationFrame(todas); } };
       document.addEventListener('scroll', (ev) => { const e = ev.target; if (e && e.classList && e.classList.contains('mz-chips')) marcar(e); }, { capture: true, passive: true });
       addEventListener('resize', luego, { passive: true });
@@ -9050,7 +9072,7 @@
         el._mlReady = Promise.resolve();
         return;
       }
-      el._mlReady = Promise.all(boxes.map(mlFillOne));
+      el._mlReady = Promise.all(boxes.map((b) => mlFillOne(b).catch(() => null)));
     }
     function mlFillOne(box) {
       return (async () => {
