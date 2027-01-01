@@ -50,7 +50,7 @@ async function hasta(p, fn, arg, ms = 15000) {   // espera a que fn(arg) en la p
       if (!ev) out.push('· partido: no hubo partidos terminados en los últimos 4 días');
       else {
         await p.evaluate((id) => openGameBoxscoreModal(id), ev.id);
-        const r = await hasta(p, () => { const b = document.getElementById('boxscore-modal-body'); if (!b) return null; if (b.querySelector('.bxerr')) return 'error'; return b.querySelector('.bx-head') ? 'ok' : null; }, null, 20000);
+        const r = await hasta(p, () => { const b = document.getElementById('boxscore-modal-body'); if (!b) return null; if (b.querySelector('.bxerr, .mz-err')) return 'error'; return b.querySelector('.bx-head') ? 'ok' : null; }, null, 20000);
         if (r === 'ok') {
           await p.locator('#boxscore-modal-body .bx-tabs button').nth(1).click(); await espera(p, 1200);
           const filas = await p.locator('#boxscore-modal-body .bx-r, #boxscore-modal-body .bx-tr, #boxscore-modal-body .bx-sx').count();
@@ -63,7 +63,7 @@ async function hasta(p, fn, arg, ms = 15000) {   // espera a que fn(arg) en la p
     // 4) Destacados
     try {
       await p.evaluate(() => openManzanaHub('dest'));
-      const r = await hasta(p, () => { const l = document.getElementById('mz-dest-list'); if (!l) return null; if (l.querySelector('.mzd')) return 'ok:' + l.querySelectorAll('.mzd').length; const e = l.querySelector('.mz-empty'); return e ? 'vacio:' + e.innerText.slice(0, 60) : null; }, null, 25000);
+      const r = await hasta(p, () => { const l = document.getElementById('mz-dest-list'); if (!l) return null; if (l.querySelector('.mzd')) return 'ok:' + l.querySelectorAll('.mzd').length; const e = l.querySelector('.mz-err, .mz-empty'); return e ? 'vacio:' + e.innerText.replace(/\s+/g, ' ').slice(0, 60) : null; }, null, 25000);
       if (r && r.startsWith('ok')) ok(`Destacados: ${r.split(':')[1]} tarjetas`);
       else if (r && /No hay partidos terminados|ninguna actuación/.test(r)) out.push('· Destacados: ' + r.split(':').slice(1).join(':'));
       else mal('Destacados: ' + (r ? r.split(':').slice(1).join(':') : 'no cargó en 25 s'));
@@ -74,7 +74,7 @@ async function hasta(p, fn, arg, ms = 15000) {   // espera a que fn(arg) en la p
       await p.evaluate(() => { mzLeadView = 'stats'; mzLeaderKey = 'PTS'; mzLeadModo = 'avg'; openManzanaHub('lead'); });
       const a = await hasta(p, () => { const n = document.querySelectorAll('#mz-lead .mzt').length; return n >= 10 ? n : null; }, null, 20000);
       await p.evaluate(() => mzSetLeadModo('tot'));
-      const t = await hasta(p, () => { const l = document.getElementById('mz-lead'); if (!l) return null; if (l.querySelector('.mz-empty')) return 'error'; const v = l.querySelector('.mzt .mzt-v'); return l.querySelectorAll('.mzt').length >= 10 && v ? parseInt(v.textContent.replace(/\D/g, ''), 10) || 'error' : null; }, null, 20000);
+      const t = await hasta(p, () => { const l = document.getElementById('mz-lead'); if (!l) return null; if (l.querySelector('.mz-empty, .mz-err')) return 'error'; const v = l.querySelector('.mzt .mzt-v'); return l.querySelectorAll('.mzt').length >= 10 && v ? parseInt(v.textContent.replace(/\D/g, ''), 10) || 'error' : null; }, null, 20000);
       await p.evaluate(() => mzSetLeadModo('avg'));
       if (a && typeof t === 'number' && t > 0) ok(`Líderes: promedio (${a}) y total (líder en puntos: ${t})`);
       else mal('Líderes: ' + (!a ? 'el promedio no cargó' : 'el total no cargó'));
@@ -83,7 +83,7 @@ async function hasta(p, fn, arg, ms = 15000) {   // espera a que fn(arg) en la p
     // 6) «Mi liga» en Inicio (posiciones)
     try {
       await p.evaluate(() => { try { closeManzanaHub(); } catch (e) { /* nada */ } mzlView = 'pos'; mzLigaDraw(); });
-      const r = await hasta(p, () => { const b = document.getElementById('mzl-body'); if (!b) return 'sin'; if (b.querySelector('.mz-empty')) return 'error'; const n = b.querySelectorAll('.mzp-r').length; return n >= 6 ? 'ok' : null; }, null, 20000);
+      const r = await hasta(p, () => { const b = document.getElementById('mzl-body'); if (!b) return 'sin'; if (b.querySelector('.mz-empty, .mz-err')) return 'error'; const n = b.querySelectorAll('.mzp-r').length; return n >= 6 ? 'ok' : null; }, null, 20000);
       r === 'ok' ? ok('«Mi liga»: tabla de posiciones') : r === 'sin' ? out.push('· «Mi liga»: la sección no está en la página') : mal('«Mi liga»: ' + (r === 'error' ? 'mostró «No pudimos cargar»' : 'no cargó en 20 s'));
     } catch (e) { mal('«Mi liga»: ' + String(e.message).slice(0, 80)); }
 
