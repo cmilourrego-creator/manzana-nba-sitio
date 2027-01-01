@@ -17,6 +17,8 @@ const INICIO = process.env.SINEL_DESDE || '2026-10-20';
 const args = process.argv.slice(2);
 const CARPETA = args.includes('--carpeta') ? args[args.indexOf('--carpeta') + 1] : '';
 const MIN = 3, PPG_MIN = 8;
+// v292: posición real cuando ESPN registra otra (Wembanyama: ESPN «F», juega de pívot). Misma lista que MZ_POS_FIJA en app.js.
+const POS_FIJA = { '5104157': 'C' };
 const get = async (u) => { for (let i = 0; i < 3; i++) { try { const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); if (r.ok) return r.json(); } catch (e) { /* reintenta */ } await new Promise((o) => setTimeout(o, 1000 * (i + 1))); } return null; };
 const ymd = (d) => d.toISOString().slice(0, 10).replace(/-/g, '');
 const fechaEU = (iso) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(iso));
@@ -67,7 +69,7 @@ await Promise.all([...Array(6)].map(async () => { while (cola.length) { const id
       const iR = k.indexOf('rebounds'), iA = k.indexOf('assists'), i3 = k.indexOf('threePointFieldGoalsMade-threePointFieldGoalsAttempted'), iS = k.indexOf('steals'), iB = k.indexOf('blocks');
       return { ab: t.team.abbreviation, a: (st.athletes || []).map((a) => { const v = a.stats || [];
         return { id: a.athlete.id, n: a.athlete.displayName, jugo: !a.didNotPlay && v.length > 0 && +v[iM] > 0, fga: +String(v[iF] || '0-0').split('-')[1] || 0, pts: +v[iP] || 0,
-          pos: a.athlete.position?.abbreviation || '', tit: a.starter ? 1 : 0, min: +v[iM] || 0, reb: +v[iR] || 0, ast: +v[iA] || 0, tp: +String(v[i3] || '0-0').split('-')[0] || 0, stl: +v[iS] || 0, blk: +v[iB] || 0 }; }) }; }) });
+          pos: POS_FIJA[a.athlete.id] || a.athlete.position?.abbreviation || '', tit: a.starter ? 1 : 0, min: +v[iM] || 0, reb: +v[iR] || 0, ast: +v[iA] || 0, tp: +String(v[i3] || '0-0').split('-')[0] || 0, stl: +v[iS] || 0, blk: +v[iB] || 0 }; }) }; }) });
 } }));
 if (fallos > ids.length * 0.03) throw new Error(`Faltan ${fallos} de ${ids.length} boxscores: no se sube nada`);
 juegos.sort((a, b) => a.fecha.localeCompare(b.fecha));
