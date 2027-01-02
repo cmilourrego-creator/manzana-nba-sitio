@@ -1343,7 +1343,8 @@
         box.innerHTML = seg + `<div class="mz-chips mzdp-c">${chipsP}</div><div class="mz-chips mzdp-c">${chipsS}</div>
           <p class="mzdp-h">${sn[1]} que permite cada equipo a los <b>${pn[2]}</b> rivales, cada 48 minutos. Arriba, los que más permiten. Promedio de la liga: <b>${mzDpF(lg)}</b>.</p>
           <div class="mzdp-l">${filas.map(fila).join('')}</div>
-          <p class="mzdp-nt">El número de la izquierda es su puesto de 30 (1.º = el que menos permite). Color: rojo, le cuesta más al atacante; verde, le resulta más fácil. Con ${dp.partidos || 'los'} partidos de esta temporada, según la posición que ESPN da a cada jugador. Toca un equipo para ver su ficha.</p>`;
+          <p class="mzdp-nt">El número de la izquierda es su puesto de 30 (1.º = el que menos permite). Color: rojo, le cuesta más al atacante; verde, le resulta más fácil. Con ${dp.partidos || 'los'} partidos de esta temporada, según la posición que ESPN da a cada jugador. Toca un equipo para ver su ficha.</p>
+          <div class="ml-act"><button type="button" class="mz-btn ml-b2" style="--c:#2FB86B" onclick="mlOpen('dp')">Crear imagen para compartir</button></div><div id="ml-prev"></div>`;
       });
     }
     // Bloque de la ficha del equipo: sus tres posiciones en cuatro números
@@ -9323,6 +9324,12 @@
         const f1 = (x) => (+x || 0).toFixed(1);
         return `🏀 Carrera al Novato · Temporada ${mzTemporada()}\n\n${mzNovRows.slice(0, 5).map((r, i) => `${i + 1}. ${r.p.nombre} (${r.p.equipo}) ${f1(r.p.stats?.PTS?.valor)} pts · ${f1(r.p.stats?.REB?.valor)} reb · ${f1(r.p.stats?.AST?.valor)} ast`).join('\n')}${tag}`;
       }
+      if (mlCurrent === 'dp' && mzDefPos) {
+        const pn = MZ_DP_POS.find((x) => x[0] === mzDpPos), sn = MZ_DP_ST.find((x) => x[0] === mzDpSt);
+        const fl = Object.entries(mzDefPos.equipos).map(([ab, e]) => ({ ab, v: e[mzDpPos] && e[mzDpPos][mzDpSt] })).filter((x) => x.v).sort((a, b) => b.v[1] - a.v[1]);
+        const li = (xs) => xs.map((x) => { const t = mzTeam(x.ab); return `${x.v[1]}. ${t ? t[1] : x.ab} ${mzDpF(x.v[0])}`; }).join('\n');
+        return `🏀 ${sn[1]} que permite cada equipo a los ${pn[2]} rivales (cada 48 min) · Temporada ${mzTemporada()}\n\nMás permiten:\n${li(fl.slice(0, 3))}\n\nMenos permiten:\n${li(fl.slice(-3).reverse())}${tag}`;
+      }
       if (mlCurrent === 'all') {
         const ls = ML_CATS.map((c) => { const r = mlRanking(c.k, 1)[0]; return r ? `${c.t}: ${r.p.nombre} (${mlVal(r.v)})` : ''; }).filter(Boolean);
         return `🏀 Líderes NBA · Temporada ${mzTemporada()}\n\n${ls.join('\n')}${tag}`;
@@ -9338,14 +9345,31 @@
     }
     let mlCurrent = 'all';
     let mlN = 10;
+    // v311: imagen «Defensa por posición»: los 5 que más permiten y los 5 que menos, con la vista elegida
+    function mlBuildDefPos() {
+      const dp = mzDefPos; if (!dp || !dp.liga || !dp.liga[mzDpPos]) return '';
+      const lg = dp.liga[mzDpPos][mzDpSt], pn = MZ_DP_POS.find((x) => x[0] === mzDpPos), sn = MZ_DP_ST.find((x) => x[0] === mzDpSt);
+      const fl = Object.entries(dp.equipos).map(([ab, e]) => ({ ab, v: e[mzDpPos] && e[mzDpPos][mzDpSt] })).filter((x) => x.v).sort((a, b) => b.v[1] - a.v[1]);
+      if (fl.length < 10) return '';
+      const row = (x, c, i) => { const t = mzTeam(x.ab), d = x.v[0] - lg;
+        return `<div class="ml-row mldp-r" style="background:linear-gradient(90deg,${mlMix(c, Math.max(14, 52 - i * 8), '#0D0D10')},#0D0D10 88%)"><em>${x.v[1]}</em>${mlLogo(x.ab, 54)}
+          <span class="ml-rn"><b>${bxEsc(t ? mzEqNombre(t) : x.ab)}</b><i>${d >= 0 ? '+' : '−'}${mzDpF(Math.abs(d))} vs la liga</i></span><strong>${mzDpF(x.v[0])}</strong></div>`; };
+      const sec = (tit, sub, c, xs) => `<div class="mldp-h" style="--k:${c}"><b>${tit}</b><span>${sub}</span></div><div class="ml-list">${xs.map((x, i) => row(x, c, i)).join('')}</div>`;
+      const st = sn[1].toLowerCase(), big = pn[1].length > 10 ? 58 : 70;
+      return mlFrame('#F59E1B', `Defensa a los<br><span class="solo" style="font-size:${big}px">${bxEsc(pn[1])}</span>`, `${bxEsc(sn[1])} cada 48 min · ${bxEsc(mlFecha())}`,
+        sec(`Los que más ${st} permiten`, 'más fácil para el atacante', '#2FB86B', fl.slice(0, 5)) + sec(`Los que menos ${st} permiten`, 'más difícil para el atacante', '#E5484D', fl.slice(-5).reverse()),
+        `Liga: ${mzDpF(lg)} · puesto de 30 · ESPN`);
+    }
     function mlOpen(k, n) {
       const box = document.getElementById('ml-prev');
       if (!box) return;
       mlCurrent = k;
       mlN = n === 20 ? 20 : 10;
-      const html = k === 'nov' ? mlBuildNov() : k === 'all' ? mlBuildAll() : mlN === 20 ? ttBuild(mlCat(k)) : mlBuildTop(mlCat(k));
+      const html = k === 'dp' ? mlBuildDefPos() : k === 'nov' ? mlBuildNov() : k === 'all' ? mlBuildAll() : mlN === 20 ? ttBuild(mlCat(k)) : mlBuildTop(mlCat(k));
       if (!html) { box.innerHTML = mzVacio('Aún no hay datos de la temporada.'); return; }
+      if (k === 'dp') mzUso('defpos-imagen');
       const sc = mlShowPreview(box, html, 'mlExport');
+      if (k === 'dp') { const m = document.getElementById('mlExport-msg'); if (m) m.textContent = 'La imagen muestra la posición y el dato que elegiste arriba. Al compartir, el texto también se copia: solo pégalo.'; }
       mlFillPhotos(document.getElementById('ml-capture'));
       Promise.resolve(mlPrepare()).catch(() => {});
       setTimeout(() => sc.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
@@ -9437,6 +9461,7 @@
       catch (e) { if (msg) msg.textContent = 'No pude copiar el texto.'; }
     }
     function mlExport(share) {
+      if (mlCurrent === 'dp') return mlSend('ml-capture', `manzana_defensa_${mzDpPos.toLowerCase()}_${mzDpSt}_${new Date().toISOString().slice(0, 10)}.png`, 'Defensa por posición · Manzana NBA', mlTexto(), share, 'mlExport-msg');
       const name = `manzana_lideres_${mlCurrent === 'all' ? 'nba' : `${(mlCat(mlCurrent)?.t || mlCurrent).toLowerCase()}_top${mlN}`}_${new Date().toISOString().slice(0, 10)}.png`;
       return mlSend('ml-capture', name, 'Líderes NBA · Manzana NBA', mlTexto(), share, 'mlExport-msg');
     }
