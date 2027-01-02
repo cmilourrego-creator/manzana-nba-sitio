@@ -5590,12 +5590,18 @@
         };
         const todos = [...filas, ...extra.map((e) => ({ n: e.displayName, tm: e.tm, p: NBA_INDEX[nbaNorm(e.displayName)] || null, id: e.id, pos: e.pos, typo: false }))];
         const eqs = mzBuscarEquipos(q);
-        const eqH = eqs.length ? '<div class="mzsh-t">Equipos</div>' + eqs.map((t) => `<div class="mzsh-w"><button type="button" class="mzsh-r mzsh-eq" data-eq="${esc(t[0])}"><img class="lg" src="${esc(mzLgUrl(t[3], 80))}" alt=""><span><b>${esc(mzEqNombre(t))}</b><small>Estadísticas del equipo</small></span></button></div>`).join('') : '';
+        const eqH = eqs.length ? '<div class="mzsh-t">Equipos</div>' + eqs.map((t) => { const g = mzEqHoy(t); return `<div class="mzsh-w"><button type="button" class="mzsh-r mzsh-eq" data-eq="${esc(t[0])}"><img class="lg" src="${esc(mzLgUrl(t[3], 80))}" alt=""><span><b>${esc(mzEqNombre(t))}</b><small class="mzsh-eqs" data-eq="${esc(t[0])}">${mzEqSub(t)}</small>${g ? `<s class="mzsh-g${g.live ? ' in' : ''}">${g.live ? '<i aria-hidden="true"></i>EN VIVO · ' : 'Hoy · '}${esc(g.txt)}</s>` : ''}</span></button></div>`; }).join('') : '';
+        // v310: si se buscó un equipo, sus jugadores (los que más anotan) aparecen debajo
+        const plantel = eqs.length === 1 && filas.length < 2 ? mzEqPlantel(eqs[0]).filter((f) => !todos.some((x) => nbaNorm(x.n) === nbaNorm(f.n))) : [];
+        const baseK = todos.length; todos.push(...plantel);
         let h = eqH + (filas.length ? `<div class="mzsh-t">${exacto ? 'Jugadores' : '¿Quisiste decir…?'}</div>` + filas.map((f, k) => fila(f, k)).join('') : '');
+        if (plantel.length) h += `<div class="mzsh-t">Jugadores de ${esc(eqs[0][1])}</div>` + plantel.map((f, k) => fila(f, baseK + k)).join('');
         if (extra.length) h += `<div class="mzsh-t">${filas.length ? 'Más resultados de ESPN' : 'Resultados de ESPN'}</div>` + extra.map((e, k) => fila(todos[filas.length + k], filas.length + k)).join('');
         if (!final) h += '<div class="mzsh-mas"><i class="ph ph-spinner animate-spin"></i> Buscando más en ESPN…</div>';
         dropdown.innerHTML = h; dropdown.classList.remove('hidden'); mzSearchFit();
         dropdown._mzTodos = todos;
+        if (eqs.length && !mzStandCache) mzGetStand().then(() => { if (tok === mzBusqTok) dropdown.querySelectorAll('.mzsh-eqs').forEach((el) => { const t = MZ_TEAM_BY[el.dataset.eq]; if (t) el.innerHTML = mzEqSub(t); }); }).catch(() => {});
+        if (plantel.length) mzEqFotos(eqs[0]).then((m) => { if (tok !== mzBusqTok || !m) return; plantel.forEach((f, k) => { const x = m[nbaNorm(f.n)]; if (!x) return; f.id = x.id; f.pos = f.pos || x.pos; const av = dropdown.querySelector(`.mzsh-q[data-k="${baseK + k}"] .mzsh-av`); if (av) av.outerHTML = `<img src="${esc(`https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${x.id}.png&w=96&h=70`)}" alt="" onerror="this.style.visibility='hidden'">`; }); });
       };
       pinta(null, false);
       if (!mzCh) mzFetchCh().then((d) => { if (tok === mzBusqTok && d) { les = lesMap(d); pinta(dropdown._mzEspn || null, !!dropdown._mzFinal); } }).catch(() => {});
@@ -8609,13 +8615,49 @@
     const mzCalCache = {};
     /* ---------------- FICHA DE EQUIPO (desde el buscador) ---------------- */
     const MZ_CIUDAD = { hawks: 'atlanta', celtics: 'boston', nets: 'brooklyn', hornets: 'charlotte', bulls: 'chicago', cavaliers: 'cleveland', mavericks: 'dallas', nuggets: 'denver', pistons: 'detroit', warriors: 'golden state', rockets: 'houston', pacers: 'indiana', clippers: 'los angeles clippers', lakers: 'los angeles lakers', grizzlies: 'memphis', heat: 'miami', bucks: 'milwaukee', timberwolves: 'minnesota', pelicans: 'new orleans', knicks: 'new york', thunder: 'oklahoma city', magic: 'orlando', '76ers': 'philadelphia filadelfia', suns: 'phoenix', blazers: 'portland', kings: 'sacramento', spurs: 'san antonio', raptors: 'toronto', jazz: 'utah', wizards: 'washington' };
+    // v310: también en español y por apodo («nueva york», «nueva orleans», «sixers», «dubs», «nola»…)
+    const MZ_EQ_BUSQ = { knicks: 'nueva york', nets: 'nueva york', pelicans: 'nueva orleans nola', warriors: 'dubs golden', suns: 'fenix', '76ers': 'sixers', timberwolves: 'wolves', cavaliers: 'cavs', mavericks: 'mavs', blazers: 'trail portland', lakers: 'la lakers', clippers: 'la clippers', thunder: 'okc', spurs: 'san antonio' };
     function mzBuscarEquipos(q) {
       const qn = nbaNorm(q).trim(); if (qn.length < 2) return [];
       return MZ_TEAMS.filter((t) => {
-        const ws = [t[0], nbaNorm(t[1]), ...t[2].toLowerCase().split(' '), ...(MZ_CIUDAD[t[0]] || '').split(' ')];
-        const full = (MZ_CIUDAD[t[0]] || '') + ' ' + nbaNorm(t[1]);
+        const ws = [t[0], nbaNorm(t[1]), ...t[2].toLowerCase().split(' '), ...(MZ_CIUDAD[t[0]] || '').split(' '), ...(MZ_EQ_BUSQ[t[0]] || '').split(' ')];
+        const full = (MZ_CIUDAD[t[0]] || '') + ' ' + nbaNorm(t[1]) + ' ' + (MZ_EQ_BUSQ[t[0]] || '');
         return ws.some((w) => w && w.startsWith(qn)) || (qn.length >= 4 && full.includes(qn)) || MZ_TEAM_ALIAS[qn] === t[0];
       }).slice(0, 3);
+    }
+    // v310: récord y puesto (de la tabla de posiciones si ya está en memoria) y partido de hoy del equipo
+    function mzEqSub(t) {
+      const abs = t[2].split(' ');
+      const st = mzStandCache; let r = null, conf = '';
+      if (st) ['E', 'W'].forEach((c) => (st[c] || []).forEach((e) => { if (!r && abs.includes(e.ab)) { r = e; conf = c === 'E' ? 'Este' : 'Oeste'; } }));
+      return r ? `${r.s.wins}-${r.s.losses} · ${r.s.playoffSeed}.º del ${conf}` : 'Ficha del equipo';
+    }
+    function mzEqHoy(t) {
+      const abs = t[2].split(' ');
+      for (const ev of (lastScoreboardEvents || [])) {
+        const cs = ev.competitions?.[0]?.competitors || [], me = cs.find((c) => abs.includes(String(c.team?.abbreviation || '').toUpperCase()));
+        if (!me) continue;
+        const op = cs.find((c) => c !== me), oa = String(op?.team?.abbreviation || ''), stt = ev.status?.type?.state;
+        if (stt === 'in') return { live: true, txt: `${me.score}-${op?.score} ${me.homeAway === 'home' ? 'vs' : '@'} ${oa}` };
+        // la portada puede estar mostrando otro día: solo cuenta un partido de hoy (o terminado hace menos de 14 horas)
+        if (stt === 'post') { if (Date.now() - Date.parse(ev.date) > 14 * 36e5) continue; return { txt: `${+me.score > +op?.score ? 'Ganó' : 'Perdió'} ${me.score}-${op?.score}` }; }
+        const h = mzGameTimeEs(ev.date);
+        if (!/^Hoy · /.test(h)) continue;
+        return { txt: `${h.replace(/^Hoy · /, '')} ${me.homeAway === 'home' ? 'vs' : '@'} ${oa}` };
+      }
+      return null;
+    }
+    function mzEqPlantel(t) {
+      const v = (p) => Number(p.stats?.PTS?.valor) || 0, vistos = new Set();
+      return Object.values(NBA_INDEX).filter((p) => { const x = mzTeam(p.equipo || ''); if (!x || x[0] !== t[0] || vistos.has(p.nombre)) return false; vistos.add(p.nombre); return true; })
+        .sort((a, b) => v(b) - v(a)).slice(0, 5).map((p) => ({ n: p.nombre, tm: p.equipo, p, id: null, pos: '', typo: false }));
+    }
+    const mzEqFotoC = {};
+    function mzEqFotos(t) {
+      if (!mzEqFotoC[t[0]]) mzEqFotoC[t[0]] = fetch(`${MZ_API}/teams/${t[3]}/roster`).then((r) => (r.ok ? r.json() : null)).then((d) => {
+        const m = {}; (d?.athletes || []).forEach((a) => { m[nbaNorm(a.displayName || '')] = { id: String(a.id), pos: a.position?.abbreviation || '' }; }); return m;
+      }).catch(() => { delete mzEqFotoC[t[0]]; return null; });
+      return mzEqFotoC[t[0]];
     }
     function mzEqNombre(t) { const c = (MZ_CIUDAD[t[0]] || '').replace(/ (clippers|lakers)$/, '').replace(' filadelfia', ''); return c.replace(/\b\w/g, (m) => m.toUpperCase()).replace('Los Angeles', 'Los Ángeles') + ' ' + t[1]; }
     async function mzEquipoAbrir(k) {
