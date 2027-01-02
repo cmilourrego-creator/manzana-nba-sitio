@@ -2521,7 +2521,14 @@
         const evs = d?.events || [];
         // Abre siempre en «Hoy». Solo muestra anoche si un partido de anoche sigue en vivo
         // (pasada la medianoche) o si hoy no hay partidos.
-        if (!evs.some((e) => e.status?.type?.state && e.status.type.state !== 'pre')) {
+        // v312: los partidos de ayer solo pueden seguir en vivo poco después de la medianoche de Nueva York (o si aquí ya es
+        // mañana y allá todavía no). Fuera de eso no se espera el pedido de ayer: la portada aparece antes en la primera visita.
+        let ayerPuede = true;
+        try {
+          const pt = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).forEach((x) => { pt[x.type] = x.value; });
+          ayerPuede = `${pt.year}${pt.month}${pt.day}` !== hoy || Number(pt.hour) < 4;
+        } catch (e) { /* sin zona horaria: se espera como antes */ }
+        if (!evs.some((e) => e.status?.type?.state && e.status.type.state !== 'pre') && (ayerPuede || !evs.length)) {
           const y = yd;
           const dy = await pY;
           const yEvs = dy?.events || [];
