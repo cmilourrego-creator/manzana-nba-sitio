@@ -1,5 +1,7 @@
 // Revisión de secciones (2027-01-01): abre manzanabasket.com como un celular y prueba lo que más usa la gente:
 // buscador, ficha de un jugador, un partido de ayer, Destacados, Líderes (promedio y total) y «Mi liga».
+// Desde 2027-01-02 también: Analizador, Comparador, Lesiones por equipo, «Por posición», buscar un equipo y
+// «Ver jugadas» (este último solo si hay un partido en vivo en ese momento).
 // Una línea por sección: ✅ funciona / ⚠️ falla (con el motivo). La usa scripts/revision-diaria.sh.
 // No cuenta como visita ni manda errores de la gente (las llamadas a /api/visita, /api/uso y /api/err se cortan aquí).
 const { chromium } = require('playwright');
@@ -86,6 +88,59 @@ async function hasta(p, fn, arg, ms = 15000) {   // espera a que fn(arg) en la p
       const r = await hasta(p, () => { const b = document.getElementById('mzl-body'); if (!b) return 'sin'; if (b.querySelector('.mz-empty, .mz-err')) return 'error'; const n = b.querySelectorAll('.mzp-r').length; return n >= 6 ? 'ok' : null; }, null, 20000);
       r === 'ok' ? ok('«Mi liga»: tabla de posiciones') : r === 'sin' ? out.push('· «Mi liga»: la sección no está en la página') : mal('«Mi liga»: ' + (r === 'error' ? 'mostró «No pudimos cargar»' : 'no cargó en 20 s'));
     } catch (e) { mal('«Mi liga»: ' + String(e.message).slice(0, 80)); }
+
+    // 7) Analizador (en la ficha de Curry que abrió en el paso 2)
+    try {
+      const r = await hasta(p, () => { const c = document.getElementById('prop-bars-container'); const n = c ? c.querySelectorAll('.mzb-c').length : 0; const l = document.getElementById('hitrate-l10-badge')?.innerText || ''; return n >= 5 && /%/.test(l) ? n + ':' + l : null; }, null, 15000);
+      r ? ok(`Analizador: ${r.split(':')[0]} partidos en el gráfico (últ. 10: ${r.split(':')[1]})`) : mal('Analizador: el gráfico de los últimos partidos no apareció');
+    } catch (e) { mal('Analizador: ' + String(e.message).slice(0, 80)); }
+
+    // 8) Comparador (Curry y LeBron)
+    try {
+      await p.evaluate(() => { mzCmp.a = getNbaPlayer('Stephen Curry'); mzCmp.b = getNbaPlayer('LeBron James'); mzCmp.c = null; openManzanaHub('cmp'); });
+      const r = await hasta(p, () => { const o = document.getElementById('mz-cmp-out'); if (!o) return null; if (o.querySelector('.mz-err, .mz-empty')) return 'error'; const n = o.querySelectorAll('.mzc-r').length; return n >= 4 && /curry/i.test(o.innerText) && /james/i.test(o.innerText) ? 'ok:' + n : null; }, null, 15000);
+      r && r.startsWith('ok') ? ok(`Comparador: Curry vs LeBron (${r.split(':')[1]} estadísticas)`) : mal('Comparador: ' + (r === 'error' ? 'mostró «No pudimos cargar»' : 'no mostró la comparación en 15 s'));
+    } catch (e) { mal('Comparador: ' + String(e.message).slice(0, 80)); }
+
+    // 9) Lesiones por equipo: abre la lista y despliega el primer «Ver ▾»
+    try {
+      await p.evaluate(() => openManzanaHub('inj'));
+      const r = await hasta(p, () => { const b = document.getElementById('mz-body'); if (!b) return null; if (b.querySelector('.mz-err')) return 'error'; const n = b.querySelectorAll('.mzse > button').length; if (n) return 'ok:' + n; return b.querySelector('.mz-empty') ? 'vacio' : null; }, null, 20000);
+      if (r && r.startsWith('ok')) {
+        await espera(p, 3000);   // la lista se vuelve a pintar cuando llegan los datos nuevos: se toca después
+        await p.locator('#mz-body .mzse > button').first().click(); await espera(p, 1200);
+        const abre = await p.evaluate(() => document.querySelector('#mz-body .mzse > button')?.getAttribute('aria-expanded') === 'true' || !!document.querySelector('#mz-body .mzse.on'));
+        abre ? ok(`Lesiones por equipo: ${r.split(':')[1]} equipos y se despliegan`) : mal('Lesiones por equipo: «Ver ▾» no despliega el equipo');
+      } else if (r === 'vacio') out.push('· Lesiones por equipo: no hay reportes ahora');
+      else mal('Lesiones por equipo: ' + (r === 'error' ? 'mostró «No pudimos cargar»' : 'no cargó en 20 s'));
+    } catch (e) { mal('Lesiones por equipo: ' + String(e.message).slice(0, 80)); }
+
+    // 10) «Por posición» (defensa por posición, 30 equipos)
+    try {
+      await p.evaluate(() => { mzLeadView = 'pos'; mzPosConf = 'D'; openManzanaHub('lead'); });
+      const r = await hasta(p, () => { const v = document.getElementById('mzp-view'); if (!v) return null; if (v.querySelector('.mz-err')) return 'error'; const n = v.querySelectorAll('.mzdp-r').length; return n >= 30 ? n : null; }, null, 15000);
+      typeof r === 'number' ? ok(`«Por posición»: ${r} equipos`) : mal('«Por posición»: ' + (r === 'error' ? 'mostró «No pudimos cargar»' : 'no cargó los 30 equipos'));
+      await p.evaluate(() => { mzPosConf = 'E'; try { closeManzanaHub(); } catch (e) { /* nada */ } });
+    } catch (e) { mal('«Por posición»: ' + String(e.message).slice(0, 80)); }
+
+    // 11) Buscar un equipo («lakers»: el equipo y sus jugadores)
+    try {
+      await p.fill('#player-search-input', 'lakers'); await espera(p, 300);
+      const r = await hasta(p, () => { const d = document.getElementById('search-results-dropdown'); if (!d || d.classList.contains('hidden')) return null; const eq = d.querySelector('.mzsh-eq'); const j = d.querySelectorAll('.mzsh-q').length; return eq && j >= 3 ? j : null; }, null, 10000);
+      r ? ok(`buscar un equipo: «lakers» muestra el equipo y ${r} jugadores`) : mal('buscar un equipo: «lakers» no mostró el equipo con sus jugadores');
+      await p.fill('#player-search-input', ''); await p.keyboard.press('Escape').catch(() => {});
+    } catch (e) { mal('buscar un equipo: ' + String(e.message).slice(0, 80)); }
+
+    // 12) «Ver jugadas» de un partido en vivo (solo si hay uno ahora; si no, no se informa)
+    try {
+      const hay = await p.evaluate(() => { try { document.querySelectorAll('.sbc').length || fetchNBAScoreboard(null, false, true); } catch (e) { /* nada */ } return !!document.querySelector('.sbc[data-live="1"] .sbc-jg'); });
+      if (hay) {
+        await p.evaluate(() => { document.getElementById('boxscore-modal')?.classList.add('hidden'); document.querySelector('.sbc[data-live="1"] .sbc-jg').click(); });
+        const r = await hasta(p, () => { const b = document.getElementById('boxscore-modal-body'); if (!b) return null; if (b.querySelector('.bxerr, .mz-err')) return 'error'; const on = b.querySelector('.bx-tabs .on'); return on ? on.innerText.trim() : null; }, null, 20000);
+        r === 'Jugadas' ? ok('«Ver jugadas»: abre la jugada a jugada del partido en vivo') : mal('«Ver jugadas»: ' + (r === 'error' ? 'el partido no cargó' : `abrió en «${r || 'nada'}» en vez de Jugadas`));
+        await p.keyboard.press('Escape').catch(() => {});
+      }
+    } catch (e) { mal('«Ver jugadas»: ' + String(e.message).slice(0, 80)); }
 
     const propios = errs.filter((m) => !/ResizeObserver|Script error/i.test(m));
     propios.length ? mal('errores de código en la página: ' + [...new Set(propios)].slice(0, 2).join(' | ')) : ok('sin errores de código en la página');
