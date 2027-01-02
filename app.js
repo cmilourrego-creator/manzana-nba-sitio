@@ -2758,7 +2758,7 @@
             : (hasScore ? 'Estadísticas del partido' : 'Previa del partido');
           card.innerHTML = `
             <div class="sbc-m">${sbTeam(away, homeWon, 'VIS')}<div class="sbc-c">${center}${badge}</div>${sbTeam(home, awayWon, 'LOC')}</div>${hasScore ? '' : '<div class="sbc-vt"></div>'}
-            <div class="sbc-f"><span>${foot}</span><b>${hasScore ? 'Boxscore' : 'Cara a cara'}</b></div>`;
+            <div class="sbc-f"><span>${foot}</span>${isInProgress ? '<button type="button" class="sbc-jg"><i aria-hidden="true"></i>Ver jugadas</button>' : `<b>${hasScore ? 'Boxscore' : 'Cara a cara'}</b>`}</div>`;
 
           // v208: final cerrado (4.º cuarto o tiempo extra, 5 min o menos, diferencia de 5 o menos)
           if (isInProgress) {
@@ -2774,7 +2774,7 @@
           card.dataset.ev = ev.id; card.dataset.live = isInProgress ? '1' : '';
           if (!isInProgress && !isCompleted) { card.dataset.vtA = away.team?.abbreviation || ''; card.dataset.vtH = home.team?.abbreviation || ''; card.dataset.vf = ev.date || ''; }
           card.addEventListener('pointerdown', () => bxPrefetch(ev.id, [away.team?.abbreviation, home.team?.abbreviation, ev.status?.type?.state]), { passive: true });
-          card.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('.sbc-vt')) return; openGameBoxscoreModal(ev.id, false, [away.team?.abbreviation, home.team?.abbreviation, ev.status?.type?.state]); });
+          card.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('.sbc-vt')) return; mzBxJug = !!(e.target.closest && e.target.closest('.sbc-jg')); if (mzBxJug) mzUso('jugadas-inicio'); openGameBoxscoreModal(ev.id, false, [away.team?.abbreviation, home.team?.abbreviation, ev.status?.type?.state]); });
           card._mz = { done: isCompleted, a: Number(awayScore), h: Number(homeScore), det: String(statusType.shortDetail || statusType.detail || ''),
                        pts: sbBest ? Number(sbBest.value) : 0, who: sbBest?.athlete?.shortName || '' };
           // v206: destello en el marcador del equipo que anotó desde la última actualización
@@ -3194,7 +3194,7 @@
       };
       const n = (v) => `<b${bxZ(v)}>${v}</b>`;
       const c = (v, l) => `<div>${v}<span class="l">${l}</span></div>`;
-      return `<div class="bx-sx${open ? ' open' : ''}" onclick="toggleBoxscoreAthlete('${bxEsc(p.id)}')">${c(pr(p.fg, 'fg'), 'TC')}${c(pr(p.tp, 'tp'), '3P')}${c(pr(p.ft, 'ft'), 'TL')}${c(n(p.stl), 'ROB')}${c(n(p.blk), 'BLQ')}${c(n(p.tov), 'PÉRD')}${c(`<b${bxPfCls(p.pf)}>${p.pf}</b>`, 'FP')}${c(`<b>${bxFmtPm(p.pm)}</b>`, '+/-')}</div>`;
+      return `<div class="bx-sx${open ? ' open' : ''}" onclick="toggleBoxscoreAthlete('${bxEsc(p.id)}')">${c(pr(p.fg, 'fg'), 'TC')}${c(pr(p.tp, 'tp'), '3P')}${c(pr(p.ft, 'ft'), 'TL')}${c(n(p.stl), 'ROB')}${c(n(p.blk), 'BLQ')}${c(n(p.tov), 'PÉRD')}${c(`<b${bxPfCls(p.pf)}>${p.pf}</b>`, 'FP')}${c(`<b>${bxFmtPm(p.pm)}</b>`, '+/-')}<i class="bx-chev" aria-hidden="true"></i></div>`;   // v309: flechita ▾/▴ para que se note que se abre
     }
     function setBoxscoreTeam(i) {
       boxscoreTeamIdx = i;
@@ -4220,7 +4220,7 @@
         const onCt = !!(court && court.has(p.id));
         const showFp = p.pf > 0 && p.pf >= bxFoulTh();
         rows += `<div class="bx-pc${onCt ? ' on' : ''}${open ? ' open' : ''}">
-          <div class="bx-r bx-full${open ? ' open' : ''}" onclick="toggleBoxscoreAthlete('${bxEsc(p.id)}')">
+          <div class="bx-r bx-full${open ? ' open' : ''}" role="button" tabindex="0" aria-expanded="${open ? 'true' : 'false'}" aria-label="${bxEsc(p.name)}: ${open ? 'cerrar' : 'ver'} su partido" onclick="toggleBoxscoreAthlete('${bxEsc(p.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleBoxscoreAthlete('${bxEsc(p.id)}')}">
             <div class="bx-av${onCt ? ' on' : ''}"><div class="in"><span>${bxEsc(bxInitials(p.fullName))}</span>${p.photo ? `<img src="${bxEsc(p.photo)}" alt="" loading="lazy" onload="this.style.opacity=1;if(this.previousElementSibling)this.previousElementSibling.style.opacity=0" onerror="this.remove()">` : ''}</div></div>
             <div class="bx-nm"><b><span style="overflow:hidden;text-overflow:ellipsis">${bxEsc(p.name)}</span>${p.starter ? '<i class="bx-star">★</i>' : ''}</b><div class="bx-sub"><small>${p.pos ? `<i class="bx-ps">${bxEsc(p.pos)}</i>` : ''}${p.min} min</small>${showFp ? `<i class="bx-fp${p.pf >= 5 ? ' hi' : ''}">${p.pf} FP</i>` : ''}${badge}</div></div>
             <div class="bx-k"><div class="pts${eliteP}"><b${bxZ(p.pts)}>${p.pts}</b><span class="kl">PTS</span></div><div class="${eliteR}"><b${bxZ(p.reb)}>${p.reb}</b><span class="kl">REB</span></div><div class="${eliteA}"><b${bxZ(p.ast)}>${p.ast}</b><span class="kl">AST</span></div></div>
@@ -4550,6 +4550,8 @@
       return `<div class="bxsk"><div class="r"><b>${bxEsc(abbA || '')}</b><span></span><b>${bxEsc(abbH || '')}</b></div><div class="l"></div><div class="l"></div><div class="l"></div><div class="l"></div><div class="l"></div><div class="l"></div></div>`;
     }
     const bxReintento = new Set();
+    // v309: «Ver jugadas» de la tarjeta en vivo de Inicio abre el partido directo en la pestaña Jugadas
+    let mzBxJug = false;
     async function openGameBoxscoreModal(eventId, silent = false, hint) {
       currentBoxscoreEventId = eventId;
       if (!silent) mzUso('partido');
@@ -4615,7 +4617,8 @@
 
         const bxTeams = buildBoxscoreTeams(boxPlayers);
         boxscoreCache = { temp: Number(data.header?.season?.type) || 0, id: String(eventId), fin: headerComp.status?.type?.state === 'post', away, home, statusDetail, fecha: headerComp.date || '', period: Number(headerComp.status?.period) || 0, teams: bxTeams, ts: bxTeamStats(data), court: boxscoreIsLive ? bxComputeCourt(bxTeams, data.plays) : null, plays: data.plays || [], wp: data.winprobability || [] };
-        if (!silent && !bxOpened.has(eventId) && (data.plays || []).length) boxscoreTeamIdx = 3;
+        if (!silent && !bxOpened.has(eventId) && (data.plays || []).length) boxscoreTeamIdx = mzBxJug ? 2 : 3;
+        if (!silent) mzBxJug = false;
         bxOpened.add(eventId); bxReintento.delete(String(eventId));
         renderBoxscoreView();
         // v290: máximos de la temporada; si llegan después (primera visita o copia de más de 30 min), se vuelve a pintar una vez
